@@ -1,5 +1,6 @@
 // Netwerklaag, los van het spel: een kamer, wie er is, en berichten naar de anderen.
-// Nu via Supabase Realtime (Broadcast + Presence). ?lokaal=1 gebruikt BroadcastChannel tussen tabbladen, om te testen.
+// Nu via Supabase Realtime (Broadcast + Presence). ?lokaal=1 gebruikt BroadcastChannel tussen tabbladen, om te testen;
+// met &vertraging=150 komen de berichten 150 ms later aan.
 // De sleutel hieronder is de publieke sleutel: die mag in de pagina staan.
 import { createClient } from '@supabase/supabase-js';
 const URL_ = 'https://hicnqyecrcozvwjbxuxh.supabase.co', KEY = 'sb_publishable_2YyO0LGAc-EH65MDMuBLVw_KbngHG_h';
@@ -10,11 +11,13 @@ export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen o
   if (local) {
     const bc = new BroadcastChannel('sleerace-' + room), peers = new Map();
     const hello = () => bc.postMessage({ e: '_hi', d: me(), f: id });
-    bc.onmessage = ({ data: m }) => {
+    const lag = Number(new URLSearchParams(location.search).get('vertraging')) || 0;   // alleen voor tests: berichten komen zoveel ms later aan, zoals tussen twee echte toestellen
+    const got = ({ data: m }) => {
       if (m.e === '_hi') { const isNew = !peers.has(m.f); peers.set(m.f, { ...m.d, seen: Date.now() }); on.peers([...peers.values()]); if (isNew) hello(); }
       else if (m.e === '_bye') { peers.delete(m.f); on.peers([...peers.values()]); }
       else on.msg(m.e, m.d, m.f);
     };
+    bc.onmessage = (ev) => { if (lag) setTimeout(() => got(ev), lag); else got(ev); };
     hello(); setInterval(hello, 2000); addEventListener('pagehide', () => bc.postMessage({ e: '_bye', f: id }));
     on.status('verbonden (lokale test)');
     return { id, send: (e, d) => bc.postMessage({ e, d, f: id }), rename: hello };

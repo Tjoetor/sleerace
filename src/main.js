@@ -1,5 +1,5 @@
 import { buildWorld } from './track.js';
-import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, KEYS } from './sim.js';
+import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, KEYS } from './sim.js';
 import { joinRoom } from './net.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView } from './view.js';
@@ -118,6 +118,11 @@ if (ONLINE) {
         const r = remotes.get(from); if (r) applyRemote(r, d, W);
         const bs = d[KEYS.length];   // de starter hangt zijn computer-sleeën achteraan zijn eigen toestand
         if (from === raceHost && Array.isArray(bs)) { setBots(bs.length, false); bs.forEach((a, i) => applyRemote(bots[i], a, W)); hostSeen = performance.now(); }
+      } else if (e === 'b') {   // een ander toestel gooit een sneeuwbal: hij vliegt hier mee, en dit toestel beslist of hij de eigen sleeën raakt
+        if (state === 'race' || state === 'end' || hostLive()) addBall(R, from, d);
+      } else if (e === 'h') {   // een ander toestel meldt een treffer: [toestel van de gooier, balnummer, afgeketst op een schild, gegooid door de speler zelf]
+        dropBall(R, d[0] === net.id ? '' : d[0], d[1]);
+        if (d[0] === net.id && d[3] && state === 'race') hud.banner(d[2] ? 'AFGEKETST!' : 'RAAK!', 0.9, d[2] ? 'crash' : 'go');
       } else if (e === 'go') { const h = starter(); if (!h || h.id === from) { raceHost = from; hostSeen = performance.now(); start(); } }
     },
   });
@@ -207,6 +212,14 @@ function tick(dt) {
       else if (ev === 'finish') { state = 'end'; endT = 1.6; place = player.rank; hud.banner('FINISH!', 1.6, 'go'); }
     }
   }
+  // online: gegooide ballen en treffers doorgeven aan de andere toestellen
+  const r2 = (x) => Math.round(x * 100) / 100;
+  for (const [e, b, blocked] of R.out) {
+    if (!net) break;
+    if (e === 'b') net.send('b', [b.n, b.owner === player.id ? 0 : b.owner, b.path, r2(b.s), r2(b.d), r2(b.v)]);
+    else net.send('h', [b.cr || net.id, b.n, blocked, b.cr ? (b.owner === b.cr ? 1 : 0) : (b.owner === player.id ? 1 : 0)]);
+  }
+  R.out.length = 0;
 }
 
 function frame(t) {
@@ -226,4 +239,4 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire };
+window.__game = { W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire };

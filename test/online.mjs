@@ -7,11 +7,17 @@ const require = createRequire('/opt/npm-tools/node_modules/');
 const { chromium } = require('playwright');
 const html = readFileSync(process.cwd() + '/dist/index.html');
 const srv = createServer((q, s) => { s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(html); }).listen(0);
-const url = `http://localhost:${srv.address().port}/?k=TEST&lokaal=1`;
+const LAG = Number(process.argv[2]) || 0;   // node test/online.mjs 150 = dezelfde test met 150 ms vertraging tussen de tabbladen
+const url = `http://localhost:${srv.address().port}/?k=TEST&lokaal=1` + (LAG ? '&vertraging=' + LAG : '');
+if (LAG) console.log(`met ${LAG} ms vertraging`);
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
 const ctx = await browser.newContext({ viewport: { width: 900, height: 560 } });
 // Een tabblad op de achtergrond krijgt geen animatieframes; in de test laten we beide tabbladen op een klok lopen.
-await ctx.addInitScript(() => { window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); });
+await ctx.addInitScript(() => {
+  window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16);
+  // alle meldingen bijhouden: een melding kan binnen één beeld door de volgende vervangen worden
+  window.__ban = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.__ban.push(document.getElementById('banner').textContent)).observe(document.getElementById('banner'), { childList: true, characterData: true, subtree: true }));
+});
 const errs = [], fails = [];
 const ok = (c, t) => { console.log((c ? 'ok   ' : 'FOUT ') + t); if (!c) fails.push(t); };
 const open = async (name) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(url); await p.fill('#nameIn', name); await p.dispatchEvent('#nameIn', 'change'); return p; };
@@ -21,7 +27,7 @@ const txt = (p, id) => p.evaluate((id) => document.getElementById(id).textConten
 ok((await txt(A, 'who')).includes('Bas') && (await txt(B, 'who')).includes('Anna'), 'lobby: beide zien elkaars naam — ' + await txt(A, 'who'));
 await A.click('#go'); await A.waitForTimeout(2600);
 ok((await txt(A, 'go')) === 'START' && await B.evaluate(() => document.getElementById('go').classList.contains('hide')), 'starterrol: Anna kan starten, Bas wacht — ' + await txt(B, 'roomTxt'));
-await A.click('#go'); await A.waitForTimeout(400);
+await A.click('#go'); await A.waitForTimeout(400 + LAG);
 ok(await A.evaluate(() => window.__game.state) === 'count' && await B.evaluate(() => window.__game.state) === 'count', 'gezamenlijke start: beide tellen af');
 // software-render is traag: wacht tot beide echt een stuk gereden hebben
 for (const p of [A, B]) await p.waitForFunction(() => window.__game.player.s > 80, null, { timeout: 60000 });
@@ -43,7 +49,7 @@ await A.bringToFront(); await A.waitForTimeout(150);
 const d0 = await A.evaluate(() => window.__game.player.d);
 await A.keyboard.down('ArrowLeft'); await A.waitForTimeout(80); await A.keyboard.down('ArrowRight'); await A.waitForTimeout(350);
 const mid = await A.evaluate(() => { const p = window.__game.player; return { d: p.d, braking: p.braking }; });
-const seen = await B.evaluate(() => [...window.__game.remotes.values()][0].braking);
+const seen = await B.waitForFunction(() => [...window.__game.remotes.values()][0].braking === true, null, { timeout: 3000 }).then(() => true, () => false);
 await A.keyboard.up('ArrowLeft'); await A.keyboard.up('ArrowRight');
 ok(mid.braking && Math.abs(mid.d - d0) < 0.35, `remmen met 80 ms tussen de voeten: ${Math.abs(mid.d - d0).toFixed(2)} m opzij`);
 ok(seen === true, 'Bas ziet Anna remmen');
@@ -51,13 +57,63 @@ ok(seen === true, 'Bas ziet Anna remmen');
 await A.evaluate(() => { const p = window.__game.player; Object.assign(p, { path: 1, s: 80, d: 0, v: 10, mode: 'crash', crashT: 1.9, crashCause: 'boom', crashShort: true }); });
 await A.waitForFunction(() => window.__game.player.mode === 'race', null, { timeout: 20000 }); await A.waitForTimeout(700);
 const back = await A.evaluate(() => { const g = window.__game, p = g.player; return { path: p.path, voorSplitsing: +(g.W.sA - p.s).toFixed(0), tekst: document.getElementById('banner').textContent }; });
+await B.waitForFunction(() => [...window.__game.remotes.values()][0].path === 0, null, { timeout: 3000 }).catch(() => {});
 const backSeen = await B.evaluate(() => { const g = window.__game, r = [...g.remotes.values()][0]; return { path: r.path, voorSplitsing: +(g.W.sA - r.s).toFixed(0) }; });
 ok(back.path === 0 && back.voorSplitsing > 0 && back.voorSplitsing <= 45, 'crash in de shortcut zet Anna terug: ' + JSON.stringify(back));
 ok(backSeen.path === 0 && Math.abs(backSeen.voorSplitsing - back.voorSplitsing) < 30, 'Bas ziet Anna terug voor de splitsing: ' + JSON.stringify(backSeen));
 // Schild: Anna zet een schild aan, Bas ziet het rond haar slee.
 await A.evaluate(() => { const g = window.__game; g.player.item = 'schild'; g.fire(); });
-await A.waitForTimeout(700);
+await B.waitForFunction(() => [...window.__game.remotes.values()][0].shield === true, null, { timeout: 4000 }).catch(() => {});
 ok(await A.evaluate(() => window.__game.player.shield === true && window.__game.player.item === null) && await B.evaluate(() => [...window.__game.remotes.values()][0].shield === true), 'schild: Anna heeft het aan en Bas ziet het');
+// ---- Sneeuwballen online: het toestel van wie geraakt wordt beslist (zoals in Mario Kart).
+// Recht stuk na de schans (740–775 m). De computer-sleeën van Anna gaan uit de weg, zodat ze geen bal onderscheppen.
+// De software-render is zo traag dat de twee tabbladen elk op een ander tempo lopen. Voor deze proeven tekenen we de 3D-scène niet:
+// dan loopt het spel op beide op echte snelheid en blijft de afstand tussen de sleeën voorspelbaar.
+for (const p of [A, B]) await p.evaluate(() => { window.__game.view.render = () => {}; });
+const put = (p, o) => p.evaluate((o) => {
+  const g = window.__game;
+  Object.assign(g.player, { path: 0, s: o.s, d: o.d, v: 22, vd: 0, h: 0, vh: 0, air: false, mode: 'race', inv: 0, wob: 0, shield: !!o.shield, item: null });
+  for (const b of g.bots) if (!b.remote) Object.assign(b, { path: 0, s: 120, mode: 'race', item: null });
+  for (const b of g.R.boxes) b.cd = 99;   // geen itemblokken tijdens deze proeven
+  g.R.balls.length = 0; window.__ban.length = 0;
+}, o);
+const sawBall = (p) => p.waitForFunction(() => window.__game.R.balls.some((b) => b.cr), null, { timeout: 5000 }).then(() => true, () => false);
+const throwBall = (p) => p.evaluate(() => { const g = window.__game; g.player.item = 'bal'; g.fire(); });
+const waitFor = (p, f, ms = 10000) => p.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
+const st = (p) => p.evaluate(() => { const g = window.__game, q = g.player, r = [...g.remotes.values()][0]; return { wob: +q.wob.toFixed(2), schild: q.shield, tekst: window.__ban.join(' '), ballen: g.R.balls.length, anderWob: +r.wob.toFixed(2), gat: +(q.s - r.s).toFixed(1) }; });
+// 1. Anna gooit recht op Bas: het toestel van Bas beslist "raak", Anna krijgt RAAK! pas na zijn bevestiging.
+await put(B, { s: 752, d: 0 }); await put(A, { s: 740, d: 0 }); await A.waitForTimeout(350);
+let saw = sawBall(B); await throwBall(A);
+let hitB = await waitFor(B, () => window.__game.player.wob > 0), okA = await waitFor(A, () => window.__ban.includes('RAAK!'));
+let seenA = await waitFor(A, () => [...window.__game.remotes.values()][0].wob > 0), sa = await st(A), sb = await st(B);
+ok(await saw && hitB && sb.tekst.includes('GERAAKT!'), `sneeuwbal van Anna vliegt bij Bas en raakt hem op zijn eigen toestel: ${JSON.stringify(sb)}`);
+ok(okA && seenA && sa.ballen === 0 && sb.ballen === 0, `Anna krijgt RAAK! na de bevestiging van Bas, ziet hem wiebelen, bal weg op beide: ${JSON.stringify(sa)}`);
+// 2. Bas rijdt 4 m opzij: geen treffer, en Anna krijgt geen RAAK!
+await put(B, { s: 752, d: -4 }); await put(A, { s: 740, d: 0 }); await A.waitForTimeout(350);
+saw = sawBall(B); await throwBall(A); await A.waitForTimeout(1500); sa = await st(A); sb = await st(B);
+ok(await saw && sb.wob === 0 && !sb.tekst.includes('GERAAKT!') && !sa.tekst.includes('RAAK!'), `uitwijken werkt: Bas ziet de bal maar is niet geraakt (Bas "${sb.tekst}", Anna "${sa.tekst}")`);
+// 3. Bas heeft een schild: het breekt op zijn toestel, Anna krijgt AFGEKETST!
+await put(B, { s: 752, d: 0, shield: true }); await put(A, { s: 740, d: 0 }); await A.waitForTimeout(350);
+await throwBall(A);
+okA = await waitFor(A, () => window.__ban.includes('AFGEKETST!')); sb = await st(B);
+ok(okA && sb.schild === false && sb.wob === 0 && sb.tekst.includes('GEBLOKT!'), `schild houdt de bal van Anna tegen: Bas ${JSON.stringify(sb)}`);
+// 4. Een computer-slee van Anna (de starter) gooit op Bas: ook dan beslist het toestel van Bas, en Anna krijgt geen RAAK!
+await put(B, { s: 752, d: 0 }); await put(A, { s: 600, d: 5 });
+await A.evaluate(() => { const g = window.__game; Object.assign(g.bots[0], { path: 0, s: 740, d: 0, v: 22, vd: 0, h: 0, air: false, mode: 'race', inv: 0, wob: 0 }); });
+await A.waitForTimeout(350);
+saw = sawBall(B);
+await A.evaluate(() => { const g = window.__game, b = g.bots[0], r = [...g.remotes.values()][0]; b.s = r.s - 10; b.d = r.d; b.item = 'bal'; g.useItem(g.R, b, g.T); });
+hitB = await waitFor(B, () => window.__game.player.wob > 0); sa = await st(A); sb = await st(B);
+ok(await saw && hitB && sb.tekst.includes('GERAAKT!') && !sa.tekst.includes('RAAK!'), `bal van een computer-slee raakt Bas op zijn toestel: ${JSON.stringify(sb)}; Anna "${sa.tekst}"`);
+// 5. Bas gooit op een computer-slee: het toestel van Anna (de starter) beslist, Bas krijgt RAAK!
+await put(A, { s: 600, d: 5 });
+await A.evaluate(() => { const g = window.__game; Object.assign(g.bots[0], { path: 0, s: 735, d: -1.2, v: 22, vd: 0, h: 0, air: false, mode: 'race', inv: 0, wob: 0, shield: false }); });
+await A.waitForTimeout(600);   // de computer-slee kiest eerst haar eigen lijn; daarna komt Bas er recht achter
+const bot = await A.evaluate(() => { const b = window.__game.bots[0]; return { s: b.s, d: b.d }; });
+await put(B, { s: bot.s - 12, d: bot.d }); await A.waitForTimeout(350);
+await throwBall(B);
+const botHit = await waitFor(A, () => window.__game.bots[0].wob > 0), okB = await waitFor(B, () => window.__ban.includes('RAAK!'));
+ok(botHit && okB, `Bas raakt een computer-slee: het toestel van Anna beslist (${botHit}), Bas krijgt RAAK! (${okB})`);
 // De starter valt weg: zijn computer-sleeën verdwijnen bij Bas, en Bas rijdt gewoon verder.
 const sBefore = await B.evaluate(() => { const p = window.__game.player; if (p.mode !== 'race') { p.mode = 'race'; } return p.s; });
 await A.close(); await B.waitForTimeout(4500);

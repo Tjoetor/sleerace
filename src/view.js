@@ -306,7 +306,7 @@ export function createView(canvas, W) {
     boxMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), flat(0xffc928), list.length); boxMesh.frustumCulled = false; scene.add(boxMesh);
     for (const b of list) { W.paths[b.path].at(b.s, F); b.w = [F.x + Math.cos(F.th) * b.d, F.y + 1.2, F.z + Math.sin(F.th) * b.d]; }
   }
-  const ballPool = []; for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), flat(0xffffff)); m.visible = false; scene.add(m); ballPool.push(m); }
+  const ballPool = []; for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), flat(0xffffff)); m.visible = false; scene.add(m); ballPool.push(m); }
   const YAX = new THREE.Vector3(0, 1, 0);
 
   function render(R, dt) {

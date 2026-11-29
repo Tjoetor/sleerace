@@ -261,7 +261,7 @@ const JACKETS = [0x2f7de1, 0x23b26d, 0x8e44ad, 0xff8a1f, 0x16a3a3, 0xe91e8c, 0x7
 const HATS = [0xffffff, 0xffc928, 0x16181d, 0xe5352b, 0x39c6f0, 0xff8a1f];
 
 export function createRace(W, nAI = 11) {
-  const R = { W, racers: [], balls: [], boxes: [], player: null, order: [], gain: 0, gainT: 0, lastRank: 0 };
+  const R = { W, racers: [], balls: [], boxes: [], player: null, order: [], gain: 0, gainT: 0, lastRank: 0, out: [], ballN: 0 };   // out = wat de andere toestellen moeten weten (bal gegooid, bal raak); main.js verstuurt het
   R.player = createRacer(0, true); R.player.look = [0xd8322a, 0xffc928];
   R.racers.push(R.player);
   if (STAGE >= 3) {
@@ -314,9 +314,18 @@ export function gridRace(R) {
     resetRacer(r, W, sl.d, W.sStart + (prow - sl.row) * 5);
     r.delay = sl.row * 0.15;
   });
-  R.balls.length = 0; for (const b of R.boxes) b.cd = 0;
+  R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) b.cd = 0;
   rank(R); R.lastRank = R.player.rank; R.gain = 0; R.gainT = 0;
 }
+// ---- online: een sneeuwbal die op een ander toestel gegooid is (door die speler of door een computer-slee van de starter).
+// Hij vertrekt bij de slee zoals wij die hier zien, zodat wat je op je eigen scherm ziet klopt. cr = het toestel dat hem gooide.
+export function addBall(R, cr, a) {
+  const [n, key, path, s, d, v] = a, owner = key === 0 ? cr : key, o = R.racers.find((r) => r.id === owner);
+  const near = o && o.path === path && Math.abs(o.s - s) < 30;
+  R.balls.push({ path, s: near ? o.s + 2 : s, d: near ? o.d : d, v, life: 2.4, owner, n, cr });
+}
+// het toestel van de geraakte meldt een treffer: de bal verdwijnt overal ('' = een bal van dit toestel zelf)
+export function dropBall(R, cr, n) { const i = R.balls.findIndex((b) => (b.cr || '') === cr && b.n === n); if (i >= 0) R.balls.splice(i, 1); return i >= 0; }
 export function goRace(R) { for (const r of R.racers) r.mode = 'wait'; }
 
 function rank(R) {
@@ -329,7 +338,8 @@ export function useItem(R, r, T) {
   if (r.item === 'thermos') { r.boost = 1; r.ev.push('thermos'); }
   else if (r.item === 'schild') { r.shield = true; r.ev.push('shield'); }      // sneeuwpop-schild: houdt één sneeuwbal tegen en breekt dan
   else {
-    R.balls.push({ path: r.path, s: r.s + 2, d: r.d, v: r.v + T.ballSpeed, life: 2.4, owner: r.id }); r.ev.push('throw');
+    const b = { path: r.path, s: r.s + 2, d: r.d, v: r.v + T.ballSpeed, life: 2.4, owner: r.id, n: ++R.ballN };
+    R.balls.push(b); R.out.push(['b', b]); r.ev.push('throw');
     if (r.item === 'bal3' && --r.itemN > 0) { r.itemT = 0; return; }           // sneeuwbal x3: drie keer gooien met één item
   }
   r.item = null; r.itemN = 0;
@@ -408,7 +418,9 @@ export function stepRace(R, inp, dt, T, S, t) {
     const b = R.balls[i]; b.s += b.v * dt; b.life -= dt;
     if (b.path === 1 && b.s > W.short.len) { b.path = 0; b.s = W.sB + (b.s - W.short.len); b.d += W.dB0; }
     let hit = null;
-    for (const r of R.racers) if (r.id !== b.owner && r.path === b.path && r.mode === 'race' && r.inv <= 0 && Math.abs(r.s - b.s) < 1.7 && Math.abs(r.d - b.d) < 1.25 && r.h < 1.3) { hit = r; break; }
+    // online beslist het toestel van wie geraakt wordt (zoals in Mario Kart): een bal raakt hier alleen sleeën die dit toestel zelf simuleert
+    for (const r of R.racers) if (!r.remote && r.id !== b.owner && r.path === b.path && r.mode === 'race' && r.inv <= 0 && Math.abs(r.s - b.s) < 1.7 && Math.abs(r.d - b.d) < 1.25 && r.h < 1.3) { hit = r; break; }
+    if (hit) R.out.push(['h', b, hit.shield ? 1 : 0]);
     if (hit && hit.shield) { hit.shield = false; hit.ev.push('block'); if (b.owner === pl.id) pl.ev.push('geblokt'); }
     else if (hit) { hit.wob = T.wobbleTime; hit.v *= 0.75; hit.boost = 0; hit.ev.push('hit'); if (b.owner === pl.id) pl.ev.push('raak'); }
     if (hit || b.life <= 0) R.balls.splice(i, 1);
