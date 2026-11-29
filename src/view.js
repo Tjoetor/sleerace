@@ -288,7 +288,7 @@ export function createView(canvas, W) {
     if (at) follow(player, at, dt);
     if (boxMesh) {
       spin += dt * 2;
-      boxes.forEach((b, i) => { S.setScalar(b.cd > 0 ? 0.0001 : 1); Q.setFromAxisAngle(YAX, spin + i); M.compose(V.set(b.w[0], b.w[1], b.w[2]), Q, S); boxMesh.setMatrixAt(i, M); });
+      boxes.forEach((b, i) => { S.setScalar(b.cd > 0.3 ? 0.0001 : b.cd > 0 ? 1 - b.cd / 0.3 * 0.999 : 1);   /* groeit zichtbaar terug in de laatste 0,3 s */ Q.setFromAxisAngle(YAX, spin + i); M.compose(V.set(b.w[0], b.w[1], b.w[2]), Q, S); boxMesh.setMatrixAt(i, M); });
       boxMesh.instanceMatrix.needsUpdate = true;
     }
     ballPool.forEach((m, i) => {

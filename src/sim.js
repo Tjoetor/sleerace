@@ -363,7 +363,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       if (r.mode === 'race' && !r.item && r.path === b.path && Math.abs(r.s - b.s) < 1.8 && Math.abs(r.d - b.d) < 1.6 && r.h < 1.5) {
         // achteraan vaker een boost, vooraan vaker een sneeuwbal
         const back = r.rank > R.racers.length / 2;
-        r.item = Math.random() < (back ? 0.6 : 0.4) ? 'thermos' : 'bal'; r.itemT = 0; b.cd = 4; r.ev.push('item'); break;
+        r.item = Math.random() < (back ? 0.6 : 0.4) ? 'thermos' : 'bal'; r.itemT = 0; b.cd = T.boxTime; r.ev.push('item'); break;
       }
     }
   }
