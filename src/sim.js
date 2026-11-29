@@ -1,0 +1,352 @@
+// Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
+// Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
+import { progress } from './track.js';
+import { STAGE, AI_LEVEL } from './tune.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const F = {}, G = {};
+const NOSET = { assist: false, fastRegen: false, ai: 1 };
+
+export function createRacer(id, isPlayer = false) {
+  return {
+    id, isPlayer, ai: null, path: 0, s: 0, d: 0, v: 0, vd: 0, h: 0, vh: 0, air: false,
+    mode: 'grid',            // grid | wait | race | crash | done
+    delay: 0, crashT: 0, crashCause: '', crashDir: 1, inv: 0,
+    footL: false, footR: false, braking: false,
+    brakeE: 1, brakeLock: false,                 // remenergie
+    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false,
+    wob: 0, item: null, itemT: 0, shove: 0, pushCd: 0, falls: 0,
+    crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, prog: 0, spdMul: 1, rank: 1,
+    ev: [],                  // gebeurtenissen van deze stap, voor beeld en HUD
+  };
+}
+
+export function resetRacer(r, W, d = 0, s = W.sStart) {
+  Object.assign(r, {
+    path: 0, s, d, v: 0, vd: 0, h: 0, vh: 0, air: false, mode: 'grid', delay: 0, crashT: 0, inv: 0,
+    footL: false, footR: false, braking: false, brakeE: 1, brakeLock: false,
+    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, wob: 0, item: null, itemT: 0, shove: 0, pushCd: 0, falls: 0,
+    crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, spdMul: 1,
+  });
+  r.prog = r.s; r.ev.length = 0;
+}
+
+function startCrash(r, cause, dir) {
+  r.mode = 'crash'; r.crashT = 0; r.crashCause = cause; r.crashDir = dir; r.crashes++;
+  r.vd = 0; r.air = false; r.h = 0; r.vh = 0; r.sliding = false; r.slideT = 0; r.boost = 0; r.boosting = false; r.wob = 0;
+  r.shove = 0;
+  if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else r.ev.push('crash');
+}
+
+function maxK(P, s, look) { let kA = 0; for (let ds = 0; ds <= look; ds += 4) { const k = P.kAt(s + ds); if (Math.abs(k) > Math.abs(kA)) kA = k; } return kA; }
+
+export function stepRacer(r, inp, dt, W, T, S = NOSET) {
+  r.ev.length = 0;
+  if (r.mode === 'grid') return;
+  if (r.mode === 'wait') { r.delay -= dt; if (r.delay <= 0) r.mode = 'race'; return; }
+  const P = W.paths[r.path];
+  P.at(r.s, F);
+  const s0 = r.s;
+  const adv = () => { r.s += r.v * dt / clamp(1 - F.k * r.d, 0.6, 1.6); };
+
+  if (r.mode === 'crash') {
+    r.crashT += dt; r.time += dt;
+    r.v += (T.crashSlide - r.v) * (1 - Math.exp(-2.5 * dt));
+    const fall = r.crashCause === 'afgrond', m = Math.min(2.2, (F.wr - F.wl) * 0.3);
+    const tgt = clamp(r.d, F.wl + m, F.wr - m);
+    if (fall) r.d += r.crashDir * 2 * dt; else r.d += (tgt - r.d) * (1 - Math.exp(-3 * dt));
+    adv();
+    if (r.crashT >= (fall ? T.fallTime : T.crashTime)) { r.d = fall ? tgt : r.d; r.mode = 'race'; r.inv = T.invTime; r.v = Math.max(r.v, T.respawnV); r.ev.push('respawn'); }
+  } else if (r.mode === 'done') {
+    r.v = Math.max(0, r.v - 7 * dt);
+    r.d += (0 - r.d) * (1 - Math.exp(-0.6 * dt));
+    adv();
+    r.footL = r.footR = r.v > 0.5; r.braking = r.footL; r.sliding = false; r.boosting = false;
+  } else {
+    r.time += dt;
+    if (r.inv > 0) r.inv -= dt;
+    if (r.wob > 0) r.wob -= dt;
+    if (r.shove > 0) r.shove -= dt;
+    if (r.pushCd > 0) r.pushCd -= dt;
+    const L = !!inp.l, R = !!inp.r;
+    r.footL = L; r.footR = R;
+    const both = L && R && !r.air;
+    const help = r.isPlayer && S.assist && STAGE >= 5 ? T.assist : 0;
+
+    // rem: kost energie; leeg = niet meer remmen tot ze weer opgeladen is
+    let braking = both;
+    if (STAGE >= 2) {
+      braking = both && !r.brakeLock && r.brakeE > 0;
+      if (braking) {
+        if (!r.ai) r.brakeE -= T.brakeDrain * dt;
+        if (r.brakeE <= 0) { r.brakeE = 0; r.brakeLock = true; braking = false; r.ev.push('brakeEmpty'); }
+      } else {
+        r.brakeE = Math.min(1, r.brakeE + T.brakeRegen * (F.col === 0 ? T.brakeRegenBlue : 1) * (r.isPlayer && S.fastRegen ? 2 : 1) * dt);
+        if (r.brakeLock && r.brakeE >= T.brakeUnlock) r.brakeLock = false;
+      }
+    }
+    r.braking = braking;
+    let steer = both ? 0 : (R ? 1 : 0) - (L ? 1 : 0);
+    if (r.air) steer *= T.airSteer;
+    if (r.wob > 0) steer += Math.sin(r.time * 11) * 0.9;
+    if (r.shove > 0) steer *= 0.25;   // net geduwd: even geen grip
+
+    // powerslide: voet lang houden in de bocht laadt de boost; loslaten = boost
+    if (STAGE >= 2) {
+      const inBend = !both && !r.air && steer !== 0 && Math.abs(F.k) > T.slideMinK && Math.sign(steer) === Math.sign(F.k) && r.wob <= 0;
+      if (inBend) {
+        r.slideT += dt;
+        if (r.slideT > T.slideDelay) {
+          if (!r.sliding) { r.sliding = true; r.curSlide = 0; r.ev.push('slide'); }
+          r.slideDir = Math.sign(steer); r.curSlide += dt;
+          r.boost = Math.min(1, r.boost + T.slideCharge * dt);
+        }
+      } else {
+        if (r.sliding) {
+          r.sliding = false; if (r.curSlide > r.bestSlide) r.bestSlide = r.curSlide;
+          // te kort geslide = geen boost (zoals in Mario Kart); anders vertrekt de boost nu
+          if (r.boost < T.boostMin) r.boost = 0; else r.ev.push('boost');
+        }
+        r.slideT = 0;
+      }
+      r.boosting = !r.sliding && r.boost > 0;
+      if (r.boosting) r.boost = Math.max(0, r.boost - T.boostDrain * dt);
+    }
+
+    // snelheid: de piste trekt je naar haar topsnelheid
+    let vT = [T.vBlue, T.vRed, T.vBlack][F.col] / 3.6 * r.spdMul;
+    if (r.boosting) vT += T.boostV / 3.6;
+    if (r.wob > 0) vT *= 0.6;
+    let a = r.v < vT ? Math.min(r.boosting ? T.boostAccel : T.accelMax, (vT - r.v) * T.accel + (r.boosting ? 4 : 0.6)) : -(r.v - vT) * T.decay;
+    if (!r.air) { if (braking) a -= T.brake; else if (steer !== 0) a -= T.steerDrag; }
+
+    // zijwaarts: voet stuurt, bocht duwt naar buiten
+    const fv = clamp(r.v / 8, 0.35, 1);
+    let vdT = steer * T.steerSpeed * fv * (r.sliding ? 1.1 : 1);
+    let push = T.drift * r.v * r.v * F.k;
+    // Tijdens de boost houdt de slee haar lijn: zonder dit duwt de extra snelheid je bij het loslaten in één ruk naar de buitenkant.
+    if (r.boosting) push *= T.boostGrip;
+    if (help > 0 && !r.air) {
+      // zachte stuurhulp: minder naar buiten gedrukt, weg van de wand, vanzelf wat trager voor een scherpe bocht
+      push *= 1 - 0.5 * help;
+      const dl = r.d - (F.wl + 0.6), dr = (F.wr - 0.6) - r.d;
+      if (dl < 3) vdT += help * (3 - dl) / 3 * T.steerSpeed;
+      if (dr < 3) vdT -= help * (3 - dr) / 3 * T.steerSpeed;
+      const kA = Math.abs(maxK(P, r.s, clamp(r.v * 1.2, 10, 40)));
+      if (kA > 1e-4 && !braking) { const vSafe = Math.sqrt(T.steerSpeed * 1.4 / (T.drift * (1 - 0.5 * help) * kA)); if (r.v > vSafe) a -= help * 9; }
+    }
+    if (!r.air) vdT -= push;
+    r.v = Math.max(T.vmin, r.v + a * dt);
+    if (r.v > r.topV) r.topV = r.v;
+    r.vd += (vdT - r.vd) * (1 - Math.exp(-(r.shove > 0 ? 1.2 : T.steerResp) * dt));
+    r.d += r.vd * dt;
+    adv();
+
+    // sprong
+    if (r.air) {
+      r.h += r.vh * dt; r.vh -= T.grav * dt;
+      if (r.h <= 0) { r.h = 0; r.air = false; r.ev.push('land'); }
+    } else {
+      for (const j of W.jumps) {
+        if (j.path === r.path && s0 < j.s && r.s >= j.s && Math.abs(r.d - j.d) < j.hw) {
+          r.air = true; r.h = j.h; r.vh = clamp(r.v * T.jumpK, 3, 9); r.v += T.jumpBoost; r.ev.push('jump');
+        }
+      }
+    }
+
+    // wand
+    const lo = F.wl + 0.6, hi = F.wr - 0.6;
+    if (r.d < lo || r.d > hi) {
+      const dir = r.d < lo ? -1 : 1;
+      const open = (dir < 0 ? F.eL : F.eR) === 1, over = dir < 0 ? r.d < F.wl : r.d > F.wr;
+      if (open && !over) { /* half over de rand: nog net niet */ }
+      else if (open && !r.air && r.inv <= 0) startCrash(r, 'afgrond', dir);
+      else if (open) { r.d = clamp(r.d, F.wl, F.wr); if (!r.air) r.vd = 0; }
+      else if ((r.d = clamp(r.d, lo, hi)), r.air || r.inv > 0) { r.vd = 0; }
+      else if (r.v * 3.6 > T.crashSpeed && !(help > 0 && Math.abs(r.vd) < 2.5)) startCrash(r, 'wand', dir);
+      else {
+        // harde tik kost snelheid; langs de wand schuren kost weinig, zodat je altijd vooruit blijft gaan
+        if (Math.abs(r.vd) > 3 && r.v > 6) { r.v *= 0.75; r.ev.push('bump'); }
+        r.vd = -dir * 1.5;
+      }
+    }
+
+    // bomen en andere vaste hindernissen
+    if (r.mode === 'race' && r.inv <= 0 && r.h < 1) {
+      for (const o of W.obstacles) {
+        if (o.path === r.path && Math.abs(r.s - o.s) < o.r + 0.9 && Math.abs(r.d - o.d) < o.r + 0.55) {
+          if (r.v > 5) startCrash(r, 'boom', r.d < o.d ? -1 : 1);
+          else { r.v *= 0.5; r.d += (r.d < o.d ? -1 : 1) * 0.8; r.ev.push('bump'); }
+          break;
+        }
+      }
+    }
+  }
+
+  // splitsing: links van de neus = shortcut
+  if (r.path === 0 && s0 < W.sA && r.s >= W.sA && r.d < W.dSplit) {
+    r.path = 1; r.s -= W.sA; r.d -= W.dB0; r.ev.push('shortcut');
+  } else if (r.path === 1 && r.s >= W.short.len) {
+    r.path = 0; r.s = W.sB + (r.s - W.short.len); r.d += W.dB0;
+  }
+
+  r.prog = progress(W, r.path, r.s);
+  if (!r.finished && r.path === 0 && r.s >= W.sFinish) { r.finished = true; r.mode = 'done'; r.ev.push('finish'); }
+}
+
+// Stuurautomaat: test het parcours in Node en bestuurt de tegenstanders.
+export function autopilot(r, W, T, o = {}) {
+  const out = { l: false, r: false };
+  if (r.mode !== 'race') return out;
+  const P = W.paths[r.path];
+  const look = clamp(r.v * 1.4, 12, 45);
+  const kA = maxK(P, r.s, look);
+  const beforeFork = r.path === 0 && r.s < W.sA;
+  P.at(r.s, F); P.at(beforeFork ? Math.min(r.s + look * 0.5, W.sA - 0.5) : r.s + look * 0.5, G);
+  const c = (G.wl + G.wr) / 2, half = (G.wr - G.wl) / 2;
+  let target = c + clamp(kA / 0.012, -1, 1) * (o.line ?? 0.55) * Math.max(0, half - 2.2) + (o.bias || 0);
+  if (beforeFork && r.s > W.sA - 90) target = o.shortcut ? W.dB0 : Math.max(target, 0);
+  for (const ob of W.obstacles) {
+    if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && Math.abs(target - ob.d) < 2.4) target = ob.d + (ob.d > c ? -2.6 : 2.6);
+  }
+  if (G.eR === 1) target -= 1.8; if (G.eL === 1) target += 1.8;       // weg van de afgrond
+  const mg = Math.min(1.6, half * 0.4);
+  target = clamp(target, G.wl + mg, G.wr - mg);
+  const fv = clamp(r.v / 8, 0.35, 1);
+  const need = T.drift * r.v * r.v * F.k / (T.steerSpeed * fv);
+  // smal stuk (brug): fijn sturen in plaats van grote uithalen
+  const cmd = half < 3.2 ? clamp((target - r.d) / 0.5 - r.vd * 0.45, -1, 1) : need + clamp((target - r.d) / 2.5 - r.vd * 0.15, -1, 1);
+  out.l = cmd < -0.3; out.r = cmd > 0.3;
+  if (Math.abs(kA) > 1e-4) {
+    const vSafe = Math.sqrt(T.steerSpeed * (o.nerve ?? 0.8) * (F.eL === 1 || F.eR === 1 || G.eL === 1 || G.eR === 1 ? 0.8 : 1) / (T.drift * Math.abs(kA)));
+    if (r.v > vSafe * 1.05 && !r.air) out.l = out.r = true;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// De race: speler + tegenstanders, klassement, items en sneeuwballen.
+// Verre sleeën kunnen hier later abstract gesimuleerd worden (100 sleeën): alles loopt via G.racers.
+// ---------------------------------------------------------------------------
+const JACKETS = [0x2f7de1, 0x23b26d, 0x8e44ad, 0xff8a1f, 0x16a3a3, 0xe91e8c, 0x7f8c8d, 0x1b2a41, 0xb5651d, 0x4caf50, 0x3f51b5, 0xc0392b];
+const HATS = [0xffffff, 0xffc928, 0x16181d, 0xe5352b, 0x39c6f0, 0xff8a1f];
+
+export function createRace(W, nAI = 11) {
+  const R = { W, racers: [], balls: [], boxes: [], player: null, order: [], gain: 0, gainT: 0, lastRank: 0 };
+  R.player = createRacer(0, true); R.player.look = [0xd8322a, 0xffc928];
+  R.racers.push(R.player);
+  if (STAGE >= 3) {
+    for (let i = 0; i < nAI; i++) {
+      const r = createRacer(i + 1);
+      const q = (i * 7 + 3) % 12 / 11;      // vaste spreiding: elke tegenstander een eigen karakter
+      r.ai = { aggr: i % 3 === 1, slot: -60 + q * 200, base: 0.95 + q * 0.07, nerve: 1, nerve0: 0.7 + ((i * 5) % 12) / 11 * 0.5, line: 0.25 + ((i * 3) % 7) / 6 * 0.5, bias: ((i * 4) % 5 - 2) * 0.6, shortcut: i % 3 === 0, think: 0 };
+      r.look = [JACKETS[i % JACKETS.length], HATS[i % HATS.length]];
+      R.racers.push(r);
+    }
+  }
+  if (STAGE >= 4) for (const s of W.itemRows) { const f = {}; W.main.at(s, f); for (const k of [-0.6, 0, 0.6]) R.boxes.push({ path: 0, s, d: (f.wl + f.wr) / 2 + k * (f.wr - f.wl) / 2, cd: 0 }); }
+  return R;
+}
+
+// Rasterstart: rijen van drie, speler in het midden van het veld
+export function gridRace(R) {
+  const W = R.W, n = R.racers.length;
+  const slots = []; for (let i = 0; i < n; i++) slots.push({ row: Math.floor(i / 3), d: [0, -4, 4][i % 3] });
+  const mid = Math.floor(n / 2);
+  const ai = R.racers.filter((r) => !r.isPlayer); let k = 0;
+  slots.forEach((sl, i) => {
+    const r = i === mid ? R.player : ai[k++];
+    const prow = slots[mid].row;
+    resetRacer(r, W, sl.d, W.sStart + (prow - sl.row) * 5);
+    r.delay = sl.row * 0.15;
+  });
+  R.balls.length = 0; for (const b of R.boxes) b.cd = 0;
+  rank(R); R.lastRank = R.player.rank; R.gain = 0; R.gainT = 0;
+}
+export function goRace(R) { for (const r of R.racers) r.mode = 'wait'; }
+
+function rank(R) {
+  R.order = R.racers.slice().sort((a, b) => (a.finished && b.finished ? a.finishT - b.finishT : a.finished ? -1 : b.finished ? 1 : b.prog - a.prog));
+  R.order.forEach((r, i) => { r.rank = i + 1; });
+}
+
+export function useItem(R, r, T) {
+  if (!r.item || r.mode !== 'race') return;
+  if (r.item === 'thermos') { r.boost = 1; r.ev.push('thermos'); }
+  else { R.balls.push({ path: r.path, s: r.s + 2, d: r.d, v: r.v + T.ballSpeed, life: 2.4, owner: r.id }); r.ev.push('throw'); }
+  r.item = null;
+}
+
+// Eén simulatiestap voor de hele race. inp = voeten van de speler (of null: stuurautomaat).
+export function stepRace(R, inp, dt, T, S, t) {
+  const W = R.W, pl = R.player;
+  for (const r of R.racers) {
+    if (r.ai) {
+      // Elastiek: elke tegenstander heeft een eigen plek t.o.v. de speler (van 60 m erachter tot 140 m ervoor).
+      // Wie verder vooruit raakt, vertraagt; wie verder achterop raakt, versnelt. Zo blijft het veld rond de speler,
+      // wat met 100 sleeën vanzelf zo is. Inhalen moet je nog altijd zelf doen.
+      const e = clamp((r.prog - pl.prog - r.ai.slot) / 100, -1, 2);
+      const lv = AI_LEVEL[STAGE >= 5 ? S.ai : 1];
+      r.spdMul = r.ai.base * lv.spd * (pl.finished ? 1 : 1 - T.rubber * (e > 0 ? e : e * 0.5));
+      r.ai.nerve = r.ai.nerve0 * lv.nerve;
+      stepRacer(r, autopilot(r, W, T, r.ai), dt, W, T, S);
+    } else stepRacer(r, inp || autopilot(r, W, T, {}), dt, W, T, S);
+    if (r.ev.includes('finish')) r.finishT = t;
+  }
+  // sleeën duwen elkaar zacht opzij (echt duwen komt later)
+  if (R.racers.length > 1) {
+    for (let i = 0; i < R.racers.length; i++) for (let j = i + 1; j < R.racers.length; j++) {
+      const a = R.racers[i], b = R.racers[j];
+      if (a.path !== b.path || a.mode !== 'race' || b.mode !== 'race') continue;
+      const dd = a.d - b.d, ds = a.s - b.s;
+      if (Math.abs(ds) >= 1.8 || Math.abs(dd) >= 1.2) continue;
+      const sgn = dd >= 0 ? 1 : -1, p = (1.2 - Math.abs(dd)) * 0.5 * sgn;
+      a.d += p; b.d -= p;
+      // Duwen bij contact: wie naar de ander toe stuurt, duwt. De ander glijdt weg, tegen de wand of de afgrond in.
+      // tegenstanders: alleen de agressieve duwen bewust
+      const aPush = !(a.ai && !a.ai.aggr) && !a.braking && (sgn > 0 ? a.footL && !a.footR : a.footR && !a.footL) && a.pushCd <= 0 && b.inv <= 0 && b.shove <= 0;
+      const bPush = !(b.ai && !b.ai.aggr) && !b.braking && (sgn > 0 ? b.footR && !b.footL : b.footL && !b.footR) && b.pushCd <= 0 && a.inv <= 0 && a.shove <= 0;
+      if (aPush !== bPush) {
+        const pu = aPush ? a : b, vi = aPush ? b : a, dir = aPush ? -sgn : sgn;
+        vi.vd = dir * T.pushPower; vi.shove = T.pushTime; pu.vd = -dir * 2; pu.pushCd = 0.7; vi.ev.push('pushed'); pu.ev.push('push');
+      } else { a.vd += p * 2; b.vd -= p * 2; }
+      // van achteren: je rijdt niet door iemand heen
+      if (Math.abs(a.d - b.d) < 0.9) { const rear = ds < 0 ? a : b, front = ds < 0 ? b : a; if (rear.v > front.v) { rear.v = front.v; front.v += 0.4; } }
+    }
+    rank(R);
+    if (pl.rank !== R.lastRank && pl.mode !== 'grid') { R.gain = R.gainT > 0 ? R.gain + (R.lastRank - pl.rank) : R.lastRank - pl.rank; R.gainT = 2.5; R.lastRank = pl.rank; }
+    if (R.gainT > 0) R.gainT -= dt;
+  }
+  if (STAGE < 4) return;
+  // itemblokken
+  for (const b of R.boxes) {
+    if (b.cd > 0) { b.cd -= dt; continue; }
+    for (const r of R.racers) {
+      if (r.mode === 'race' && !r.item && r.path === b.path && Math.abs(r.s - b.s) < 1.8 && Math.abs(r.d - b.d) < 1.6 && r.h < 1.5) {
+        // achteraan vaker een boost, vooraan vaker een sneeuwbal
+        const back = r.rank > R.racers.length / 2;
+        r.item = Math.random() < (back ? 0.6 : 0.4) ? 'thermos' : 'bal'; r.itemT = 0; b.cd = 4; r.ev.push('item'); break;
+      }
+    }
+  }
+  // sneeuwballen vliegen recht vooruit over de baan
+  for (let i = R.balls.length - 1; i >= 0; i--) {
+    const b = R.balls[i]; b.s += b.v * dt; b.life -= dt;
+    if (b.path === 1 && b.s > W.short.len) { b.path = 0; b.s = W.sB + (b.s - W.short.len); b.d += W.dB0; }
+    let hit = null;
+    for (const r of R.racers) if (r.id !== b.owner && r.path === b.path && r.mode === 'race' && r.inv <= 0 && Math.abs(r.s - b.s) < 1.7 && Math.abs(r.d - b.d) < 1.25 && r.h < 1.3) { hit = r; break; }
+    if (hit) { hit.wob = T.wobbleTime; hit.v *= 0.75; hit.boost = 0; hit.ev.push('hit'); if (b.owner === pl.id) pl.ev.push('raak'); }
+    if (hit || b.life <= 0) R.balls.splice(i, 1);
+  }
+  // tegenstanders gebruiken hun item
+  for (const r of R.racers) {
+    if (!r.ai || !r.item || r.mode !== 'race') continue;
+    r.itemT += dt; if (r.itemT < 1) continue;
+    if (r.item === 'thermos') { if (Math.abs(maxK(W.paths[r.path], r.s, 50)) < 0.004 || r.itemT > 6) useItem(R, r, T); }
+    else {
+      let aim = r.itemT > 7;
+      for (const o of R.racers) if (o !== r && o.path === r.path && o.s - r.s > 6 && o.s - r.s < 45 && Math.abs(o.d - r.d) < 1.2) aim = true;
+      if (aim) useItem(R, r, T);
+    }
+  }
+}

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sleerace – prototype</title>
+<style>
+  :root { --ink:#16202e; --blue:#2f7de1; --red:#e5352b; --black:#16181d; --orange:#ff8a1f; --ice:#39c6f0; --yellow:#ffc928; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#cfe0ee; overscroll-behavior:none; }
+  body { font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; color:#fff;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  #stage { position:fixed; inset:0; overflow:hidden; touch-action:none; font-size:min(1.25vw, 2.5vh); }
+  #c { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .hud { position:absolute; inset:0; pointer-events:none; }
+  .panel { background:rgba(18,28,44,.62); border:.16em solid rgba(255,255,255,.85); border-radius:1.1em; box-shadow:0 .3em .9em rgba(10,20,40,.25); }
+  .shadow { text-shadow:0 .08em 0 rgba(10,20,40,.55), 0 .2em .5em rgba(10,20,40,.35); }
+
+  .route { position:absolute; left:50%; top:1.2em; transform:translateX(-50%); width:36em; padding:.75em 1.1em .9em; }
+  .route h1 { margin:0 0 .55em; font-size:1.05em; font-weight:800; display:flex; justify-content:space-between; gap:1em; white-space:nowrap; }
+  .route h1 em { font-style:normal; opacity:.8; font-weight:700; font-variant-numeric:tabular-nums; }
+  .bar { position:relative; display:flex; height:1.05em; border-radius:1em; }
+  .bar i { display:block; height:100%; }
+  .bar i:first-child { border-radius:1em 0 0 1em; } .bar i:last-of-type { border-radius:0 1em 1em 0; }
+  .bar s { position:absolute; top:-.35em; height:.22em; background:var(--yellow); border-radius:1em; }
+  .me { position:absolute; left:0; top:50%; width:1.9em; height:1.9em; transform:translate(-50%,-50%); border-radius:50%; background:var(--yellow); border:.25em solid #fff; box-shadow:0 .15em .4em rgba(0,0,0,.4); }
+
+  .right { position:absolute; right:2em; top:1.2em; text-align:right; font-weight:900; line-height:1; }
+  .right b { font-size:4.2em; font-variant-numeric:tabular-nums; } .right small { font-size:1.3em; font-weight:800; margin-left:.2em; }
+  .right div { font-size:1.35em; font-weight:800; margin-top:.5em; font-variant-numeric:tabular-nums; }
+  .left { position:absolute; left:2em; top:1.2em; font-weight:900; }
+  #piste { display:inline-block; padding:.35em .9em; border-radius:2em; border:.16em solid #fff; font-size:1.3em; letter-spacing:.06em; }
+  .pos { line-height:.85; margin-bottom:.9em; }
+  .pos b { font-size:6.2em; letter-spacing:-.03em; } .pos sup { font-size:2.2em; vertical-align:top; position:relative; top:.25em; margin-left:.05em; }
+  .pos span { display:block; font-size:1.5em; margin-top:.5em; font-weight:800; }
+  .gain { display:inline-block; margin-top:.7em; padding:.3em .7em; border-radius:2em; background:#23b26d; font-size:1.05em; font-weight:800; text-shadow:none; }
+  .gain.down { background:#d8453b; }
+  .bar u { position:absolute; top:50%; width:.7em; height:.7em; margin:-.35em 0 0 -.35em; border-radius:50%; border:.1em solid #fff; }
+  #corner { position:absolute; left:0; top:0; width:16em; height:12em; pointer-events:auto; }
+  .meters { position:absolute; left:50%; bottom:1.4em; transform:translateX(-50%); width:30em; padding:.8em 1.1em; display:grid; gap:.6em; }
+  .m { display:grid; grid-template-columns:6.4em 1fr 3em; align-items:center; gap:.7em; font-weight:800; font-size:.95em; }
+  .m .t { height:1.05em; border-radius:1em; background:rgba(255,255,255,.2); overflow:hidden; }
+  .m .t i { display:block; height:100%; border-radius:1em; }
+  .m span:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  #remBar { background:linear-gradient(90deg,#39c6f0,#8fe3ff); } #boostBar { background:linear-gradient(90deg,#ff8a1f,#ffd24a); }
+  .meters.lock { border-color:#ff5a4f; } .meters.lock #remBar { background:#ff5a4f; } .meters.lock #remLbl { color:#ff8d85; }
+  .meters.slide { border-color:var(--orange); box-shadow:0 0 1.6em rgba(255,138,31,.8); } .meters.boost { border-color:var(--yellow); box-shadow:0 0 2em rgba(255,201,40,.9); }
+  .item { position:absolute; right:3.6em; bottom:15em; width:7.6em; height:7.6em; border-radius:1.4em; display:grid; place-items:center; background:linear-gradient(145deg,#ffe45c,#ff9d1f); border:.3em solid #fff; box-shadow:0 .4em 1em rgba(10,20,40,.35); pointer-events:auto; touch-action:none; }
+  .item.empty { background:rgba(18,28,44,.35); border-style:dashed; box-shadow:none; }
+  .item svg { width:4.6em; height:4.6em; display:block; }
+  .item span { position:absolute; bottom:-1.9em; right:0; white-space:nowrap; font-weight:800; font-size:.9em; }
+  .seg { display:flex; align-items:center; gap:.5em; margin-top:.6em; font-size:1.15em; font-weight:800; }
+  .seg span { flex:0 0 9em; text-align:right; padding-right:.5em; }
+  .seg button { flex:1; font-size:1em; margin:0; padding:.5em .4em; background:rgba(255,255,255,.14); color:#fff; border:.12em solid rgba(255,255,255,.5); box-shadow:none; }
+  .seg button.sel { background:var(--ice); color:#0c2533; border-color:#fff; }
+  #tune .card { width:min(60em, 94vw); max-height:92vh; display:flex; flex-direction:column; padding:1.2em 1.4em; text-align:left; background:rgba(15,23,34,.93); }
+  #tune h2 { font-size:2em; } #tune p { font-size:1em; margin:.3em 0 .6em; }
+  #tuneList { overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; flex:1; padding-right:.6em; }
+  .trow { display:grid; grid-template-columns:1fr 4em; gap:.1em .8em; align-items:center; padding:.45em 0; border-bottom:1px solid rgba(255,255,255,.12); font-size:1.15em; font-weight:700; }
+  .trow b { text-align:right; font-variant-numeric:tabular-nums; } .trow.chg b { color:var(--yellow); }
+  .trow input { grid-column:1 / 3; width:100%; height:2.2em; touch-action:pan-y; accent-color:var(--ice); }
+  .btns { display:flex; gap:1em; justify-content:flex-end; } .btns button { font-size:1.3em; margin-top:.7em; }
+  button.ghost { background:rgba(255,255,255,.14); color:#fff; box-shadow:none; }
+
+  .foot { position:absolute; bottom:1.6em; width:11.5em; height:11.5em; border-radius:50%; display:grid; place-items:center; text-align:center; background:rgba(18,28,44,.42); border:.3em solid rgba(255,255,255,.85); font-weight:900; }
+  .foot.l { left:2em; } .foot.r { right:2em; }
+  .foot svg { width:4.6em; height:4.6em; display:block; margin:0 auto .2em; }
+  .foot small { display:block; font-size:1em; letter-spacing:.06em; }
+  .foot.on { background:rgba(57,198,240,.85); border-color:#fff; box-shadow:0 0 0 .7em rgba(57,198,240,.3), 0 0 2.5em rgba(57,198,240,.7); transform:scale(.96); }
+  .hint { position:absolute; left:50%; bottom:1.6em; transform:translateX(-50%); font-size:1.1em; font-weight:800; padding:.5em 1.1em; border-radius:2em; background:rgba(18,28,44,.45); white-space:nowrap; }
+  .hint.on { background:var(--ice); color:#0c2533; }
+  .tag { position:absolute; left:50%; bottom:.15em; transform:translateX(-50%); font-size:.72em; font-weight:700; opacity:.75; white-space:nowrap; }
+
+  .banner { position:absolute; left:50%; top:30%; transform:translate(-50%,-50%) scale(.6); font-size:6em; font-weight:900; letter-spacing:.02em; opacity:0; transition:opacity .15s, transform .15s; -webkit-text-stroke:.06em #16202e; paint-order:stroke fill; white-space:nowrap; }
+  .banner.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .banner.crash { color:#ff5a4f; } .banner.go { color:var(--yellow); } .banner.count { font-size:10em; }
+
+  .screen { position:absolute; inset:0; display:grid; place-items:center; background:rgba(15,23,34,.55); text-align:center; padding:1em; }
+  .screen.solid { background:#0f1722; }
+  .hide { display:none !important; }
+  .card { padding:1.6em 2.4em 1.9em; max-width:52em; }
+  .card h2 { margin:0; font-size:4em; font-weight:900; letter-spacing:.03em; line-height:1; }
+  .card p { margin:.7em 0 0; font-size:1.25em; font-weight:700; opacity:.92; }
+  .how { display:flex; gap:1em; justify-content:center; margin:1.4em 0 .4em; }
+  .how div { flex:1; padding:.9em .6em; border-radius:1em; background:rgba(255,255,255,.12); font-size:1.15em; font-weight:800; }
+  .how b { display:block; font-size:1.6em; margin-bottom:.2em; }
+  .big { font-size:6.5em; font-weight:900; line-height:1.05; font-variant-numeric:tabular-nums; margin-top:.1em; }
+  button { font:inherit; font-size:2em; font-weight:900; color:#16202e; background:var(--yellow); border:.14em solid #fff; border-radius:2em; padding:.45em 1.8em; margin-top:1em; box-shadow:0 .25em 0 #c9950d; pointer-events:auto; touch-action:manipulation; cursor:pointer; }
+  button:active { transform:translateY(.15em); box-shadow:0 .1em 0 #c9950d; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <div class="left shadow"><div class="pos" id="pos"><b id="rank">7</b><sup>e</sup><span id="rankOf">van 13 sleeën</span><div class="gain hide" id="gain"></div></div><span id="piste">BLAUW</span></div>
+    <div class="route panel">
+      <h1><span>Kemahdhöhe</span><em id="dist">2,1 km tot de finish</em><span>Altenmarkt</span></h1>
+      <div class="bar" id="bar"><div class="me" id="me"></div></div>
+    </div>
+    <div class="right shadow"><b id="spd">0</b><small>km/u</small><div id="time">0:00.0</div></div>
+    <div class="foot l" id="footL"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M30 4H17v20c0 3-2 6-5 8l-5 4c-2 2-1 6 3 6h20c3 0 5-2 5-5V9c0-3-2-5-5-5z"/></svg><small>LINKERVOET</small></div></div>
+    <div class="foot r" id="footR"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M18 4h13v20c0 3 2 6 5 8l5 4c2 2 1 6-3 6H18c-3 0-5-2-5-5V9c0-3 2-5 5-5z"/></svg><small>RECHTERVOET</small></div></div>
+    <div class="hint shadow" id="hint">Beide voeten = remmen</div>
+    <div class="meters panel" id="meters">
+      <div class="m"><span id="remLbl">REM</span><div class="t"><i id="remBar" style="width:100%"></i></div><span id="remTxt">100%</span></div>
+      <div class="m"><span>BOOST</span><div class="t"><i id="boostBar" style="width:0%"></i></div><span id="boostTxt">0%</span></div>
+    </div>
+    <div class="item ui empty shadow" id="item"><div></div><span id="itemLbl"></span></div>
+    <div class="ui" id="corner"></div>
+    <div class="banner" id="banner"></div>
+    <div class="tag shadow" id="tag"></div>
+  </div>
+
+  <div class="screen" id="startScr">
+    <div class="card panel">
+      <h2>SLEERACE</h2>
+      <p id="sub"></p>
+      <div class="how">
+        <div><b>◀ Links</b>linkerduim houden</div>
+        <div><b>Remmen</b>beide duimen</div>
+        <div><b>Rechts ▶</b>rechterduim houden</div>
+      </div>
+      <p id="tips"></p>
+      <div id="settings" class="hide"></div>
+      <button id="go">START</button>
+    </div>
+  </div>
+  <div class="screen hide" id="endScr">
+    <div class="card panel">
+      <h2 id="resPlace">FINISH!</h2>
+      <div class="big" id="resTime">0:00.0</div>
+      <p id="resInfo"></p>
+      <div class="btns" style="justify-content:center"><button id="menu" class="ghost">INSTELLEN</button><button id="again">OPNIEUW</button></div>
+    </div>
+  </div>
+  <div class="screen hide ui" id="tune">
+    <div class="card panel">
+      <h2>Tuning</h2>
+      <p>Schuif en speel verder: elke wijziging werkt meteen en blijft op dit toestel bewaard. Geel = afwijkend van standaard.</p>
+      <div id="tuneList"></div>
+      <div class="btns"><button id="tuneReset" class="ghost">STANDAARD</button><button id="tuneClose">SLUITEN</button></div>
+    </div>
+  </div>
+  <div class="screen solid hide" id="rotate">
+    <div class="card"><h2>↻</h2><p>Draai je toestel: de sleerace speel je liggend.</p></div>
+  </div>
+</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+// Alle instelbare waarden op één plek. Het tuning-paneel (stap e) leest FIELDS.
+// Snelheden in km/u, afstanden in meter, tijden in seconden.
+
+// Bouwstap: 1 = a (baan + besturing) … 5 = e (alles). Wordt bij het bundelen ingevuld.
+export const STAGE = typeof __STAGE__ === 'undefined' ? 5 : __STAGE__;
+
+export const DEFAULTS = {
+  vBlue: 55, vRed: 80, vBlack: 105, // topsnelheid per pistekleur
+  accel: 0.5,         // hoe snel je naar de topsnelheid van de piste toe versnelt
+  accelMax: 4.5,      // maximale versnelling (m/s²)
+  decay: 0.30,        // hoe snel te veel snelheid wegvloeit (zwart -> blauw)
+  steerSpeed: 7.5,    // zijwaartse snelheid bij één voet (m/s)
+  steerResp: 7.0,     // hoe direct de slee reageert (hoger = directer)
+  steerDrag: 0.7,     // vertraging door één slepende voet (m/s²)
+  drift: 0.9,         // bochtgrip: hoe hard een bocht je naar buiten duwt (lager = meer grip)
+  brake: 10,          // remkracht beide voeten (m/s²)
+  vmin: 2,
+  brakeDrain: 0.4,    // remenergie die je per seconde remmen verbruikt (1 = volle meter)
+  brakeRegen: 0.07,   // remenergie die per seconde terugkomt
+  brakeRegenBlue: 3,  // op blauw laadt de rem zoveel keer sneller
+  brakeUnlock: 0.3,   // na "rem leeg" pas weer remmen vanaf dit niveau
+  slideDelay: 0.45,   // zo lang voet houden in een bocht voor de powerslide begint
+  slideCharge: 0.55,  // boost die een powerslide per seconde oplaadt
+  slideMinK: 0.004,   // hoe scherp een bocht minstens moet zijn (1/straal)
+  boostV: 30,         // extra snelheid tijdens boost (km/u)
+  boostDrain: 0.55,   // boostmeter die per seconde leegloopt
+  boostAccel: 9,
+  boostGrip: 0.3,     // tijdens de boost duwt de bocht je maar zoveel naar buiten (1 = geen extra grip)
+  boostMin: 0.25,     // korter geslide dan dit = geen boost
+  crashSpeed: 60,     // boven deze snelheid is de wand raken een crash (km/u)
+  fallTime: 3.0,      // een val in de afgrond duurt langer dan een crash
+  pushPower: 11,      // zijwaartse snelheid die je iemand geeft door ertegenaan te sturen (m/s)
+  pushTime: 0.55,     // zo lang glijdt wie geduwd is weg zonder te kunnen sturen
+  crashTime: 2.0, invTime: 1.5, respawnV: 7, crashSlide: 4,
+  jumpK: 0.3, jumpBoost: 1.5, grav: 16, airSteer: 0.3,
+  assist: 0.6,        // sterkte van de stuurhulp (0..1)
+  rubber: 0.3,        // elastiek: hoe sterk tegenstanders ver voor je vertragen en ver achter je versnellen
+  ballSpeed: 28,      // sneeuwbal vliegt zoveel m/s sneller dan de gooier
+  wobbleTime: 1.3,    // zo lang wiebel je na een treffer
+};
+export const T = { ...DEFAULTS };
+
+// [sleutel, label, min, max, stap]
+export const FIELDS = [
+  ['vBlue', 'Blauw: topsnelheid (km/u)', 25, 100, 1], ['vRed', 'Rood: topsnelheid (km/u)', 40, 130, 1], ['vBlack', 'Zwart: topsnelheid (km/u)', 50, 160, 1],
+  ['accel', 'Versnellen', 0.2, 1.2, 0.05],
+  ['steerSpeed', 'Sturen: zijwaartse snelheid', 3, 14, 0.5], ['steerResp', 'Sturen: directheid', 2, 14, 0.5], ['steerDrag', 'Sturen: vertraging door voet', 0, 3, 0.1],
+  ['drift', 'Bochtgrip (lager = meer grip)', 0.3, 1.8, 0.05],
+  ['brake', 'Remkracht', 4, 18, 0.5], ['brakeDrain', 'Rem: verbruik per seconde', 0.1, 1, 0.05], ['brakeRegen', 'Rem: opladen per seconde', 0.02, 0.3, 0.01], ['brakeRegenBlue', 'Rem: sneller opladen op blauw (x)', 1, 6, 0.5],
+  ['slideDelay', 'Powerslide: start na (s)', 0.1, 1.2, 0.05], ['slideCharge', 'Powerslide: opladen per seconde', 0.2, 1.5, 0.05],
+  ['boostV', 'Boost: extra snelheid (km/u)', 10, 60, 1], ['boostGrip', 'Boost: naar buiten gedrukt (1 = geen hulp)', 0, 1, 0.05], ['boostMin', 'Powerslide: minimum voor een boost', 0, 0.6, 0.05], ['boostDrain', 'Boost: leeglopen per seconde', 0.2, 1.5, 0.05],
+  ['crashSpeed', 'Crash vanaf snelheid (km/u)', 20, 120, 1], ['crashTime', 'Crash: duur (s)', 0.8, 4, 0.1], ['fallTime', 'Afgrond: duur van een val (s)', 1.5, 6, 0.1],
+  ['pushPower', 'Duwen: kracht', 0, 16, 0.5], ['pushTime', 'Duwen: wegglijden (s)', 0.1, 1, 0.05],
+  ['jumpK', 'Spronghoogte', 0.1, 0.6, 0.02],
+  ['assist', 'Stuurhulp: sterkte', 0, 1, 0.05], ['rubber', 'Tegenstanders: elastiek (0 = uit)', 0, 0.5, 0.02],
+];
+
+// Moeilijkheid per speler (geen tuning: dit kiest de speler zelf op het startscherm)
+export const SET_DEFAULTS = { assist: false, ai: 1, fastRegen: false };
+export const S = { ...SET_DEFAULTS };
+// traag / normaal / snel: topsnelheid en durf in de bochten. Niet te traag op de rechte stukken, anders zie je nooit iemand voor je.
+export const AI_LEVEL = [{ spd: 0.85, nerve: 0.6 }, { spd: 0.96, nerve: 0.85 }, { spd: 1.0, nerve: 1.0 }];
+
+const KT = 'sleerace.tune.v2', KS = 'sleerace.set.v1';
+export function loadStored() {
+  try {
+    const t = JSON.parse(localStorage.getItem(KT) || '{}'); for (const k in t) if (k in DEFAULTS && typeof t[k] === 'number') T[k] = t[k];
+    const s = JSON.parse(localStorage.getItem(KS) || '{}'); for (const k in s) if (k in SET_DEFAULTS) S[k] = s[k];
+  } catch (e) { /* geen opslag: standaardwaarden */ }
+}
+export function saveStored() {
+  try {
+    const d = {}; for (const k in DEFAULTS) if (T[k] !== DEFAULTS[k]) d[k] = T[k];
+    localStorage.setItem(KT, JSON.stringify(d)); localStorage.setItem(KS, JSON.stringify(S));
+  } catch (e) { /* geen opslag */ }
+}

@@ -1,0 +1,207 @@
+// Parcours als spline: positie langs de baan (s) + zijwaartse offset (d).
+// Geen Three.js hier: dit draait ook in Node voor de simulatietest.
+
+export const DS = 2;          // afstand tussen samples (m)
+export const HW = 7;          // halve pistebreedte (m)
+export const COL = { blue: 0, red: 1, black: 2 };
+const SLOPE = [0.06, 0.12, 0.22];
+const DEG = Math.PI / 180;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ss = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function smooth(a, r, passes = 2) {
+  let src = a;
+  for (let p = 0; p < passes; p++) {
+    const out = new Float32Array(src.length);
+    for (let i = 0; i < src.length; i++) {
+      let sum = 0, c = 0;
+      for (let j = -r; j <= r; j++) { sum += src[clamp(i + j, 0, src.length - 1)]; c++; }
+      out[i] = sum / c;
+    }
+    src = out;
+  }
+  return src;
+}
+
+export class Path {
+  constructor(n) {
+    this.n = n;
+    this.len = (n - 1) * DS;
+    for (const k of ['x', 'y', 'z', 'th', 'k', 'sl', 'wl', 'wr', 'wlP', 'wrP']) this[k] = new Float32Array(n);
+    this.col = new Uint8Array(n);
+    this.eL = new Uint8Array(n); this.eR = new Uint8Array(n);   // rand: 0 = wal, 1 = open afgrond, 2 = leuning boven een afgrond (brug)
+  }
+  // Frame op afstand s. Vult en geeft `o` terug.
+  at(s, o) {
+    s = clamp(s, 0, this.len - 1e-4);
+    const f0 = s / DS, i = Math.floor(f0), f = f0 - i, j = i + 1;
+    o.x = lerp(this.x[i], this.x[j], f); o.y = lerp(this.y[i], this.y[j], f); o.z = lerp(this.z[i], this.z[j], f);
+    o.th = lerp(this.th[i], this.th[j], f); o.k = lerp(this.k[i], this.k[j], f); o.sl = lerp(this.sl[i], this.sl[j], f);
+    o.wl = lerp(this.wl[i], this.wlP[j], f); o.wr = lerp(this.wr[i], this.wrP[j], f);
+    o.col = this.col[i]; o.eL = this.eL[i]; o.eR = this.eR[i];
+    return o;
+  }
+  kAt(s) { const i = clamp(Math.round(s / DS), 0, this.n - 1); return this.k[i]; }
+}
+
+// Bouwt een pad uit segmenten {len, turn (graden, + = rechts), c, hw?, mark?, jump?}
+function build(segs, start) {
+  const k = [], sl = [], col = [], hw = [], eL = [], eR = [];
+  const marks = {}, jumps = [], trees = [], items = [];
+  let s = 0;
+  for (const g of segs) {
+    if (g.mark) marks[g.mark] = s;
+    const n = Math.round(g.len / DS);
+    const c = COL[g.c];
+    for (let j = 0; j < n; j++) {
+      k.push((g.turn || 0) * DEG / (n * DS)); sl.push(g.slope ?? SLOPE[c]); col.push(c); hw.push(g.hw || HW);
+      eL.push(g.bridge ? 2 : (g.cliff || '').includes('L') ? 1 : 0); eR.push(g.bridge ? 2 : (g.cliff || '').includes('R') ? 1 : 0);
+    }
+    if (g.jump != null) jumps.push(s + g.jump);
+    for (const [o, d] of g.trees || []) trees.push({ s: s + o, d });
+    for (const o of g.items || []) items.push(s + o);
+    s += n * DS;
+  }
+  const N = k.length + 1;
+  const ks = smooth(Float32Array.from(k), 5), sls = smooth(Float32Array.from(sl), 8), hws = smooth(Float32Array.from(hw), 6);
+  const p = new Path(N);
+  p.x[0] = start.x; p.y[0] = start.y; p.z[0] = start.z; p.th[0] = start.th;
+  for (let i = 0; i < N - 1; i++) {
+    const tm = p.th[i] + ks[i] * DS / 2;
+    p.x[i + 1] = p.x[i] + Math.sin(tm) * DS;
+    p.z[i + 1] = p.z[i] - Math.cos(tm) * DS;
+    p.y[i + 1] = p.y[i] - sls[i] * DS;
+    p.th[i + 1] = p.th[i] + ks[i] * DS;
+  }
+  for (let i = 0; i < N; i++) {
+    const a = clamp(i - 1, 0, N - 2), b = clamp(i, 0, N - 2);
+    p.k[i] = (ks[a] + ks[b]) / 2; p.sl[i] = (sls[a] + sls[b]) / 2;
+    const w = (hws[a] + hws[b]) / 2;
+    p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
+    p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
+  }
+  return { path: p, marks, jumps, trees, items };
+}
+
+// ---------------------------------------------------------------------------
+// Afdaling Kemahdhöhe -> Altenmarkt. Naam en grove route echt, bochten verzonnen.
+// Kleurvolgorde is in dit prototype op ritme gekozen, niet van de pistekaart.
+// ---------------------------------------------------------------------------
+const COURSE = [
+  // 1. Blauw: startplateau, leren sturen
+  { len: 70, c: 'blue', mark: 'start' },
+  { len: 80, turn: 30, c: 'blue', items: [40] },
+  { len: 80, turn: -30, c: 'blue' },
+  // 2. Rood: bochtig stuk met bomen en schans
+  { len: 50, c: 'red', trees: [[30, -3]] },
+  { len: 110, turn: -70, c: 'red', trees: [[70, 3.5]] },
+  { len: 70, c: 'red', items: [20], cliff: 'LR', hw: 5 },          // graat: smal, afgrond aan beide kanten, het veld zit hier nog dicht op elkaar
+  { len: 100, turn: 90, c: 'red', trees: [[60, -3.5]] },
+  { len: 40, c: 'red' },
+  { len: 80, turn: -60, c: 'red' },
+  { len: 80, c: 'red', jump: 40 },
+  // 3. Zwart: steil en snel, in de laatste twee bochten moet je remmen
+  { len: 80, c: 'black', trees: [[50, 3.2]], items: [20] },
+  { len: 120, turn: 50, c: 'black' },
+  { len: 110, turn: -80, c: 'black', trees: [[20, 3]] },
+  { len: 60, c: 'black' },
+  { len: 90, turn: 100, c: 'black' },
+  { len: 76, c: 'red', items: [14] },
+  // 4. Splitsing: veilige brede lus (rood) of smalle shortcut door het bos (zwart)
+  { len: 24, c: 'red', hw: 8.5, mark: 'forkA' },
+  { len: 60, turn: 60, c: 'red', hw: 8.5 },
+  { len: 40, c: 'red', hw: 8.5, items: [20] },
+  { len: 120, turn: -120, c: 'red', hw: 8.5 },
+  { len: 40, c: 'red', hw: 8.5 },
+  { len: 60, turn: 60, c: 'red', hw: 8.5 },
+  { len: 24, c: 'red', hw: 8.5 },
+  // 5. Blauw: vlak stuk waar boosten loont
+  { len: 40, c: 'blue', mark: 'forkB', items: [30] },
+  { len: 50, c: 'blue', hw: 1.3, bridge: true },                 // smalle brug: één slee breed, leuning, afgrond eronder
+  { len: 80, turn: -25, c: 'blue' },
+  { len: 80, turn: 35, c: 'blue' },
+  // 6. Zwart: tweede steile stuk, twee bochten waar je moet remmen
+  { len: 70, c: 'black', items: [10], trees: [[45, -3]] },
+  { len: 90, turn: -70, c: 'black', cliff: 'R' },                // afgrond aan de buitenkant: te snel of geduwd = vallen
+  { len: 50, c: 'black', cliff: 'R' },
+  { len: 90, turn: 80, c: 'black' },
+  { len: 60, c: 'black' },
+  // 7. Rood: laatste bochten en schans, het dorp in
+  { len: 40, c: 'red', items: [10] },
+  { len: 70, turn: -45, c: 'red', trees: [[40, 3]] },
+  { len: 70, turn: 40, c: 'red' },
+  { len: 70, c: 'red', jump: 30 },
+  { len: 30, c: 'blue' },
+  // uitloop na de finish
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
+const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
+
+export function buildWorld() {
+  const { path: main, marks, jumps, trees, items } = build(COURSE, { x: 0, y: 0, z: 0, th: 0 });
+  const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
+
+  // Linkerrand van de hoofdpiste rond de splitsing (trechter open, daarna smal langs het eiland)
+  const baseL = Float32Array.from(main.wl, (v) => -v);
+  const leftW = (s, i) => {
+    const b = baseL[i];
+    if (s < sA - FUNNEL) return b;
+    if (s < sA) return lerp(b, MOUTH, ss((s - (sA - FUNNEL)) / FUNNEL));
+    if (s < sA + EASE) return lerp(SPLIT, b, ss((s - sA) / EASE));
+    if (s < sB - EASE) return b;
+    if (s < sB) return lerp(b, SPLIT, ss((s - (sB - EASE)) / EASE));
+    if (s < sB + FUNNEL) return lerp(MOUTH, b, ss((s - sB) / FUNNEL));
+    return b;
+  };
+  for (let i = 0; i < main.n; i++) {
+    main.wl[i] = -leftW(i * DS, i);
+    main.wlP[i] = -leftW(i * DS - 1e-3, i);
+  }
+
+  // Shortcut: start en einde liggen links naast de hoofdpiste, daartussen twee slingers
+  const dB0 = -(MOUTH + SPLIT + RIDGE) / 2, half0 = (MOUTH - SPLIT - RIDGE) / 2, halfN = 3.6;
+  const A = {}, B = {};
+  main.at(sA, A); main.at(sB, B);
+  const P0 = { x: A.x + Math.cos(A.th) * dB0, z: A.z + Math.sin(A.th) * dB0 };
+  const P1 = { x: B.x + Math.cos(B.th) * dB0, z: B.z + Math.sin(B.th) * dB0 };
+  const chord = Math.hypot(P1.x - P0.x, P1.z - P0.z);
+  const wig = (sgn) => [
+    { len: 26, turn: sgn * 22, c: 'black' }, { len: 52, turn: -sgn * 44, c: 'black' }, { len: 26, turn: sgn * 22, c: 'black' },
+  ];
+  const mid = [...wig(-1), { len: 20, c: 'black' }, ...wig(1)];
+  const probe = build(mid, { x: 0, y: 0, z: 0, th: 0 }).path;
+  const fwd = -probe.z[probe.n - 1];
+  const pad = Math.max(24, Math.round((chord - fwd) / 2 / DS) * DS);
+  const sh = build([{ len: pad, c: 'black' }, ...mid, { len: pad, c: 'black' }], { x: P0.x, y: A.y, z: P0.z, th: A.th }).path;
+  // restfout wegwerken zodat het einde exact aansluit; hoogte lineair tussen begin en einde
+  const ex = P1.x - sh.x[sh.n - 1], ez = P1.z - sh.z[sh.n - 1];
+  for (let i = 0; i < sh.n; i++) {
+    const t = i / (sh.n - 1);
+    sh.x[i] += ex * t; sh.z[i] += ez * t;
+    sh.y[i] = lerp(A.y, B.y, t); sh.sl[i] = (A.y - B.y) / sh.len;
+    const s = i * DS;
+    const h = s < EASE ? lerp(half0, halfN, ss(s / EASE)) : s > sh.len - EASE ? lerp(halfN, half0, ss((s - (sh.len - EASE)) / EASE)) : halfN;
+    sh.wl[i] = sh.wlP[i] = -h; sh.wr[i] = sh.wrP[i] = h;
+  }
+
+  // Bomen in de shortcut: afwisselend links en rechts in de rijlijn
+  const obstacles = trees.map((o) => ({ path: 0, s: o.s, d: o.d, r: 0.7 }));
+  let side = 1;
+  for (let s = 56; s < sh.len - 50; s += 34) { obstacles.push({ path: 1, s, d: side * 1.7, r: 0.7 }); side = -side; }
+
+  return {
+    main, short: sh, paths: [main, sh],
+    sA, sB, iA, iB, dB0, dSplit: -(SPLIT + RIDGE / 2),
+    jumps: jumps.map((s) => ({ path: 0, s, d: 0, hw: 3.6, len: 7, h: 1.1 })),
+    obstacles,
+    itemRows: items, sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish,
+  };
+}
+
+// Voortgang 0..total, ook als je in de shortcut zit (voor klassement en HUD)
+export function progress(W, path, s) {
+  return path === 0 ? s : W.sA + clamp(s / W.short.len, 0, 1) * (W.sB - W.sA);
+}
