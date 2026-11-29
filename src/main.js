@@ -80,6 +80,9 @@ if (ONLINE) {
   try { nameIn.value = localStorage.getItem('sleerace.naam') || ''; } catch (e) { /* geen opslag */ }
   const myName = () => nameIn.value.trim().slice(0, 12) || 'Speler';
   $('lobby').classList.remove('hide'); $('startScr').classList.add('online');
+  // solo spelen kan vanuit de lobby; de kamer wordt onthouden zodat je met één tik terug bent
+  try { localStorage.setItem('sleerace.kamer', ROOM); } catch (e) { /* geen opslag */ }
+  $('solo').classList.remove('hide'); $('solo').addEventListener('click', () => { location.search = ''; });
   net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince }), Q.has('lokaal'), {
     status: (s) => { $('netTxt').textContent = s; },
     peers: (list) => {
@@ -98,7 +101,9 @@ if (ONLINE) {
   nameIn.addEventListener('change', () => { try { localStorage.setItem('sleerace.naam', nameIn.value); } catch (e) { /* geen opslag */ } net.rename(); });
 } else if (window.self === window.top && /^https?:$/.test(location.protocol)) {
   $('online').classList.remove('hide');
-  $('online').addEventListener('click', () => { location.search = '?k=' + (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase(); });
+  let room = ''; try { room = localStorage.getItem('sleerace.kamer') || ''; } catch (e) { /* geen opslag */ }
+  if (room) $('online').textContent = 'TERUG NAAR DE LOBBY';
+  $('online').addEventListener('click', () => { location.search = '?k=' + (room || (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase()); });
 }
 
 function fire() { if (state === 'race' && player.item) { hud.banner(player.item === 'bal' ? 'GOOI!' : 'TURBO!', 0.7, 'go'); useItem(R, player, T); } }
