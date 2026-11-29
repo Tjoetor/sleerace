@@ -1,6 +1,7 @@
 // Beeld: grijs prototype. Blokjes, baan in pistekleur, geen mooie graphics.
 import * as THREE from 'three';
 import { DS } from './track.js';
+import { T } from './tune.js';
 
 const BAND = [0x2f7de1, 0xe5352b, 0x16181d];
 const SURF_A = [0xdde8f6, 0xf4dfdc, 0xc6cad1];
@@ -260,7 +261,9 @@ export function createView(canvas, W) {
     const fx = Math.sin(cam.th), fz = -Math.cos(cam.th);
     const back = 6.0, up = 2.6, ahead = 14;
     camera.position.set(at.x - fx * back, at.y + up + cam.sl * back + r.h * 0.35, at.z - fz * back);
-    look.set(at.x + fx * ahead, at.y + 1.0 - cam.sl * ahead + r.h * 0.3, at.z + fz * ahead);
+    // T.camSlope = hoeveel de blik meekantelt met de helling. 1 = helemaal: de piste lijkt dan vlak. Lager = de camera kijkt
+    // vlakker en de piste valt voor je weg. De camera zelf blijft altijd even hoog boven de sneeuw.
+    look.set(at.x + fx * ahead, at.y + 1.0 - cam.sl * ahead * T.camSlope + r.h * 0.3, at.z + fz * ahead);
     camera.lookAt(look);
     const fov = 60 + clamp(r.v / 30, 0, 1.3) * 16 + (r.boosting ? 7 : 0);
     if (Math.abs(fov - camera.fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }

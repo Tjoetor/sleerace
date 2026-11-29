@@ -37,6 +37,7 @@ export const DEFAULTS = {
   assist: 0.6,        // sterkte van de stuurhulp (0..1)
   rubber: 0.3,        // elastiek: hoe sterk tegenstanders ver voor je vertragen en ver achter je versnellen
   boxTime: 1.5,       // een genomen itemblok komt na zoveel seconden terug (zoals in Mario Kart)
+  camSlope: 1,        // camera kantelt mee met de helling: 1 = helemaal (piste lijkt vlak), lager = de piste valt voor je weg
   ballSpeed: 28,      // sneeuwbal vliegt zoveel m/s sneller dan de gooier
   wobbleTime: 1.3,    // zo lang wiebel je na een treffer
 };
@@ -55,6 +56,7 @@ export const FIELDS = [
   ['pushPower', 'Duwen: kracht', 0, 16, 0.5], ['pushTime', 'Duwen: wegglijden (s)', 0.1, 1, 0.05],
   ['jumpK', 'Spronghoogte', 0.1, 0.6, 0.02],
   ['boxTime', 'Itemblok: komt terug na (s)', 0.5, 6, 0.1],
+  ['camSlope', 'Camera: kantelt mee met de helling (1 = helemaal)', 0, 1, 0.05],
   ['assist', 'Stuurhulp: sterkte', 0, 1, 0.05], ['rubber', 'Tegenstanders: elastiek (0 = uit)', 0, 0.5, 0.02],
 ];
 
