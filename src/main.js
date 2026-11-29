@@ -1,5 +1,5 @@
 import { buildWorld } from './track.js';
-import { createRace, createRacer, gridRace, goRace, stepRace, useItem, packState, applyRemote } from './sim.js';
+import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, KEYS } from './sim.js';
 import { joinRoom } from './net.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView } from './view.js';
@@ -33,7 +33,10 @@ $('tips').textContent = ['Te snel tegen de wand of een boom is een crash. Oranje
 let state = 'menu', countT = 0, endT = 0, acc = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
 
 function start() {
+  if (ONLINE) setBots(raceHost === net.id ? Math.max(0, FIELD - 1 - remotes.size) : bots.some((b) => !b.remote) ? 0 : bots.length, raceHost === net.id);
   gridRace(R);
+  // online: de computer-sleeën van de starter staan in rijen van drie net achter en net voor de mensen
+  if (ONLINE) bots.forEach((b, k) => { if (b.remote) return; const row = Math.floor(k / 3), n = Math.floor(row / 2) + 1; b.s = W.sStart + (row % 2 ? 5 : -5) * n; b.d = [0, -4, 4][k % 3]; b.prog = b.s; b.delay = 0.1 * n; });
   if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; } view.resetCamera(); usedShort = false; raceT = 0;
   state = 'count'; countT = 3; acc = 0;
   teach(true);   // remmen was voor de kids niet duidelijk: toon het bij elke start, tot een paar seconden in de race
@@ -60,7 +63,7 @@ const startAll = () => {
   if (!ONLINE) return start();
   const h = starter();
   if (!h) { hostSince = Date.now(); net.rename(); lobbyUi(); }            // "Nieuwe race": jij wordt de starter
-  else if (h.id === net.id) { net.send('go', 0); start(); }                // alleen de starter start, voor iedereen
+  else if (h.id === net.id) { net.send('go', 0); raceHost = net.id; start(); }   // alleen de starter start, voor iedereen; zijn toestel stuurt ook de computer-sleeën
 };
 $('go').addEventListener('click', startAll);
 $('again').addEventListener('click', startAll);
@@ -69,6 +72,18 @@ $('menu').addEventListener('click', () => { $('endScr').classList.add('hide'); $
 // ---- online: lobby en de sleeën van de anderen. Wie "Nieuwe race" kiest, is de starter; alleen die kan starten.
 const remotes = new Map(), LOOKS = [[0x2f7de1, 0xffffff], [0x23b26d, 0xffc928], [0x8e44ad, 0x16181d], [0xff8a1f, 0x39c6f0], [0xe91e8c, 0xffffff], [0x16a3a3, 0xe5352b]];
 let net = null, sendAcc = 0, hostSince = 0, peersNow = [];
+// Computer-sleeën online: het veld wordt aangevuld tot FIELD. Het toestel van de starter (raceHost) simuleert ze en stuurt ze mee
+// in zijn eigen bericht; op de andere toestellen zijn het `remote`-sleeën. Valt de starter weg, dan verdwijnen ze.
+const FIELD = 12, bots = [];
+let raceHost = '', hostSeen = 0;
+function setBots(n, mine) {
+  if (bots.length === n && bots.every((b) => !!b.remote !== mine)) return;
+  for (const b of bots) { R.racers.splice(R.racers.indexOf(b), 1); view.removeRider(b.id); }
+  bots.length = 0;
+  for (let i = 0; i < n; i++) { const b = makeBot(i, 'b' + i); b.bot = true; if (!mine) { b.ai = null; b.remote = true; } R.racers.push(b); view.addRider(b); bots.push(b); }
+}
+// zolang een andere mens nog rijdt, blijft de starter zijn computer-sleeën doorsturen, ook als hij zelf al terug in de lobby is
+const hostLive = () => raceHost === net.id && bots.length > 0 && [...remotes.values()].some((h) => !h.finished && (h.mode === 'race' || h.mode === 'crash' || h.mode === 'wait'));
 const starter = () => { let h = hostSince ? { id: net.id, host: hostSince, name: 'jij' } : null; for (const p of peersNow) if (p.host && (!h || p.host < h.host)) h = p; return h; };
 function lobbyUi() {
   const h = starter(), mine = h && h.id === net.id, n = peersNow.length;
@@ -95,9 +110,16 @@ if (ONLINE) {
         r.name = p.name;
       }
       for (const [id, r] of remotes) if (!list.some((p) => p.id === id)) { remotes.delete(id); R.racers.splice(R.racers.indexOf(r), 1); view.removeRider(id); }
+      if (raceHost && raceHost !== net.id && !list.some((p) => p.id === raceHost)) setBots(0, false);   // de starter is weg: zijn computer-sleeën ook
       lobbyUi();
     },
-    msg: (e, d, from) => { if (e === 's') { const r = remotes.get(from); if (r) applyRemote(r, d, W); } else if (e === 'go') { const h = starter(); if (!h || h.id === from) start(); } },
+    msg: (e, d, from) => {
+      if (e === 's') {
+        const r = remotes.get(from); if (r) applyRemote(r, d, W);
+        const bs = d[KEYS.length];   // de starter hangt zijn computer-sleeën achteraan zijn eigen toestand
+        if (from === raceHost && Array.isArray(bs)) { setBots(bs.length, false); bs.forEach((a, i) => applyRemote(bots[i], a, W)); hostSeen = performance.now(); }
+      } else if (e === 'go') { const h = starter(); if (!h || h.id === from) { raceHost = from; hostSeen = performance.now(); start(); } }
+    },
   });
   lobbyUi();
   nameIn.addEventListener('change', () => { try { localStorage.setItem('sleerace.naam', nameIn.value); } catch (e) { /* geen opslag */ } net.rename(); });
@@ -191,7 +213,11 @@ function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
   const stop = paused || tuneOpen;
   if (!stop) tick(dt);
-  if (net && (sendAcc += dt) >= 1 / 12) { sendAcc = 0; if (state !== 'menu') net.send('s', packState(player)); }   // 12x per seconde je eigen slee
+  if (net && (sendAcc += dt) >= 1 / 12) {   // 12x per seconde je eigen slee; de starter stuurt zijn computer-sleeën mee in hetzelfde bericht
+    sendAcc = 0;
+    if (state !== 'menu' || hostLive()) { const a = packState(player); if (raceHost === net.id && bots.length) a.push(bots.map(packState)); net.send('s', a); }
+    if (raceHost && raceHost !== net.id && bots.length && performance.now() - hostSeen > 2500) setBots(0, false);   // niets meer gehoord van de starter
+  }
   W.paths[player.path].at(player.s, F);
   hud.update(R, state === 'race' && !auto ? feet : { l: player.footL, r: player.footR }, F, stop ? 0 : dt);
   view.render(R, stop ? 0 : dt);
@@ -200,4 +226,4 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { W, T, S, R, player, start, tick, view, STAGE, remotes, ONLINE, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire };
+window.__game = { W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire };

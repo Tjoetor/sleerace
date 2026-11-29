@@ -40,8 +40,8 @@ export function createHud(W, R) {
       for (const o of R.racers) {
         if (o.isPlayer) continue;
         let d = dots.get(o.id);
-        if (!d) { d = document.createElement('u'); d.style.background = '#' + o.look[0].toString(16).padStart(6, '0'); if (o.remote) d.className = 'hum'; bar.insertBefore(d, el.me); dots.set(o.id, d); }
-        if (o.remote) { const c = (o.name || '?').charAt(0).toUpperCase(); if (d.textContent !== c) d.textContent = c; }
+        if (!d) { d = document.createElement('u'); d.style.background = '#' + o.look[0].toString(16).padStart(6, '0'); if (o.remote && !o.bot) d.className = 'hum'; bar.insertBefore(d, el.me); dots.set(o.id, d); }
+        if (o.remote && !o.bot) { const c = (o.name || '?').charAt(0).toUpperCase(); if (d.textContent !== c) d.textContent = c; }
         d.style.left = (Math.min(1, Math.max(0, o.prog / W.total)) * 100) + '%';
       }
       if (dots.size > R.racers.length - 1) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.remove(); dots.delete(id); }

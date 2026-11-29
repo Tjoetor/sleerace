@@ -265,20 +265,24 @@ export function createRace(W, nAI = 11) {
   R.player = createRacer(0, true); R.player.look = [0xd8322a, 0xffc928];
   R.racers.push(R.player);
   if (STAGE >= 3) {
-    for (let i = 0; i < nAI; i++) {
-      const r = createRacer(i + 1);
-      const q = (i * 7 + 3) % 12 / 11;      // vaste spreiding: elke tegenstander een eigen karakter
-      r.ai = { aggr: i % 3 === 1, slot: -60 + q * 200, base: 0.95 + q * 0.07, nerve: 1, nerve0: 0.7 + ((i * 5) % 12) / 11 * 0.5, line: 0.25 + ((i * 3) % 7) / 6 * 0.5, bias: ((i * 4) % 5 - 2) * 0.6, shortcut: i % 3 === 0, think: 0 };
-      r.look = [JACKETS[i % JACKETS.length], HATS[i % HATS.length]];
-      R.racers.push(r);
-    }
+    for (let i = 0; i < nAI; i++) R.racers.push(makeBot(i, i + 1));
   }
   if (STAGE >= 4) for (const s of W.itemRows) { const f = {}; W.main.at(s, f); for (const k of [-0.6, 0, 0.6]) R.boxes.push({ path: 0, s, d: (f.wl + f.wr) / 2 + k * (f.wr - f.wl) / 2, cd: 0 }); }
   return R;
 }
 
+// Eén computer-slee. Nummer i bepaalt karakter en kleuren, zodat elk toestel online dezelfde slee tekent.
+export function makeBot(i, id) {
+  const r = createRacer(id);
+  const q = (i * 7 + 3) % 12 / 11;      // vaste spreiding: elke tegenstander een eigen karakter
+  r.ai = { aggr: i % 3 === 1, slot: -60 + q * 200, base: 0.95 + q * 0.07, nerve: 1, nerve0: 0.7 + ((i * 5) % 12) / 11 * 0.5, line: 0.25 + ((i * 3) % 7) / 6 * 0.5, bias: ((i * 4) % 5 - 2) * 0.6, shortcut: i % 3 === 0, think: 0 };
+  r.calm = !r.ai.aggr;                  // alleen de agressieve duwen bewust
+  r.look = [JACKETS[i % JACKETS.length], HATS[i % HATS.length]];
+  return r;
+}
+
 // ---- online: de slee van een andere speler. Zijn toestel simuleert; wij tekenen bij en schatten kort vooruit.
-const KEYS = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR', 'braking', 'air', 'crashCause', 'crashDir', 'sliding', 'slideDir', 'boosting', 'boost', 'inv', 'wob', 'finished', 'time', 'shield'];   // nieuwe velden altijd achteraan: een toestel met een oudere versie leest dan gewoon minder
+export const KEYS = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR', 'braking', 'air', 'crashCause', 'crashDir', 'sliding', 'slideDir', 'boosting', 'boost', 'inv', 'wob', 'finished', 'time', 'shield'];   // nieuwe velden altijd achteraan: een toestel met een oudere versie leest dan gewoon minder
 export function packState(r) { return KEYS.map((k) => (typeof r[k] === 'number' ? Math.round(r[k] * 100) / 100 : r[k])); }
 export function applyRemote(r, arr, W) {
   const m = {}; KEYS.forEach((k, i) => { m[k] = arr[i]; });
@@ -334,18 +338,29 @@ export function useItem(R, r, T) {
 // Eén simulatiestap voor de hele race. inp = voeten van de speler (of null: stuurautomaat).
 export function stepRace(R, inp, dt, T, S, t) {
   const W = R.W, pl = R.player;
+  // Eerst de mensen: de eigen slee (voeten of stuurautomaat) en de sleeën van andere toestellen.
   for (const r of R.racers) {
     if (r.remote) { stepRemote(r, dt, W); continue; }
-    if (r.ai) {
-      // Elastiek: elke tegenstander heeft een eigen plek t.o.v. de speler (van 60 m erachter tot 140 m ervoor).
-      // Wie verder vooruit raakt, vertraagt; wie verder achterop raakt, versnelt. Zo blijft het veld rond de speler,
-      // wat met 100 sleeën vanzelf zo is. Inhalen moet je nog altijd zelf doen.
-      const e = clamp((r.prog - pl.prog - r.ai.slot) / 100, -1, 2);
-      const lv = AI_LEVEL[STAGE >= 5 ? S.ai : 1];
-      r.spdMul = r.ai.base * lv.spd * (pl.finished ? 1 : 1 - T.rubber * (e > 0 ? e : e * 0.5));
-      r.ai.nerve = r.ai.nerve0 * lv.nerve;
-      stepRacer(r, autopilot(r, W, T, r.ai), dt, W, T, S);
-    } else stepRacer(r, inp || autopilot(r, W, T, {}), dt, W, T, S);
+    if (r.ai) continue;
+    stepRacer(r, inp || autopilot(r, W, T, {}), dt, W, T, S);
+    if (r.ev.includes('finish')) r.finishT = t;
+  }
+  // Het veld van de mensen die nog rijden: van de laatste (lo) tot de eerste (hi). Solo is dat één punt: de speler.
+  let lo = Infinity, hi = -Infinity;
+  for (const h of R.racers) if (!h.ai && !h.bot && !h.finished && h.mode !== 'grid') { if (h.prog < lo) lo = h.prog; if (h.prog > hi) hi = h.prog; }
+  const live = lo <= hi;
+  for (const r of R.racers) {
+    if (!r.ai || r.remote) continue;
+    // Elastiek: elke tegenstander heeft een eigen plek t.o.v. de speler (van 60 m erachter tot 140 m ervoor).
+    // Wie verder vooruit raakt, vertraagt; wie verder achterop raakt, versnelt. Zo blijft het veld rond de speler,
+    // wat met 100 sleeën vanzelf zo is. Inhalen moet je nog altijd zelf doen.
+    // Online met meerdere mensen worden die plekken uitgespreid van 60 m achter de laatste mens tot 140 m voor de eerste:
+    // zo heeft iedereen iemand in de buurt, ook wie ver voorop of ver achterop rijdt.
+    const e = live ? clamp((r.prog - (lo + r.ai.slot + (r.ai.slot + 60) / 200 * (hi - lo))) / 100, -1, 2) : 0;
+    const lv = AI_LEVEL[STAGE >= 5 ? S.ai : 1];
+    r.spdMul = r.ai.base * lv.spd * (live ? 1 - T.rubber * (e > 0 ? e : e * 0.5) : 1);
+    r.ai.nerve = r.ai.nerve0 * lv.nerve;
+    stepRacer(r, autopilot(r, W, T, r.ai), dt, W, T, S);
     if (r.ev.includes('finish')) r.finishT = t;
   }
   // sleeën duwen elkaar zacht opzij (echt duwen komt later)
@@ -359,8 +374,8 @@ export function stepRace(R, inp, dt, T, S, t) {
       if (!a.remote) a.d += p; if (!b.remote) b.d -= p;
       // Duwen bij contact: wie naar de ander toe stuurt, duwt. De ander glijdt weg, tegen de wand of de afgrond in.
       // tegenstanders: alleen de agressieve duwen bewust
-      const aPush = !(a.ai && !a.ai.aggr) && !a.braking && (sgn > 0 ? a.footL && !a.footR : a.footR && !a.footL) && a.pushCd <= 0 && b.inv <= 0 && b.shove <= 0;
-      const bPush = !(b.ai && !b.ai.aggr) && !b.braking && (sgn > 0 ? b.footR && !b.footL : b.footL && !b.footR) && b.pushCd <= 0 && a.inv <= 0 && a.shove <= 0;
+      const aPush = !a.calm && !a.braking && (sgn > 0 ? a.footL && !a.footR : a.footR && !a.footL) && a.pushCd <= 0 && b.inv <= 0 && b.shove <= 0;
+      const bPush = !b.calm && !b.braking && (sgn > 0 ? b.footR && !b.footL : b.footL && !b.footR) && b.pushCd <= 0 && a.inv <= 0 && a.shove <= 0;
       if (aPush !== bPush) {
         const pu = aPush ? a : b, vi = aPush ? b : a, dir = aPush ? -sgn : sgn;
         // online beslist elk toestel alleen over zijn eigen slee: wie geduwd wordt, voelt het op zijn eigen scherm
