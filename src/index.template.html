@@ -82,7 +82,11 @@
   .screen { position:absolute; inset:0; display:grid; place-items:center; background:rgba(15,23,34,.55); text-align:center; padding:1em; }
   .screen.solid { background:#0f1722; }
   .hide { display:none !important; }
-  .card { padding:1.6em 2.4em 1.9em; max-width:52em; }
+  .card { padding:1.6em 2.4em 1.9em; max-width:52em; max-height:96vh; overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+  /* online: de kaart moet op elk scherm passen, dus uitleg en computer-niveau weg */
+  #startScr.online .how, #startScr.online #tips, #startScr.online #settings .seg:nth-child(2) { display:none; }
+  #startScr.online h2 { font-size:2.6em; }
+  #copy { font-size:1.1em; margin:.2em 0 .6em; padding:.4em 1.2em; }
   .card h2 { margin:0; font-size:4em; font-weight:900; letter-spacing:.03em; line-height:1; }
   .card p { margin:.7em 0 0; font-size:1.25em; font-weight:700; opacity:.92; }
   .how { display:flex; gap:1em; justify-content:center; margin:1.4em 0 .4em; }
@@ -117,7 +121,7 @@
   </div>
 
   <div class="screen" id="startScr">
-    <div class="card panel">
+    <div class="card panel ui">
       <h2>SLEERACE</h2>
       <p id="sub"></p>
       <div class="how">
@@ -126,8 +130,8 @@
         <div><b>Rechts ▶</b>rechterduim houden</div>
       </div>
       <p id="tips"></p>
+      <div id="lobby" class="hide ui"><p id="roomTxt"></p><button id="copy" class="ghost">KOPIEER DE LINK</button><br><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p></div>
       <div id="settings" class="hide"></div>
-      <div id="lobby" class="hide ui"><p id="roomTxt"></p><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p></div>
       <button id="go">START</button> <button id="online" class="ghost hide">ONLINE SPELEN</button>
     </div>
   </div>

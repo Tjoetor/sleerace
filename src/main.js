@@ -60,13 +60,14 @@ if (ONLINE) {
   const nameIn = $('nameIn');
   try { nameIn.value = localStorage.getItem('sleerace.naam') || ''; } catch (e) { /* geen opslag */ }
   const myName = () => nameIn.value.trim().slice(0, 12) || 'Speler';
-  $('lobby').classList.remove('hide'); $('roomTxt').textContent = 'Kamer ' + ROOM + ' · stuur deze link naar wie mee wil doen';
+  $('lobby').classList.remove('hide'); $('startScr').classList.add('online'); $('roomTxt').textContent = 'Kamer ' + ROOM + ' · iedereen die deze link opent, komt hier binnen';
+  $('copy').addEventListener('click', () => { navigator.clipboard.writeText(location.href).then(() => { $('copy').textContent = 'GEKOPIEERD'; }, () => { $('copy').textContent = 'KOPIEER HET ADRES BOVENAAN'; }); });
   net = joinRoom(ROOM, myName, Q.has('lokaal'), {
     status: (s) => { $('netTxt').textContent = s; },
     peers: (list) => {
       for (const p of list) if (!remotes.has(p.id)) { const r = createRacer(p.id); r.remote = true; r.look = LOOKS[remotes.size % LOOKS.length]; r.s = W.sStart - 6; remotes.set(p.id, r); R.racers.push(r); view.addRider(r); }
       for (const [id, r] of remotes) if (!list.some((p) => p.id === id)) { remotes.delete(id); R.racers.splice(R.racers.indexOf(r), 1); view.removeRider(id); }
-      $('who').textContent = list.length ? 'Ook hier: ' + list.map((p) => p.name).join(', ') : 'Nog niemand anders. Wacht tot de anderen de link openen.';
+      $('who').textContent = list.length ? 'Er zijn er nu ' + (list.length + 1) + ': jij, ' + list.map((p) => p.name).join(', ') : 'Je bent hier nog alleen.';
       $('go').textContent = list.length ? 'START VOOR IEDEREEN' : 'START';
     },
     msg: (e, d, from) => { if (e === 's') { const r = remotes.get(from); if (r) applyRemote(r, d, W); } else if (e === 'go') start(); },
