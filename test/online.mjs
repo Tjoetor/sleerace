@@ -7,10 +7,12 @@ const require = createRequire('/opt/npm-tools/node_modules/');
 const { chromium } = require('playwright');
 const html = readFileSync(process.cwd() + '/dist/index.html');
 const srv = createServer((q, s) => { s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(html); }).listen(0);
-const LAG = Number(process.argv[2]) || 0;   // node test/online.mjs 150 = dezelfde test met 150 ms vertraging tussen de tabbladen
-const url = `http://localhost:${srv.address().port}/?k=TEST&lokaal=1` + (LAG ? '&vertraging=' + LAG : '');
-if (LAG) console.log(`met ${LAG} ms vertraging`);
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
+// node test/online.mjs 150  = dezelfde test met 150 ms vertraging tussen de tabbladen
+// node test/online.mjs echt = dezelfde test over het echte netwerk: via Supabase, in een eigen testkamer (niet de gezinskamer)
+const REAL = process.argv[2] === 'echt', LAG = REAL ? 400 : Number(process.argv[2]) || 0;
+const url = `http://localhost:${srv.address().port}/?k=` + (REAL ? 'TEST' + Math.random().toString(36).slice(2, 10).toUpperCase() : 'TEST&lokaal=1' + (LAG ? '&vertraging=' + LAG : ''));
+if (REAL) console.log('over het echte netwerk (Supabase)'); else if (LAG) console.log(`met ${LAG} ms vertraging`);
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', ...(REAL && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
 const ctx = await browser.newContext({ viewport: { width: 900, height: 560 } });
 // Een tabblad op de achtergrond krijgt geen animatieframes; in de test laten we beide tabbladen op een klok lopen.
 await ctx.addInitScript(() => {
@@ -23,9 +25,11 @@ const ok = (c, t) => { console.log((c ? 'ok   ' : 'FOUT ') + t); if (!c) fails.p
 const open = async (name) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(url); await p.fill('#nameIn', name); await p.dispatchEvent('#nameIn', 'change'); return p; };
 const A = await open('Anna'), B = await open('Bas');
 await A.waitForTimeout(2600);
+if (REAL) { for (const [p, n] of [[A, 'Bas'], [B, 'Anna']]) await p.waitForFunction((n) => document.getElementById('who').textContent.includes(n), n, { timeout: 20000 }).catch(() => {}); console.log('verbinding: ' + await A.evaluate(() => document.getElementById('netTxt').textContent)); }
 const txt = (p, id) => p.evaluate((id) => document.getElementById(id).textContent, id);
 ok((await txt(A, 'who')).includes('Bas') && (await txt(B, 'who')).includes('Anna'), 'lobby: beide zien elkaars naam — ' + await txt(A, 'who'));
 await A.click('#go'); await A.waitForTimeout(2600);
+if (REAL) await B.waitForFunction(() => document.getElementById('go').classList.contains('hide'), null, { timeout: 15000 }).catch(() => {});
 ok((await txt(A, 'go')) === 'START' && await B.evaluate(() => document.getElementById('go').classList.contains('hide')), 'starterrol: Anna kan starten, Bas wacht — ' + await txt(B, 'roomTxt'));
 await A.click('#go'); await A.waitForTimeout(400 + LAG);
 ok(await A.evaluate(() => window.__game.state) === 'count' && await B.evaluate(() => window.__game.state) === 'count', 'gezamenlijke start: beide tellen af');
@@ -83,9 +87,11 @@ const waitFor = (p, f, ms = 10000) => p.waitForFunction(f, null, { timeout: ms }
 const st = (p) => p.evaluate(() => { const g = window.__game, q = g.player, r = [...g.remotes.values()][0]; return { wob: +q.wob.toFixed(2), schild: q.shield, tekst: window.__ban.join(' '), ballen: g.R.balls.length, anderWob: +r.wob.toFixed(2), gat: +(q.s - r.s).toFixed(1) }; });
 // 1. Anna gooit recht op Bas: het toestel van Bas beslist "raak", Anna krijgt RAAK! pas na zijn bevestiging.
 await put(B, { s: 752, d: 0 }); await put(A, { s: 740, d: 0 }); await A.waitForTimeout(350);
-let saw = sawBall(B); await throwBall(A);
+await B.evaluate(() => { window.__ballT = 0; const iv = setInterval(() => { if (window.__game.R.balls.some((b) => b.cr)) { window.__ballT = Date.now(); clearInterval(iv); } }, 2); });
+let saw = sawBall(B); const t0 = await A.evaluate(() => { const g = window.__game; g.player.item = 'bal'; g.fire(); return Date.now(); });
 let hitB = await waitFor(B, () => window.__game.player.wob > 0), okA = await waitFor(A, () => window.__ban.includes('RAAK!'));
 let seenA = await waitFor(A, () => [...window.__game.remotes.values()][0].wob > 0), sa = await st(A), sb = await st(B);
+console.log(`     bal onderweg van Anna naar Bas: ${await B.evaluate(() => window.__ballT) - t0} ms`);
 ok(await saw && hitB && sb.tekst.includes('GERAAKT!'), `sneeuwbal van Anna vliegt bij Bas en raakt hem op zijn eigen toestel: ${JSON.stringify(sb)}`);
 ok(okA && seenA && sa.ballen === 0 && sb.ballen === 0, `Anna krijgt RAAK! na de bevestiging van Bas, ziet hem wiebelen, bal weg op beide: ${JSON.stringify(sa)}`);
 // 2. Bas rijdt 4 m opzij: geen treffer, en Anna krijgt geen RAAK!
