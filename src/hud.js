@@ -21,7 +21,7 @@ export function createHud(W, R) {
     }
   }
   const fork = document.createElement('s'); fork.style.left = (W.sA / W.total * 100) + '%'; fork.style.width = ((W.sB - W.sA) / W.total * 100) + '%'; bar.appendChild(fork);
-  const dots = R.racers.filter((r) => !r.isPlayer).map((r) => { const d = document.createElement('u'); d.style.background = '#' + r.look[0].toString(16).padStart(6, '0'); bar.insertBefore(d, $('me')); return [r, d]; });
+  const dots = new Map();   // één bolletje per andere slee; mensen krijgen hun beginletter
   const el = {};
   for (const id of ['spd', 'time', 'me', 'dist', 'piste', 'footL', 'footR', 'banner', 'hint', 'rank', 'rankOf', 'gain', 'pos', 'meters', 'remBar', 'remTxt', 'remLbl', 'boostBar', 'boostTxt', 'item', 'itemLbl']) el[id] = $(id);
   el.pos.classList.toggle('hide', STAGE < 3); el.meters.classList.toggle('hide', STAGE < 2); el.hint.classList.toggle('hide', STAGE >= 2); el.item.classList.toggle('hide', STAGE < 4);
@@ -35,7 +35,14 @@ export function createHud(W, R) {
       set('time', el.time, fmtTime(r.time));
       set('dist', el.dist, (Math.max(0, W.total - r.prog) / 1000).toFixed(1).replace('.', ',') + ' km tot de finish');
       el.me.style.left = (Math.min(1, r.prog / W.total) * 100) + '%';
-      for (const [o, d] of dots) d.style.left = (Math.min(1, o.prog / W.total) * 100) + '%';
+      for (const o of R.racers) {
+        if (o.isPlayer) continue;
+        let d = dots.get(o.id);
+        if (!d) { d = document.createElement('u'); d.style.background = '#' + o.look[0].toString(16).padStart(6, '0'); if (o.remote) d.className = 'hum'; bar.insertBefore(d, el.me); dots.set(o.id, d); }
+        if (o.remote) { const c = (o.name || '?').charAt(0).toUpperCase(); if (d.textContent !== c) d.textContent = c; }
+        d.style.left = (Math.min(1, Math.max(0, o.prog / W.total)) * 100) + '%';
+      }
+      if (dots.size > R.racers.length - 1) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.remove(); dots.delete(id); }
       if (last.col !== P.col) { last.col = P.col; el.piste.textContent = NAME[P.col]; el.piste.style.background = CSSCOL[P.col]; }
       el.footL.classList.toggle('on', feet.l); el.footR.classList.toggle('on', feet.r);
       const both = feet.l && feet.r;

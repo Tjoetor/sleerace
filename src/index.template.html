@@ -36,6 +36,7 @@
   .gain { display:inline-block; margin-top:.7em; padding:.3em .7em; border-radius:2em; background:#23b26d; font-size:1.05em; font-weight:800; text-shadow:none; }
   .gain.down { background:#d8453b; }
   .bar u { position:absolute; top:50%; width:.7em; height:.7em; margin:-.35em 0 0 -.35em; border-radius:50%; border:.1em solid #fff; }
+  .bar u.hum { width:1.7em; height:1.7em; margin:-.85em 0 0 -.85em; border-width:.16em; color:#fff; font-size:.95em; font-weight:900; text-decoration:none; display:grid; place-items:center; z-index:1; }
   #corner { position:absolute; left:0; top:0; width:16em; height:12em; pointer-events:auto; }
   .meters { position:absolute; left:50%; bottom:1.4em; transform:translateX(-50%); width:30em; padding:.8em 1.1em; display:grid; gap:.6em; }
   .m { display:grid; grid-template-columns:6.4em 1fr 3em; align-items:center; gap:.7em; font-weight:800; font-size:.95em; }
@@ -86,7 +87,7 @@
   /* online: de kaart moet op elk scherm passen, dus uitleg en computer-niveau weg */
   #startScr.online .how, #startScr.online #tips, #startScr.online #settings .seg:nth-child(2) { display:none; }
   #startScr.online h2 { font-size:2.6em; }
-  #copy { font-size:1.1em; margin:.2em 0 .6em; padding:.4em 1.2em; }
+  #lastTxt { font-size:1.4em !important; font-weight:900; color:var(--yellow); }
   .card h2 { margin:0; font-size:4em; font-weight:900; letter-spacing:.03em; line-height:1; }
   .card p { margin:.7em 0 0; font-size:1.25em; font-weight:700; opacity:.92; }
   .how { display:flex; gap:1em; justify-content:center; margin:1.4em 0 .4em; }
@@ -130,7 +131,7 @@
         <div><b>Rechts ▶</b>rechterduim houden</div>
       </div>
       <p id="tips"></p>
-      <div id="lobby" class="hide ui"><p id="roomTxt"></p><button id="copy" class="ghost">KOPIEER DE LINK</button><br><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p></div>
+      <div id="lobby" class="hide ui"><p id="lastTxt"></p><p id="roomTxt"></p><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p></div>
       <div id="settings" class="hide"></div>
       <button id="go">START</button> <button id="online" class="ghost hide">ONLINE SPELEN</button>
     </div>

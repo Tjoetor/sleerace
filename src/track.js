@@ -4,7 +4,7 @@
 export const DS = 2;          // afstand tussen samples (m)
 export const HW = 7;          // halve pistebreedte (m)
 export const COL = { blue: 0, red: 1, black: 2 };
-const SLOPE = [0.06, 0.12, 0.22];
+const SLOPE = [0.14, 0.30, 0.50];   // helling zoals op echte pistes: blauw ±14%, rood ±30%, zwart ±50%
 const DEG = Math.PI / 180;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

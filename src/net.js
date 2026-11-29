@@ -4,9 +4,9 @@
 import { createClient } from '@supabase/supabase-js';
 const URL_ = 'https://hicnqyecrcozvwjbxuxh.supabase.co', KEY = 'sb_publishable_2YyO0LGAc-EH65MDMuBLVw_KbngHG_h';
 
-export function joinRoom(room, name, local, on) {   // on = { peers(lijst), msg(event, data, van), status(tekst) }
+export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen over jou zien; on = { peers(lijst), msg(event, data, van), status(tekst) }
   const id = Math.random().toString(36).slice(2, 10), since = Date.now();
-  const me = () => ({ id, name: name(), since });
+  const me = () => ({ id, since, ...meta() });
   if (local) {
     const bc = new BroadcastChannel('sleerace-' + room), peers = new Map();
     const hello = () => bc.postMessage({ e: '_hi', d: me(), f: id });
@@ -25,7 +25,7 @@ export function joinRoom(room, name, local, on) {   // on = { peers(lijst), msg(
   ch.on('broadcast', { event: 'm' }, ({ payload: m }) => on.msg(m.e, m.d, m.f));
   ch.on('presence', { event: 'sync' }, () => {
     const st = ch.presenceState(), list = [];
-    for (const k in st) if (k !== id && st[k][0]) list.push({ id: k, name: st[k][0].name, since: st[k][0].since });
+    for (const k in st) if (k !== id && st[k][0]) list.push({ ...st[k][0], id: k });
     on.peers(list);
   });
   ch.subscribe((s) => {

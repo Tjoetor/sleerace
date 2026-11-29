@@ -13,7 +13,7 @@ const W = buildWorld();
 const view = createView($('c'), W);
 const feet = createInput(stage);
 // Online: een link met ?k=CODE is een kamer. Dan rijden alleen mensen; zonder code speel je alleen tegen de computer.
-const Q = new URLSearchParams(location.search), ROOM = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), ONLINE = !!ROOM;
+const Q = new URLSearchParams(location.search), ROOM = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16), ONLINE = !!ROOM;
 const R = createRace(W, ONLINE ? 0 : 11);
 const player = R.player;
 for (const r of R.racers) view.addRider(r);
@@ -39,6 +39,12 @@ function start() {
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
 function finish() {
+  if (ONLINE) {   // online: na de race gewoon terug naar het startscherm, met je uitslag erbij
+    $('lastTxt').textContent = `Vorige race: ${place}e van ${R.racers.length} in ${fmtTime(player.time)}`;
+    $('banner').classList.remove('show'); $('startScr').classList.remove('hide'); state = 'menu';
+    if (hostSince) { hostSince = 0; net.rename(); }
+    lobbyUi(); return;
+  }
   $('resPlace').textContent = STAGE >= 3 ? `${place}e van ${R.racers.length}` : 'FINISH!';
   $('resTime').textContent = fmtTime(player.time);
   const bits = [`${player.crashes} ${player.crashes === 1 ? 'crash' : 'crashes'}` + (player.falls ? ` (${player.falls}x de afgrond in)` : ''), `top ${Math.round(player.topV * 3.6)} km/u`];
@@ -48,34 +54,51 @@ function finish() {
   $('banner').classList.remove('show');
   $('endScr').classList.remove('hide');
 }
-const startAll = () => { if (ONLINE) net.send('go', 0); start(); };   // online: wie op start drukt, start voor iedereen
+const startAll = () => {
+  if (!ONLINE) return start();
+  const h = starter();
+  if (!h) { hostSince = Date.now(); net.rename(); lobbyUi(); }            // "Nieuwe race": jij wordt de starter
+  else if (h.id === net.id) { net.send('go', 0); start(); }                // alleen de starter start, voor iedereen
+};
 $('go').addEventListener('click', startAll);
 $('again').addEventListener('click', startAll);
 $('menu').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); });
 
-// ---- online: lobby en de sleeën van de anderen
+// ---- online: lobby en de sleeën van de anderen. Wie "Nieuwe race" kiest, is de starter; alleen die kan starten.
 const remotes = new Map(), LOOKS = [[0x2f7de1, 0xffffff], [0x23b26d, 0xffc928], [0x8e44ad, 0x16181d], [0xff8a1f, 0x39c6f0], [0xe91e8c, 0xffffff], [0x16a3a3, 0xe5352b]];
-let net = null, sendAcc = 0;
+let net = null, sendAcc = 0, hostSince = 0, peersNow = [];
+const starter = () => { let h = hostSince ? { id: net.id, host: hostSince, name: 'jij' } : null; for (const p of peersNow) if (p.host && (!h || p.host < h.host)) h = p; return h; };
+function lobbyUi() {
+  const h = starter(), mine = h && h.id === net.id, n = peersNow.length;
+  $('who').textContent = n ? 'Er zijn er nu ' + (n + 1) + ': jij, ' + peersNow.map((p) => p.name).join(', ') : 'Je bent hier nog alleen.';
+  $('go').classList.toggle('hide', !!h && !mine);
+  $('go').textContent = mine ? 'START' : 'NIEUWE RACE';
+  $('roomTxt').textContent = !h ? 'Kies "Nieuwe race" om een race klaar te zetten.' : mine ? 'Jij start. Wacht tot iedereen er is en druk dan op START.' : h.name + ' start de race. Even wachten…';
+}
 if (ONLINE) {
   const nameIn = $('nameIn');
   try { nameIn.value = localStorage.getItem('sleerace.naam') || ''; } catch (e) { /* geen opslag */ }
   const myName = () => nameIn.value.trim().slice(0, 12) || 'Speler';
-  $('lobby').classList.remove('hide'); $('startScr').classList.add('online'); $('roomTxt').textContent = 'Kamer ' + ROOM + ' · iedereen die deze link opent, komt hier binnen';
-  $('copy').addEventListener('click', () => { navigator.clipboard.writeText(location.href).then(() => { $('copy').textContent = 'GEKOPIEERD'; }, () => { $('copy').textContent = 'KOPIEER HET ADRES BOVENAAN'; }); });
-  net = joinRoom(ROOM, myName, Q.has('lokaal'), {
+  $('lobby').classList.remove('hide'); $('startScr').classList.add('online');
+  net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince }), Q.has('lokaal'), {
     status: (s) => { $('netTxt').textContent = s; },
     peers: (list) => {
-      for (const p of list) if (!remotes.has(p.id)) { const r = createRacer(p.id); r.remote = true; r.look = LOOKS[remotes.size % LOOKS.length]; r.s = W.sStart - 6; remotes.set(p.id, r); R.racers.push(r); view.addRider(r); }
+      peersNow = list;
+      for (const p of list) {
+        let r = remotes.get(p.id);
+        if (!r) { r = createRacer(p.id); r.remote = true; r.look = LOOKS[remotes.size % LOOKS.length]; r.s = W.sStart - 6; remotes.set(p.id, r); R.racers.push(r); view.addRider(r); }
+        r.name = p.name;
+      }
       for (const [id, r] of remotes) if (!list.some((p) => p.id === id)) { remotes.delete(id); R.racers.splice(R.racers.indexOf(r), 1); view.removeRider(id); }
-      $('who').textContent = list.length ? 'Er zijn er nu ' + (list.length + 1) + ': jij, ' + list.map((p) => p.name).join(', ') : 'Je bent hier nog alleen.';
-      $('go').textContent = list.length ? 'START VOOR IEDEREEN' : 'START';
+      lobbyUi();
     },
-    msg: (e, d, from) => { if (e === 's') { const r = remotes.get(from); if (r) applyRemote(r, d, W); } else if (e === 'go') start(); },
+    msg: (e, d, from) => { if (e === 's') { const r = remotes.get(from); if (r) applyRemote(r, d, W); } else if (e === 'go') { const h = starter(); if (!h || h.id === from) start(); } },
   });
+  lobbyUi();
   nameIn.addEventListener('change', () => { try { localStorage.setItem('sleerace.naam', nameIn.value); } catch (e) { /* geen opslag */ } net.rename(); });
 } else if (window.self === window.top && /^https?:$/.test(location.protocol)) {
   $('online').classList.remove('hide');
-  $('online').addEventListener('click', () => { location.search = '?k=' + Math.random().toString(36).slice(2, 6).toUpperCase(); });
+  $('online').addEventListener('click', () => { location.search = '?k=' + (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase(); });
 }
 
 function fire() { if (state === 'race' && player.item) { hud.banner(player.item === 'bal' ? 'GOOI!' : 'TURBO!', 0.7, 'go'); useItem(R, player, T); } }

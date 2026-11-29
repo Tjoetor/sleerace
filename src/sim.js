@@ -117,7 +117,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     let vT = [T.vBlue, T.vRed, T.vBlack][F.col] / 3.6 * r.spdMul;
     if (r.boosting) vT += T.boostV / 3.6;
     if (r.wob > 0) vT *= 0.6;
-    let a = r.v < vT ? Math.min(r.boosting ? T.boostAccel : T.accelMax, (vT - r.v) * T.accel + (r.boosting ? 4 : 0.6)) : -(r.v - vT) * T.decay;
+    const g = 0.6 + F.sl * 2.8;   // hoe steiler, hoe harder de piste je meetrekt
+    let a = r.v < vT ? Math.min(r.boosting ? T.boostAccel : T.accelMax * g, (vT - r.v) * T.accel * g + (r.boosting ? 4 : 0.6)) : -(r.v - vT) * T.decay;
     if (!r.air) { if (braking) a -= T.brake; else if (steer !== 0) a -= T.steerDrag; }
 
     // zijwaarts: voet stuurt, bocht duwt naar buiten
