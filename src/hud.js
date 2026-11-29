@@ -5,6 +5,8 @@ const CSSCOL = ['var(--blue)', 'var(--red)', 'var(--black)'];
 const NAME = ['BLAUW', 'ROOD', 'ZWART'];
 const ICON = {
   bal: '<svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="17" fill="#fff"/><circle cx="18" cy="19" r="5" fill="#e3eefb"/><circle cx="30" cy="31" r="3.5" fill="#e3eefb"/></svg>',
+  bal3: '<svg viewBox="0 0 48 48"><circle cx="15" cy="31" r="11" fill="#fff"/><circle cx="33" cy="31" r="11" fill="#fff"/><circle cx="24" cy="16" r="11" fill="#fff"/><circle cx="20" cy="12" r="3" fill="#e3eefb"/><circle cx="11" cy="27" r="3" fill="#e3eefb"/><circle cx="29" cy="27" r="3" fill="#e3eefb"/></svg>',
+  schild: '<svg viewBox="0 0 48 48"><circle cx="24" cy="31" r="13" fill="#fff"/><circle cx="24" cy="13" r="9" fill="#fff"/><circle cx="21" cy="11" r="1.6" fill="#16202e"/><circle cx="27" cy="11" r="1.6" fill="#16202e"/><path d="M24 14l7 2-7 2z" fill="#ff8a1f"/><circle cx="24" cy="27" r="1.6" fill="#16202e"/><circle cx="24" cy="34" r="1.6" fill="#16202e"/></svg>',
   thermos: '<svg viewBox="0 0 48 48"><rect x="16" y="12" width="16" height="30" rx="4" fill="#e5352b"/><rect x="18" y="5" width="12" height="9" rx="2" fill="#fff"/><path d="M27 20l-7 9h5l-3 8 8-10h-5z" fill="#ffc928"/></svg>',
 };
 
@@ -60,10 +62,11 @@ export function createHud(W, R) {
         const g = R.gainT > 0 ? R.gain : 0;
         if (last.g !== g) { last.g = g; el.gain.classList.toggle('hide', g === 0); el.gain.classList.toggle('down', g < 0); el.gain.textContent = g > 0 ? `▲ ${g} ${g === 1 ? 'plaats' : 'plaatsen'}` : `▼ ${-g} ${g === -1 ? 'plaats' : 'plaatsen'}`; }
       }
-      if (STAGE >= 4 && last.item !== r.item) {
-        last.item = r.item; el.item.classList.toggle('empty', !r.item);
+      const itemKey = r.item ? r.item + r.itemN : '';
+      if (STAGE >= 4 && last.item !== itemKey) {
+        last.item = itemKey; el.item.classList.toggle('empty', !r.item);
         el.item.firstElementChild.innerHTML = r.item ? ICON[r.item] : '';
-        el.itemLbl.textContent = r.item === 'bal' ? 'Sneeuwbal · tik om te gooien' : r.item === 'thermos' ? 'Turbo-thermos · tik voor boost' : '';
+        el.itemLbl.textContent = r.item === 'bal' ? 'Sneeuwbal · tik om te gooien' : r.item === 'bal3' ? `Sneeuwbal x${r.itemN} · tik om te gooien` : r.item === 'schild' ? 'Sneeuwpop-schild · tik om aan te zetten' : r.item === 'thermos' ? 'Turbo-thermos · tik voor boost' : '';
       }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) el.banner.classList.remove('show'); }
     },

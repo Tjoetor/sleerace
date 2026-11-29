@@ -177,9 +177,12 @@ export function createView(canvas, W) {
     });
     const flame = box(0.34, 0.3, 1.1, 0xff8a1f, 0, 0.36, 1.25, sled); flame.visible = false;   // boost
     const sparks = [-1, 1].map((sd) => { const m = box(0.22, 0.22, 0.5, 0xfff2a8, sd * 0.3, 0.12, 0.95, sled); m.visible = false; return m; });   // powerslide: kleur = hoe vol
-    root.add(sled, fig);
+    // sneeuwpop-schild: een doorzichtige sneeuwbol rond slee en figuur, zichtbaar zolang het schild heel is
+    const shield = new THREE.Mesh(new THREE.SphereGeometry(1.25, 14, 10), new THREE.MeshBasicMaterial({ color: 0x39c6f0, transparent: true, opacity: 0.32, depthWrite: false }));
+    shield.position.set(0, 0.85, 0.1); shield.visible = false;
+    root.add(sled, fig, shield);
     root.scale.setScalar(1.25);
-    return { root, sled, fig, legs, flame, sparks, foot: [0, 0], lean: 0, yaw: 0 };
+    return { root, sled, fig, legs, flame, sparks, shield, foot: [0, 0], lean: 0, yaw: 0 };
   }
   const shadowGeo = new THREE.CircleGeometry(0.95, 16); shadowGeo.rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({ color: 0x1b2430, transparent: true, opacity: 0.28, depthWrite: false });
@@ -218,6 +221,7 @@ export function createView(canvas, W) {
     o.root.rotation.y = -F.th - o.yaw;
     o.root.rotation.x = -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0);
     o.root.rotation.z = o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0);
+    o.shield.visible = !!r.shield && r.mode !== 'done'; if (o.shield.visible) o.shield.scale.setScalar(1 + Math.sin(r.time * 6) * 0.04);
     o.flame.visible = r.boosting && r.mode === 'race'; if (o.flame.visible) o.flame.scale.z = 0.6 + Math.random() * 0.8;
     for (const m of o.sparks) { m.visible = r.sliding; if (r.sliding) { m.material.color.setHex(r.boost < 0.25 ? 0xffffff : r.boost < 0.6 ? 0xffc928 : r.boost < 1 ? 0xff8a1f : 0x39c6f0); m.scale.set(1 + r.boost * 1.4, 1 + Math.random() * (0.5 + r.boost * 2), 1 + Math.random() * (1 + r.boost * 2)); } }
     o.shadow.position.set(x, y + 0.04, z); o.shadow.scale.setScalar(1 / (1 + r.h * 0.5));

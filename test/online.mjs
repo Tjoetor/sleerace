@@ -46,6 +46,10 @@ const back = await A.evaluate(() => { const g = window.__game, p = g.player; ret
 const backSeen = await B.evaluate(() => { const g = window.__game, r = [...g.remotes.values()][0]; return { path: r.path, voorSplitsing: +(g.W.sA - r.s).toFixed(0) }; });
 ok(back.path === 0 && back.voorSplitsing > 0 && back.voorSplitsing <= 45, 'crash in de shortcut zet Anna terug: ' + JSON.stringify(back));
 ok(backSeen.path === 0 && Math.abs(backSeen.voorSplitsing - back.voorSplitsing) < 30, 'Bas ziet Anna terug voor de splitsing: ' + JSON.stringify(backSeen));
+// Schild: Anna zet een schild aan, Bas ziet het rond haar slee.
+await A.evaluate(() => { const g = window.__game; g.player.item = 'schild'; g.fire(); });
+await A.waitForTimeout(700);
+ok(await A.evaluate(() => window.__game.player.shield === true && window.__game.player.item === null) && await B.evaluate(() => [...window.__game.remotes.values()][0].shield === true), 'schild: Anna heeft het aan en Bas ziet het');
 console.log(errs.length ? 'PAGINAFOUTEN: ' + errs.join(' | ') : 'geen paginafouten');
 console.log(fails.length ? `${fails.length} FOUT` : 'alles ok');
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

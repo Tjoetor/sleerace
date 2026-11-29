@@ -108,7 +108,8 @@ if (ONLINE) {
   $('online').addEventListener('click', () => { location.search = '?k=' + (room || (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase()); });
 }
 
-function fire() { if (state === 'race' && player.item) { hud.banner(player.item === 'bal' ? 'GOOI!' : 'TURBO!', 0.7, 'go'); useItem(R, player, T); } }
+const ITEM_USE = { bal: 'GOOI!', bal3: 'GOOI!', thermos: 'TURBO!', schild: 'SCHILD AAN!' }, ITEM_GOT = { bal: 'SNEEUWBAL!', bal3: 'SNEEUWBAL x3!', thermos: 'THERMOS!', schild: 'SCHILD!' };
+function fire() { if (state === 'race' && player.item && player.mode === 'race') { hud.banner(ITEM_USE[player.item], 0.7, 'go'); useItem(R, player, T); } }
 $('item').addEventListener('pointerdown', (e) => { e.preventDefault(); fire(); });
 window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); fire(); } });
 
@@ -172,11 +173,13 @@ function tick(dt) {
       else if (ev === 'pushed') hud.banner('GEDUWD!', 0.8, 'crash');
       else if (ev === 'push') hud.banner('DUW!', 0.6, 'go');
       else if (ev === 'shortcut') { usedShort = true; hud.banner('SHORTCUT!', 1.1, 'go'); }
-      else if (ev === 'back') { usedShort = false; hud.banner('TERUG NAAR DE SPLITSING!', 1.6, 'crash'); view.resetCamera(); }
+      else if (ev === 'back') { usedShort = false; hud.banner('OPNIEUW KIEZEN!', 1.6, 'crash'); view.resetCamera(); }
       else if (ev === 'jump') hud.banner('SPRONG!', 0.7, 'go');
       else if (ev === 'boost') hud.banner('BOOST!', 0.7, 'go');
       else if (ev === 'brakeEmpty') hud.banner('REM LEEG!', 1.1, 'crash');
-      else if (ev === 'item') hud.banner(player.item === 'bal' ? 'SNEEUWBAL!' : 'THERMOS!', 0.8, 'go');
+      else if (ev === 'item') hud.banner(ITEM_GOT[player.item], 0.8, 'go');
+      else if (ev === 'block') hud.banner('GEBLOKT!', 1.0, 'go');
+      else if (ev === 'geblokt') hud.banner('AFGEKETST!', 0.9, 'crash');
       else if (ev === 'hit') hud.banner('GERAAKT!', 1.0, 'crash');
       else if (ev === 'raak') hud.banner('RAAK!', 0.9, 'go');
       else if (ev === 'finish') { state = 'end'; endT = 1.6; place = player.rank; hud.banner('FINISH!', 1.6, 'go'); }
