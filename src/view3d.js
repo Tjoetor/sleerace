@@ -781,7 +781,7 @@ export function createView(canvas, W) {
     for (const b of list) { W.paths[b.path].at(b.s, F); b.w = [F.x + Math.cos(F.th) * b.d, F.y + 1.45, F.z + Math.sin(F.th) * b.d]; b.th = F.th; const sp = new THREE.Sprite(glowMat); sp.scale.setScalar(3.6); sp.position.set(b.w[0], b.w[1], b.w[2]); scene.add(sp); glows.push(sp); }
   }
   const ballMat = lam(0xf4f8ff), ballPool = [];
-  for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 2), ballMat); m.visible = false; m.castShadow = true; scene.add(m); ballPool.push(m); }
+  for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 2), ballMat); m.visible = false; m.castShadow = true; scene.add(m); ballPool.push(m); }
 
   // ---------- één beeld ----------
   let first = true, lastBand = 1e9;
