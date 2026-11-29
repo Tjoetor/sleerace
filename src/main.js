@@ -1,5 +1,6 @@
 import { buildWorld } from './track.js';
-import { createRace, gridRace, goRace, stepRace, useItem } from './sim.js';
+import { createRace, createRacer, gridRace, goRace, stepRace, useItem, packState, applyRemote } from './sim.js';
+import { joinRoom } from './net.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView } from './view.js';
 import { createInput } from './input.js';
@@ -11,7 +12,9 @@ if (STAGE >= 5) loadStored();
 const W = buildWorld();
 const view = createView($('c'), W);
 const feet = createInput(stage);
-const R = createRace(W);
+// Online: een link met ?k=CODE is een kamer. Dan rijden alleen mensen; zonder code speel je alleen tegen de computer.
+const Q = new URLSearchParams(location.search), ROOM = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), ONLINE = !!ROOM;
+const R = createRace(W, ONLINE ? 0 : 11);
 const player = R.player;
 for (const r of R.racers) view.addRider(r);
 view.setBoxes(R.boxes);
@@ -30,7 +33,8 @@ $('tips').textContent = ['Te snel tegen de wand of een boom is een crash. Oranje
 let state = 'menu', countT = 0, endT = 0, acc = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
 
 function start() {
-  gridRace(R); view.resetCamera(); usedShort = false; raceT = 0;
+  gridRace(R);
+  if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; } view.resetCamera(); usedShort = false; raceT = 0;
   state = 'count'; countT = 3; acc = 0;
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
@@ -44,13 +48,38 @@ function finish() {
   $('banner').classList.remove('show');
   $('endScr').classList.remove('hide');
 }
-$('go').addEventListener('click', start);
-$('again').addEventListener('click', start);
+const startAll = () => { if (ONLINE) net.send('go', 0); start(); };   // online: wie op start drukt, start voor iedereen
+$('go').addEventListener('click', startAll);
+$('again').addEventListener('click', startAll);
 $('menu').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); });
+
+// ---- online: lobby en de sleeën van de anderen
+const remotes = new Map(), LOOKS = [[0x2f7de1, 0xffffff], [0x23b26d, 0xffc928], [0x8e44ad, 0x16181d], [0xff8a1f, 0x39c6f0], [0xe91e8c, 0xffffff], [0x16a3a3, 0xe5352b]];
+let net = null, sendAcc = 0;
+if (ONLINE) {
+  const nameIn = $('nameIn');
+  try { nameIn.value = localStorage.getItem('sleerace.naam') || ''; } catch (e) { /* geen opslag */ }
+  const myName = () => nameIn.value.trim().slice(0, 12) || 'Speler';
+  $('lobby').classList.remove('hide'); $('roomTxt').textContent = 'Kamer ' + ROOM + ' · stuur deze link naar wie mee wil doen';
+  net = joinRoom(ROOM, myName, Q.has('lokaal'), {
+    status: (s) => { $('netTxt').textContent = s; },
+    peers: (list) => {
+      for (const p of list) if (!remotes.has(p.id)) { const r = createRacer(p.id); r.remote = true; r.look = LOOKS[remotes.size % LOOKS.length]; r.s = W.sStart - 6; remotes.set(p.id, r); R.racers.push(r); view.addRider(r); }
+      for (const [id, r] of remotes) if (!list.some((p) => p.id === id)) { remotes.delete(id); R.racers.splice(R.racers.indexOf(r), 1); view.removeRider(id); }
+      $('who').textContent = list.length ? 'Ook hier: ' + list.map((p) => p.name).join(', ') : 'Nog niemand anders. Wacht tot de anderen de link openen.';
+      $('go').textContent = list.length ? 'START VOOR IEDEREEN' : 'START';
+    },
+    msg: (e, d, from) => { if (e === 's') { const r = remotes.get(from); if (r) applyRemote(r, d, W); } else if (e === 'go') start(); },
+  });
+  nameIn.addEventListener('change', () => { try { localStorage.setItem('sleerace.naam', nameIn.value); } catch (e) { /* geen opslag */ } net.rename(); });
+} else if (window.self === window.top && /^https?:$/.test(location.protocol)) {
+  $('online').classList.remove('hide');
+  $('online').addEventListener('click', () => { location.search = '?k=' + Math.random().toString(36).slice(2, 6).toUpperCase(); });
+}
 
 function fire() { if (state === 'race' && player.item) { hud.banner(player.item === 'bal' ? 'GOOI!' : 'TURBO!', 0.7, 'go'); useItem(R, player, T); } }
 $('item').addEventListener('pointerdown', (e) => { e.preventDefault(); fire(); });
-window.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); fire(); } });
+window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); fire(); } });
 
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight;
@@ -90,7 +119,7 @@ if (STAGE >= 5) {
   $('tuneReset').addEventListener('click', () => { Object.assign(T, DEFAULTS); saveStored(); rows.forEach((p) => p()); });
   let taps = [];
   $('corner').addEventListener('pointerdown', () => { const now = performance.now(); taps = taps.filter((t) => now - t < 1200); taps.push(now); if (taps.length >= 3) { taps = []; open(true); } });
-  window.addEventListener('keydown', (e) => { if (e.key === 't') open(!tuneOpen); });
+  window.addEventListener('keydown', (e) => { if (e.key === 't' && e.target.tagName !== 'INPUT') open(!tuneOpen); });
 }
 
 function tick(dt) {
@@ -126,6 +155,7 @@ function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
   const stop = paused || tuneOpen;
   if (!stop) tick(dt);
+  if (net && (sendAcc += dt) >= 1 / 12) { sendAcc = 0; if (state !== 'menu') net.send('s', packState(player)); }   // 12x per seconde je eigen slee
   W.paths[player.path].at(player.s, F);
   hud.update(R, state === 'race' && !auto ? feet : { l: player.footL, r: player.footR }, F, stop ? 0 : dt);
   view.render(R, stop ? 0 : dt);
@@ -134,4 +164,4 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { W, T, S, R, player, start, tick, view, STAGE, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire };
+window.__game = { W, T, S, R, player, start, tick, view, STAGE, remotes, ONLINE, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire };

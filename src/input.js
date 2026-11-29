@@ -22,6 +22,7 @@ export function createInput(stage) {
   for (const ev of ['touchstart', 'touchmove', 'touchend']) stage.addEventListener(ev, (e) => { if (!isUi(e)) e.preventDefault(); }, { passive: false });
   for (const ev of ['gesturestart', 'gesturechange', 'contextmenu', 'selectstart', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault());
   const key = (down) => (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
     if (k === 'arrowleft' || k === 'a') keys.l = down; else if (k === 'arrowright' || k === 'd') keys.r = down; else return;
     e.preventDefault(); sync();

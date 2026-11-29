@@ -248,6 +248,27 @@ export function createRace(W, nAI = 11) {
   return R;
 }
 
+// ---- online: de slee van een andere speler. Zijn toestel simuleert; wij tekenen bij en schatten kort vooruit.
+const KEYS = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR', 'braking', 'air', 'crashCause', 'crashDir', 'sliding', 'slideDir', 'boosting', 'boost', 'inv', 'wob', 'finished', 'time'];
+export function packState(r) { return KEYS.map((k) => (typeof r[k] === 'number' ? Math.round(r[k] * 100) / 100 : r[k])); }
+export function applyRemote(r, arr, W) {
+  const m = {}; KEYS.forEach((k, i) => { m[k] = arr[i]; });
+  const jump = m.path !== r.path || Math.abs(m.s - r.s) > 25 || r.mode === 'grid';
+  if (m.mode === 'crash' && r.mode !== 'crash') r.crashT = 0;
+  if (m.finished && !r.finished) r.finishT = m.time;
+  r.ns = m.s; r.nd = m.d; r.age = 0;
+  delete m.s; delete m.d; Object.assign(r, m);
+  if (jump) { r.s = r.ns; r.d = r.nd; }
+}
+function stepRemote(r, dt, W) {
+  if (r.ns == null) return;
+  r.age += dt; const k = 1 - Math.exp(-12 * dt), a = Math.min(r.age, 0.4);
+  r.s += (r.ns + (r.mode === 'race' || r.mode === 'crash' ? r.v * a : 0) - r.s) * k;
+  r.d += (r.nd + r.vd * Math.min(a, 0.15) - r.d) * k;
+  if (r.mode === 'crash') r.crashT += dt;
+  r.prog = progress(W, r.path, r.s);
+}
+
 // Rasterstart: rijen van drie, speler in het midden van het veld
 export function gridRace(R) {
   const W = R.W, n = R.racers.length;
@@ -281,6 +302,7 @@ export function useItem(R, r, T) {
 export function stepRace(R, inp, dt, T, S, t) {
   const W = R.W, pl = R.player;
   for (const r of R.racers) {
+    if (r.remote) { stepRemote(r, dt, W); continue; }
     if (r.ai) {
       // Elastiek: elke tegenstander heeft een eigen plek t.o.v. de speler (van 60 m erachter tot 140 m ervoor).
       // Wie verder vooruit raakt, vertraagt; wie verder achterop raakt, versnelt. Zo blijft het veld rond de speler,
@@ -301,17 +323,19 @@ export function stepRace(R, inp, dt, T, S, t) {
       const dd = a.d - b.d, ds = a.s - b.s;
       if (Math.abs(ds) >= 1.8 || Math.abs(dd) >= 1.2) continue;
       const sgn = dd >= 0 ? 1 : -1, p = (1.2 - Math.abs(dd)) * 0.5 * sgn;
-      a.d += p; b.d -= p;
+      if (!a.remote) a.d += p; if (!b.remote) b.d -= p;
       // Duwen bij contact: wie naar de ander toe stuurt, duwt. De ander glijdt weg, tegen de wand of de afgrond in.
       // tegenstanders: alleen de agressieve duwen bewust
       const aPush = !(a.ai && !a.ai.aggr) && !a.braking && (sgn > 0 ? a.footL && !a.footR : a.footR && !a.footL) && a.pushCd <= 0 && b.inv <= 0 && b.shove <= 0;
       const bPush = !(b.ai && !b.ai.aggr) && !b.braking && (sgn > 0 ? b.footR && !b.footL : b.footL && !b.footR) && b.pushCd <= 0 && a.inv <= 0 && a.shove <= 0;
       if (aPush !== bPush) {
         const pu = aPush ? a : b, vi = aPush ? b : a, dir = aPush ? -sgn : sgn;
-        vi.vd = dir * T.pushPower; vi.shove = T.pushTime; pu.vd = -dir * 2; pu.pushCd = 0.7; vi.ev.push('pushed'); pu.ev.push('push');
-      } else { a.vd += p * 2; b.vd -= p * 2; }
+        // online beslist elk toestel alleen over zijn eigen slee: wie geduwd wordt, voelt het op zijn eigen scherm
+        if (!vi.remote) { vi.vd = dir * T.pushPower; vi.shove = T.pushTime; vi.ev.push('pushed'); }
+        if (!pu.remote) { pu.vd = -dir * 2; pu.pushCd = 0.7; pu.ev.push('push'); }
+      } else { if (!a.remote) a.vd += p * 2; if (!b.remote) b.vd -= p * 2; }
       // van achteren: je rijdt niet door iemand heen
-      if (Math.abs(a.d - b.d) < 0.9) { const rear = ds < 0 ? a : b, front = ds < 0 ? b : a; if (rear.v > front.v) { rear.v = front.v; front.v += 0.4; } }
+      if (Math.abs(a.d - b.d) < 0.9) { const rear = ds < 0 ? a : b, front = ds < 0 ? b : a; if (rear.v > front.v) { if (!rear.remote) rear.v = front.v; if (!front.remote) front.v += 0.4; } }
     }
     rank(R);
     if (pl.rank !== R.lastRank && pl.mode !== 'grid') { R.gain = R.gainT > 0 ? R.gain + (R.lastRank - pl.rank) : R.lastRank - pl.rank; R.gainT = 2.5; R.lastRank = pl.rank; }

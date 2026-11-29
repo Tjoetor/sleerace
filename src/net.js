@@ -1,0 +1,37 @@
+// Netwerklaag, los van het spel: een kamer, wie er is, en berichten naar de anderen.
+// Nu via Supabase Realtime (Broadcast + Presence). ?lokaal=1 gebruikt BroadcastChannel tussen tabbladen, om te testen.
+// De sleutel hieronder is de publieke sleutel: die mag in de pagina staan.
+import { createClient } from '@supabase/supabase-js';
+const URL_ = 'https://hicnqyecrcozvwjbxuxh.supabase.co', KEY = 'sb_publishable_2YyO0LGAc-EH65MDMuBLVw_KbngHG_h';
+
+export function joinRoom(room, name, local, on) {   // on = { peers(lijst), msg(event, data, van), status(tekst) }
+  const id = Math.random().toString(36).slice(2, 10), since = Date.now();
+  const me = () => ({ id, name: name(), since });
+  if (local) {
+    const bc = new BroadcastChannel('sleerace-' + room), peers = new Map();
+    const hello = () => bc.postMessage({ e: '_hi', d: me(), f: id });
+    bc.onmessage = ({ data: m }) => {
+      if (m.e === '_hi') { const isNew = !peers.has(m.f); peers.set(m.f, { ...m.d, seen: Date.now() }); on.peers([...peers.values()]); if (isNew) hello(); }
+      else if (m.e === '_bye') { peers.delete(m.f); on.peers([...peers.values()]); }
+      else on.msg(m.e, m.d, m.f);
+    };
+    hello(); setInterval(hello, 2000); addEventListener('pagehide', () => bc.postMessage({ e: '_bye', f: id }));
+    on.status('verbonden (lokale test)');
+    return { id, send: (e, d) => bc.postMessage({ e, d, f: id }), rename: hello };
+  }
+  const sb = createClient(URL_, KEY, { realtime: { params: { eventsPerSecond: 30 } } });
+  const ch = sb.channel('sleerace-' + room, { config: { broadcast: { self: false }, presence: { key: id } } });
+  let ready = false;
+  ch.on('broadcast', { event: 'm' }, ({ payload: m }) => on.msg(m.e, m.d, m.f));
+  ch.on('presence', { event: 'sync' }, () => {
+    const st = ch.presenceState(), list = [];
+    for (const k in st) if (k !== id && st[k][0]) list.push({ id: k, name: st[k][0].name, since: st[k][0].since });
+    on.peers(list);
+  });
+  ch.subscribe((s) => {
+    ready = s === 'SUBSCRIBED';
+    on.status(ready ? 'verbonden' : s === 'CHANNEL_ERROR' ? 'geen verbinding' : s === 'TIMED_OUT' ? 'verbinding duurt te lang' : 'verbinden…');
+    if (ready) ch.track(me());
+  });
+  return { id, send: (e, d) => { if (ready) ch.send({ type: 'broadcast', event: 'm', payload: { e, d, f: id } }); }, rename: () => { if (ready) ch.track(me()); } };
+}

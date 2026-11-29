@@ -190,6 +190,8 @@ export function createView(canvas, W) {
     scene.add(o.root, o.shadow); riders.set(r.id, o); return o;
   }
 
+  function removeRider(id) { const o = riders.get(id); if (o) { scene.remove(o.root, o.shadow); riders.delete(id); } }
+
   // ---- sneeuwspray
   const NP = 70, parts = [];
   const pMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: 0xffffff }), NP);
@@ -303,5 +305,5 @@ export function createView(canvas, W) {
     renderer.render(scene, camera);
   }
 
-  return { addRider, setBoxes, render, resize, resetCamera: () => { cam.init = false; }, renderer, scene, camera };
+  return { addRider, removeRider, setBoxes, render, resize, resetCamera: () => { cam.init = false; }, renderer, scene, camera };
 }

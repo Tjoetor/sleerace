@@ -6,4 +6,5 @@ const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const html = readFileSync('src/index.template.html', 'utf8').replace('/*BUNDLE*/', () => js);
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
+mkdirSync('docs', { recursive: true }); writeFileSync('docs/index.html', html);   // docs/ is wat de website toont
 console.log('stap', 'abcde'[STAGE - 1], 'dist/index.html', (html.length / 1024).toFixed(0), 'KB');
