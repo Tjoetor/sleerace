@@ -1,0 +1,44 @@
+// Online verloop met twee tabbladen via ?lokaal=1 (BroadcastChannel in plaats van Supabase):
+// lobby, starterrol, gezamenlijke start, elkaars slee zien rijden, en remmen met twee voeten die niet precies gelijk landen.
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+const require = createRequire('/opt/npm-tools/node_modules/');
+const { chromium } = require('playwright');
+const html = readFileSync(process.cwd() + '/dist/index.html');
+const srv = createServer((q, s) => { s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(html); }).listen(0);
+const url = `http://localhost:${srv.address().port}/?k=TEST&lokaal=1`;
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
+const ctx = await browser.newContext({ viewport: { width: 900, height: 560 } });
+// Een tabblad op de achtergrond krijgt geen animatieframes; in de test laten we beide tabbladen op een klok lopen.
+await ctx.addInitScript(() => { window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); });
+const errs = [], fails = [];
+const ok = (c, t) => { console.log((c ? 'ok   ' : 'FOUT ') + t); if (!c) fails.push(t); };
+const open = async (name) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(url); await p.fill('#nameIn', name); await p.dispatchEvent('#nameIn', 'change'); return p; };
+const A = await open('Anna'), B = await open('Bas');
+await A.waitForTimeout(2600);
+const txt = (p, id) => p.evaluate((id) => document.getElementById(id).textContent, id);
+ok((await txt(A, 'who')).includes('Bas') && (await txt(B, 'who')).includes('Anna'), 'lobby: beide zien elkaars naam — ' + await txt(A, 'who'));
+await A.click('#go'); await A.waitForTimeout(2600);
+ok((await txt(A, 'go')) === 'START' && await B.evaluate(() => document.getElementById('go').classList.contains('hide')), 'starterrol: Anna kan starten, Bas wacht — ' + await txt(B, 'roomTxt'));
+await A.click('#go'); await A.waitForTimeout(400);
+ok(await A.evaluate(() => window.__game.state) === 'count' && await B.evaluate(() => window.__game.state) === 'count', 'gezamenlijke start: beide tellen af');
+// software-render is traag: wacht tot beide echt een stuk gereden hebben
+for (const p of [A, B]) await p.waitForFunction(() => window.__game.player.s > 80, null, { timeout: 60000 });
+await A.waitForTimeout(500);
+const see = (p) => p.evaluate(() => { const g = window.__game, r = [...g.remotes.values()][0]; return { me: +g.player.s.toFixed(0), other: r ? +r.s.toFixed(0) : null, mode: r && r.mode, n: g.R.racers.length }; });
+const a = await see(A), b = await see(B);
+ok(a.other > 40 && b.other > 40 && Math.abs(a.other - b.me) < 25 && Math.abs(b.other - a.me) < 25, `elkaar zien rijden: Anna ${JSON.stringify(a)}, Bas ${JSON.stringify(b)}`);
+// Remmen op een recht stuk met de rechtervoet 80 ms na de linker: Anna mag amper opzij gaan, en Bas moet haar zien remmen.
+await A.evaluate(() => { const p = window.__game.player; p.s = 700; p.d = 0; p.vd = 0; p.v = 22; p.mode = 'race'; });
+await A.bringToFront(); await A.waitForTimeout(150);
+const d0 = await A.evaluate(() => window.__game.player.d);
+await A.keyboard.down('ArrowLeft'); await A.waitForTimeout(80); await A.keyboard.down('ArrowRight'); await A.waitForTimeout(350);
+const mid = await A.evaluate(() => { const p = window.__game.player; return { d: p.d, braking: p.braking }; });
+const seen = await B.evaluate(() => [...window.__game.remotes.values()][0].braking);
+await A.keyboard.up('ArrowLeft'); await A.keyboard.up('ArrowRight');
+ok(mid.braking && Math.abs(mid.d - d0) < 0.35, `remmen met 80 ms tussen de voeten: ${Math.abs(mid.d - d0).toFixed(2)} m opzij`);
+ok(seen === true, 'Bas ziet Anna remmen');
+console.log(errs.length ? 'PAGINAFOUTEN: ' + errs.join(' | ') : 'geen paginafouten');
+console.log(fails.length ? `${fails.length} FOUT` : 'alles ok');
+await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

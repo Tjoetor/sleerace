@@ -16,6 +16,7 @@ export function createRacer(id, isPlayer = false) {
     brakeE: 1, brakeLock: false,                 // remenergie
     slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false,
     wob: 0, item: null, itemT: 0, shove: 0, pushCd: 0, falls: 0,
+    oneT: 0, oneVd: 0, oneFrom: 0,               // speling tussen twee voeten (zie stepRacer)
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, prog: 0, spdMul: 1, rank: 1,
     ev: [],                  // gebeurtenissen van deze stap, voor beeld en HUD
   };
@@ -26,6 +27,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
     path: 0, s, d, v: 0, vd: 0, h: 0, vh: 0, air: false, mode: 'grid', delay: 0, crashT: 0, inv: 0,
     footL: false, footR: false, braking: false, brakeE: 1, brakeLock: false,
     slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, wob: 0, item: null, itemT: 0, shove: 0, pushCd: 0, falls: 0,
+    oneT: 0, oneVd: 0, oneFrom: 0,
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, spdMul: 1,
   });
   r.prog = r.s; r.ev.length = 0;
@@ -70,6 +72,17 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (r.pushCd > 0) r.pushCd -= dt;
     const L = !!inp.l, R = !!inp.r;
     r.footL = L; r.footR = R;
+    // Twee duimen landen nooit in dezelfde fractie van een seconde. Zonder speling stuurt die ene voet je dan eerst opzij.
+    // Komt de tweede voet binnen T.brakeGrace (remmen), of gaat hij binnen die tijd ook los (rem lossen), dan was sturen
+    // niet de bedoeling en draaien we de zijwaartse ruk terug. Sturen zelf krijgt zo geen vertraging.
+    if (!inp.auto && T.brakeGrace > 0) {
+      const n = (L ? 1 : 0) + (R ? 1 : 0);
+      if (n === 1) { if (r.oneT === 0) r.oneVd = r.vd; r.oneT += dt; }
+      else {
+        if (r.oneT > 0 && r.oneT <= T.brakeGrace && (n === 2 || r.oneFrom === 2)) r.vd = r.oneVd;
+        r.oneT = 0; r.oneFrom = n;
+      }
+    }
     const both = L && R && !r.air;
     const help = r.isPlayer && S.assist && STAGE >= 5 ? T.assist : 0;
 
@@ -197,7 +210,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
 // Stuurautomaat: test het parcours in Node en bestuurt de tegenstanders.
 export function autopilot(r, W, T, o = {}) {
-  const out = { l: false, r: false };
+  const out = { l: false, r: false, auto: true };   // auto: de automaat drukt altijd precies gelijk, dus geen speling nodig
   if (r.mode !== 'race') return out;
   const P = W.paths[r.path];
   const look = clamp(r.v * 1.4, 12, 45);
