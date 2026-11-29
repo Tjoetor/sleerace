@@ -17,6 +17,7 @@ export function createRacer(id, isPlayer = false) {
     slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false,
     wob: 0, item: null, itemT: 0, shove: 0, pushCd: 0, falls: 0,
     oneT: 0, oneVd: 0, oneFrom: 0,               // speling tussen twee voeten (zie stepRacer)
+    crashShort: false, noShort: false,           // gecrasht in de shortcut -> terug naar de splitsing; de automaat kiest daarna de veilige route
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, prog: 0, spdMul: 1, rank: 1,
     ev: [],                  // gebeurtenissen van deze stap, voor beeld en HUD
   };
@@ -27,7 +28,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
     path: 0, s, d, v: 0, vd: 0, h: 0, vh: 0, air: false, mode: 'grid', delay: 0, crashT: 0, inv: 0,
     footL: false, footR: false, braking: false, brakeE: 1, brakeLock: false,
     slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, wob: 0, item: null, itemT: 0, shove: 0, pushCd: 0, falls: 0,
-    oneT: 0, oneVd: 0, oneFrom: 0,
+    oneT: 0, oneVd: 0, oneFrom: 0, crashShort: false, noShort: false,
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, spdMul: 1,
   });
   r.prog = r.s; r.ev.length = 0;
@@ -35,6 +36,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
 
 function startCrash(r, cause, dir) {
   r.mode = 'crash'; r.crashT = 0; r.crashCause = cause; r.crashDir = dir; r.crashes++;
+  r.crashShort = r.path === 1;
   r.vd = 0; r.air = false; r.h = 0; r.vh = 0; r.sliding = false; r.slideT = 0; r.boost = 0; r.boosting = false; r.wob = 0;
   r.shove = 0;
   if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else r.ev.push('crash');
@@ -58,7 +60,14 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     const tgt = clamp(r.d, F.wl + m, F.wr - m);
     if (fall) r.d += r.crashDir * 2 * dt; else r.d += (tgt - r.d) * (1 - Math.exp(-3 * dt));
     adv();
-    if (r.crashT >= (fall ? T.fallTime : T.crashTime)) { r.d = fall ? tgt : r.d; r.mode = 'race'; r.inv = T.invTime; r.v = Math.max(r.v, T.respawnV); r.ev.push('respawn'); }
+    if (r.crashT >= (fall ? T.fallTime : T.crashTime)) {
+      r.d = fall ? tgt : r.d; r.mode = 'race'; r.inv = T.invTime; r.v = Math.max(r.v, T.respawnV); r.ev.push('respawn');
+      // Wie in de shortcut crasht of valt, begint opnieuw vóór de splitsing en moet opnieuw kiezen (wens van Andy en de kids).
+      if (r.crashShort && T.shortBack >= 0.5) {
+        r.path = 0; r.s = W.sA - T.shortBackDist; W.main.at(r.s, F); r.d = (F.wl + F.wr) / 2; r.vd = 0; r.v = T.respawnV; r.noShort = true; r.ev.push('back');
+      }
+      r.crashShort = false;
+    }
   } else if (r.mode === 'done') {
     r.v = Math.max(0, r.v - 7 * dt);
     r.d += (0 - r.d) * (1 - Math.exp(-0.6 * dt));
@@ -219,7 +228,7 @@ export function autopilot(r, W, T, o = {}) {
   P.at(r.s, F); P.at(beforeFork ? Math.min(r.s + look * 0.5, W.sA - 0.5) : r.s + look * 0.5, G);
   const c = (G.wl + G.wr) / 2, half = (G.wr - G.wl) / 2;
   let target = c + clamp(kA / 0.012, -1, 1) * (o.line ?? 0.55) * Math.max(0, half - 2.2) + (o.bias || 0);
-  if (beforeFork && r.s > W.sA - 90) target = o.shortcut ? W.dB0 : Math.max(target, 0);
+  if (beforeFork && r.s > W.sA - 90) target = o.shortcut && !r.noShort ? W.dB0 : Math.max(target, 0);   // na een mislukte shortcut kiest de automaat veilig
   for (const ob of W.obstacles) {
     if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && Math.abs(target - ob.d) < 2.4) target = ob.d + (ob.d > c ? -2.6 : 2.6);
   }

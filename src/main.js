@@ -172,6 +172,7 @@ function tick(dt) {
       else if (ev === 'pushed') hud.banner('GEDUWD!', 0.8, 'crash');
       else if (ev === 'push') hud.banner('DUW!', 0.6, 'go');
       else if (ev === 'shortcut') { usedShort = true; hud.banner('SHORTCUT!', 1.1, 'go'); }
+      else if (ev === 'back') { usedShort = false; hud.banner('TERUG NAAR DE SPLITSING!', 1.6, 'crash'); view.resetCamera(); }
       else if (ev === 'jump') hud.banner('SPRONG!', 0.7, 'go');
       else if (ev === 'boost') hud.banner('BOOST!', 0.7, 'go');
       else if (ev === 'brakeEmpty') hud.banner('REM LEEG!', 1.1, 'crash');

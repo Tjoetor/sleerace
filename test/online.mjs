@@ -39,6 +39,13 @@ const seen = await B.evaluate(() => [...window.__game.remotes.values()][0].braki
 await A.keyboard.up('ArrowLeft'); await A.keyboard.up('ArrowRight');
 ok(mid.braking && Math.abs(mid.d - d0) < 0.35, `remmen met 80 ms tussen de voeten: ${Math.abs(mid.d - d0).toFixed(2)} m opzij`);
 ok(seen === true, 'Bas ziet Anna remmen');
+// Crash in de shortcut: Anna komt terug vóór de splitsing, en Bas ziet haar daar ook.
+await A.evaluate(() => { const p = window.__game.player; Object.assign(p, { path: 1, s: 80, d: 0, v: 10, mode: 'crash', crashT: 1.9, crashCause: 'boom', crashShort: true }); });
+await A.waitForFunction(() => window.__game.player.mode === 'race', null, { timeout: 20000 }); await A.waitForTimeout(700);
+const back = await A.evaluate(() => { const g = window.__game, p = g.player; return { path: p.path, voorSplitsing: +(g.W.sA - p.s).toFixed(0), tekst: document.getElementById('banner').textContent }; });
+const backSeen = await B.evaluate(() => { const g = window.__game, r = [...g.remotes.values()][0]; return { path: r.path, voorSplitsing: +(g.W.sA - r.s).toFixed(0) }; });
+ok(back.path === 0 && back.voorSplitsing > 0 && back.voorSplitsing <= 45, 'crash in de shortcut zet Anna terug: ' + JSON.stringify(back));
+ok(backSeen.path === 0 && Math.abs(backSeen.voorSplitsing - back.voorSplitsing) < 30, 'Bas ziet Anna terug voor de splitsing: ' + JSON.stringify(backSeen));
 console.log(errs.length ? 'PAGINAFOUTEN: ' + errs.join(' | ') : 'geen paginafouten');
 console.log(fails.length ? `${fails.length} FOUT` : 'alles ok');
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

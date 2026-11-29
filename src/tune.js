@@ -36,6 +36,8 @@ export const DEFAULTS = {
   jumpK: 0.3, jumpBoost: 1.5, grav: 16, airSteer: 0.3,
   assist: 0.6,        // sterkte van de stuurhulp (0..1)
   rubber: 0.3,        // elastiek: hoe sterk tegenstanders ver voor je vertragen en ver achter je versnellen
+  shortBack: 1,       // 1 = wie in de shortcut crasht of valt, begint opnieuw vóór de splitsing; 0 = uit
+  shortBackDist: 45,  // zoveel meter vóór de splitsing kom je terug
   boxTime: 1.5,       // een genomen itemblok komt na zoveel seconden terug (zoals in Mario Kart)
   camSlope: 1,        // camera kantelt mee met de helling: 1 = helemaal (piste lijkt vlak), lager = de piste valt voor je weg
   ballSpeed: 28,      // sneeuwbal vliegt zoveel m/s sneller dan de gooier
@@ -55,6 +57,7 @@ export const FIELDS = [
   ['crashSpeed', 'Crash vanaf snelheid (km/u)', 20, 120, 1], ['crashTime', 'Crash: duur (s)', 0.8, 4, 0.1], ['fallTime', 'Afgrond: duur van een val (s)', 1.5, 6, 0.1],
   ['pushPower', 'Duwen: kracht', 0, 16, 0.5], ['pushTime', 'Duwen: wegglijden (s)', 0.1, 1, 0.05],
   ['jumpK', 'Spronghoogte', 0.1, 0.6, 0.02],
+  ['shortBack', 'Shortcut: crash = terug naar de splitsing (1 = aan)', 0, 1, 1],
   ['boxTime', 'Itemblok: komt terug na (s)', 0.5, 6, 0.1],
   ['camSlope', 'Camera: kantelt mee met de helling (1 = helemaal)', 0, 1, 0.05],
   ['assist', 'Stuurhulp: sterkte', 0, 1, 0.05], ['rubber', 'Tegenstanders: elastiek (0 = uit)', 0, 0.5, 0.02],
