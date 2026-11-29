@@ -194,7 +194,22 @@ export function createView(canvas, W) {
     scene.add(o.root, o.shadow); riders.set(r.id, o); return o;
   }
 
-  function removeRider(id) { const o = riders.get(id); if (o) { scene.remove(o.root, o.shadow); riders.delete(id); } }
+  function removeRider(id) { const o = riders.get(id); if (o) { scene.remove(o.root, o.shadow); if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } riders.delete(id); } }
+
+  // ---- naam boven de slee van een andere speler: een bordje dat altijd naar de camera kijkt en van ver leesbaar blijft
+  function nameTag(o, name) {
+    if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); }
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 96;
+    const g = cv.getContext('2d');
+    g.font = '900 54px system-ui, -apple-system, "Segoe UI", sans-serif';
+    const w = Math.min(360, g.measureText(name).width + 56), x0 = (384 - w) / 2;
+    g.fillStyle = 'rgba(18,28,44,.82)'; g.beginPath(); g.roundRect(x0, 8, w, 80, 40); g.fill();
+    g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 192, 50, 320);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    o.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    o.tag.renderOrder = 10; o.tagName = name; scene.add(o.tag);
+  }
 
   // ---- sneeuwspray
   const NP = 70, parts = [];
@@ -207,7 +222,7 @@ export function createView(canvas, W) {
   // plaats één slee in de wereld
   function place(r, dt, near, far) {
     const o = riders.get(r.id); if (!o) return;
-    if (far) { o.root.visible = o.shadow.visible = false; return; }
+    if (far) { o.root.visible = o.shadow.visible = false; if (o.tag) o.tag.visible = false; return; }
     o.shadow.visible = true;
     const P = W.paths[r.path]; P.at(r.s, F);
     const cx = Math.cos(F.th), sx = Math.sin(F.th);
@@ -217,6 +232,11 @@ export function createView(canvas, W) {
     o.yaw += (yawT - o.yaw) * k;
     o.lean += (clamp(-r.vd * 0.045, -0.35, 0.35) - o.lean) * k;
     o.root.position.set(x, y + r.h, z);
+    if (r.remote && !r.bot && r.name) {
+      if (o.tagName !== r.name) nameTag(o, r.name);
+      const dist = camera.position.distanceTo(o.root.position), k2 = clamp(dist / 16, 1, 6);   // verder weg = groter bordje, zodat het leesbaar blijft
+      o.tag.visible = true; o.tag.position.set(x, y + r.h + 2.7 + k2 * 0.35, z); o.tag.scale.set(4 * k2, 1 * k2, 1);
+    }
     o.root.rotation.order = 'YXZ';
     o.root.rotation.y = -F.th - o.yaw;
     o.root.rotation.x = -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0);
