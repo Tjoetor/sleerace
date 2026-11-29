@@ -74,6 +74,9 @@
   .foot.on { background:rgba(57,198,240,.85); border-color:#fff; box-shadow:0 0 0 .7em rgba(57,198,240,.3), 0 0 2.5em rgba(57,198,240,.7); transform:scale(.96); }
   .hint { position:absolute; left:50%; bottom:1.6em; transform:translateX(-50%); font-size:1.1em; font-weight:800; padding:.5em 1.1em; border-radius:2em; background:rgba(18,28,44,.45); white-space:nowrap; }
   .hint.on { background:var(--ice); color:#0c2533; }
+  .tip { position:absolute; left:50%; bottom:8.6em; transform:translateX(-50%); font-size:1.9em; font-weight:900; padding:.4em 1.1em; border-radius:2em; background:var(--ice); color:#0c2533; border:.14em solid #fff; white-space:nowrap; text-shadow:none; }
+  .hud.teach .foot { animation:teach .6s ease-in-out infinite alternate; }
+  @keyframes teach { from { box-shadow:0 0 0 0 rgba(57,198,240,0); } to { box-shadow:0 0 0 .9em rgba(57,198,240,.55), 0 0 2.5em rgba(57,198,240,.8); background:rgba(57,198,240,.6); } }
   .tag { position:absolute; left:50%; bottom:.15em; transform:translateX(-50%); font-size:.72em; font-weight:700; opacity:.75; white-space:nowrap; }
 
   .banner { position:absolute; left:50%; top:30%; transform:translate(-50%,-50%) scale(.6); font-size:6em; font-weight:900; letter-spacing:.02em; opacity:0; transition:opacity .15s, transform .15s; -webkit-text-stroke:.06em #16202e; paint-order:stroke fill; white-space:nowrap; }
@@ -111,6 +114,7 @@
     <div class="foot l" id="footL"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M30 4H17v20c0 3-2 6-5 8l-5 4c-2 2-1 6 3 6h20c3 0 5-2 5-5V9c0-3-2-5-5-5z"/></svg><small>LINKERVOET</small></div></div>
     <div class="foot r" id="footR"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M18 4h13v20c0 3 2 6 5 8l5 4c2 2 1 6-3 6H18c-3 0-5-2-5-5V9c0-3 2-5 5-5z"/></svg><small>RECHTERVOET</small></div></div>
     <div class="hint shadow" id="hint">Beide voeten = remmen</div>
+    <div class="tip hide" id="tip">REMMEN = BEIDE DUIMEN TEGELIJK</div>
     <div class="meters panel" id="meters">
       <div class="m"><span id="remLbl">REM</span><div class="t"><i id="remBar" style="width:100%"></i></div><span id="remTxt">100%</span></div>
       <div class="m"><span>BOOST</span><div class="t"><i id="boostBar" style="width:0%"></i></div><span id="boostTxt">0%</span></div>

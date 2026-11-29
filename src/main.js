@@ -36,8 +36,10 @@ function start() {
   gridRace(R);
   if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; } view.resetCamera(); usedShort = false; raceT = 0;
   state = 'count'; countT = 3; acc = 0;
+  teach(true);   // remmen was voor de kids niet duidelijk: toon het bij elke start, tot een paar seconden in de race
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
+function teach(on) { if (STAGE < 2) return; $('tip').classList.toggle('hide', !on); $('tip').parentElement.classList.toggle('teach', on); }
 function finish() {
   if (ONLINE) {   // online: na de race gewoon terug naar het startscherm, met je uitslag erbij
     $('lastTxt').textContent = `Vorige race: ${place}e van ${R.racers.length} in ${fmtTime(player.time)}`;
@@ -159,6 +161,7 @@ function tick(dt) {
     else if (now !== before || before === 3 && countT > 2.95) hud.banner(String(now), 0.9, 'count');
   }
   if (state === 'end' && endT > 0) { endT -= dt; if (endT <= 0) finish(); }
+  if (state !== 'count' && !$('tip').classList.contains('hide') && (state !== 'race' || raceT > 8)) teach(false);   // raceT loopt ook tijdens het aftellen (3 s): dus tot 5 s na GO
   acc += dt;
   while (acc >= STEP) {
     acc -= STEP; raceT += STEP;
