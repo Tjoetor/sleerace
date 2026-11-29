@@ -229,9 +229,11 @@ export function autopilot(r, W, T, o = {}) {
   const c = (G.wl + G.wr) / 2, half = (G.wr - G.wl) / 2;
   let target = c + clamp(kA / 0.012, -1, 1) * (o.line ?? 0.55) * Math.max(0, half - 2.2) + (o.bias || 0);
   if (beforeFork && r.s > W.sA - 90) target = o.shortcut && !r.noShort ? W.dB0 : Math.max(target, 0);   // na een mislukte shortcut kiest de automaat veilig
-  for (const ob of W.obstacles) {
-    if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && Math.abs(target - ob.d) < 2.4) target = ob.d + (ob.d > c ? -2.6 : 2.6);
-  }
+  // Alleen de dichtste boom telt. Vroeger won de laatste in de lijst: met twee bomen in zicht (shortcut: om de 34 m)
+  // stuurde de automaat om de verste heen en recht in de dichtste.
+  let near = null;
+  for (const ob of W.obstacles) if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && (!near || ob.s < near.s)) near = ob;
+  if (near && Math.abs(target - near.d) < 2.4) target = near.d + (near.d > c ? -2.6 : 2.6);
   if (G.eR === 1) target -= 1.8; if (G.eL === 1) target += 1.8;       // weg van de afgrond
   const mg = Math.min(1.6, half * 0.4);
   target = clamp(target, G.wl + mg, G.wr - mg);
@@ -242,7 +244,9 @@ export function autopilot(r, W, T, o = {}) {
   out.l = cmd < -0.3; out.r = cmd > 0.3;
   if (Math.abs(kA) > 1e-4) {
     const vSafe = Math.sqrt(T.steerSpeed * (o.nerve ?? 0.8) * (F.eL === 1 || F.eR === 1 || G.eL === 1 || G.eR === 1 ? 0.8 : 1) / (T.drift * Math.abs(kA)));
-    if (r.v > vSafe * 1.05 && !r.air) out.l = out.r = true;
+    // In de smalle shortcut gaat sturen voor remmen: wie daar remt, kan niet sturen en glijdt zo de boom in.
+    const urgent = r.path === 1 && Math.abs(cmd) > (o.shortSteer ?? 0.5);
+    if (r.v > vSafe * 1.05 && !r.air && !urgent) out.l = out.r = true;
   }
   return out;
 }
