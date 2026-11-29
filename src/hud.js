@@ -13,19 +13,61 @@ const ICON = {
 export function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; }
 
 export function createHud(W, R) {
-  // routebalk uit de echte kleurstukken van het parcours
-  const bar = $('bar'), n = Math.round(W.total / DS);
-  let from = 0;
-  for (let i = 1; i <= n; i++) {
-    if (i === n || W.main.col[i] !== W.main.col[from]) {
-      const el = document.createElement('i'); el.style.width = ((i - from) / n * 100) + '%'; el.style.background = CSSCOL[W.main.col[from]];
-      bar.insertBefore(el, $('me')); from = i;
-    }
+  // ---- kaartje van de afdaling: de echte vorm van de baan van boven, gedraaid zodat de start boven staat en de finish onder.
+  // De baan is lang en smal; zijwaarts tekenen we ze 2,4 keer breder, anders is het een rechte streep (schematisch, zoals een circuitkaartje).
+  const NS = 'http://www.w3.org/2000/svg', mk = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
+  const mapEl = $('map'), svg = mk('svg', {}, mapEl), gTrack = mk('g', {}, svg), gDots = mk('g', {}, svg);
+  const mn = W.main, ang = Math.atan2(mn.x[mn.n - 1] - mn.x[0], mn.z[mn.n - 1] - mn.z[0]), ca = Math.cos(ang), sa = Math.sin(ang);
+  const rx = (x, z) => x * ca - z * sa, ry = (x, z) => x * sa + z * ca;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const P of W.paths) for (let i = 0; i < P.n; i++) { const x = rx(P.x[i], P.z[i]), y = ry(P.x[i], P.z[i]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  let sx = 1, sy = 1, ox = 0, oy = 0, em = 16;
+  const HEX = ['#2f7de1', '#e5352b', '#16181d'], MF = {};
+  const line = (P, a, b) => { let d = ''; for (let i = a; i <= b; i++) d += (i === a ? 'M' : 'L') + (ox + rx(P.x[i], P.z[i]) * sx).toFixed(1) + ' ' + (oy + ry(P.x[i], P.z[i]) * sy).toFixed(1); return d; };
+  const dots = new Map();   // één bolletje per slee; mensen groter, in de kleur van hun jas en met hun beginletter
+  function layout() {
+    const stage = $('stage'); em = parseFloat(getComputedStyle(stage).fontSize) || 16;
+    const hEm = stage.clientHeight / em, compact = stage.clientWidth >= stage.clientHeight * 2;   // laag scherm (iPhone): pistekleur verhuist naar het midden
+    const pill = $('piste'), home = compact ? $('fin') : pill0; if (pill.parentElement !== home) home.appendChild(pill);
+    const top = compact ? 11.2 : 15.2, w = compact ? 10 : 12, h = Math.max(9, hEm - top - 13.9);
+    mapEl.style.top = top + 'em'; mapEl.style.width = w + 'em'; mapEl.style.height = h + 'em';
+    const bw = w * em, bh = h * em, pad = 1.3 * em;
+    svg.setAttribute('width', bw); svg.setAttribute('height', bh);
+    sy = (bh - 2 * pad) / (y1 - y0); sx = Math.min(sy * 2.4, (bw - 2 * pad) / (x1 - x0));
+    ox = (bw - (x1 - x0) * sx) / 2 - x0 * sx; oy = pad - y0 * sy;
+    gTrack.textContent = '';
+    const round = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    mk('path', { ...round, d: line(mn, 0, mn.n - 1), stroke: '#fff', 'stroke-width': 0.95 * em }, gTrack);
+    const sh = W.short; if (sh) { mk('path', { ...round, d: line(sh, 0, sh.n - 1), stroke: '#fff', 'stroke-width': 0.6 * em }, gTrack); mk('path', { fill: 'none', d: line(sh, 0, sh.n - 1), stroke: '#16181d', 'stroke-width': 0.26 * em, 'stroke-dasharray': `${0.3 * em} ${0.3 * em}` }, gTrack); }
+    for (let i = 1, from = 0; i < mn.n; i++) if (i === mn.n - 1 || mn.col[i] !== mn.col[from]) { mk('path', { ...round, d: line(mn, from, i), stroke: HEX[mn.col[from]], 'stroke-width': 0.55 * em }, gTrack); from = i; }
+    // finishvlag
+    const fx = ox + rx(mn.x[mn.n - 1], mn.z[mn.n - 1]) * sx, fy = oy + ry(mn.x[mn.n - 1], mn.z[mn.n - 1]) * sy;
+    mk('rect', { x: fx - 0.75 * em, y: fy - 0.2 * em, width: 1.5 * em, height: 0.75 * em, fill: '#fff', stroke: '#16202e', 'stroke-width': 1.5 }, gTrack);
+    for (let k = 0; k < 6; k++) mk('rect', { x: fx + (-0.75 + (k % 3) * 0.5 + (k > 2 ? 0.25 : 0)) * em, y: fy + (-0.2 + (k > 2 ? 0.375 : 0)) * em, width: 0.25 * em, height: 0.375 * em, fill: '#16202e' }, gTrack);
+    gDots.textContent = ''; dots.clear();
   }
-  const fork = document.createElement('s'); fork.style.left = (W.sA / W.total * 100) + '%'; fork.style.width = ((W.sB - W.sA) / W.total * 100) + '%'; bar.appendChild(fork);
-  const dots = new Map();   // één bolletje per andere slee; mensen krijgen hun beginletter
+  const pill0 = $('piste').parentElement;
+  function dot(o) {
+    let d = dots.get(o.id);
+    const human = o.isPlayer || (o.remote && !o.bot);
+    if (!d) {
+      d = { g: mk('g', {}, null), human };
+      if (o.isPlayer) { mk('circle', { r: 1.25 * em, fill: 'none', stroke: '#ffc928', 'stroke-width': 0.14 * em, opacity: 0.7 }, d.g); mk('circle', { r: 0.85 * em, fill: '#ffc928', stroke: '#fff', 'stroke-width': 0.2 * em }, d.g); }
+      else if (human) { mk('circle', { r: 0.78 * em, fill: '#' + o.look[0].toString(16).padStart(6, '0'), stroke: '#fff', 'stroke-width': 0.16 * em }, d.g); d.t = mk('text', { y: 0.34 * em, 'font-size': 0.95 * em }, d.g); }
+      else mk('circle', { r: 0.34 * em, fill: '#eef3f8', stroke: '#16202e', 'stroke-width': 1.6 }, d.g);
+      // tekenvolgorde: computer-sleeën onderaan, dan de mensen, jij bovenop
+      if (o.isPlayer) gDots.appendChild(d.g); else if (human) gDots.insertBefore(d.g, meG()); else gDots.insertBefore(d.g, gDots.firstChild);
+      dots.set(o.id, d);
+    }
+    if (d.t) { const c = (o.name || '?').charAt(0).toUpperCase(); if (d.c !== c) { d.c = c; d.t.textContent = c; } }
+    const P = W.paths[o.path]; P.at(o.s, MF);
+    const wx = MF.x + Math.cos(MF.th) * o.d, wz = MF.z + Math.sin(MF.th) * o.d;
+    d.g.setAttribute('transform', `translate(${(ox + rx(wx, wz) * sx).toFixed(1)},${(oy + ry(wx, wz) * sy).toFixed(1)})`);
+  }
+  const meG = () => { const d = dots.get(R.player.id); return d ? d.g : null; };
+  layout();
   const el = {};
-  for (const id of ['spd', 'time', 'me', 'dist', 'piste', 'footL', 'footR', 'banner', 'hint', 'rank', 'rankOf', 'gain', 'pos', 'meters', 'remBar', 'remTxt', 'remLbl', 'boostBar', 'boostTxt', 'item', 'itemLbl']) el[id] = $(id);
+  for (const id of ['spd', 'time', 'dist', 'piste', 'footL', 'footR', 'banner', 'hint', 'rank', 'rankOf', 'gain', 'pos', 'meters', 'remBar', 'remTxt', 'remLbl', 'boostBar', 'boostTxt', 'item', 'itemLbl']) el[id] = $(id);
   el.pos.classList.toggle('hide', STAGE < 3); el.meters.classList.toggle('hide', STAGE < 2); el.hint.classList.toggle('hide', STAGE >= 2); el.item.classList.toggle('hide', STAGE < 4);
   let bannerT = 0; const last = {};
   const set = (k, node, v) => { if (last[k] !== v) { last[k] = v; node.textContent = v; } };
@@ -35,16 +77,9 @@ export function createHud(W, R) {
       const r = R.player;
       set('spd', el.spd, String(Math.round(r.v * 3.6)));
       set('time', el.time, fmtTime(r.time));
-      set('dist', el.dist, (Math.max(0, W.total - r.prog) / 1000).toFixed(1).replace('.', ',') + ' km tot de finish');
-      el.me.style.left = (Math.min(1, r.prog / W.total) * 100) + '%';
-      for (const o of R.racers) {
-        if (o.isPlayer) continue;
-        let d = dots.get(o.id);
-        if (!d) { d = document.createElement('u'); d.style.background = '#' + o.look[0].toString(16).padStart(6, '0'); if (o.remote && !o.bot) d.className = 'hum'; bar.insertBefore(d, el.me); dots.set(o.id, d); }
-        if (o.remote && !o.bot) { const c = (o.name || '?').charAt(0).toUpperCase(); if (d.textContent !== c) d.textContent = c; }
-        d.style.left = (Math.min(1, Math.max(0, o.prog / W.total)) * 100) + '%';
-      }
-      if (dots.size > R.racers.length - 1) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.remove(); dots.delete(id); }
+      set('dist', el.dist, (Math.max(0, W.total - r.prog) / 1000).toFixed(1).replace('.', ',') + ' km');
+      dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o);
+      if (dots.size > R.racers.length) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.g.remove(); dots.delete(id); }
       if (last.col !== P.col) { last.col = P.col; el.piste.textContent = NAME[P.col]; el.piste.style.background = CSSCOL[P.col]; }
       el.footL.classList.toggle('on', feet.l); el.footR.classList.toggle('on', feet.r);
       const both = feet.l && feet.r;
@@ -70,6 +105,7 @@ export function createHud(W, R) {
       }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) el.banner.classList.remove('show'); }
     },
+    layout,
     banner(text, secs = 1.1, cls = '') { el.banner.textContent = text; el.banner.className = 'banner show ' + cls; bannerT = secs; },
   };
 }

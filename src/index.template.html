@@ -16,14 +16,14 @@
   .panel { background:rgba(18,28,44,.62); border:.16em solid rgba(255,255,255,.85); border-radius:1.1em; box-shadow:0 .3em .9em rgba(10,20,40,.25); }
   .shadow { text-shadow:0 .08em 0 rgba(10,20,40,.55), 0 .2em .5em rgba(10,20,40,.35); }
 
-  .route { position:absolute; left:50%; top:1.2em; transform:translateX(-50%); width:36em; padding:.75em 1.1em .9em; }
-  .route h1 { margin:0 0 .55em; font-size:1.05em; font-weight:800; display:flex; justify-content:space-between; gap:1em; white-space:nowrap; }
-  .route h1 em { font-style:normal; opacity:.8; font-weight:700; font-variant-numeric:tabular-nums; }
-  .bar { position:relative; display:flex; height:1.05em; border-radius:1em; }
-  .bar i { display:block; height:100%; }
-  .bar i:first-child { border-radius:1em 0 0 1em; } .bar i:last-of-type { border-radius:0 1em 1em 0; }
-  .bar s { position:absolute; top:-.35em; height:.22em; background:var(--yellow); border-radius:1em; }
-  .me { position:absolute; left:0; top:50%; width:1.9em; height:1.9em; transform:translate(-50%,-50%); border-radius:50%; background:var(--yellow); border:.25em solid #fff; box-shadow:0 .15em .4em rgba(0,0,0,.4); }
+  /* afstand tot de finish, groot bovenaan in het midden (de routebalk is vervangen door het kaartje) */
+  .fin { position:absolute; left:50%; top:1.2em; transform:translateX(-50%); text-align:center; font-weight:900; line-height:1; white-space:nowrap; }
+  .fin b { font-size:3em; font-variant-numeric:tabular-nums; } .fin small { display:block; font-size:1.2em; font-weight:800; margin-top:.35em; }
+  .fin #piste { margin-top:.6em; font-size:1.1em; }
+  /* kaartje van de afdaling: start boven, finish onder, een bolletje per slee */
+  .map { position:absolute; left:1.6em; border-radius:1.1em; background:rgba(18,28,44,.42); border:.14em solid rgba(255,255,255,.75); }
+  .map svg { display:block; filter:drop-shadow(0 .12em .2em rgba(10,20,40,.45)); }
+  .map text { font-weight:900; fill:#fff; text-anchor:middle; font-family:inherit; }
 
   .right { position:absolute; right:2em; top:1.2em; text-align:right; font-weight:900; line-height:1; }
   .right b { font-size:4.2em; font-variant-numeric:tabular-nums; } .right small { font-size:1.3em; font-weight:800; margin-left:.2em; }
@@ -35,8 +35,6 @@
   .pos span { display:block; font-size:1.5em; margin-top:.5em; font-weight:800; }
   .gain { display:inline-block; margin-top:.7em; padding:.3em .7em; border-radius:2em; background:#23b26d; font-size:1.05em; font-weight:800; text-shadow:none; }
   .gain.down { background:#d8453b; }
-  .bar u { position:absolute; top:50%; width:.7em; height:.7em; margin:-.35em 0 0 -.35em; border-radius:50%; border:.1em solid #fff; }
-  .bar u.hum { width:1.7em; height:1.7em; margin:-.85em 0 0 -.85em; border-width:.16em; color:#fff; font-size:.95em; font-weight:900; text-decoration:none; display:grid; place-items:center; z-index:1; }
   #corner { position:absolute; left:0; top:0; width:16em; height:12em; pointer-events:auto; }
   .meters { position:absolute; left:50%; bottom:1.4em; transform:translateX(-50%); width:30em; padding:.8em 1.1em; display:grid; gap:.6em; }
   .m { display:grid; grid-template-columns:6.4em 1fr 3em; align-items:center; gap:.7em; font-weight:800; font-size:.95em; }
@@ -106,10 +104,8 @@
   <canvas id="c"></canvas>
   <div class="hud">
     <div class="left shadow"><div class="pos" id="pos"><b id="rank">7</b><sup>e</sup><span id="rankOf">van 13 sleeën</span><div class="gain hide" id="gain"></div></div><span id="piste">BLAUW</span></div>
-    <div class="route panel">
-      <h1><span>Kemahdhöhe</span><em id="dist">2,1 km tot de finish</em><span>Altenmarkt</span></h1>
-      <div class="bar" id="bar"><div class="me" id="me"></div></div>
-    </div>
+    <div class="fin shadow" id="fin"><b id="dist">2,5 km</b><small>tot de finish</small></div>
+    <div class="map" id="map"></div>
     <div class="right shadow"><b id="spd">0</b><small>km/u</small><div id="time">0:00.0</div></div>
     <div class="foot l" id="footL"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M30 4H17v20c0 3-2 6-5 8l-5 4c-2 2-1 6 3 6h20c3 0 5-2 5-5V9c0-3-2-5-5-5z"/></svg><small>LINKERVOET</small></div></div>
     <div class="foot r" id="footR"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M18 4h13v20c0 3 2 6 5 8l5 4c2 2 1 6-3 6H18c-3 0-5-2-5-5V9c0-3 2-5 5-5z"/></svg><small>RECHTERVOET</small></div></div>

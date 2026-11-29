@@ -70,7 +70,7 @@ $('again').addEventListener('click', startAll);
 $('menu').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); });
 
 // ---- online: lobby en de sleeën van de anderen. Wie "Nieuwe race" kiest, is de starter; alleen die kan starten.
-const remotes = new Map(), LOOKS = [[0x2f7de1, 0xffffff], [0x23b26d, 0xffc928], [0x8e44ad, 0x16181d], [0xff8a1f, 0x39c6f0], [0xe91e8c, 0xffffff], [0x16a3a3, 0xe5352b]];
+const remotes = new Map(), LOOKS = [[0xe91e8c, 0xffffff], [0x23b26d, 0xffc928], [0xff8a1f, 0x39c6f0], [0x8e44ad, 0x16181d], [0x16a3a3, 0xe5352b], [0x2f7de1, 0xffffff]];   // roze en groen eerst: die steken op het kaartje af tegen blauw, rood en zwart
 let net = null, sendAcc = 0, hostSince = 0, peersNow = [];
 // Computer-sleeën online: het veld wordt aangevuld tot FIELD. Het toestel van de starter (raceHost) simuleert ze en stuurt ze mee
 // in zijn eigen bericht; op de andere toestellen zijn het `remote`-sleeën. Valt de starter weg, dan verdwijnen ze.
@@ -137,7 +137,7 @@ window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') re
 
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight;
-  view.resize(w, h);
+  view.resize(w, h); hud.layout();
   paused = h > w * 1.05;
   $('rotate').classList.toggle('hide', !paused);
 }
