@@ -105,23 +105,23 @@ function build(segs, start) {
 const COURSE = [
   // 1. Blauw: startplateau, leren sturen
   { len: 70, c: 'blue', mark: 'start' },
-  { len: 80, turn: 30, c: 'blue', items: [40] },
+  { len: 80, turn: 30, c: 'blue', items: [40] },                  // itemrijen: om de ±185 m; wie springt of het kanon neemt, slaat er geen over
   { len: 80, turn: -30, c: 'blue' },
   // 2. Rood: bochtig stuk met bomen en schans
   { len: 50, c: 'red', trees: [[30, -3]] },
-  { len: 110, turn: -70, c: 'red', trees: [[70, 3.5]] },
-  { len: 70, c: 'red', items: [20], cliff: 'LR', hw: 5 },          // graat: smal, afgrond aan beide kanten, het veld zit hier nog dicht op elkaar
-  { len: 100, turn: 90, c: 'red', trees: [[60, -3.5]] },
+  { len: 110, turn: -70, c: 'red', trees: [[70, 3.5]], items: [20] },
+  { len: 70, c: 'red', cliff: 'LR', hw: 5 },          // graat: smal, afgrond aan beide kanten, het veld zit hier nog dicht op elkaar
+  { len: 100, turn: 90, c: 'red', trees: [[60, -3.5]], items: [30] },
   { len: 40, c: 'red' },
   { len: 80, turn: -60, c: 'red' },
-  { len: 44, c: 'red' },
+  { len: 44, c: 'red', items: [4] },
   // Schans op de rand van een kam: 36 m vlak met de schans aan het eind, daarachter valt de piste weg (de muur) en vlieg je eroverheen.
-  // Wie naast de schans rijdt, rolt gewoon over de rand en kan het itemblok op de muur pakken. De boom achter de rand is weg.
+  // Wie naast de schans rijdt, rolt gewoon over de rand. De boom achter de rand is weg.
   { len: 36, c: 'red', slope: 0, jump: 32, pads: [[12, 0]] },                // boostplaat recht voor de schans: wie erover rijdt, vliegt verder
   // 3. Zwart: steil en snel, in de laatste twee bochten moet je remmen
-  { len: 80, c: 'black', slope: 0.9, items: [20] },
-  { len: 120, turn: 50, c: 'black' },
-  { len: 110, turn: -80, c: 'black', zone: 'tunnel' },             // ijskoker: tegen de wand rijden is hier geen crash
+  { len: 80, c: 'black', slope: 0.9 },
+  { len: 120, turn: 50, c: 'black', items: [40] },                 // net voorbij de landing van de schans
+  { len: 110, turn: -80, c: 'black', zone: 'tunnel', items: [106] },             // ijskoker: tegen de wand rijden is hier geen crash
   { len: 60, c: 'black', zone: 'moguls' },                         // buckelpiste: bobbels geven kleine sprongetjes
   { len: 90, turn: 100, c: 'black', bank: 0.3 },                   // kombocht: de buitenkant ligt hoog, je kan er zonder remmen door
   { len: 76, c: 'red', items: [14] },
@@ -130,27 +130,27 @@ const COURSE = [
   { len: 60, turn: 60, c: 'red', hw: 8.5 },
   { len: 40, c: 'red', hw: 8.5, items: [20], bully: 30 },          // pistenbully steekt de veilige route over
   { len: 120, turn: -120, c: 'red', hw: 8.5 },
-  { len: 40, c: 'red', hw: 8.5 },
+  { len: 40, c: 'red', hw: 8.5, items: [20] },
   { len: 60, turn: 60, c: 'red', hw: 8.5 },
   { len: 24, c: 'red', hw: 8.5 },
   // 5. Blauw: vlak stuk waar boosten loont
   { len: 40, c: 'blue', mark: 'forkB', items: [30] },
   { len: 50, c: 'blue', hw: 1.3, bridge: true },                 // smalle brug: één slee breed, leuning, afgrond eronder
   { len: 80, turn: -25, c: 'blue', gates: [[14, -2.5], [38, 2.5], [62, -2.5]] },   // drie poortjes: elk geeft een beetje boost
-  { len: 44, turn: 35, c: 'blue' },
+  { len: 44, turn: 35, c: 'blue', items: [36] },
   // De kam: 36 m vlak, de piste houdt op aan een rand en je ziet alleen het dal. Daarachter de muur: 70 m op 90%, kaarsrecht,
   // zonder bocht. Achter de rand staat links een boom: het bord op de aanloop waarschuwt ervoor (hindernis achter de rand, uit de keuzelijst).
   { len: 36, c: 'blue', slope: 0, pads: [[10, 3]], warn: [[2, 0, 'BOOM! RECHTS →']] },   // bord: achter de rand staat links een boom; de boostplaat ligt rechts
   // 6. Zwart: tweede steile stuk, twee bochten waar je moet remmen
-  { len: 70, c: 'black', slope: 0.9, items: [40], trees: [[30, -3]] },
-  { len: 90, turn: -70, c: 'black', cliff: 'R', zone: 'lawine' }, // afgrond aan de buitenkant: te snel of geduwd = vallen. Vanaf hier zit de lawine achter je
+  { len: 70, c: 'black', slope: 0.9, trees: [[30, -3]] },
+  { len: 90, turn: -70, c: 'black', cliff: 'R', zone: 'lawine', items: [76] }, // afgrond aan de buitenkant: te snel of geduwd = vallen. Vanaf hier zit de lawine achter je
   { len: 50, c: 'black', cliff: 'R', zone: 'lawine' },
   { len: 90, turn: 80, c: 'black', zone: 'lawine' },
-  { len: 60, c: 'black', zone: 'lawine' },
+  { len: 60, c: 'black', zone: 'lawine', items: [36] },
   // 7. Rood: laatste bochten en schans, het dorp in
-  { len: 40, c: 'red', items: [10], cannon: [20, 4.6] },           // kanon aan de rechterkant: schiet je over de twee bochten
+  { len: 40, c: 'red', cannon: [20, 4.6] },           // kanon aan de rechterkant: schiet je over de twee bochten
   { len: 70, turn: -45, c: 'red', trees: [[40, 3]] },
-  { len: 70, turn: 40, c: 'red' },
+  { len: 70, turn: 40, c: 'red', items: [46] },                    // net voorbij de landing van het kanon
   { len: 70, c: 'red', jump: 30, gap: 16 },                        // ravijnsprong: te traag = erin
   { len: 30, c: 'blue' },
   // uitloop na de finish
@@ -206,12 +206,13 @@ export function buildWorld() {
     sh.wl[i] = sh.wlP[i] = -h; sh.wr[i] = sh.wrP[i] = h;
   }
 
-  // Bomen in de shortcut: afwisselend links en rechts in de rijlijn
+  // De shortcut is een zwarte piste, geen hindernisbaan (kids, 30 nov: de zes bomen waren te moeilijk): nog twee bomen,
+  // elk aan de binnenkant van een van de twee grote bochten. De bocht duwt je naar buiten, dus van de boom weg.
   const obstacles = trees.map((o) => ({ path: 0, s: o.s, d: o.d, r: 0.7 }));
   // pistenbully: een hindernis die heen en weer de piste oversteekt (de spelcode zet elke stap zijn plek)
   for (const b of bullies) obstacles.push({ path: 0, s: b.s, d: 0, r: 1.7, mover: { amp: b.amp, period: 7 } });
-  let side = 1;
-  for (let s = 56; s < sh.len - 50; s += 34) { obstacles.push({ path: 1, s, d: side * 1.7, r: 0.7 }); side = -side; }
+  for (const [s, d] of [[84, 2.3], [208, -2.3]]) obstacles.push({ path: 1, s, d, r: 0.7 });
+  const mouth = {}; sh.at(8, mouth);
 
   return {
     main, short: sh, paths: [main, sh],
@@ -223,15 +224,17 @@ export function buildWorld() {
     avalanches: [avZone(zones)].filter(Boolean),
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: 1.5 })),
     obstacles,
-    // boostplaat: eroverheen rijden geeft boost. De laatste ligt in de mond van de shortcut, vlak voor de diepe sneeuw.
-    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: 1.7, len: 6 })).concat([{ path: 1, s: 8, d: 0, hw: 1.3, len: 5 }]),
+    // boostplaat: eroverheen rijden geeft boost. De laatste ligt in de mond van de shortcut, vlak voor de diepe sneeuw, over de volle breedte: je kan ze niet missen.
+    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: 1.7, len: 6 })).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
     // poortje: ertussendoor rijden geeft een beetje boost
     gates: gates.map((g) => ({ path: 0, s: g.s, d: g.d, hw: 1.6 })),
-    // diepe sneeuw: zonder boost kom je er amper door (de shortcut vraagt dus boost)
-    snow: [{ path: 1, s0: 16, s1: 42 }],
+    // diepe sneeuw (de shortcut is een ongeprepareerde zwarte piste): zonder boost zak je naar T.snowV. Door het eerste veld draagt de boostplaat je;
+    // het tweede, op het eind, kost tijd. Dat veld houdt de winst van een goede rit op hoogstens ±2 s (Andy, 30 nov); zonder zou het 4 s zijn.
+    snow: [{ path: 1, s0: 16, s1: 42 }, { path: 1, s0: 232, s1: 280 }],
     // waarschuwingsbord vóór een blinde rand met een hindernis erachter
     signs: signs.map((g) => ({ path: 0, s: g.s, d: g.d, text: g.text })),
-    itemRows: items, sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish,
+    itemRows: items.map((s) => ({ path: 0, s })).concat([{ path: 1, s: 146 }]),   // de laatste ligt midden in de shortcut
+    sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish,
   };
 }
 

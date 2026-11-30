@@ -46,7 +46,7 @@ export const DEFAULTS = {
   falseStart: 0.5,    // te vroeg gelost: zo lang hapert je slee bij de start
   padBoost: 0.5,      // boostplaat: zoveel boost krijg je (1 = volle meter)
   gateBoost: 0.2,     // poortje: zoveel boost per poortje
-  snowV: 30,          // diepe sneeuw: zo traag ga je erdoor zonder boost (km/u)
+  snowV: 50,          // diepe sneeuw: zo traag ga je erdoor zonder boost (km/u)
   snowDrag: 14,       // diepe sneeuw: hoe hard ze je afremt (m/s²)
   draftV: 12,         // slipstream: extra snelheid vlak achter een andere slee (km/u)
   draftDist: 16,      // slipstream: tot zoveel meter achter de ander

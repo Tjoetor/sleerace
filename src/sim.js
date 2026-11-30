@@ -326,7 +326,7 @@ export function autopilot(r, W, T, o = {}) {
   if (near && Math.abs(target - near.d) < 2.4) target = near.d + (near.d > c ? -2.6 : 2.6);
   if (G.eR === 1) target -= 1.8; if (G.eL === 1) target += 1.8;       // weg van de afgrond
   const mg = Math.min(1.6, half * 0.4);
-  target = clamp(target, G.wl + mg, G.wr - mg);
+  target = clamp(target, Math.max(G.wl, F.wl) + mg, Math.min(G.wr, F.wr) - mg);   // ook binnen de rand waar de slee nu rijdt: de trechter naar de shortcut gaat pas verderop open
   const fv = clamp(r.v / 8, 0.35, 1);
   const need = T.drift * r.v * r.v * F.k / (T.steerSpeed * fv);
   // smal stuk (brug): fijn sturen in plaats van grote uithalen
@@ -357,7 +357,8 @@ export function createRace(W, nAI = 11) {
   if (STAGE >= 3) {
     for (let i = 0; i < nAI; i++) R.racers.push(makeBot(i, i + 1));
   }
-  if (STAGE >= 4) for (const s of W.itemRows) { const f = {}; W.main.at(s, f); for (const k of [-0.6, 0, 0.6]) R.boxes.push({ path: 0, s, d: (f.wl + f.wr) / 2 + k * (f.wr - f.wl) / 2, cd: 0 }); }
+  // itemrijen: vijf blokken naast elkaar waar de piste breed is (12 m of meer), anders drie
+  if (STAGE >= 4) for (const { path, s } of W.itemRows) { const f = {}; W.paths[path].at(s, f); const w = f.wr - f.wl; for (const k of w >= 12 ? [-0.76, -0.38, 0, 0.38, 0.76] : [-0.6, 0, 0.6]) R.boxes.push({ path, s, d: (f.wl + f.wr) / 2 + k * w / 2, cd: 0 }); }
   return R;
 }
 

@@ -6,7 +6,7 @@ import { T, S } from '../src/tune.js';
 const W = buildWorld();
 const m = W.main, sh = W.short;
 console.log(`finish op ${W.sFinish} m, splitsing ${W.sA}–${W.sB} m (lus ${W.sB - W.sA} m, shortcut ${sh.len} m), hoogteverschil ${(-m.y[W.sFinish / DS]).toFixed(0)} m`);
-console.log(`sprongen ${W.jumps.map((j) => j.s).join(', ')}; bomen ${W.obstacles.length}; itemrijen ${W.itemRows.join(', ')}`);
+console.log(`sprongen ${W.jumps.map((j) => j.s).join(', ')}; bomen ${W.obstacles.length}; itemrijen ${W.itemRows.map((q) => (q.path ? 'shortcut ' : '') + q.s).join(', ')}`);
 
 function run(name, opt, input, set) {
   const r = createRacer(0, true); resetRacer(r, W); r.mode = 'race';
