@@ -49,7 +49,7 @@ export class Path {
 // Bouwt een pad uit segmenten {len, turn (graden, + = rechts), c, hw?, mark?, jump?}
 function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [];
-  const marks = {}, jumps = [], trees = [], items = [];
+  const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [];
   let s = 0;
   for (const g of segs) {
     if (g.mark) marks[g.mark] = s;
@@ -62,6 +62,9 @@ function build(segs, start) {
     if (g.jump != null) jumps.push(s + g.jump);
     for (const [o, d] of g.trees || []) trees.push({ s: s + o, d });
     for (const o of g.items || []) items.push(s + o);
+    for (const [o, d] of g.pads || []) pads.push({ s: s + o, d });
+    for (const [o, d] of g.gates || []) gates.push({ s: s + o, d });
+    for (const [o, d, text] of g.warn || []) signs.push({ s: s + o, d, text });
     s += n * DS;
   }
   const N = k.length + 1;
@@ -82,7 +85,7 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, items };
+  return { path: p, marks, jumps, trees, items, pads, gates, signs };
 }
 
 // ---------------------------------------------------------------------------
@@ -104,7 +107,7 @@ const COURSE = [
   { len: 44, c: 'red' },
   // Schans op de rand van een kam: 36 m vlak met de schans aan het eind, daarachter valt de piste weg (de muur) en vlieg je eroverheen.
   // Wie naast de schans rijdt, rolt gewoon over de rand en kan het itemblok op de muur pakken. De boom achter de rand is weg.
-  { len: 36, c: 'red', slope: 0, jump: 32 },
+  { len: 36, c: 'red', slope: 0, jump: 32, pads: [[12, 0]] },                // boostplaat recht voor de schans: wie erover rijdt, vliegt verder
   // 3. Zwart: steil en snel, in de laatste twee bochten moet je remmen
   { len: 80, c: 'black', slope: 0.9, items: [20] },
   { len: 120, turn: 50, c: 'black' },
@@ -123,13 +126,13 @@ const COURSE = [
   // 5. Blauw: vlak stuk waar boosten loont
   { len: 40, c: 'blue', mark: 'forkB', items: [30] },
   { len: 50, c: 'blue', hw: 1.3, bridge: true },                 // smalle brug: één slee breed, leuning, afgrond eronder
-  { len: 80, turn: -25, c: 'blue' },
+  { len: 80, turn: -25, c: 'blue', gates: [[14, -2.5], [38, 2.5], [62, -2.5]] },   // drie poortjes: elk geeft een beetje boost
   { len: 44, turn: 35, c: 'blue' },
   // De kam: 36 m vlak, de piste houdt op aan een rand en je ziet alleen het dal. Daarachter de muur: 70 m op 90%, kaarsrecht,
-  // zodat er achter de blinde rand niets staat waar je niet op kon reageren (de boom die hier stond is weg; het itemblok ligt halverwege de muur).
-  { len: 36, c: 'blue', slope: 0 },
+  // zonder bocht. Achter de rand staat links een boom: het bord op de aanloop waarschuwt ervoor (hindernis achter de rand, uit de keuzelijst).
+  { len: 36, c: 'blue', slope: 0, pads: [[10, 3]], warn: [[2, 0, 'BOOM! RECHTS →']] },   // bord: achter de rand staat links een boom; de boostplaat ligt rechts
   // 6. Zwart: tweede steile stuk, twee bochten waar je moet remmen
-  { len: 70, c: 'black', slope: 0.9, items: [40] },
+  { len: 70, c: 'black', slope: 0.9, items: [40], trees: [[30, -3]] },
   { len: 90, turn: -70, c: 'black', cliff: 'R' },                // afgrond aan de buitenkant: te snel of geduwd = vallen
   { len: 50, c: 'black', cliff: 'R' },
   { len: 90, turn: 80, c: 'black' },
@@ -147,7 +150,7 @@ const COURSE = [
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
 export function buildWorld() {
-  const { path: main, marks, jumps, trees, items } = build(COURSE, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, items, pads, gates, signs } = build(COURSE, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
 
   // Linkerrand van de hoofdpiste rond de splitsing (trechter open, daarna smal langs het eiland)
@@ -203,6 +206,14 @@ export function buildWorld() {
     sA, sB, iA, iB, dB0, dSplit: -(SPLIT + RIDGE / 2),
     jumps: jumps.map((s) => ({ path: 0, s, d: 0, hw: 3.6, len: 7, h: 1.1 })),
     obstacles,
+    // boostplaat: eroverheen rijden geeft boost. De laatste ligt in de mond van de shortcut, vlak voor de diepe sneeuw.
+    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: 1.7, len: 6 })).concat([{ path: 1, s: 8, d: 0, hw: 1.3, len: 5 }]),
+    // poortje: ertussendoor rijden geeft een beetje boost
+    gates: gates.map((g) => ({ path: 0, s: g.s, d: g.d, hw: 1.6 })),
+    // diepe sneeuw: zonder boost kom je er amper door (de shortcut vraagt dus boost)
+    snow: [{ path: 1, s0: 16, s1: 42 }],
+    // waarschuwingsbord vóór een blinde rand met een hindernis erachter
+    signs: signs.map((g) => ({ path: 0, s: g.s, d: g.d, text: g.text })),
     itemRows: items, sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish,
   };
 }

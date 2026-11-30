@@ -1,7 +1,7 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
 import { progress } from './track.js';
-import { STAGE, AI_LEVEL } from './tune.js';
+import { STAGE, AI_LEVEL, T as TUNE } from './tune.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const F = {}, G = {};
@@ -38,15 +38,29 @@ function startCrash(r, cause, dir) {
   r.mode = 'crash'; r.crashT = 0; r.crashCause = cause; r.crashDir = dir; r.crashes++;
   r.crashShort = r.path === 1;
   r.vd = 0; r.air = false; r.h = 0; r.vh = 0; r.sliding = false; r.slideT = 0; r.boost = 0; r.boosting = false; r.wob = 0;
-  r.shove = 0;
+  r.shove = 0; r.spin = 0; r.trick = false; r.trickArm = false; r.draft = 0;
   if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else r.ev.push('crash');
 }
 
 function maxK(P, s, look) { let kA = 0; for (let ds = 0; ds <= look; ds += 4) { const k = P.kAt(s + ds); if (Math.abs(k) > Math.abs(kA)) kA = k; } return kA; }
 
 const FJ = {};   // hulpobject voor de hoogte van de piste onder een slee in de lucht
+// Raketstart: hou tijdens het aftellen beide voeten in de sneeuw en los ze net na GO (binnen T.rocketWin = volle boost, tot T.rocketLate een kleinere).
+// Te vroeg gelost en bij GO niet meer vast = valse start: de slee hapert even (dat regelt goRace).
+function launch(r, inp, dt, T) {
+  const both = !!inp.l && !!inp.r;
+  if (r.mode === 'grid') { if (both) r.gHeld = true; else if (r.gHeld) { r.gHeld = false; r.gEarly = true; } r.gBoth = both; return; }
+  if (r.launchEv) { r.ev.push(r.launchEv); r.launchEv = ''; }
+  if (r.launch !== 'armed') return;
+  r.goT += dt;
+  if (both && r.goT <= T.rocketLate) return;
+  const b = both ? 0 : r.goT <= T.rocketWin ? 1 : r.goT <= T.rocketLate ? 1 - 0.7 * (r.goT - T.rocketWin) / (T.rocketLate - T.rocketWin) : 0;
+  r.launch = '';
+  if (b > 0) { r.boost = b; r.ev.push('rocket'); }
+}
 export function stepRacer(r, inp, dt, W, T, S = NOSET) {
   r.ev.length = 0;
+  if (!inp.auto) launch(r, inp, dt, T);
   if (r.mode === 'grid') return;
   if (r.mode === 'wait') { r.delay -= dt; if (r.delay <= 0) r.mode = 'race'; return; }
   const P = W.paths[r.path];
@@ -81,6 +95,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (r.shove > 0) r.shove -= dt;
     if (r.pushCd > 0) r.pushCd -= dt;
     const L = !!inp.l, R = !!inp.r;
+    const tap = !inp.auto && ((L && !r.footL) || (R && !r.footR));   // een voet die net neerkomt: op de schans is dat een trick
     r.footL = L; r.footR = R;
     // Twee duimen landen nooit in dezelfde fractie van een seconde. Zonder speling stuurt die ene voet je dan eerst opzij.
     // Komt de tweede voet binnen T.brakeGrace (remmen), of gaat hij binnen die tijd ook los (rem lossen), dan was sturen
@@ -150,11 +165,22 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     let vT = [T.vBlue, T.vRed, T.vBlack][F.col] / 3.6 * r.spdMul;
     if (r.boosting) vT += T.boostV / 3.6;
     if (r.wob > 0) vT *= 0.6;
+    // Slipstream: wie vlak achter een andere slee blijft hangen (stepRace zet draftOn), wordt meegezogen en gaat sneller.
+    r.draft = clamp((r.draft || 0) + (r.draftOn ? dt / T.draftTime : -dt / 0.5), 0, 1);
+    if (r.draft >= 1 && !r.draftEv) { r.draftEv = true; r.ev.push('draft'); } else if (r.draft < 0.4) r.draftEv = false;
+    vT += T.draftV / 3.6 * r.draft;
+    // Diepe sneeuw: zonder boost kom je er amper door.
+    let snow = false;
+    if (!r.air) for (const z of W.snow || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) snow = true;
+    if (snow !== !!r.inSnow) { r.inSnow = snow; if (snow) r.ev.push(r.boosting ? 'snowOk' : 'snow'); }
+    const bogged = snow && !r.boosting;
+    if (bogged) vT = Math.min(vT, T.snowV / 3.6);
     const g = 0.6 + F.sl * 2.8;   // hoe steiler, hoe harder de piste je meetrekt
     let a = r.v < vT ? Math.min(r.boosting ? T.boostAccel : T.accelMax * g, (vT - r.v) * T.accel * g + (r.boosting ? 4 : 0.6)) : -(r.v - vT) * T.decay;
     // De rem wint altijd van de helling: zolang je remt, trekt de piste je niet mee. Vroeger hief een zwarte piste (tot 9 m/s² trek)
     // de rem (10 m/s²) bijna op: een volle remmeter bracht je van 105 maar naar 74 km/u, boven de crashsnelheid.
     if (!r.air) { if (braking) a = Math.min(a, 0) - T.brake; else if (steer !== 0) a -= T.steerDrag; }
+    if (bogged && r.v > vT) a -= T.snowDrag;
 
     // zijwaarts: voet stuurt, bocht duwt naar buiten
     const fv = clamp(r.v / 8, 0.35, 1);
@@ -187,21 +213,33 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       P.at(r.s, FJ);
       r.wy += r.wvy * dt; r.wvy -= T.grav * dt;
       const h = r.wy - FJ.y; r.vh = (h - r.h) / dt; r.h = h;   // h en vh blijven "boven de piste": zo tekenen de tekenlagen en de andere toestellen de slee
-      if (r.h <= 0) { r.h = 0; r.vh = 0; r.air = false; r.ev.push('land'); }
+      // Trick: tik met een voet op de schans of net na het vertrek. De slee draait een rondje in de lucht en je krijgt een boost bij de landing.
+      r.airT = (r.airT || 0) + dt;
+      if (tap && !r.trick && r.airT < T.trickWin) { r.trick = true; r.spin = 0; r.ev.push('trick'); }
+      if (r.trick) r.spin = Math.min(1, r.spin + dt / 0.7);
+      if (r.h <= 0) {
+        r.h = 0; r.vh = 0; r.air = false; r.ev.push('land');
+        if (r.trick) { r.trick = false; r.boost = Math.max(r.boost, T.trickBoost); r.ev.push('trickland'); }
+        r.spin = 0;
+      }
     } else {
       // De schans is een helling van j.len meter rond j.s, zo getekend in beide tekenlagen. De slee rijdt erover omhoog en vertrekt op de lip.
       // (Vroeger bleef ze op de grond tot het midden van de schans en reed ze dus door de helling heen.)
       let ramp = 0;
+      // boostplaat en poortjes
+      for (const p of W.pads || []) if (p.path === r.path && s0 < p.s && r.s >= p.s && Math.abs(r.d - p.d) < p.hw) { r.boost = Math.max(r.boost, T.padBoost); r.ev.push('pad'); }
+      for (const q of W.gates || []) if (q.path === r.path && s0 < q.s && r.s >= q.s && Math.abs(r.d - q.d) < q.hw) { r.boost = Math.min(1, r.boost + T.gateBoost); r.ev.push('gate'); }
       for (const j of W.jumps) {
         if (j.path !== r.path || Math.abs(r.d - j.d) >= j.hw) continue;
         const a0 = j.s - j.len / 2, lip = j.s + j.len / 2;
-        if (s0 < lip && r.s >= lip && s0 > a0 - 3) { r.air = true; r.h = j.h; r.vh = clamp(r.v * T.jumpK, 3, 9); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.v += T.jumpBoost; r.ev.push('jump'); }
+        if (s0 < lip && r.s >= lip && s0 > a0 - 3) { r.air = true; r.h = j.h; r.vh = clamp(r.v * T.jumpK, 3, 9); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.v += T.jumpBoost; r.ev.push('jump'); r.airT = 0; r.trick = false; r.spin = 0; if (r.trickArm || (r.ai && Math.random() < 0.3)) { r.trick = true; r.ev.push('trick'); } r.trickArm = false; }
         else if (r.s < lip) ramp = Math.max(ramp, j.h * clamp((r.s + 0.8 - a0) / j.len, 0, 1));   // + 0,8 m: de hoogte onder de neus van de slee, zodat die nooit in de helling zakt
       }
       if (!r.air) {
         if (ramp >= r.h) r.h = Math.min(ramp, r.h + 12 * dt);   // gewoon oprijden is hooguit ±5 m/s omhoog; van opzij de schans op gaat in een fractie van een seconde
-        else if (r.h - ramp > 0.3) { r.air = true; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; }  // van de zijkant van de schans gereden: je valt eraf
+        else if (r.h - ramp > 0.3) { r.air = true; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 9; }  // van de zijkant van de schans gereden: je valt eraf
         else r.h = ramp;
+        if (ramp > 0.05) { if (tap) r.trickArm = true; } else r.trickArm = false;
       }
     }
 
@@ -310,7 +348,7 @@ export function makeBot(i, id) {
 }
 
 // ---- online: de slee van een andere speler. Zijn toestel simuleert; wij tekenen bij en schatten kort vooruit.
-export const KEYS = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR', 'braking', 'air', 'crashCause', 'crashDir', 'sliding', 'slideDir', 'boosting', 'boost', 'inv', 'wob', 'finished', 'time', 'shield'];   // nieuwe velden altijd achteraan: een toestel met een oudere versie leest dan gewoon minder
+export const KEYS = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR', 'braking', 'air', 'crashCause', 'crashDir', 'sliding', 'slideDir', 'boosting', 'boost', 'inv', 'wob', 'finished', 'time', 'shield', 'spin'];   // nieuwe velden altijd achteraan: een toestel met een oudere versie leest dan gewoon minder
 export function packState(r) { return KEYS.map((k) => (typeof r[k] === 'number' ? Math.round(r[k] * 100) / 100 : r[k])); }
 export function applyRemote(r, arr, W) {
   const m = {}; KEYS.forEach((k, i) => { m[k] = arr[i]; });
@@ -354,7 +392,17 @@ export function addBall(R, cr, a) {
 }
 // het toestel van de geraakte meldt een treffer: de bal verdwijnt overal ('' = een bal van dit toestel zelf)
 export function dropBall(R, cr, n) { const i = R.balls.findIndex((b) => (b.cr || '') === cr && b.n === n); if (i >= 0) R.balls.splice(i, 1); return i >= 0; }
-export function goRace(R) { for (const r of R.racers) r.mode = 'wait'; }
+export function goRace(R) {
+  for (const r of R.racers) {
+    r.mode = 'wait';
+    if (r.remote) continue;
+    if (r.ai) { if (Math.random() < 0.25) r.boost = 0.7; continue; }   // een kwart van de computer-sleeën heeft ook een (kleinere) raketstart
+    r.goT = 0; r.launch = '';
+    if (r.gBoth) r.launch = 'armed';
+    else if (r.gEarly) { r.delay += TUNE.falseStart; r.launchEv = 'early'; }
+    r.gHeld = r.gEarly = r.gBoth = false;
+  }
+}
 
 function rank(R) {
   R.order = R.racers.slice().sort((a, b) => (a.finished && b.finished ? a.finishT - b.finishT : a.finished ? -1 : b.finished ? 1 : b.prog - a.prog));
@@ -376,6 +424,12 @@ export function useItem(R, r, T) {
 // Eén simulatiestap voor de hele race. inp = voeten van de speler (of null: stuurautomaat).
 export function stepRace(R, inp, dt, T, S, t) {
   const W = R.W, pl = R.player;
+  // Slipstream: wie rijdt er vlak achter een ander (zelfde baan, tot T.draftDist meter erachter, bijna recht erachter)?
+  for (const r of R.racers) {
+    if (r.remote) continue; r.draftOn = false;
+    if (r.mode !== 'race' || r.air || r.v < 8) continue;
+    for (const o of R.racers) if (o !== r && o.path === r.path && o.mode === 'race') { const ds = o.s - r.s; if (ds > 3 && ds < T.draftDist && Math.abs(o.d - r.d) < 1.6) { r.draftOn = true; break; } }
+  }
   // Eerst de mensen: de eigen slee (voeten of stuurautomaat) en de sleeën van andere toestellen.
   for (const r of R.racers) {
     if (r.remote) { stepRemote(r, dt, W); continue; }

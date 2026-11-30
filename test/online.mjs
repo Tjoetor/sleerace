@@ -101,7 +101,7 @@ console.log(`     bal onderweg van Anna naar Bas: ${await B.evaluate(() => windo
 ok(await saw && hitB && sb.tekst.includes('GERAAKT!'), `sneeuwbal van Anna vliegt bij Bas en raakt hem op zijn eigen toestel: ${JSON.stringify(sb)}`);
 ok(okA && seenA && sa.ballen === 0 && sb.ballen === 0, `Anna krijgt RAAK! na de bevestiging van Bas, ziet hem wiebelen, bal weg op beide: ${JSON.stringify(sa)}`);
 // 2. Bas rijdt 4 m opzij: geen treffer, en Anna krijgt geen RAAK!
-await put(B, { s: 1890, d: -4 }); await put(A, { s: 1878, d: 0 }); await A.waitForTimeout(350);
+await put(B, { s: 1890, d: 4 }); await put(A, { s: 1878, d: 0 }); await A.waitForTimeout(350);
 saw = sawBall(B); await throwBall(A); await A.waitForTimeout(1500); sa = await st(A); sb = await st(B);
 ok(await saw && sb.wob === 0 && !sb.tekst.includes('GERAAKT!') && !sa.tekst.includes('RAAK!'), `uitwijken werkt: Bas ziet de bal maar is niet geraakt (Bas "${sb.tekst}", Anna "${sa.tekst}")`);
 // 3. Bas heeft een schild: het breekt op zijn toestel, Anna krijgt AFGEKETST!

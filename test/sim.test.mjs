@@ -79,3 +79,41 @@ for (const lvl of [0, 1, 2]) {
   console.log(`remmen terwijl je stuurt: recht stuk blijft ${a.r.vd.toFixed(1)} m/s opzij sturen; samen = rechtdoor (${c.r.vd.toFixed(1)}); in een bocht houdt de slee haar lijn (${(b.r.d - b.d0).toFixed(1)} m) zonder boost — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
   if (bad.length) process.exitCode = 1;
 }
+
+// Mechanics uit de keuzelijst (30 nov): raketstart, boostplaat, poortje, diepe sneeuw, slipstream, trick.
+{
+  const bad = [], out = [], F = {};
+  const none = { l: false, r: false }, both = { l: true, r: true };
+  // raketstart: vasthouden tijdens het aftellen, lossen 'na' seconden na GO (of 'voor' GO)
+  const start = (hold, na, voor) => {
+    S.ai = 1; const R = createRace(W); gridRace(R); const p = R.player; let t = 0; const evs = [];
+    const st = (inp, sec) => { for (let i = 0; i < Math.round(sec * 120); i++) { stepRace(R, inp, 1 / 120, T, S, t); t += 1 / 120; for (const e of p.ev) evs.push(e); } };
+    st(hold ? both : none, 1.0); if (voor) st(none, 0.3);
+    goRace(R); if (hold && !voor) st(both, na); st(none, 3 - (hold && !voor ? na : 0));
+    return { s: p.s - W.sStart, evs };
+  };
+  const gewoon = start(false), raket = start(true, 0.2), laat = start(true, 1.2), vroeg = start(true, 0, true);
+  if (!(raket.evs.includes('rocket') && raket.s > gewoon.s + 8)) bad.push(`raketstart: ${raket.s.toFixed(0)} m tegen ${gewoon.s.toFixed(0)} m`);
+  if (laat.evs.includes('rocket')) bad.push('te laat gelost gaf toch een raketstart');
+  if (!(vroeg.evs.includes('early') && vroeg.s < gewoon.s - 3)) bad.push(`valse start: ${vroeg.s.toFixed(0)} m tegen ${gewoon.s.toFixed(0)} m`);
+  out.push(`na 3 s: gewoon ${gewoon.s.toFixed(0)} m, raketstart ${raket.s.toFixed(0)} m, te laat ${laat.s.toFixed(0)} m, valse start ${vroeg.s.toFixed(0)} m`);
+  // een slee over een punt laten rijden
+  const drive = (path, s, d, v, sec, pre = () => {}, inp = () => none) => { const r = createRacer(0, true); resetRacer(r, W, d, s); r.path = path; r.mode = 'race'; r.v = v; r.d = d; pre(r); const evs = []; let vmin = 99; for (let i = 0; i < Math.round(sec * 120); i++) { stepRacer(r, inp(r, i), 1 / 120, W, T, S); for (const e of r.ev) evs.push(e); vmin = Math.min(vmin, r.v); } return { r, evs, vmin }; };
+  const pad = W.pads[0], op = drive(0, pad.s - 6, pad.d, 18, 0.6), naast = drive(0, pad.s - 6, pad.d + pad.hw + 1, 18, 0.6);
+  if (!(op.evs.includes('pad') && !naast.evs.includes('pad'))) bad.push('boostplaat');
+  const gt = W.gates[0], door = drive(0, gt.s - 6, gt.d, 14, 0.7), mis = drive(0, gt.s - 6, gt.d + gt.hw + 1, 14, 0.7);
+  if (!(door.evs.includes('gate') && !mis.evs.includes('gate'))) bad.push('poortje');
+  const zn = W.snow[0], traag = drive(1, zn.s0 - 2, 2.2, 25, 1.2), metBoost = drive(1, zn.s0 - 2, 2.2, 25, 0.9, (r) => { r.boost = 1; }), viaPlaat = drive(1, 2, 0, 25, 1.4);
+  if (!(traag.evs.includes('snow') && traag.vmin * 3.6 < T.snowV + 6 && metBoost.vmin * 3.6 > 70 && viaPlaat.evs.includes('pad') && viaPlaat.vmin * 3.6 > 70)) bad.push(`diepe sneeuw: zonder boost ${(traag.vmin * 3.6).toFixed(0)}, met boost ${(metBoost.vmin * 3.6).toFixed(0)}, via de plaat ${(viaPlaat.vmin * 3.6).toFixed(0)} km/u`);
+  out.push(`diepe sneeuw: zonder boost ${(traag.vmin * 3.6).toFixed(0)} km/u, met boost ${(metBoost.vmin * 3.6).toFixed(0)}, via de boostplaat ${(viaPlaat.vmin * 3.6).toFixed(0)}`);
+  // slipstream: de speler hangt 8 m achter een computer-slee
+  { S.ai = 1; const R = createRace(W); gridRace(R); goRace(R); const p = R.player, o = R.racers.find((r) => r.ai); let ev = false, t = 0;
+    for (const r of R.racers) { r.mode = 'race'; r.delay = 0; if (r !== p && r !== o) r.s = 60; }
+    for (let i = 0; i < 240; i++) { Object.assign(o, { path: 0, s: p.s + 8, d: p.d, mode: 'race' }); if (i === 0) Object.assign(p, { path: 0, s: 1240, d: 0, v: 20 }); stepRace(R, none, 1 / 120, T, S, t); t += 1 / 120; if (p.ev.includes('draft')) ev = true; }
+    if (!(ev && p.draft === 1)) bad.push(`slipstream: draft ${p.draft}`); out.push(`slipstream na 2 s achter een slee: ${ev ? 'aan' : 'uit'}`); }
+  // trick: tik met een voet terwijl je over de schans rijdt
+  const j = W.jumps[1], tik = drive(0, j.s - 12, j.d, 20, 2.5, () => {}, (r) => (!r.air && r.h > 0.3 && r.h < 0.9 ? { l: true, r: false } : none)), geen = drive(0, j.s - 12, j.d, 20, 2.5);
+  if (!(tik.evs.includes('trick') && tik.evs.includes('trickland') && !geen.evs.includes('trick'))) bad.push(`trick: ${tik.evs.join(',')}`);
+  console.log(`mechanics: ${out.join('; ')}; boostplaat, poortje en trick — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
+  if (bad.length) process.exitCode = 1;
+}

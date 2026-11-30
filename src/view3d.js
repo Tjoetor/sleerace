@@ -519,7 +519,7 @@ export function createView(canvas, W) {
     x.fillStyle = bg; x.fillRect(0, 0, 512, 160);
     x.strokeStyle = '#fff'; x.lineWidth = 10; x.strokeRect(5, 5, 502, 150);
     x.fillStyle = fg; x.font = '900 84px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(text, 256, 86);
+    x.fillText(text, 256, 86, 468);   // een lange tekst wordt smaller gezet in plaats van afgesneden
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXA;
     return new THREE.MeshBasicMaterial({ map: t });
   }
@@ -534,6 +534,33 @@ export function createView(canvas, W) {
     m.position.set(F.x + Math.cos(F.th) * j.d, F.y, F.z + Math.sin(F.th) * j.d);
     m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl);
     scene.add(m);
+  }
+
+  // ---- boostplaten, poortjes en diepe sneeuw (eenvoudige vormen, in beide tekenlagen gelijk)
+  const strip = (P, s, d, w, len, h, hex) => {
+    P.at(s, F); const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), lam(hex));
+    m.position.set(F.x + Math.cos(F.th) * d, F.y + h / 2, F.z + Math.sin(F.th) * d);
+    m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); scene.add(m); return m;
+  };
+  for (const p of W.pads || []) {   // boostplaat: blauwe strook met drie witte pijlstrepen
+    const P = W.paths[p.path]; strip(P, p.s, p.d, p.hw * 2, p.len, 0.06, 0x39c6f0);
+    for (const k of [-1.8, 0, 1.8]) strip(P, p.s + k, p.d, p.hw * 1.3, 0.45, 0.1, 0xffffff);
+  }
+  (W.gates || []).forEach((q, i) => {   // poortje: twee stokken met een vlagje, om en om rood en blauw
+    const P = W.paths[q.path]; P.at(q.s, F); const hex = i % 2 ? 0x2f7de1 : 0xe5352b;
+    for (const sd of [-1, 1]) {
+      const d = q.d + sd * q.hw, x = F.x + Math.cos(F.th) * d, z = F.z + Math.sin(F.th) * d;
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.16), lam(hex)); pole.position.set(x, F.y + 1.15, z); pole.castShadow = true; scene.add(pole);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.75), lam(hex)); flag.position.set(x - Math.cos(F.th) * sd * 0.4, F.y + 2.0, z - Math.sin(F.th) * sd * 0.4); flag.rotation.y = -F.th; scene.add(flag);
+    }
+  });
+  for (const zn of W.snow || []) {   // diepe sneeuw: een dikke ruwe laag over de hele breedte
+    const P = W.paths[zn.path];
+    for (let s = zn.s0; s < zn.s1; s += 4) {
+      P.at(s + 2, F); const mid = (F.wl + F.wr) / 2, w = F.wr - F.wl - 0.3;
+      strip(P, s + 2, mid, w, 4.2, 0.22, 0xe3ecf7);
+      for (let k = 0; k < 4; k++) { const lump = strip(P, s + 0.6 + k, mid + ((k * 37 + s * 13) % 100 / 100 - 0.5) * (w - 1.2), 0.9 + (k % 2) * 0.5, 1.1, 0.5 + (k % 3) * 0.12, 0xf7fbff); lump.rotation.y += k * 0.7; }
+    }
   }
   const gate = (s, text, bg) => {
     W.main.at(s, F);
@@ -552,6 +579,7 @@ export function createView(canvas, W) {
   };
   board(W.sA - 6, W.dB0, '← SHORTCUT', '#16181d', 9);
   board(W.sA - 6, 1.5, 'VEILIG →', '#e5352b', 9);
+  for (const g of W.signs || []) board(g.s, g.d, g.text, '#ff8a1f', 11);   // waarschuwing voor een hindernis achter een blinde rand
   { // neus van het eiland: gele valmat
     W.main.at(W.sA + 1, F);
     const m = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3, 12), lam(0xffc928));
@@ -699,7 +727,8 @@ export function createView(canvas, W) {
       o.tag.visible = true; o.tag.position.set(x, y + r.h + 3.3 + k2 * 0.35, z); o.tag.scale.set(4 * k2, 1 * k2, 1);
     }
     o.root.rotation.order = 'YXZ';
-    o.root.rotation.y = -F.th - o.yaw;
+    const sp = r.air && r.spin ? r.spin * r.spin * (3 - 2 * r.spin) : 0;   // trick: één volle draai in de lucht
+    o.root.rotation.y = -F.th - o.yaw + sp * Math.PI * 2;
     o.root.rotation.x = -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0);
     o.root.rotation.z = o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0);
     o.shield.visible = !!r.shield && r.mode !== 'done'; if (o.shield.visible) o.shield.scale.setScalar(1 + Math.sin(r.time * 6) * 0.04);

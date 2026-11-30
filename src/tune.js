@@ -41,6 +41,18 @@ export const DEFAULTS = {
   shortBackDist: 45,  // zoveel meter vóór de splitsing kom je terug
   boxTime: 1.5,       // een genomen itemblok komt na zoveel seconden terug (zoals in Mario Kart)
   camSlope: 1,        // camera kantelt mee met de helling: 1 = helemaal (piste lijkt vlak), lager = de piste valt voor je weg
+  rocketWin: 0.3,     // raketstart: los je beide voeten binnen zoveel seconden na GO, dan krijg je de volle boost
+  rocketLate: 0.8,    // tot hier krijg je nog een kleinere boost
+  falseStart: 0.5,    // te vroeg gelost: zo lang hapert je slee bij de start
+  padBoost: 0.5,      // boostplaat: zoveel boost krijg je (1 = volle meter)
+  gateBoost: 0.2,     // poortje: zoveel boost per poortje
+  snowV: 30,          // diepe sneeuw: zo traag ga je erdoor zonder boost (km/u)
+  snowDrag: 14,       // diepe sneeuw: hoe hard ze je afremt (m/s²)
+  draftV: 12,         // slipstream: extra snelheid vlak achter een andere slee (km/u)
+  draftDist: 16,      // slipstream: tot zoveel meter achter de ander
+  draftTime: 0.8,     // slipstream: zo lang moet je erachter blijven voor hij helemaal werkt (s)
+  trickBoost: 0.6,    // trick op de schans: boost bij de landing
+  trickWin: 0.35,     // trick: tot zoveel seconden na het vertrek telt een tik nog
   ballSpeed: 28,      // sneeuwbal vliegt zoveel m/s sneller dan de gooier
   wobbleTime: 1.3,    // zo lang wiebel je na een treffer
 };
@@ -60,6 +72,8 @@ export const FIELDS = [
   ['jumpK', 'Spronghoogte', 0.1, 0.6, 0.02],
   ['shortBack', 'Shortcut: crash = terug naar de splitsing (1 = aan)', 0, 1, 1],
   ['boxTime', 'Itemblok: komt terug na (s)', 0.5, 6, 0.1],
+  ['rocketWin', 'Raketstart: venster na GO (s)', 0.1, 0.6, 0.05], ['padBoost', 'Boostplaat: sterkte', 0.1, 1, 0.05], ['gateBoost', 'Poortje: boost', 0, 0.5, 0.05],
+  ['snowV', 'Diepe sneeuw: snelheid zonder boost (km/u)', 10, 80, 5], ['draftV', 'Slipstream: extra snelheid (km/u)', 0, 30, 1], ['trickBoost', 'Trick: boost bij de landing', 0, 1, 0.05],
   ['camSlope', 'Camera: kantelt mee met de helling (1 = helemaal)', 0, 1, 0.05],
   ['assist', 'Stuurhulp: sterkte', 0, 1, 0.05], ['rubber', 'Tegenstanders: elastiek (0 = uit)', 0, 0.5, 0.02],
 ];

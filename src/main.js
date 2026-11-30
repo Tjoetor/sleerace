@@ -204,6 +204,13 @@ function tick(dt) {
       else if (ev === 'jump') hud.banner('SPRONG!', 0.7, 'go');
       else if (ev === 'boost') hud.banner('BOOST!', 0.7, 'go');
       else if (ev === 'brakeEmpty') hud.banner('REM LEEG!', 1.1, 'crash');
+      else if (ev === 'rocket') hud.banner('RAKETSTART!', 0.9, 'go');
+      else if (ev === 'early') hud.banner('TE VROEG!', 0.9, 'crash');
+      else if (ev === 'pad' || ev === 'trickland') hud.banner('BOOST!', 0.7, 'go');
+      else if (ev === 'gate') hud.banner('POORTJE!', 0.5, 'go');
+      else if (ev === 'snow') hud.banner('DIEPE SNEEUW!', 1.0, 'crash');
+      else if (ev === 'draft') hud.banner('SLIPSTREAM!', 0.8, 'go');
+      else if (ev === 'trick') hud.banner('TRICK!', 0.7, 'go');
       else if (ev === 'item') hud.banner(ITEM_GOT[player.item], 0.8, 'go');
       else if (ev === 'block') hud.banner('GEBLOKT!', 1.0, 'go');
       else if (ev === 'geblokt') hud.banner('AFGEKETST!', 0.9, 'crash');
