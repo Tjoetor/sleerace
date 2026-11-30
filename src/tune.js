@@ -53,6 +53,11 @@ export const DEFAULTS = {
   draftTime: 0.8,     // slipstream: zo lang moet je erachter blijven voor hij helemaal werkt (s)
   trickBoost: 0.6,    // trick op de schans: boost bij de landing
   trickWin: 0.35,     // trick: tot zoveel seconden na het vertrek telt een tik nog
+  bankGrip: 0.75,     // kombocht: zoveel van de duw naar buiten vangt de schuine piste op
+  cannonV: 40,        // kanon: snelheid waarmee je wegschiet (m/s)
+  cannonUp: 24,       // kanon: hoe steil omhoog (m/s)
+  avSpeed: 80,        // lawine: snelheid (km/u)
+  avLead: 45,         // lawine: zoveel meter achter je begint ze
   ballSpeed: 28,      // sneeuwbal vliegt zoveel m/s sneller dan de gooier
   wobbleTime: 1.3,    // zo lang wiebel je na een treffer
 };
@@ -72,6 +77,7 @@ export const FIELDS = [
   ['jumpK', 'Spronghoogte', 0.1, 0.6, 0.02],
   ['shortBack', 'Shortcut: crash = terug naar de splitsing (1 = aan)', 0, 1, 1],
   ['boxTime', 'Itemblok: komt terug na (s)', 0.5, 6, 0.1],
+  ['bankGrip', 'Kombocht: houvast (1 = geen duw naar buiten)', 0, 1, 0.05], ['cannonUp', 'Kanon: hoogte', 10, 40, 1], ['avSpeed', 'Lawine: snelheid (km/u)', 50, 110, 1], ['avLead', 'Lawine: voorsprong voor jou (m)', 15, 90, 5],
   ['rocketWin', 'Raketstart: venster na GO (s)', 0.1, 0.6, 0.05], ['padBoost', 'Boostplaat: sterkte', 0.1, 1, 0.05], ['gateBoost', 'Poortje: boost', 0, 0.5, 0.05],
   ['snowV', 'Diepe sneeuw: snelheid zonder boost (km/u)', 10, 80, 5], ['draftV', 'Slipstream: extra snelheid (km/u)', 0, 30, 1], ['trickBoost', 'Trick: boost bij de landing', 0, 1, 0.05],
   ['camSlope', 'Camera: kantelt mee met de helling (1 = helemaal)', 0, 1, 0.05],

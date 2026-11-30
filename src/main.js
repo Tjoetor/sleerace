@@ -211,6 +211,11 @@ function tick(dt) {
       else if (ev === 'snow') hud.banner('DIEPE SNEEUW!', 1.0, 'crash');
       else if (ev === 'draft') hud.banner('SLIPSTREAM!', 0.8, 'go');
       else if (ev === 'trick') hud.banner('TRICK!', 0.7, 'go');
+      else if (ev === 'cannon') hud.banner('KANON!', 1.0, 'go');
+      else if (ev === 'avalanche') hud.banner('LAWINE!', 1.4, 'crash');
+      else if (ev === 'avEnd') hud.banner('ONTSNAPT!', 1.0, 'go');
+      else if (ev === 'buried') hud.banner('BEDOLVEN!', 1.4, 'crash');
+      else if (ev === 'ravine') hud.banner('IN HET RAVIJN!', 1.6, 'crash');
       else if (ev === 'item') hud.banner(ITEM_GOT[player.item], 0.8, 'go');
       else if (ev === 'block') hud.banner('GEBLOKT!', 1.0, 'go');
       else if (ev === 'geblokt') hud.banner('AFGEKETST!', 0.9, 'crash');

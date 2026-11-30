@@ -18,6 +18,7 @@
 
   /* afstand tot de finish, groot bovenaan in het midden (de routebalk is vervangen door het kaartje) */
   .fin { position:absolute; left:50%; top:1.2em; transform:translateX(-50%); text-align:center; font-weight:900; line-height:1; white-space:nowrap; }
+  .av { position:absolute; left:50%; top:7.6em; transform:translateX(-50%); font-size:1.5em; font-weight:900; padding:.3em 1em; border-radius:2em; background:#e5352b; color:#fff; border:.14em solid #fff; white-space:nowrap; }
   .fin b { font-size:3em; font-variant-numeric:tabular-nums; } .fin small { display:block; font-size:1.2em; font-weight:800; margin-top:.35em; }
   .fin #piste { margin-top:.6em; font-size:1.1em; }
   /* kaartje van de afdaling: start boven, finish onder, een bolletje per slee */
@@ -105,6 +106,7 @@
   <div class="hud">
     <div class="left shadow"><div class="pos" id="pos"><b id="rank">7</b><sup>e</sup><span id="rankOf">van 13 sleeën</span><div class="gain hide" id="gain"></div></div><span id="piste">BLAUW</span></div>
     <div class="fin shadow" id="fin"><b id="dist">2,5 km</b><small>tot de finish</small></div>
+    <div class="av hide" id="av">LAWINE <b id="avM">45</b> m</div>
     <div class="map" id="map"></div>
     <div class="right shadow"><b id="spd">0</b><small>km/u</small><div id="time">0:00.0</div></div>
     <div class="foot l" id="footL"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M30 4H17v20c0 3-2 6-5 8l-5 4c-2 2-1 6 3 6h20c3 0 5-2 5-5V9c0-3-2-5-5-5z"/></svg><small>LINKERVOET</small></div></div>

@@ -117,3 +117,47 @@ for (const lvl of [0, 1, 2]) {
   console.log(`mechanics: ${out.join('; ')}; boostplaat, poortje en trick — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
   if (bad.length) process.exitCode = 1;
 }
+
+// Mechanics met 3D-tekenwerk (30 nov): ravijnsprong, kombocht, buckelpiste, pistenbully, ijskoker, lawine, kanon.
+{
+  const bad = [], out = [], F = {}, none = { l: false, r: false };
+  const drive = (s, d, v, sec, inp = () => none, keepV = false) => { const r = createRacer(0, true); resetRacer(r, W, d, s); r.mode = 'race'; r.v = v; r.d = d; const evs = []; let top = 0, smax = 0, air = 0; for (let i = 0; i < Math.round(sec * 120); i++) { if (keepV && !r.air && r.mode === 'race') r.v = v; stepRacer(r, inp(r, i), 1 / 120, W, T, S); for (const e of r.ev) evs.push(e); top = Math.max(top, r.h); if (r.air) air += 1 / 120; smax = r.s; } return { r, evs, top, air }; };
+  // ravijn: snel genoeg = eroverheen, te traag = erin en aan de overkant weer verder
+  const g = W.gaps[0], j = W.jumps.find((q) => q.gap);
+  const snel = drive(j.s - 20, 0, 80 / 3.6, 2.2, undefined, true), traag = drive(j.s - 20, 0, 50 / 3.6, 6, undefined, true);
+  if (!(snel.evs.includes('jump') && !snel.evs.includes('ravine') && snel.r.s > g.s1)) bad.push('ravijn: 80 km/u haalt het niet');
+  if (!(traag.evs.includes('ravine') && traag.evs.includes('respawn') && traag.r.s > g.s1)) bad.push(`ravijn: 50 km/u ${traag.evs.join(',')} s ${traag.r.s.toFixed(0)}`);
+  let need = 0; for (let v = 40; v <= 90; v += 2) { const t = drive(j.s - 20, 0, v / 3.6, 5, undefined, true); if (t.evs.includes('jump') && !t.evs.includes('ravine')) { need = v; break; } }
+  out.push(`ravijn van ${g.s1 - g.s0} m: je haalt het vanaf ${need} km/u`);
+  // kombocht: met volle snelheid en één voet erdoor zonder crash
+  let sb = 0; for (let s = 1000; s < 1300; s += 2) { W.main.at(s, F); if (Math.abs(F.bk) > 0.2) { sb = s; break; } }
+  W.main.at(sb + 20, F); const kant = F.k > 0 ? { l: false, r: true } : { l: true, r: false };
+  const komb = drive(sb - 6, 0, 105 / 3.6, 3.0, (r) => { W.main.at(r.s, F); return Math.abs(F.k) > 0.004 && r.d * Math.sign(F.k) < 1 ? kant : none; });   // zoals een mens: bijsturen als je naar buiten drijft
+  if (!(sb && !komb.evs.includes('crash') && komb.r.v * 3.6 > 95)) bad.push(`kombocht: ${komb.evs.join(',')} ${Math.round(komb.r.v * 3.6)} km/u`);
+  out.push(`kombocht: zonder remmen erdoor met ${Math.round(komb.r.v * 3.6)} km/u`);
+  // buckelpiste
+  const mz = W.moguls[0], buck = drive(mz.s0 - 5, 0, 25, 2.6); const hops = buck.evs.filter((e) => e === 'hop').length;
+  if (hops < 4) bad.push(`buckelpiste: ${hops} sprongetjes`); out.push(`buckelpiste: ${hops} sprongetjes`);
+  // ijskoker: hard tegen de wand zonder crash
+  const tz = W.tunnels[0], tun = drive(tz.s0 + 6, 0, 28, 1.2, () => ({ l: true, r: false }));
+  if (tun.evs.includes('crash')) bad.push('ijskoker: crash tegen de wand');
+  // kanon
+  const cz = W.cannons[0], kan = drive(cz.s - 6, cz.d, 20, 4.5);
+  if (!(kan.evs.includes('cannon') && kan.evs.includes('land') && kan.top > 12)) bad.push(`kanon: ${kan.evs.join(',')}`);
+  out.push(`kanon: ${kan.air.toFixed(1)} s in de lucht, tot ${kan.top.toFixed(0)} m hoog, landt op ${kan.r.s > 0 ? Math.round(kan.evs.includes('land') ? kan.r.s - (4.5 - kan.air - 0.3) * kan.r.v : 0) : 0} m`);
+  // pistenbully en lawine: in een echte race (stepRace), speler op de stuurautomaat
+  { S.ai = 1; const R = createRace(W); gridRace(R); goRace(R); const p = R.player, bully = W.obstacles.find((o) => o.mover); let t = 0, dmin = 9, dmax = -9;
+    for (let i = 0; i < 120 * 8; i++) { stepRace(R, null, 1 / 120, T, S, t); t += 1 / 120; dmin = Math.min(dmin, bully.d); dmax = Math.max(dmax, bully.d); }
+    if (!(dmin < -5 && dmax > 5)) bad.push(`pistenbully beweegt niet: ${dmin.toFixed(1)}..${dmax.toFixed(1)}`); out.push(`pistenbully steekt over van ${dmin.toFixed(1)} tot ${dmax.toFixed(1)} m`); }
+  const chase = (stopAt) => { S.ai = 1; const R = createRace(W); gridRace(R); goRace(R); const p = R.player, az = W.avalanches[0]; let t = 0, gapMin = 999; const evs = [];
+    for (const r of R.racers) { r.mode = 'race'; r.delay = 0; if (r !== p) r.s = 60; } Object.assign(p, { path: 0, s: az.s0 - 30, d: 0, v: 26 });
+    for (let i = 0; i < 120 * 22 && p.s < az.s1 + 20; i++) { const stop = stopAt && p.s > stopAt && p.s < stopAt + 90; if (stop) p.v = Math.min(p.v, 4); stepRace(R, null, 1 / 120, T, S, t); t += 1 / 120; for (const e of p.ev) evs.push(e); if (p.av != null) gapMin = Math.min(gapMin, p.s - p.av); }
+    return { evs, gapMin, crashes: p.crashes }; };
+  const cs = T.crashSpeed; T.crashSpeed = 999;   // een foutloze rit: de stuurautomaat crasht anders zelf in deze bochten
+  const vlot = chase(0); T.crashSpeed = cs; const eenCrash = chase(0), treuzel = chase(W.avalanches[0].s0 + 60);
+  if (!(vlot.evs.includes('avalanche') && vlot.evs.includes('avEnd') && !vlot.evs.includes('buried'))) bad.push(`lawine: de stuurautomaat ontsnapt niet (${vlot.evs.filter((e) => /av|buried|crash/.test(e)).join(',')}, kleinste voorsprong ${vlot.gapMin.toFixed(0)} m)`);
+  if (!treuzel.evs.includes('buried')) bad.push('lawine: wie blijft treuzelen, wordt niet bedolven');
+  out.push(`lawine: een foutloze rit ontsnapt met minstens ${vlot.gapMin.toFixed(0)} m voorsprong; de stuurautomaat met ${eenCrash.crashes} crash(es): ${eenCrash.evs.includes('buried') ? 'bedolven' : 'ontsnapt met ' + eenCrash.gapMin.toFixed(0) + ' m'}; wie blijft treuzelen, is bedolven`);
+  console.log(`3D-mechanics: ${out.join('; ')} — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
+  if (bad.length) process.exitCode = 1;
+}

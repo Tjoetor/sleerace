@@ -13,7 +13,7 @@ await page.evaluate(() => { window.requestAnimationFrame = () => 0; }); await pa
 const res = await page.evaluate(() => {
   const g = window.__game, T3 = g.view.three, scene = g.view.scene, F = {};
   scene.updateMatrixWorld(true);
-  const big = []; scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius > 15) big.push(o); } });
+  const big = []; scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry && !o.userData.prop) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius > 15) big.push(o); } });
   const ray = new T3.Raycaster(), down = new T3.Vector3(0, -1, 0), org = new T3.Vector3();
   const out = [], kinds = {};
   for (const [pi, P] of g.W.paths.entries()) {
@@ -26,7 +26,7 @@ const res = await page.evaluate(() => {
         org.set(x, F.y + 40, z); ray.set(org, down); ray.far = 60;
         const hits = ray.intersectObjects(big, false);
         if (!hits.length) continue;
-        const top = hits[0], dy = top.point.y - F.y;
+        const top = hits[0], dy = top.point.y - (F.y + (F.bk > 0 ? (d - F.wl) * F.bk : F.bk < 0 ? (F.wr - d) * -F.bk : 0));   // de slee staat in een kombocht hoger
         if (dy > 0.12) { const m = top.object.material, mm = Array.isArray(m) ? m[0] : m; const kind = (top.object.name || '') + '#' + (mm.color ? mm.color.getHexString() : '?') + (mm.map ? '+tex' : '') + ' r' + Math.round(top.object.geometry.boundingSphere.radius); kinds[kind] = (kinds[kind] || 0) + 1; out.push([pi, s, +d.toFixed(1), +dy.toFixed(2), +(F.sl * 100).toFixed(0), kind, F.eL | 0, F.eR | 0]); }
       }
     }

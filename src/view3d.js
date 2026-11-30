@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { DS } from './track.js';
+import { DS, bankY, bankYi } from './track.js';
+import { buildProps } from './props.js';
 import { T } from './tune.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -28,10 +29,11 @@ export function createView(canvas, W) {
   // ---------- de baan ----------
   const MAIN = W.main;
   const F0 = {};
-  const pt = (P, i, d, h = 0) => [P.x[i] + Math.cos(P.th[i]) * d, P.y[i] + h, P.z[i] + Math.sin(P.th[i]) * d];
+  const pt = (P, i, d, h = 0) => [P.x[i] + Math.cos(P.th[i]) * d, P.y[i] + h + bankYi(P, i, d), P.z[i] + Math.sin(P.th[i]) * d];   // met de schuinte van een kombocht
+  const gapAt = (pi, i) => (W.gaps || []).some((g) => g.path === pi && i * DS >= g.s0 - 0.1 && (i + 1) * DS <= g.s1 + 0.1);   // hier is de piste weg: het ravijn
 
   const SMP = [];
-  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) SMP.push({ pi, i, x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); });
+  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) SMP.push({ pi, i, x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i], rv: P.rv[i] }); });
   const CELL = 50, cells = new Map();
   const ckey = (cx, cz) => cx * 100003 + cz;
   for (const q of SMP) { const k = ckey(Math.floor(q.x / CELL), Math.floor(q.z / CELL)); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(q); }
@@ -90,11 +92,11 @@ export function createView(canvas, W) {
         const d = dx * q.c + dz * q.s, al = dx * q.s - dz * q.c;
         const e = d > q.wr ? d - q.wr : d < q.wl ? q.wl - d : 0;
         const edge = d > q.wr ? q.eR : d < q.wl ? q.eL : 0;
-        const local = q.y - q.sl * clamp(al, -30, 30) + (e > 0 ? profile(e, edge, x, z) : 0);
+        const local = q.y - q.rv - q.sl * clamp(al, -30, 30) + (e > 0 ? profile(e, edge, x, z) : 0);   // rv: in een ravijn zakt alles weg
         const w6 = d2 + 6, w = 1 / (w6 * w6 * w6);
         sw += w; sh += w * local; if (edge) cl += w;
         const eo = Math.hypot(e, Math.max(0, Math.abs(al) - DS)); if (eo < emin) emin = eo;
-        if (eo < 13) low = Math.min(low, q.y - q.sl * clamp(al, -30, 30));
+        if (eo < 13) low = Math.min(low, q.y - q.rv - q.sl * clamp(al, -30, 30));
       }
     }
     if (!sw) { out.h = out.low = m; out.e = 999; out.cliff = 0; return out; }
@@ -306,7 +308,7 @@ export function createView(canvas, W) {
           if (hex < 0) { const sh = 0.94 + 0.06 * vnoise(v[0] / 11, v[2] / 11); col.push(sh, sh, sh); } else { bandC.setHex(hex); col.push(bandC.r, bandC.g, bandC.b); }
         }
       });
-      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); }
+      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { if (gapAt(pi, rings[r][0])) continue; const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       const m = new THREE.Mesh(g, pisteMat); m.receiveShadow = true; splitMesh(m, (x, z) => bandOf(z), 'piste');
     }
@@ -317,12 +319,14 @@ export function createView(canvas, W) {
         const edge = side ? P.eR[i] : P.eL[i], lim = apronW[pi][i * 2 + side], f = edge ? 1 : clamp(lim / APRON, 0.02, 1), E = edge ? E_CLIFF : E_WALL;
         for (let k = 0; k < KE; k++) {
           const e = E[k] * f, d = side ? wr + e : wl - e, v = pt(P, i, d);
-          let y = P.y[i];
+          const be = bankYi(P, i, side ? wr : wl);   // de rand van een kombocht ligt hoog; de sneeuw loopt er vanaf naar het terrein
+          let y = P.y[i] + be - P.rv[i];
           if (k > 0) {
             surface(v[0], v[2], s);
-            const local = P.y[i] + profile(e, edge, v[0], v[2]) * (edge ? 1 : Math.min(1, f * 1.6));
+            const local = P.y[i] - P.rv[i] + profile(e, edge, v[0], v[2]) * (edge ? 1 : Math.min(1, f * 1.6));
             y = lerp(local, s.h, ss(2.5, edge ? 30 : 9, E[k]));
             if (k === KE - 1) y -= edge ? 6 : 2.4;
+            y += be * (1 - ss(0.5, 8, E[k]));
           }
           pos.push(v[0], y, v[2]); uv.push(v[0] / 17, v[2] / 17);
           if (edge && k > 0) { tmpC.copy(tmpRock(v[0], y, v[2])); if (k === 1) tmpC.lerp(COL.snow, 0.8); }
@@ -526,11 +530,12 @@ export function createView(canvas, W) {
   const woodD = lam(0x4a3626), orange = lam(0xff7a1a), snowL = lam(0xeef4fc);
   for (const j of W.jumps) { // schans: sneeuw met oranje zijkanten en een oranje rand op de lip
     const P = W.paths[j.path]; P.at(j.s - j.len / 2, F);
+    const jw = Math.min(j.hw, (F.wr - F.wl) / 2 - 0.3);   // een schans voor een ravijn is zo breed als de piste
     const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(j.len, 0); sh.lineTo(j.len, j.h); sh.lineTo(0, 0);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: j.hw * 2, bevelEnabled: false }); g.translate(-j.len / 2, 0, -j.hw);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: jw * 2, bevelEnabled: false }); g.translate(-j.len / 2, 0, -jw);
     const m = new THREE.Mesh(g, [orange, snowL]); m.castShadow = true; m.receiveShadow = true;
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, j.hw * 2), orange); lip.position.set(j.len / 2 - 0.22, j.h + 0.02, 0); lip.rotation.z = Math.atan(j.h / j.len); m.add(lip);
-    for (const k of [0.25, 0.5]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, j.hw * 2), orange); st.position.set(-j.len / 2 + j.len * k, j.h * k + 0.02, 0); st.rotation.z = Math.atan(j.h / j.len); m.add(st); }
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, jw * 2), orange); lip.position.set(j.len / 2 - 0.22, j.h + 0.02, 0); lip.rotation.z = Math.atan(j.h / j.len); m.add(lip);
+    for (const k of [0.25, 0.5]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, jw * 2), orange); st.position.set(-j.len / 2 + j.len * k, j.h * k + 0.02, 0); st.rotation.z = Math.atan(j.h / j.len); m.add(st); }
     m.position.set(F.x + Math.cos(F.th) * j.d, F.y, F.z + Math.sin(F.th) * j.d);
     m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl);
     scene.add(m);
@@ -714,7 +719,7 @@ export function createView(canvas, W) {
     const o = riders.get(r.id); if (!o) return;
     const P = W.paths[r.path]; P.at(r.s, F);
     const cx = Math.cos(F.th), sx = Math.sin(F.th);
-    const x = F.x + cx * r.d, z = F.z + sx * r.d, y = F.y;
+    const x = F.x + cx * r.d, z = F.z + sx * r.d, y = F.y + bankY(F, r.d);
     if (far) { o.root.visible = o.shadow.visible = false; if (o.tag) o.tag.visible = false; return { x, y, z, th: F.th, sl: F.sl }; }
     const k = 1 - Math.exp(-10 * dt);
     const yawT = clamp(Math.atan2(r.vd, Math.max(r.v, 4)) * 1.6 + (r.sliding ? r.slideDir * 0.5 : 0), -0.95, 0.95);
@@ -730,13 +735,13 @@ export function createView(canvas, W) {
     const sp = r.air && r.spin ? r.spin * r.spin * (3 - 2 * r.spin) : 0;   // trick: één volle draai in de lucht
     o.root.rotation.y = -F.th - o.yaw + sp * Math.PI * 2;
     o.root.rotation.x = -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0);
-    o.root.rotation.z = o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0);
+    o.root.rotation.z = o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0);
     o.shield.visible = !!r.shield && r.mode !== 'done'; if (o.shield.visible) o.shield.scale.setScalar(1 + Math.sin(r.time * 6) * 0.04);
     o.flame.visible = r.boosting && r.mode === 'race'; if (o.flame.visible) o.flame.scale.z = 0.6 + Math.random() * 0.8;
     for (const m of o.sparks) { m.visible = r.sliding; if (r.sliding) { m.material.color.setHex(r.boost < 0.25 ? 0xffffff : r.boost < 0.6 ? 0xffc928 : r.boost < 1 ? 0xff8a1f : 0x39c6f0); m.scale.set(1 + r.boost * 1.4, 1 + Math.random() * (0.5 + r.boost * 2), 1 + Math.random() * (1 + r.boost * 2)); } }
     // zachte vlek onder de slee waar de echte schaduw niet komt (ver weg, of als schaduwen uit staan)
     const dcam = Math.hypot(x - camera.position.x, z - camera.position.z);
-    o.shadow.visible = (!shadowsOn || dcam > 55) && !(r.mode === 'crash' && r.crashCause === 'afgrond');
+    o.shadow.visible = (!shadowsOn || dcam > 55) && !(r.mode === 'crash' && (r.crashCause === 'afgrond' || r.crashCause === 'ravijn'));
     if (o.shadow.visible) { o.shadow.position.set(x, y + 0.05, z); o.shadow.scale.setScalar(1 / (1 + r.h * 0.5)); }
     // voeten: de houding wisselt; sneeuw spuit op waar een voet sleept
     const down = [r.footL && !r.air, r.footR && !r.air];
@@ -753,7 +758,7 @@ export function createView(canvas, W) {
     });
     // crash: figuur tuimelt van de slee, slee glijdt door
     const f = o.fig;
-    if (r.mode === 'crash' && r.crashCause === 'afgrond') {
+    if (r.mode === 'crash' && (r.crashCause === 'afgrond' || r.crashCause === 'ravijn')) {
       o.root.position.y -= Math.min(70, r.crashT * r.crashT * 10); o.root.rotation.x += r.crashT * 2.2; o.root.rotation.z += r.crashDir * -r.crashT * 1.5;
       f.position.set(0, 0.06, 0); f.rotation.set(0, 0, 0);
     } else if (r.mode === 'crash') {
@@ -789,6 +794,8 @@ export function createView(canvas, W) {
     // Tot 35% kantelt de blik helemaal mee (de piste lijkt vlak). Wat steiler is, volgt de blik maar voor 40%: zwart en zeker een muur vallen dan voor je weg.
     const cs = cam.sl <= 0.35 ? cam.sl : 0.35 + (cam.sl - 0.35) * 0.4;
     look.set(at.x + fx * ahead, at.y + 1.0 - cs * ahead * T.camSlope + hl, at.z + fz * ahead);
+    // lawine vlak achter je: het beeld trilt, harder naarmate ze dichterbij komt
+    if (r.av != null) { const c = clamp(1 - (r.s - r.av) / 45, 0.15, 1), tt = performance.now() / 1000; camera.position.y += Math.sin(tt * 47) * 0.2 * c; camera.position.x += Math.sin(tt * 39) * 0.14 * c; }
     camera.lookAt(look);
     const fov = 60 + clamp(r.v / 30, 0, 1.3) * 16 + (r.boosting ? 7 : 0);
     if (Math.abs(fov - camera.fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
@@ -834,7 +841,9 @@ export function createView(canvas, W) {
   // ---------- één beeld ----------
   let first = true, lastBand = 1e9;
   const noDraw = QS.has('geenbeeld');   // alleen voor de automatische test met twee tabbladen: software-render is te traag om in echte tijd te tekenen
+  const props = buildProps(THREE, scene, W, (hex) => lam(hex));   // ijskoker, bobbels, pistenbully, kanon, lawine
   function render(R, dt) {
+    props.update(R, dt);
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
       if (tag) tag.textContent = '3D-proef · zelfde spel als de grijze versie'; if (sub) sub.textContent = sub.textContent.replace(/grijs prototype.*$/i, '3D-proef'); if (tips) tips.textContent = tips.textContent.replace('Gele blokken geven', 'Sneeuwvlokken geven');

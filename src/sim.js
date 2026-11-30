@@ -30,6 +30,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
     slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0,
     oneT: 0, oneVd: 0, oneFrom: 0, crashShort: false, noShort: false,
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, spdMul: 1,
+    av: null, avDone: false, gHeld: false, gEarly: false, gBoth: false, launch: '', launchEv: '', goT: 0, spin: 0, trick: false, trickArm: false, draft: 0, hold: 0, inSnow: false,
   });
   r.prog = r.s; r.ev.length = 0;
 }
@@ -39,7 +40,7 @@ function startCrash(r, cause, dir) {
   r.crashShort = r.path === 1;
   r.vd = 0; r.air = false; r.h = 0; r.vh = 0; r.sliding = false; r.slideT = 0; r.boost = 0; r.boosting = false; r.wob = 0;
   r.shove = 0; r.spin = 0; r.trick = false; r.trickArm = false; r.draft = 0;
-  if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else r.ev.push('crash');
+  if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else if (cause === 'ravijn') { r.falls++; r.ev.push('ravine'); } else if (cause === 'lawine') r.ev.push('buried'); else r.ev.push('crash');
 }
 
 function maxK(P, s, look) { let kA = 0; for (let ds = 0; ds <= look; ds += 4) { const k = P.kAt(s + ds); if (Math.abs(k) > Math.abs(kA)) kA = k; } return kA; }
@@ -61,6 +62,14 @@ function launch(r, inp, dt, T) {
 export function stepRacer(r, inp, dt, W, T, S = NOSET) {
   r.ev.length = 0;
   if (!inp.auto) launch(r, inp, dt, T);
+  // Lawine: komt een speler de lawinezone binnen, dan vertrekt er een sneeuwmuur achter hem (r.av = waar ze is). Wie ingehaald wordt, is bedolven.
+  // Elke slee heeft zijn eigen lawine: zo beslist online elk toestel over zijn eigen slee. Computer-sleeën doen niet mee.
+  if (r.av != null) {
+    const z = (W.avalanches || [])[0];
+    r.av += T.avSpeed / 3.6 * dt;
+    if (!z || r.path !== z.path || r.s > z.s1) { r.av = null; r.ev.push('avEnd'); }
+    else if (r.av >= r.s - 1) { r.av = null; if (r.mode === 'race') { startCrash(r, 'lawine', 0); return; } }
+  }
   if (r.mode === 'grid') return;
   if (r.mode === 'wait') { r.delay -= dt; if (r.delay <= 0) r.mode = 'race'; return; }
   const P = W.paths[r.path];
@@ -71,12 +80,13 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
   if (r.mode === 'crash') {
     r.crashT += dt; r.time += dt;
     r.v += (T.crashSlide - r.v) * (1 - Math.exp(-2.5 * dt));
-    const fall = r.crashCause === 'afgrond', m = Math.min(2.2, (F.wr - F.wl) * 0.3);
+    const fall = r.crashCause === 'afgrond' || r.crashCause === 'ravijn', m = Math.min(2.2, (F.wr - F.wl) * 0.3);
     const tgt = clamp(r.d, F.wl + m, F.wr - m);
-    if (fall) r.d += r.crashDir * 2 * dt; else r.d += (tgt - r.d) * (1 - Math.exp(-3 * dt));
+    if (r.crashCause === 'afgrond') r.d += r.crashDir * 2 * dt; else r.d += (tgt - r.d) * (1 - Math.exp(-3 * dt));
     adv();
     if (r.crashT >= (fall ? T.fallTime : T.crashTime)) {
       r.d = fall ? tgt : r.d; r.mode = 'race'; r.inv = T.invTime; r.v = Math.max(r.v, T.respawnV); r.ev.push('respawn');
+      for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 - 12 && r.s < g.s1 + 3) r.s = g.s1 + 4;   // uit het ravijn: je staat weer aan de overkant
       // Wie in de shortcut crasht of valt, begint opnieuw vóór de splitsing en moet opnieuw kiezen (wens van Andy en de kids).
       if (r.crashShort && T.shortBack >= 0.5) {
         r.path = 0; r.s = W.sA - T.shortBackDist; W.main.at(r.s, F); r.d = (F.wl + F.wr) / 2; r.vd = 0; r.v = T.respawnV; r.noShort = true; r.ev.push('back');
@@ -188,6 +198,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     let push = T.drift * r.v * r.v * F.k;
     // Tijdens de boost houdt de slee haar lijn: zonder dit duwt de extra snelheid je bij het loslaten in één ruk naar de buitenkant.
     if (r.boosting) push *= T.boostGrip;
+    if (F.bk) push *= 1 - Math.min(1, Math.abs(F.bk) / 0.3) * T.bankGrip;   // kombocht: de schuine piste houdt je vast
     if (braking && steer === 0) push *= T.brakeGrip;   // rechtdoor remmen = je lijn houden: de bocht duwt je dan veel minder naar buiten. Wie al stuurde, blijft zelf sturen.
     if (help > 0 && !r.air) {
       // zachte stuurhulp: minder naar buiten gedrukt, weg van de wand, vanzelf wat trager voor een scherpe bocht
@@ -206,6 +217,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.d += r.vd * dt;
     adv();
 
+    for (const z of W.avalanches || []) if (!r.ai && !r.avDone && r.av == null && z.path === r.path && s0 < z.s0 && r.s >= z.s0) { r.av = z.s0 - T.avLead; r.avDone = true; r.ev.push('avalanche'); }
     // sprong
     if (r.air) {
       // Echte vlucht: de slee valt in de wereld (wy = hoogte, wvy = verticale snelheid), niet "boven de piste". Op een gelijke helling is dat
@@ -219,6 +231,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       if (r.trick) r.spin = Math.min(1, r.spin + dt / 0.7);
       if (r.h <= 0) {
         r.h = 0; r.vh = 0; r.air = false; r.ev.push('land');
+        for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // te kort gesprongen
         if (r.trick) { r.trick = false; r.boost = Math.max(r.boost, T.trickBoost); r.ev.push('trickland'); }
         r.spin = 0;
       }
@@ -226,14 +239,23 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       // De schans is een helling van j.len meter rond j.s, zo getekend in beide tekenlagen. De slee rijdt erover omhoog en vertrekt op de lip.
       // (Vroeger bleef ze op de grond tot het midden van de schans en reed ze dus door de helling heen.)
       let ramp = 0;
+      for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // het ravijn in gereden
+      // kanon: inrijden = weggeschoten worden
+      for (const c of W.cannons || []) if (c.path === r.path && s0 < c.s && r.s >= c.s && Math.abs(r.d - c.d) < c.hw) {
+        r.air = true; r.h = 1; r.v = T.cannonV; r.vh = T.cannonUp; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.sliding = false; r.ev.push('cannon');
+      }
+      // buckelpiste: elke rij bobbels geeft een sprongetje
+      for (const z of W.moguls || []) if (!r.air && z.path === r.path && r.s > z.s0 && r.s < z.s1 && r.v > 9 && Math.floor((s0 - z.s0) / z.step) !== Math.floor((r.s - z.s0) / z.step)) {
+        r.air = true; r.h = 0.02; r.vh = 2.2 + r.v * 0.05; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.ev.push('hop');
+      }
       // boostplaat en poortjes
       for (const p of W.pads || []) if (p.path === r.path && s0 < p.s && r.s >= p.s && Math.abs(r.d - p.d) < p.hw) { r.boost = Math.max(r.boost, T.padBoost); r.ev.push('pad'); }
       for (const q of W.gates || []) if (q.path === r.path && s0 < q.s && r.s >= q.s && Math.abs(r.d - q.d) < q.hw) { r.boost = Math.min(1, r.boost + T.gateBoost); r.ev.push('gate'); }
       for (const j of W.jumps) {
         if (j.path !== r.path || Math.abs(r.d - j.d) >= j.hw) continue;
         const a0 = j.s - j.len / 2, lip = j.s + j.len / 2;
-        if (s0 < lip && r.s >= lip && s0 > a0 - 3) { r.air = true; r.h = j.h; r.vh = clamp(r.v * T.jumpK, 3, 9); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.v += T.jumpBoost; r.ev.push('jump'); r.airT = 0; r.trick = false; r.spin = 0; if (r.trickArm || (r.ai && Math.random() < 0.3)) { r.trick = true; r.ev.push('trick'); } r.trickArm = false; }
-        else if (r.s < lip) ramp = Math.max(ramp, j.h * clamp((r.s + 0.8 - a0) / j.len, 0, 1));   // + 0,8 m: de hoogte onder de neus van de slee, zodat die nooit in de helling zakt
+        if (!r.air && s0 < lip && r.s >= lip && s0 > a0 - 3) { if (j.gap && r.ai) r.v = Math.max(r.v, 20); r.air = true; r.h = j.h; r.vh = clamp(r.v * T.jumpK, 3, 9); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.v += T.jumpBoost; r.ev.push('jump'); r.airT = 0; r.trick = false; r.spin = 0; if (r.trickArm || (r.ai && Math.random() < 0.3)) { r.trick = true; r.ev.push('trick'); } r.trickArm = false; }
+        else if (!r.air && r.s < lip) ramp = Math.max(ramp, j.h * clamp((r.s + 0.8 - a0) / j.len, 0, 1));   // + 0,8 m: de hoogte onder de neus van de slee, zodat die nooit in de helling zakt
       }
       if (!r.air) {
         if (ramp >= r.h) r.h = Math.min(ramp, r.h + 12 * dt);   // gewoon oprijden is hooguit ±5 m/s omhoog; van opzij de schans op gaat in een fractie van een seconde
@@ -245,6 +267,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
     // wand
     const lo = F.wl + 0.6, hi = F.wr - 0.6;
+    let tun = false; for (const z of W.tunnels || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) tun = true;
     if (r.d < lo || r.d > hi) {
       const dir = r.d < lo ? -1 : 1;
       const open = (dir < 0 ? F.eL : F.eR) === 1, over = dir < 0 ? r.d < F.wl : r.d > F.wr;
@@ -252,6 +275,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       else if (open && !r.air && r.inv <= 0) startCrash(r, 'afgrond', dir);
       else if (open) { r.d = clamp(r.d, F.wl, F.wr); if (!r.air) r.vd = 0; }
       else if ((r.d = clamp(r.d, lo, hi)), r.air || r.inv > 0) { r.vd = 0; }
+      else if (tun) { r.vd = -dir * 3; }   // ijskoker: je rijdt tegen de ronde wand op en glijdt terug, zonder crash
       else if (r.v * 3.6 > T.crashSpeed && !(help > 0 && Math.abs(r.vd) < 2.5)) startCrash(r, 'wand', dir);
       else {
         // harde tik kost snelheid; langs de wand schuren kost weinig, zodat je altijd vooruit blijft gaan
@@ -424,6 +448,8 @@ export function useItem(R, r, T) {
 // Eén simulatiestap voor de hele race. inp = voeten van de speler (of null: stuurautomaat).
 export function stepRace(R, inp, dt, T, S, t) {
   const W = R.W, pl = R.player;
+  // pistenbully: steekt heen en weer over, op elk toestel volgens dezelfde raceklok
+  for (const o of W.obstacles) if (o.mover) o.d = o.mover.amp * Math.sin((t || 0) * Math.PI * 2 / o.mover.period);
   // Slipstream: wie rijdt er vlak achter een ander (zelfde baan, tot T.draftDist meter erachter, bijna recht erachter)?
   for (const r of R.racers) {
     if (r.remote) continue; r.draftOn = false;

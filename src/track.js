@@ -25,11 +25,14 @@ function smooth(a, r, passes = 2) {
   return src;
 }
 
+// Kombocht: de piste ligt schuin. bk > 0 = de rechterkant ligt hoger, bk < 0 = de linkerkant. Geeft de extra hoogte op afstand d van de middenlijn.
+export function bankY(o, d) { return o.bk > 0 ? (d - o.wl) * o.bk : o.bk < 0 ? (o.wr - d) * -o.bk : 0; }
+export function bankYi(P, i, d) { const b = P.bk[i]; return b > 0 ? (d - P.wl[i]) * b : b < 0 ? (P.wr[i] - d) * -b : 0; }
 export class Path {
   constructor(n) {
     this.n = n;
     this.len = (n - 1) * DS;
-    for (const k of ['x', 'y', 'z', 'th', 'k', 'sl', 'wl', 'wr', 'wlP', 'wrP']) this[k] = new Float32Array(n);
+    for (const k of ['x', 'y', 'z', 'th', 'k', 'sl', 'wl', 'wr', 'wlP', 'wrP', 'bk', 'rv']) this[k] = new Float32Array(n);   // bk = kombocht (helling dwars op de piste), rv = diepte van een ravijn
     this.col = new Uint8Array(n);
     this.eL = new Uint8Array(n); this.eR = new Uint8Array(n);   // rand: 0 = wal, 1 = open afgrond, 2 = leuning boven een afgrond (brug)
   }
@@ -40,7 +43,7 @@ export class Path {
     o.x = lerp(this.x[i], this.x[j], f); o.y = lerp(this.y[i], this.y[j], f); o.z = lerp(this.z[i], this.z[j], f);
     o.th = lerp(this.th[i], this.th[j], f); o.k = lerp(this.k[i], this.k[j], f); o.sl = lerp(this.sl[i], this.sl[j], f);
     o.wl = lerp(this.wl[i], this.wlP[j], f); o.wr = lerp(this.wr[i], this.wrP[j], f);
-    o.col = this.col[i]; o.eL = this.eL[i]; o.eR = this.eR[i];
+    o.col = this.col[i]; o.eL = this.eL[i]; o.eR = this.eR[i]; o.bk = lerp(this.bk[i], this.bk[j], f);
     return o;
   }
   kAt(s) { const i = clamp(Math.round(s / DS), 0, this.n - 1); return this.k[i]; }
@@ -48,7 +51,8 @@ export class Path {
 
 // Bouwt een pad uit segmenten {len, turn (graden, + = rechts), c, hw?, mark?, jump?}
 function build(segs, start) {
-  const k = [], sl = [], col = [], hw = [], eL = [], eR = [];
+  const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
+  const zones = [], gaps = [], cannons = [], bullies = [];
   const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [];
   let s = 0;
   for (const g of segs) {
@@ -58,8 +62,13 @@ function build(segs, start) {
     for (let j = 0; j < n; j++) {
       k.push((g.turn || 0) * DEG / (n * DS)); sl.push(g.slope ?? SLOPE[c]); col.push(c); hw.push(g.hw || HW);
       eL.push(g.bridge ? 2 : (g.cliff || '').includes('L') ? 1 : 0); eR.push(g.bridge ? 2 : (g.cliff || '').includes('R') ? 1 : 0);
+      bk.push(g.bank ? (g.turn > 0 ? -g.bank : g.bank) : 0);   // de buitenkant van de bocht ligt hoger
     }
-    if (g.jump != null) jumps.push(s + g.jump);
+    if (g.jump != null) jumps.push({ s: s + g.jump, gap: g.gap || 0 });
+    if (g.gap) gaps.push({ s0: s + g.jump + 4, s1: s + g.jump + 4 + g.gap });          // ravijn vlak achter de lip van de schans
+    if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2) });
+    if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1] });
+    if (g.bully != null) bullies.push({ s: s + g.bully, amp: (g.hw || HW) - 2.2 });
     for (const [o, d] of g.trees || []) trees.push({ s: s + o, d });
     for (const o of g.items || []) items.push(s + o);
     for (const [o, d] of g.pads || []) pads.push({ s: s + o, d });
@@ -68,7 +77,7 @@ function build(segs, start) {
     s += n * DS;
   }
   const N = k.length + 1;
-  const ks = smooth(Float32Array.from(k), 5), sls = smooth(Float32Array.from(sl), 8), hws = smooth(Float32Array.from(hw), 6);
+  const ks = smooth(Float32Array.from(k), 5), sls = smooth(Float32Array.from(sl), 8), hws = smooth(Float32Array.from(hw), 6), bks = smooth(Float32Array.from(bk), 7);
   const p = new Path(N);
   p.x[0] = start.x; p.y[0] = start.y; p.z[0] = start.z; p.th[0] = start.th;
   for (let i = 0; i < N - 1; i++) {
@@ -80,12 +89,13 @@ function build(segs, start) {
   }
   for (let i = 0; i < N; i++) {
     const a = clamp(i - 1, 0, N - 2), b = clamp(i, 0, N - 2);
-    p.k[i] = (ks[a] + ks[b]) / 2; p.sl[i] = (sls[a] + sls[b]) / 2;
+    p.k[i] = (ks[a] + ks[b]) / 2; p.sl[i] = (sls[a] + sls[b]) / 2; p.bk[i] = (bks[a] + bks[b]) / 2;
     const w = (hws[a] + hws[b]) / 2;
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, items, pads, gates, signs };
+  for (const g of gaps) for (let i = 0; i < N; i++) { const s = i * DS; p.rv[i] = Math.max(p.rv[i], 26 * ss((s - g.s0 + 2) / 3) * (1 - ss((s - g.s1 - 1) / 3))); }
+  return { path: p, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies };
 }
 
 // ---------------------------------------------------------------------------
@@ -111,14 +121,14 @@ const COURSE = [
   // 3. Zwart: steil en snel, in de laatste twee bochten moet je remmen
   { len: 80, c: 'black', slope: 0.9, items: [20] },
   { len: 120, turn: 50, c: 'black' },
-  { len: 110, turn: -80, c: 'black', trees: [[20, 3]] },
-  { len: 60, c: 'black' },
-  { len: 90, turn: 100, c: 'black' },
+  { len: 110, turn: -80, c: 'black', zone: 'tunnel' },             // ijskoker: tegen de wand rijden is hier geen crash
+  { len: 60, c: 'black', zone: 'moguls' },                         // buckelpiste: bobbels geven kleine sprongetjes
+  { len: 90, turn: 100, c: 'black', bank: 0.3 },                   // kombocht: de buitenkant ligt hoog, je kan er zonder remmen door
   { len: 76, c: 'red', items: [14] },
   // 4. Splitsing: veilige brede lus (rood) of smalle shortcut door het bos (zwart)
   { len: 24, c: 'red', hw: 8.5, mark: 'forkA' },
   { len: 60, turn: 60, c: 'red', hw: 8.5 },
-  { len: 40, c: 'red', hw: 8.5, items: [20] },
+  { len: 40, c: 'red', hw: 8.5, items: [20], bully: 30 },          // pistenbully steekt de veilige route over
   { len: 120, turn: -120, c: 'red', hw: 8.5 },
   { len: 40, c: 'red', hw: 8.5 },
   { len: 60, turn: 60, c: 'red', hw: 8.5 },
@@ -133,15 +143,15 @@ const COURSE = [
   { len: 36, c: 'blue', slope: 0, pads: [[10, 3]], warn: [[2, 0, 'BOOM! RECHTS →']] },   // bord: achter de rand staat links een boom; de boostplaat ligt rechts
   // 6. Zwart: tweede steile stuk, twee bochten waar je moet remmen
   { len: 70, c: 'black', slope: 0.9, items: [40], trees: [[30, -3]] },
-  { len: 90, turn: -70, c: 'black', cliff: 'R' },                // afgrond aan de buitenkant: te snel of geduwd = vallen
-  { len: 50, c: 'black', cliff: 'R' },
-  { len: 90, turn: 80, c: 'black' },
-  { len: 60, c: 'black' },
+  { len: 90, turn: -70, c: 'black', cliff: 'R', zone: 'lawine' }, // afgrond aan de buitenkant: te snel of geduwd = vallen. Vanaf hier zit de lawine achter je
+  { len: 50, c: 'black', cliff: 'R', zone: 'lawine' },
+  { len: 90, turn: 80, c: 'black', zone: 'lawine' },
+  { len: 60, c: 'black', zone: 'lawine' },
   // 7. Rood: laatste bochten en schans, het dorp in
-  { len: 40, c: 'red', items: [10] },
+  { len: 40, c: 'red', items: [10], cannon: [20, 4.6] },           // kanon aan de rechterkant: schiet je over de twee bochten
   { len: 70, turn: -45, c: 'red', trees: [[40, 3]] },
   { len: 70, turn: 40, c: 'red' },
-  { len: 70, c: 'red', jump: 30 },
+  { len: 70, c: 'red', jump: 30, gap: 16 },                        // ravijnsprong: te traag = erin
   { len: 30, c: 'blue' },
   // uitloop na de finish
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
@@ -150,7 +160,7 @@ const COURSE = [
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
 export function buildWorld() {
-  const { path: main, marks, jumps, trees, items, pads, gates, signs } = build(COURSE, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies } = build(COURSE, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
 
   // Linkerrand van de hoofdpiste rond de splitsing (trechter open, daarna smal langs het eiland)
@@ -198,13 +208,20 @@ export function buildWorld() {
 
   // Bomen in de shortcut: afwisselend links en rechts in de rijlijn
   const obstacles = trees.map((o) => ({ path: 0, s: o.s, d: o.d, r: 0.7 }));
+  // pistenbully: een hindernis die heen en weer de piste oversteekt (de spelcode zet elke stap zijn plek)
+  for (const b of bullies) obstacles.push({ path: 0, s: b.s, d: 0, r: 1.7, mover: { amp: b.amp, period: 7 } });
   let side = 1;
   for (let s = 56; s < sh.len - 50; s += 34) { obstacles.push({ path: 1, s, d: side * 1.7, r: 0.7 }); side = -side; }
 
   return {
     main, short: sh, paths: [main, sh],
     sA, sB, iA, iB, dB0, dSplit: -(SPLIT + RIDGE / 2),
-    jumps: jumps.map((s) => ({ path: 0, s, d: 0, hw: 3.6, len: 7, h: 1.1 })),
+    jumps: jumps.map((j) => ({ path: 0, s: j.s, d: 0, hw: j.gap ? 99 : 3.6, len: 7, h: 1.1, gap: j.gap })),   // een schans voor een ravijn is zo breed als de piste
+    gaps: gaps.map((g) => ({ path: 0, s0: g.s0, s1: g.s1 })),
+    tunnels: zones.filter((z) => z.kind === 'tunnel').map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })),
+    moguls: zones.filter((z) => z.kind === 'moguls').map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 9 })),
+    avalanches: [avZone(zones)].filter(Boolean),
+    cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: 1.5 })),
     obstacles,
     // boostplaat: eroverheen rijden geeft boost. De laatste ligt in de mond van de shortcut, vlak voor de diepe sneeuw.
     pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: 1.7, len: 6 })).concat([{ path: 1, s: 8, d: 0, hw: 1.3, len: 5 }]),
@@ -217,6 +234,9 @@ export function buildWorld() {
     itemRows: items, sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish,
   };
 }
+
+// De lawine loopt over alle aaneengesloten stukken met zone 'lawine'
+function avZone(zones) { const a = zones.filter((z) => z.kind === 'lawine'); return a.length ? { path: 0, s0: a[0].s0 + 6, s1: a[a.length - 1].s1 - 6 } : null; }
 
 // Voortgang 0..total, ook als je in de shortcut zit (voor klassement en HUD)
 export function progress(W, path, s) {

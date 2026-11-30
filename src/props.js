@@ -1,0 +1,109 @@
+// Losse dingen op en boven de piste die in beide tekenlagen gelijk zijn: ijskoker, buckelpiste, pistenbully, kanon en lawine.
+// Eenvoudige vormen, zodat de spelregels zichtbaar zijn; mooier tekenwerk kan later per onderdeel.
+// buildProps(THREE, scene, W, mat) -> { update(R, dt) }   mat(hex) geeft een materiaal van de tekenlaag terug.
+import { bankY } from './track.js';
+
+export function buildProps(THREE, scene, W, mat) {
+  const F = {};
+  const at = (P, s, d, h = 0) => { P.at(s, F); return [F.x + Math.cos(F.th) * d, F.y + h + bankY(F, d), F.z + Math.sin(F.th) * d]; };
+  const add = (m, shadow = true) => { m.userData.prop = true; m.castShadow = shadow; scene.add(m); return m; };
+  const box = (w, h, d, hex) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(hex));
+
+  // ---- ijskoker: een halve buis van ijs over de piste. Buiten licht, binnen donker met lichtbogen.
+  for (const t of W.tunnels || []) {
+    const P = W.paths[t.path], SEG = 14, idx = [];
+    const shell = (off) => {   // posities van de buis, 'off' meter naar binnen
+      const pos = [];
+      for (let s = t.s0; s <= t.s1 + 0.01; s += 2) {
+        P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + 1.7 - off, cx = Math.cos(F.th), sx = Math.sin(F.th);
+        for (let k = 0; k <= SEG; k++) { const a = Math.PI * k / SEG, d = mid - Math.cos(a) * rad; pos.push(F.x + cx * d, F.y - 0.4 + Math.sin(a) * rad * 0.82, F.z + sx * d); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    };
+    const n = Math.floor((t.s1 - t.s0) / 2) + 1;
+    for (let r = 0; r < n - 1; r++) for (let k = 0; k < SEG; k++) { const a = r * (SEG + 1) + k, b = a + 1, c = a + SEG + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const ice = mat(0xcfe6f4); ice.side = THREE.DoubleSide;
+    const outer = add(new THREE.Mesh(shell(0), ice)); outer.receiveShadow = true;
+    add(new THREE.Mesh(shell(0.2), new THREE.MeshBasicMaterial({ color: 0x2f4d66, side: THREE.DoubleSide })), false);
+    // ingang, uitgang en lichtbogen: blokjes langs de boog, als twee verzamelingen (weinig tekenopdrachten)
+    const ends = [], lights = [], dummy = new THREE.Object3D();
+    for (let i = 0; i < n; i++) {
+      const s = t.s0 + i * 2, end = i === 0 || i === n - 1, lit = i % 8 === 4; if (!end && !lit) continue;
+      P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + 1.7, cx = Math.cos(F.th), sx = Math.sin(F.th);
+      for (let k = 0; k < SEG; k++) {
+        const a = Math.PI * (k + 0.5) / SEG, r2 = rad + (end ? 0.3 : -0.45), d = mid - Math.cos(a) * r2;
+        dummy.position.set(F.x + cx * d, F.y - 0.4 + Math.sin(a) * r2 * 0.82, F.z + sx * d); dummy.lookAt(F.x + cx * mid, F.y - 0.4, F.z + sx * mid);
+        dummy.scale.set(end ? 1.3 : 0.5, Math.PI * rad / SEG * 1.08, 0.45); dummy.updateMatrix(); (end ? ends : lights).push(dummy.matrix.clone());
+      }
+    }
+    const unit = new THREE.BoxGeometry(1, 1, 1);
+    for (const [list, m] of [[ends, mat(0x39c6f0)], [lights, new THREE.MeshBasicMaterial({ color: 0xbff2ff })]]) {
+      const im = new THREE.InstancedMesh(unit, m, list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false);
+    }
+  }
+
+  // ---- buckelpiste: rijen bobbels, om en om verschoven
+  if ((W.moguls || []).length) {
+    const geo = new THREE.IcosahedronGeometry(1, 1), m = mat(0xf2f6fc), list = [];
+    for (const z of W.moguls) { const P = W.paths[z.path]; let row = 0; for (let s = z.s0 + z.step; s < z.s1; s += z.step, row++) { P.at(s, F); const w = F.wr - F.wl; for (let k = 0; k < 5; k++) { const d = F.wl + (k + 0.5 + (row % 2 ? 0.22 : -0.22)) * w / 5; list.push([at(P, s, d, -0.15), -F.th]); } } }
+    const im = new THREE.InstancedMesh(geo, m, list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1.5, 0.5, 2.0), V = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+    list.forEach(([p, yaw], i) => { Q.setFromAxisAngle(Y, yaw); M.compose(V.set(p[0], p[1], p[2]), Q, S); im.setMatrixAt(i, M); });
+    im.receiveShadow = true; add(im);
+  }
+
+  // ---- pistenbully: steekt heen en weer de piste over (de plek komt uit W.obstacles, die de spelcode bijwerkt)
+  const bullies = [];
+  for (const o of W.obstacles) {
+    if (!o.mover) continue;
+    const g = new THREE.Group();
+    const body = box(3.6, 1.3, 2.3, 0xd8322a); body.position.y = 1.25; g.add(body);
+    const cab = box(1.7, 1.25, 2.0, 0x1f2c38); cab.position.set(-0.5, 2.5, 0); g.add(cab);
+    const roof = box(1.9, 0.18, 2.2, 0xf7fbff); roof.position.set(-0.5, 3.2, 0); g.add(roof);
+    for (const sd of [-1, 1]) { const tr = box(4.0, 0.75, 0.6, 0x16181d); tr.position.set(0, 0.38, sd * 1.05); g.add(tr); }
+    const blade = box(0.35, 1.0, 3.0, 0xffc928); blade.position.set(2.15, 0.6, 0); g.add(blade);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshBasicMaterial({ color: 0xff8a1f })); lamp.position.set(-0.5, 3.45, 0); g.add(lamp);
+    g.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.userData.prop = true; } }); g.userData.prop = true; scene.add(g);
+    bullies.push({ o, g, last: 0 });
+  }
+
+  // ---- kanon: een schuine loop waar je inrijdt
+  for (const c of W.cannons || []) {
+    const P = W.paths[c.path], p = at(P, c.s, c.d), g = new THREE.Group();
+    const tube = new THREE.CylinderGeometry(1.55, 1.8, 5.6, 18, 1, true), dark = mat(0x2b2f38); dark.side = THREE.DoubleSide;
+    const barrel = new THREE.Mesh(tube, dark); barrel.position.set(0, 1.9, 0); barrel.rotation.x = -(Math.PI / 2 - 0.6); g.add(barrel);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.5, 18, 1, true), mat(0xd8322a)); ring.material.side = THREE.DoubleSide; ring.position.set(0, 1.9 + Math.sin(0.6) * 2.5, -Math.cos(0.6) * 2.5); ring.rotation.x = barrel.rotation.x; g.add(ring);
+    for (const sd of [-1, 1]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.35, 14), mat(0x4a3626)); wh.rotation.z = Math.PI / 2; wh.position.set(sd * 2.0, 1.2, 0.6); g.add(wh); }
+    g.position.set(p[0], p[1], p[2]); g.rotation.y = -F.th;
+    g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.userData.prop = true; } }); g.userData.prop = true; scene.add(g);
+  }
+
+  // ---- lawine: een rollende muur van sneeuwbrokken achter de speler
+  const av = new THREE.Group(), lumps = [];
+  {
+    const geo = new THREE.IcosahedronGeometry(1, 1), white = mat(0xf7fbff), grey = mat(0xdbe6f2);
+    for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(geo, i % 3 ? white : grey); m.userData.prop = true; av.add(m); lumps.push({ m, u: (i * 0.618) % 1, r: 1.6 + (i * 37 % 10) / 10 * 2.6, ph: i * 1.7, back: (i * 53 % 10) / 10 * 7 }); }
+    av.visible = false; av.userData.prop = true; scene.add(av);
+  }
+  let avT = 0, tailS = null, tailT = 0;
+
+  function update(R, dt) {
+    for (const b of bullies) {
+      const P = W.paths[b.o.path]; P.at(b.o.s, F);
+      b.g.position.set(F.x + Math.cos(F.th) * b.o.d, F.y, F.z + Math.sin(F.th) * b.o.d);
+      const dir = b.o.d >= b.last ? 1 : -1; if (Math.abs(b.o.d - b.last) > 1e-4) b.g.rotation.y = -F.th + (dir > 0 ? 0 : Math.PI); b.last = b.o.d;
+    }
+    const pl = R.player; avT += dt;
+    // na het bedelven rolt de lawine nog even door, over de speler heen
+    if (pl.mode === 'crash' && pl.crashCause === 'lawine') { if (tailS == null) { tailS = pl.s - 2; tailT = 0; } tailT += dt; tailS += 24 * dt; } else if (pl.av == null) tailS = null;
+    const s = pl.av != null ? pl.av : tailS != null && tailT < 2.2 ? tailS : null;
+    av.visible = s != null;
+    if (av.visible) {
+      const P = W.paths[pl.path];
+      for (const l of lumps) {
+        P.at(Math.max(0, s - l.back), F); const d = F.wl + l.u * (F.wr - F.wl), hop = Math.abs(Math.sin(avT * 5 + l.ph)) * 1.6;
+        l.m.position.set(F.x + Math.cos(F.th) * d, F.y + l.r * 0.7 + hop, F.z + Math.sin(F.th) * d); l.m.scale.setScalar(l.r); l.m.rotation.set(avT * 3 + l.ph, l.ph, avT * 2);
+      }
+    }
+  }
+  return { update };
+}

@@ -1,6 +1,7 @@
 // Beeld: grijs prototype. Blokjes, baan in pistekleur, geen mooie graphics.
 import * as THREE from 'three';
-import { DS } from './track.js';
+import { DS, bankY, bankYi } from './track.js';
+import { buildProps } from './props.js';
 import { T } from './tune.js';
 
 const BAND = [0x2f7de1, 0xe5352b, 0x16181d];
@@ -29,7 +30,7 @@ class Quads {
 }
 
 // wereldpunt op pad P bij sample i, offset d, hoogte h
-function pt(P, i, d, h = 0) { return [P.x[i] + Math.cos(P.th[i]) * d, P.y[i] + h, P.z[i] + Math.sin(P.th[i]) * d]; }
+function pt(P, i, d, h = 0) { return [P.x[i] + Math.cos(P.th[i]) * d, P.y[i] + h + bankYi(P, i, d), P.z[i] + Math.sin(P.th[i]) * d]; }   // met de schuinte van een kombocht
 
 function label(text, bg, fg = '#fff') {
   const c = document.createElement('canvas'); c.width = 512; c.height = 160;
@@ -64,9 +65,11 @@ export function createView(canvas, W) {
   for (let i = 0; i < W.short.n; i++) apronW[1][i * 2 + 1] = clamp(gapTo(isleMain, pt(W.short, i, W.short.wr[i])) / 2 - 0.8, 0, APRON);
 
   // ---- baan, wallen en sneeuwrand
+  const gapAt = (pi, i) => (W.gaps || []).some((g) => g.path === pi && i * DS >= g.s0 - 0.1 && (i + 1) * DS <= g.s1 + 0.1);   // hier is de piste weg: het ravijn
   W.paths.forEach((P, pi) => {
     const q = new Quads();
     for (let i = 0; i < P.n - 1; i++) {
+      if (gapAt(pi, i)) continue;
       const j = i + 1, c = P.col[i];
       const l0 = P.wl[i], l1 = P.wlP[j], r0 = P.wr[i], r1 = P.wrP[j], b = 1.1;
       const surf = (Math.floor(i / 4) % 2 ? SURF_A : SURF_B)[c];
@@ -128,8 +131,9 @@ export function createView(canvas, W) {
   // ---- schansen
   for (const j of W.jumps) {
     const P = W.paths[j.path]; P.at(j.s - j.len / 2, F);
+    const jw = Math.min(j.hw, (F.wr - F.wl) / 2 - 0.3);   // een schans voor een ravijn is zo breed als de piste
     const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(j.len, 0); sh.lineTo(j.len, j.h); sh.lineTo(0, 0);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: j.hw * 2, bevelEnabled: false }); g.translate(-j.len / 2, 0, -j.hw);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: jw * 2, bevelEnabled: false }); g.translate(-j.len / 2, 0, -jw);
     const m = new THREE.Mesh(g, flat(0xff8a1f));
     m.position.set(F.x + Math.cos(F.th) * j.d, F.y - F.sl * 0, F.z + Math.sin(F.th) * j.d);
     m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl);
@@ -254,7 +258,7 @@ export function createView(canvas, W) {
     o.shadow.visible = true;
     const P = W.paths[r.path]; P.at(r.s, F);
     const cx = Math.cos(F.th), sx = Math.sin(F.th);
-    const x = F.x + cx * r.d, z = F.z + sx * r.d, y = F.y;
+    const x = F.x + cx * r.d, z = F.z + sx * r.d, y = F.y + bankY(F, r.d);
     const k = 1 - Math.exp(-10 * dt);
     const yawT = clamp(Math.atan2(r.vd, Math.max(r.v, 4)) * 1.6 + (r.sliding ? r.slideDir * 0.5 : 0), -0.95, 0.95);
     o.yaw += (yawT - o.yaw) * k;
@@ -269,7 +273,7 @@ export function createView(canvas, W) {
     const sp = r.air && r.spin ? r.spin * r.spin * (3 - 2 * r.spin) : 0;   // trick: één volle draai in de lucht
     o.root.rotation.y = -F.th - o.yaw + sp * Math.PI * 2;
     o.root.rotation.x = -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0);
-    o.root.rotation.z = o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0);
+    o.root.rotation.z = o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0);
     o.shield.visible = !!r.shield && r.mode !== 'done'; if (o.shield.visible) o.shield.scale.setScalar(1 + Math.sin(r.time * 6) * 0.04);
     o.flame.visible = r.boosting && r.mode === 'race'; if (o.flame.visible) o.flame.scale.z = 0.6 + Math.random() * 0.8;
     for (const m of o.sparks) { m.visible = r.sliding; if (r.sliding) { m.material.color.setHex(r.boost < 0.25 ? 0xffffff : r.boost < 0.6 ? 0xffc928 : r.boost < 1 ? 0xff8a1f : 0x39c6f0); m.scale.set(1 + r.boost * 1.4, 1 + Math.random() * (0.5 + r.boost * 2), 1 + Math.random() * (1 + r.boost * 2)); } }
@@ -286,7 +290,7 @@ export function createView(canvas, W) {
     });
     // crash: figuur tuimelt van de slee, slee glijdt door
     const f = o.fig;
-    if (r.mode === 'crash' && r.crashCause === 'afgrond') {
+    if (r.mode === 'crash' && (r.crashCause === 'afgrond' || r.crashCause === 'ravijn')) {
       // de afgrond in: slee en figuur vallen samen weg, de camera blijft boven
       o.root.position.y -= Math.min(70, r.crashT * r.crashT * 10); o.root.rotation.x += r.crashT * 2.2; o.root.rotation.z += r.crashDir * -r.crashT * 1.5; o.shadow.visible = false;
       f.position.set(0, 0, 0); f.rotation.set(0, 0, 0);
@@ -325,6 +329,8 @@ export function createView(canvas, W) {
     // T.camSlope = hoeveel de blik meekantelt met de helling. 1 = helemaal: de piste lijkt dan vlak. Lager = de camera kijkt
     // vlakker en de piste valt voor je weg. De camera zelf blijft altijd even hoog boven de sneeuw.
     look.set(at.x + fx * ahead, at.y + 1.0 - cs * ahead * T.camSlope + hl, at.z + fz * ahead);
+    // lawine vlak achter je: het beeld trilt, harder naarmate ze dichterbij komt
+    if (r.av != null) { const c = clamp(1 - (r.s - r.av) / 45, 0.15, 1), tt = performance.now() / 1000; camera.position.y += Math.sin(tt * 47) * 0.2 * c; camera.position.x += Math.sin(tt * 39) * 0.14 * c; }
     camera.lookAt(look);
     const fov = 60 + clamp(r.v / 30, 0, 1.3) * 16 + (r.boosting ? 7 : 0);
     if (Math.abs(fov - camera.fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
@@ -346,7 +352,9 @@ export function createView(canvas, W) {
   const ballPool = []; for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), flat(0xffffff)); m.visible = false; scene.add(m); ballPool.push(m); }
   const YAX = new THREE.Vector3(0, 1, 0);
 
+  const props = buildProps(THREE, scene, W, (hex) => flat(hex));   // ijskoker, bobbels, pistenbully, kanon, lawine
   function render(R, dt) {
+    props.update(R, dt);
     const player = R.player; let at = null;
     for (const r of R.racers) { const gap = Math.abs(r.prog - player.prog); const a = place(r, dt, gap < 45, gap > 280); if (r === player) at = { ...a }; }
     if (at) follow(player, at, dt);
