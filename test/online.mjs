@@ -33,6 +33,12 @@ if (REAL) await B.waitForFunction(() => document.getElementById('go').classList.
 ok((await txt(A, 'go')) === 'START' && await B.evaluate(() => document.getElementById('go').classList.contains('hide')), 'starterrol: Anna kan starten, Bas wacht — ' + await txt(B, 'roomTxt'));
 await A.click('#go'); await A.waitForTimeout(400 + LAG);
 ok(await A.evaluate(() => window.__game.state) === 'count' && await B.evaluate(() => window.__game.state) === 'count', 'gezamenlijke start: beide tellen af');
+// remuitleg: staat er tijdens het aftellen, en is weg zodra de race start
+const tipOn = (p) => p.evaluate(() => !document.getElementById('tip').classList.contains('hide'));
+const tipCount = await tipOn(A) && await tipOn(B);
+for (const p of [A, B]) await p.waitForFunction(() => window.__game.state === 'race', null, { timeout: 30000 }).catch(() => {});
+await A.waitForTimeout(150);
+ok(tipCount && !(await tipOn(A)) && !(await tipOn(B)), 'remuitleg staat er tijdens het aftellen en is weg bij de start');
 // software-render is traag: wacht tot beide echt een stuk gereden hebben
 for (const p of [A, B]) await p.waitForFunction(() => window.__game.player.s > 80, null, { timeout: 60000 });
 await A.waitForTimeout(500);

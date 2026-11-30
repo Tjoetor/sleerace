@@ -141,7 +141,9 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (r.wob > 0) vT *= 0.6;
     const g = 0.6 + F.sl * 2.8;   // hoe steiler, hoe harder de piste je meetrekt
     let a = r.v < vT ? Math.min(r.boosting ? T.boostAccel : T.accelMax * g, (vT - r.v) * T.accel * g + (r.boosting ? 4 : 0.6)) : -(r.v - vT) * T.decay;
-    if (!r.air) { if (braking) a -= T.brake; else if (steer !== 0) a -= T.steerDrag; }
+    // De rem wint altijd van de helling: zolang je remt, trekt de piste je niet mee. Vroeger hief een zwarte piste (tot 9 m/s² trek)
+    // de rem (10 m/s²) bijna op: een volle remmeter bracht je van 105 maar naar 74 km/u, boven de crashsnelheid.
+    if (!r.air) { if (braking) a = Math.min(a, 0) - T.brake; else if (steer !== 0) a -= T.steerDrag; }
 
     // zijwaarts: voet stuurt, bocht duwt naar buiten
     const fv = clamp(r.v / 8, 0.35, 1);
