@@ -14,6 +14,7 @@ export const DEFAULTS = {
   steerDrag: 0.7,     // vertraging door één slepende voet (m/s²)
   drift: 0.9,         // bochtgrip: hoe hard een bocht je naar buiten duwt (lager = meer grip)
   brake: 10,          // remkracht beide voeten (m/s²)
+  brakeGrip: 0.3,     // tijdens het remmen duwt de bocht je maar zoveel naar buiten (1 = geen hulp): remmen is ook je lijn houden
   brakeGrace: 0.15,   // speling: zoveel seconden mag er tussen je twee voeten zitten zonder dat je opzij gaat
   vmin: 2,
   brakeDrain: 0.4,    // remenergie die je per seconde remmen verbruikt (1 = volle meter)
@@ -51,7 +52,7 @@ export const FIELDS = [
   ['accel', 'Versnellen', 0.2, 1.2, 0.05],
   ['steerSpeed', 'Sturen: zijwaartse snelheid', 3, 14, 0.5], ['steerResp', 'Sturen: directheid', 2, 14, 0.5], ['steerDrag', 'Sturen: vertraging door voet', 0, 3, 0.1],
   ['drift', 'Bochtgrip (lager = meer grip)', 0.3, 1.8, 0.05],
-  ['brake', 'Remkracht', 4, 18, 0.5], ['brakeGrace', 'Rem: speling tussen twee voeten (s)', 0, 0.3, 0.01], ['brakeDrain', 'Rem: verbruik per seconde', 0.1, 1, 0.05], ['brakeRegen', 'Rem: opladen per seconde', 0.02, 0.3, 0.01], ['brakeRegenBlue', 'Rem: sneller opladen op blauw (x)', 1, 6, 0.5],
+  ['brake', 'Remkracht', 4, 18, 0.5], ['brakeGrip', 'Rem: naar buiten gedrukt in de bocht (1 = geen hulp)', 0, 1, 0.05], ['brakeGrace', 'Rem: speling tussen twee voeten (s)', 0, 0.3, 0.01], ['brakeDrain', 'Rem: verbruik per seconde', 0.1, 1, 0.05], ['brakeRegen', 'Rem: opladen per seconde', 0.02, 0.3, 0.01], ['brakeRegenBlue', 'Rem: sneller opladen op blauw (x)', 1, 6, 0.5],
   ['slideDelay', 'Powerslide: start na (s)', 0.1, 1.2, 0.05], ['slideCharge', 'Powerslide: opladen per seconde', 0.2, 1.5, 0.05],
   ['boostV', 'Boost: extra snelheid (km/u)', 10, 60, 1], ['boostGrip', 'Boost: naar buiten gedrukt (1 = geen hulp)', 0, 1, 0.05], ['boostMin', 'Powerslide: minimum voor een boost', 0, 0.6, 0.05], ['boostDrain', 'Boost: leeglopen per seconde', 0.2, 1.5, 0.05],
   ['crashSpeed', 'Crash vanaf snelheid (km/u)', 20, 120, 1], ['crashTime', 'Crash: duur (s)', 0.8, 4, 0.1], ['fallTime', 'Afgrond: duur van een val (s)', 1.5, 6, 0.1],

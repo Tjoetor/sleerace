@@ -78,11 +78,11 @@ export function createView(canvas, W) {
   }
 
   // het oppervlak rond de baan: dichtbij volgt het de baan, verder weg gaat het over in de grote vorm
-  const S_OUT = { h: 0, e: 0, cliff: 0 };
+  const S_OUT = { h: 0, e: 0, cliff: 0, low: 0 };   // low = de laagste piste binnen 13 m (of h als er geen is)
   function surface(x, z, out = S_OUT) {
     const m = macro(x, z);
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
-    let sw = 0, sh = 0, emin = 1e9, cl = 0;
+    let sw = 0, sh = 0, emin = 1e9, cl = 0, low = 1e9;
     for (let ax = cx - 3; ax <= cx + 3; ax++) for (let az = cz - 3; az <= cz + 3; az++) {
       const a = cells.get(ckey(ax, az)); if (!a) continue;
       for (const q of a) {
@@ -94,11 +94,12 @@ export function createView(canvas, W) {
         const w6 = d2 + 6, w = 1 / (w6 * w6 * w6);
         sw += w; sh += w * local; if (edge) cl += w;
         const eo = Math.hypot(e, Math.max(0, Math.abs(al) - DS)); if (eo < emin) emin = eo;
+        if (eo < 13) low = Math.min(low, q.y - q.sl * clamp(al, -30, 30));
       }
     }
-    if (!sw) { out.h = m; out.e = 999; out.cliff = 0; return out; }
+    if (!sw) { out.h = out.low = m; out.e = 999; out.cliff = 0; return out; }
     const t = ss(16, 125, emin);
-    out.h = lerp(sh / sw, m, t); out.e = emin; out.cliff = cl / sw;
+    out.h = lerp(sh / sw, m, t); out.e = emin; out.cliff = cl / sw; out.low = Math.min(low, out.h);
     return out;
   }
 
@@ -230,7 +231,9 @@ export function createView(canvas, W) {
     const nx = Math.round((NEAR.x1 - NEAR.x0) / NEAR.cell) + 1, nz = Math.round((NEAR.z1 - NEAR.z0) / NEAR.cell) + 1, s = {};
     const mesh = gridMesh(nx, nz, (ix, iz) => {
       const x = NEAR.x0 + ix * NEAR.cell, z = NEAR.z0 + iz * NEAR.cell; if (Math.min(offAxis(x, z - 8), offAxis(x, z), offAxis(x, z + 8)) > CORR + 12) return [x, macro(x, z) - 20, z, 1, 1, 1]; surface(x, z, s);
-      const y = s.h - 1.7 * (1 - ss(9, 13, s.e));
+      // Vlak bij een piste ligt dit grove terrein onder de rand verstopt. Waar twee banen op verschillende hoogte naast elkaar lopen (voor de samenkomst na de shortcut)
+      // volgde het de hoogste: het stak dan als een muur door de lagere piste en het mannetje zakte erin. Daarom telt hier de laagste piste in de buurt.
+      const near = ss(9, 13, s.e), y = lerp(s.low, s.h, near) - 1.7 * (1 - near);
       const f = forestMask(x, z) * ss(6, 30, s.e), lo = ss(0.35, 0.65, fbm(x / 40, z / 40, 2));
       tmpC.copy(COL.snowLo).lerp(COL.snow, lo).lerp(COL.under, f * 0.55);
       return [x, y, z, tmpC.r, tmpC.g, tmpC.b];
@@ -261,6 +264,14 @@ export function createView(canvas, W) {
       const r = ss(0.86, 0.6, ny) * (0.35 + 0.65 * fbm(x / 300, z / 300, 2)) * (0.3 + 0.7 * ss(line - 350, line + 150, rel));
       if (r > 0) c.lerp(tmpRock(x / 12, y / 12, z / 12), r * 0.95);
     });
+    // Rond de baan ligt het terrein van dichtbij; het grove model is daar overbodig. Waar het hoogteprofiel knikt (finish, onderaan een zwart stuk)
+    // stak het er zelfs bovenuit en zakte het mannetje in een grijze plaat. Elke driehoek met een hoekpunt diep in die strook gaat eruit; de overlap aan de rand blijft.
+    {
+      const p = mesh.geometry.attributes.position, ix = mesh.geometry.index.array, keep = [];
+      const deep = (i) => Math.min(CORR - 30 - offAxis(p.getX(i), p.getZ(i)), p.getZ(i) - NEAR.z0, NEAR.z1 - p.getZ(i)) > 130;
+      for (let i = 0; i < ix.length; i += 3) if (!deep(ix[i]) && !deep(ix[i + 1]) && !deep(ix[i + 2])) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+      mesh.geometry.setIndex(keep);
+    }
     scene.add(mesh);
   }
 
@@ -833,5 +844,5 @@ export function createView(canvas, W) {
     if (fpsEl && (fpsEl.n = (fpsEl.n || 0) + 1) % 20 === 0) fpsEl.textContent = `${Math.round(1000 / ft)} beelden/s · kwaliteit ${level} · ${Math.round(renderer.info.render.triangles / 1000)}k driehoeken · ${renderer.info.render.calls} opdrachten`;
   }
 
-  return { addRider, removeRider, setBoxes, render, resize, resetCamera: () => { cam.init = false; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { three: THREE /* voor test/zak3d.mjs */, addRider, removeRider, setBoxes, render, resize, resetCamera: () => { cam.init = false; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

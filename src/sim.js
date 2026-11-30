@@ -127,10 +127,12 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
         if (r.sliding) {
           r.sliding = false; if (r.curSlide > r.bestSlide) r.bestSlide = r.curSlide;
           // te kort geslide = geen boost (zoals in Mario Kart); anders vertrekt de boost nu
-          if (r.boost < T.boostMin) r.boost = 0; else r.ev.push('boost');
+          // Beide voeten erbij = remmen: de slide is voorbij en de lading is weg (remmen is verliezen). Vroeger vertrok de boost juist op het moment dat je wou remmen.
+          if (both || r.boost < T.boostMin) r.boost = 0; else r.ev.push('boost');
         }
         r.slideT = 0;
       }
+      if (braking) r.boost = 0;   // remmen stopt ook een boost die al bezig was
       r.boosting = !r.sliding && r.boost > 0;
       if (r.boosting) r.boost = Math.max(0, r.boost - T.boostDrain * dt);
     }
@@ -151,6 +153,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     let push = T.drift * r.v * r.v * F.k;
     // Tijdens de boost houdt de slee haar lijn: zonder dit duwt de extra snelheid je bij het loslaten in één ruk naar de buitenkant.
     if (r.boosting) push *= T.boostGrip;
+    if (braking) push *= T.brakeGrip;   // remmen = je lijn houden: de bocht duwt je dan veel minder naar buiten
     if (help > 0 && !r.air) {
       // zachte stuurhulp: minder naar buiten gedrukt, weg van de wand, vanzelf wat trager voor een scherpe bocht
       push *= 1 - 0.5 * help;
@@ -163,7 +166,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (!r.air) vdT -= push;
     r.v = Math.max(T.vmin, r.v + a * dt);
     if (r.v > r.topV) r.topV = r.v;
-    r.vd += (vdT - r.vd) * (1 - Math.exp(-(r.shove > 0 ? 1.2 : T.steerResp) * dt));
+    // Remmen zet de slee meteen recht: de zijwaartse beweging van het sturen is in een fractie van een seconde weg (3x zo snel als bij sturen).
+    r.vd += (vdT - r.vd) * (1 - Math.exp(-(r.shove > 0 ? 1.2 : T.steerResp * (braking ? 3 : 1)) * dt));
     r.d += r.vd * dt;
     adv();
 
