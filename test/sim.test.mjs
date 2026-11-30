@@ -39,3 +39,26 @@ for (const lvl of [0, 1, 2]) {
   const times = R.order.map((r) => (r.isPlayer ? '*' : '') + (r.finished ? r.time.toFixed(0) : 'x'));
   console.log(`race niveau ${lvl}: automaat-speler wordt ${R.player.rank}e van ${R.racers.length}; tijden ${times.join(' ')}; items ${items}, treffers ${hits}, crashes ${crashes}`);
 }
+
+// Schans: de slee rijdt over de helling omhoog (zakt er niet in), vertrekt op de lip en landt; wie er zijdelings af rijdt, valt eraf.
+{
+  const j = W.jumps[0], a0 = j.s - j.len / 2, lip = j.s + j.len / 2, bad = [];
+  const r = createRacer(0, true); resetRacer(r, W, 0, a0 - 10); r.mode = 'race'; r.v = 20; r.d = j.d;
+  let under = 0, tookOff = -1, landed = -1, top = 0;
+  for (let i = 0; i < 1200 && landed < 0; i++) {
+    stepRacer(r, { l: false, r: false }, 1 / 120, W, T, S);
+    const surf = r.s >= a0 && r.s < lip ? j.h * (r.s - a0) / j.len : 0;
+    if (!r.air && r.h < surf - 0.02) under++;
+    for (const ev of r.ev) { if (ev === 'jump') tookOff = r.s; if (ev === 'land') landed = r.s; }
+    top = Math.max(top, r.h);
+  }
+  if (under) bad.push(`${under} stappen onder het oppervlak van de schans`);
+  if (!(tookOff >= lip && tookOff < lip + 0.5)) bad.push(`vertrek op ${tookOff.toFixed(1)} m, lip op ${lip} m`);
+  if (!(landed > lip + 5)) bad.push('geen landing');
+  // zijdelings van de schans af
+  const q = createRacer(1, true); resetRacer(q, W, 0, j.s); q.mode = 'race'; q.v = 3; q.d = j.d + j.hw - 0.1; q.h = j.h * 0.5;
+  let fell = false; for (let i = 0; i < 240; i++) { stepRacer(q, { l: false, r: true }, 1 / 120, W, T, S); if (q.ev.includes('land')) fell = true; }
+  if (!fell || q.h !== 0) bad.push(`zijdelings eraf: geen val (h ${q.h.toFixed(2)})`);
+  console.log(`schans: vertrek op ${tookOff.toFixed(1)} m (lip ${lip} m), hoogste punt ${top.toFixed(1)} m, landing op ${landed.toFixed(0)} m — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
+  if (bad.length) process.exitCode = 1;
+}
