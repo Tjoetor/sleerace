@@ -161,3 +161,24 @@ for (const lvl of [0, 1, 2]) {
   console.log(`3D-mechanics: ${out.join('; ')} — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
   if (bad.length) process.exitCode = 1;
 }
+
+// Verlenging (30 nov): pistenbully-plein, de trap en de Grote Muur. Wie snel over een kam rijdt, komt vanzelf los; traag blijf je aan de grond;
+// vlak voor een schans wacht de slee op de lip.
+{
+  const bad = [], out = [], none = { l: false, r: false };
+  // een slee rechtdoor laten rijden vanaf s met snelheid v (km/u) en de eerste vlucht meten
+  const flight = (s, kmh, sec = 6) => { const r = createRacer(0, true); resetRacer(r, W, 0, s); r.mode = 'race'; r.v = kmh / 3.6; r.d = 0; let t = 0, t0 = -1, s0 = 0, kind = '', top = 0, res = null; while (t < sec && !res) { stepRacer(r, none, 1 / 120, W, T, S); t += 1 / 120; for (const e of r.ev) { if ((e === 'crest' || e === 'jump') && t0 < 0) { t0 = t; s0 = r.s; kind = e; } if (e === 'land' && t0 >= 0) res = { kind, sec: t - t0, m: r.s - s0, top }; } if (r.air) top = Math.max(top, r.h); } return res || { kind: '', sec: 0, m: 0, top: 0 }; };
+  const bullies = W.obstacles.filter((o) => o.mover);
+  if (bullies.length < 4 || new Set(bullies.map((b) => b.mover.period + '/' + (b.mover.phase || 0))).size < 4) bad.push(`pistenbully's: ${bullies.length}, niet elk op een eigen tempo`);
+  out.push(`${bullies.length} pistenbully's (${bullies.map((b) => b.s).join(', ')} m)`);
+  const j = W.jumps, mid = (j[2].s + j[3].s) / 2 - 12;   // de middelste rand van de trap ligt tussen de twee schansen
+  const snel = flight(mid - 30, 105), traag = flight(mid - 30, 55, 3), opSchans = flight(j[2].s - 40, 105), muur = flight(j[4].s - 40, 80);
+  if (!(snel.kind === 'crest' && snel.sec > 1.2)) bad.push(`kam met 105 km/u: ${snel.kind || 'geen vlucht'} ${snel.sec.toFixed(1)} s`);
+  if (traag.kind) bad.push(`kam met 55 km/u: toch los (${traag.kind})`);
+  if (opSchans.kind !== 'jump') bad.push(`voor de schans van de trap: ${opSchans.kind || 'geen vlucht'} in plaats van de schans`);
+  if (!(muur.kind === 'jump' && muur.sec > 2.2)) bad.push(`Grote Muur met 80 km/u: ${muur.kind || 'geen vlucht'} ${muur.sec.toFixed(1)} s`);
+  out.push(`kam met 105 km/u: los, ${snel.sec.toFixed(1)} s en ${snel.m.toFixed(0)} m ver; met 55 km/u: aan de grond; schans van de trap met 105: ${opSchans.sec.toFixed(1)} s, ${opSchans.m.toFixed(0)} m, tot ${opSchans.top.toFixed(0)} m hoog; Grote Muur met 80: ${muur.sec.toFixed(1)} s, ${muur.m.toFixed(0)} m, tot ${muur.top.toFixed(0)} m hoog`);
+  if (W.sFinish < 3600) bad.push(`finish op ${W.sFinish} m`);
+  console.log(`verlenging: ${out.join('; ')} — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
+  if (bad.length) process.exitCode = 1;
+}

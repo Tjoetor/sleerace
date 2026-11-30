@@ -1,6 +1,6 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
-import { progress } from './track.js';
+import { progress, DS } from './track.js';
 import { STAGE, AI_LEVEL, T as TUNE } from './tune.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -257,6 +257,14 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
         if (!r.air && s0 < lip && r.s >= lip && s0 > a0 - 3) { if (j.gap && r.ai) r.v = Math.max(r.v, 20); r.air = true; r.h = j.h; r.vh = clamp(r.v * T.jumpK, 3, 9); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.v += T.jumpBoost; r.ev.push('jump'); r.airT = 0; r.trick = false; r.spin = 0; if (r.trickArm || (r.ai && Math.random() < 0.3)) { r.trick = true; r.ev.push('trick'); } r.trickArm = false; }
         else if (!r.air && r.s < lip) ramp = Math.max(ramp, j.h * clamp((r.s + 0.8 - a0) / j.len, 0, 1));   // + 0,8 m: de hoogte onder de neus van de slee, zodat die nooit in de helling zakt
       }
+      // Kam: valt de piste sneller onder je weg dan een slee kan vallen, dan kom je vanzelf los (het rollercoastergevoel). Hoe sneller over de rand,
+      // hoe langer de vlucht. Niet op een schans: daar vertrek je op de lip.
+      if (!r.air && ramp === 0 && r.h <= 0.001 && T.crestAir >= 0.5 && !W.jumps.some((j) => j.path === r.path && Math.abs(r.d - j.d) < j.hw && r.s > j.s - 30 && r.s < j.s + j.len)) {   // vlak voor een schans blijf je aan de grond: de schans geeft de grotere sprong
+        const i = clamp(Math.floor(r.s / DS), 0, P.n - 2), dsl = (P.sl[i + 1] - P.sl[i]) / DS;
+        if (dsl * r.v * r.v > T.grav * 1.15) {
+          r.air = true; r.h = 0.01; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.ev.push('crest');
+        }
+      }
       if (!r.air) {
         if (ramp >= r.h) r.h = Math.min(ramp, r.h + 12 * dt);   // gewoon oprijden is hooguit ±5 m/s omhoog; van opzij de schans op gaat in een fractie van een seconde
         else if (r.h - ramp > 0.3) { r.air = true; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 9; }  // van de zijkant van de schans gereden: je valt eraf
@@ -450,7 +458,7 @@ export function useItem(R, r, T) {
 export function stepRace(R, inp, dt, T, S, t) {
   const W = R.W, pl = R.player;
   // pistenbully: steekt heen en weer over, op elk toestel volgens dezelfde raceklok
-  for (const o of W.obstacles) if (o.mover) o.d = o.mover.amp * Math.sin((t || 0) * Math.PI * 2 / o.mover.period);
+  for (const o of W.obstacles) if (o.mover) o.d = o.mover.amp * Math.sin((t || 0) * Math.PI * 2 / o.mover.period + (o.mover.phase || 0));
   // Slipstream: wie rijdt er vlak achter een ander (zelfde baan, tot T.draftDist meter erachter, bijna recht erachter)?
   for (const r of R.racers) {
     if (r.remote) continue; r.draftOn = false;

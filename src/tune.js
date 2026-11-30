@@ -35,6 +35,7 @@ export const DEFAULTS = {
   pushTime: 0.55,     // zo lang glijdt wie geduwd is weg zonder te kunnen sturen
   crashTime: 2.0, invTime: 1.5, respawnV: 7, crashSlide: 4,
   jumpK: 0.3, jumpBoost: 1.5, grav: 16, airSteer: 0.3,
+  crestAir: 1,        // 1 = wie snel over een kam rijdt, komt vanzelf los; 0 = alleen een schans laat je vliegen
   assist: 0.6,        // sterkte van de stuurhulp (0..1)
   rubber: 0.3,        // elastiek: hoe sterk tegenstanders ver voor je vertragen en ver achter je versnellen
   shortBack: 1,       // 1 = wie in de shortcut crasht of valt, begint opnieuw vóór de splitsing; 0 = uit
@@ -74,7 +75,7 @@ export const FIELDS = [
   ['boostV', 'Boost: extra snelheid (km/u)', 10, 60, 1], ['boostGrip', 'Boost: naar buiten gedrukt (1 = geen hulp)', 0, 1, 0.05], ['boostMin', 'Powerslide: minimum voor een boost', 0, 0.6, 0.05], ['boostDrain', 'Boost: leeglopen per seconde', 0.2, 1.5, 0.05],
   ['crashSpeed', 'Crash vanaf snelheid (km/u)', 20, 120, 1], ['crashTime', 'Crash: duur (s)', 0.8, 4, 0.1], ['fallTime', 'Afgrond: duur van een val (s)', 1.5, 6, 0.1],
   ['pushPower', 'Duwen: kracht', 0, 16, 0.5], ['pushTime', 'Duwen: wegglijden (s)', 0.1, 1, 0.05],
-  ['jumpK', 'Spronghoogte', 0.1, 0.6, 0.02],
+  ['jumpK', 'Spronghoogte', 0.1, 0.6, 0.02], ['crestAir', 'Loskomen op een kam (1 = aan)', 0, 1, 1],
   ['shortBack', 'Shortcut: crash = terug naar de splitsing (1 = aan)', 0, 1, 1],
   ['boxTime', 'Itemblok: komt terug na (s)', 0.5, 6, 0.1],
   ['bankGrip', 'Kombocht: houvast (1 = geen duw naar buiten)', 0, 1, 0.05], ['cannonUp', 'Kanon: hoogte', 10, 40, 1], ['avSpeed', 'Lawine: snelheid (km/u)', 50, 110, 1], ['avLead', 'Lawine: voorsprong voor jou (m)', 15, 90, 5],

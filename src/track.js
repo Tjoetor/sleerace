@@ -68,7 +68,7 @@ function build(segs, start) {
     if (g.gap) gaps.push({ s0: s + g.jump + 4, s1: s + g.jump + 4 + g.gap });          // ravijn vlak achter de lip van de schans
     if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2) });
     if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1] });
-    if (g.bully != null) bullies.push({ s: s + g.bully, amp: (g.hw || HW) - 2.2 });
+    if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
     for (const [o, d] of g.trees || []) trees.push({ s: s + o, d });
     for (const o of g.items || []) items.push(s + o);
     for (const [o, d] of g.pads || []) pads.push({ s: s + o, d });
@@ -153,6 +153,29 @@ const COURSE = [
   { len: 70, turn: 40, c: 'red', items: [46] },                    // net voorbij de landing van het kanon
   { len: 70, c: 'red', jump: 30, gap: 16 },                        // ravijnsprong: te traag = erin
   { len: 30, c: 'blue' },
+  // ---- Verlenging (Andy, 30 nov: "maak de piste langer als test case"; meer doen met de diepte van de hellingen, meer pistenbully's) ----
+  // 8. Pistenbully-plein: breed rood stuk waar er drie oversteken, elk op een eigen tempo
+  { len: 50, c: 'blue', items: [26] },
+  { len: 80, turn: -50, c: 'red', hw: 9, bully: [44, 6, 2] },
+  { len: 60, c: 'red', hw: 9, bully: [24, 8.5, 4], items: [50] },
+  { len: 80, turn: -30, c: 'red', hw: 9, bully: [40, 5.5, 0.7] },
+  // 9. De trap: drie keer een vlak stuk met een rand en daarachter een muur van 100%, kaarsrecht. Op de eerste en de derde rand staat een schans;
+  // over de middelste kom je vanzelf los als je snel genoeg bent (T.crestAir). De boostplaat op de aanloop zorgt voor die snelheid.
+  { len: 50, c: 'black', pads: [[30, 0]] },
+  { len: 44, c: 'black', slope: 0, jump: 40 },
+  { len: 60, c: 'black', slope: 1.0 },
+  { len: 44, c: 'black', slope: 0, items: [8] },
+  { len: 60, c: 'black', slope: 1.0 },
+  { len: 44, c: 'black', slope: 0, jump: 40 },
+  { len: 60, c: 'black', slope: 1.0 },
+  { len: 40, c: 'black' },
+  { len: 100, turn: 35, c: 'black', bank: 0.3, items: [50] },      // kombocht: uitrijden zonder remmen
+  // 10. De Grote Muur: de langste en steilste val van de baan (150 m op 120%), met een schans op de rand. Daarna recht naar de finish.
+  { len: 60, c: 'red', pads: [[40, 0]] },
+  { len: 40, c: 'red', slope: 0, jump: 36 },
+  { len: 150, c: 'black', slope: 1.2 },
+  { len: 70, c: 'red', items: [30] },
+  { len: 40, c: 'blue' },
   // uitloop na de finish
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
 ];
@@ -210,7 +233,7 @@ export function buildWorld() {
   // elk aan de binnenkant van een van de twee grote bochten. De bocht duwt je naar buiten, dus van de boom weg.
   const obstacles = trees.map((o) => ({ path: 0, s: o.s, d: o.d, r: 0.7 }));
   // pistenbully: een hindernis die heen en weer de piste oversteekt (de spelcode zet elke stap zijn plek)
-  for (const b of bullies) obstacles.push({ path: 0, s: b.s, d: 0, r: 1.7, mover: { amp: b.amp, period: 7 } });
+  for (const b of bullies) obstacles.push({ path: 0, s: b.s, d: 0, r: 1.7, mover: { amp: b.amp, period: b.period, phase: b.phase } });
   for (const [s, d] of [[84, 2.3], [208, -2.3]]) obstacles.push({ path: 1, s, d, r: 0.7 });
   const mouth = {}; sh.at(8, mouth);
 

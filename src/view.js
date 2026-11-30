@@ -121,6 +121,7 @@ export function createView(canvas, W) {
 
   // ---- bomen in de rijlijn (shortcut): donker met een oranje voet, duidelijk een hindernis
   for (const o of W.obstacles) {
+    if (o.mover) continue;   // de pistenbully tekent props.js; hier stond vroeger ook nog een boom op zijn middenplek
     const P = W.paths[o.path]; P.at(o.s, F);
     const g = new THREE.Group();
     const cone = new THREE.Mesh(new THREE.ConeGeometry(1.5, 6, 6), flat(0x3f5a4c)); cone.position.y = 3.6;

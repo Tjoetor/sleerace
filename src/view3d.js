@@ -39,7 +39,10 @@ export function createView(canvas, W) {
   for (const q of SMP) { const k = ckey(Math.floor(q.x / CELL), Math.floor(q.z / CELL)); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(q); }
 
   // middenlijn als functie van z (de baan loopt steeds naar -z), plus een sterk afgevlakte versie voor de grote bergvorm
-  const Z0 = 900, ZN = -3400, ZSTEP = 10, NT = Math.round((Z0 - ZN) / ZSTEP) + 1;
+  // De wereld (dal, overkant, boomgrens) was afgesteld op de eerste baan, die eindigde op z = -2120 en y = -895. Wordt de baan langer of dieper,
+  // dan schuift alles mee: ZSH = zoveel verder ligt het einde, YSH = zoveel dieper.
+  const ZSH = Math.min(0, Math.round((MAIN.z[MAIN.n - 1] + 2120) / 100) * 100), YSH = Math.max(0, -895 - MAIN.y[MAIN.n - 1]);
+  const Z0 = 900, ZN = -3400 + ZSH, ZSTEP = 10, NT = Math.round((Z0 - ZN) / ZSTEP) + 1;
   const rawX = new Float32Array(NT), rawY = new Float32Array(NT);
   {
     let j = 0; const zEnd = MAIN.z[MAIN.n - 1];
@@ -66,8 +69,8 @@ export function createView(canvas, W) {
     h += (fbm(x / 64, z / 64, 3) - 0.5) * 9 * ss(14, 90, au) * (0.12 + 0.88 * face);
     h += side * face * (ridged(x / 1100 + 3.1, z / 1100 + 7.7) * 520 - 40 + ss(600, 2600, au) * 260);
     // dalbodem en overkant
-    const opp = ss(-3700, -8200, z);
-    h += opp * (180 + ridged(x / 2600 + 1.3, z / 2600 + 4.2) * 2500) + ss(-3300, -4700, z) * fbm(x / 420, z / 420) * 150;
+    const opp = ss(-3700 + ZSH, -8200 + ZSH, z);
+    h += opp * (180 + ridged(x / 2600 + 1.3, z / 2600 + 4.2) * 2500) + ss(-3300 + ZSH, -4700 + ZSH, z) * fbm(x / 420, z / 420) * 150;
     // het dal zelf sluit links en rechts in de verte met bergen
     h += ss(4200, 8500, au) * (1 - opp) * (ridged(x / 2300 - 2.2, z / 2300 + 1.1) * 1800) * (1 - face);
     return h;
@@ -247,7 +250,7 @@ export function createView(canvas, W) {
 
   // ---------- bergen en dal (grof, ver weg) ----------
   {
-    const X0 = -9500, X1 = 9500, ZA = -12800, ZB = 1700, cell = 100;
+    const X0 = -9500, X1 = 9500, ZA = -12800 + ZSH, ZB = 1700, cell = 100;
     const nx = Math.round((X1 - X0) / cell) + 1, nz = Math.round((ZB - ZA) / cell) + 1;
     const mesh = gridMesh(nx, nz, (ix, iz) => {
       const x = X0 + ix * cell, z = ZA + iz * cell;
@@ -258,7 +261,7 @@ export function createView(canvas, W) {
     shadeBySlope(mesh, (x, y, z, ny, c) => {
       const rel = y - Y_FLOOR, n = fbm(x / 420 + 1.7, z / 420 - 3.3, 3), n2 = fbm(x / 1500 + 8, z / 1500 + 2, 2);
       c.copy(COL.snow).lerp(COL.snowLo, ss(0.98, 0.8, ny) * 0.6);
-      const line = 700 + n2 * 520;                                                    // boomgrens
+      const line = 700 + YSH + n2 * 520;                                                    // boomgrens
       const onSlope = ss(line, line - 280, rel) * ss(0.45, 0.7, ny) * ss(0.34, 0.5, n * 0.55 + ss(20, 260, rel) * 0.5);
       const dz = z - riverZ(x), bank = ss(210, 60, Math.abs(dz)) * ss(0.4, 0.55, n) * ss(60, 10, rel);   // bosstroken langs de rivier
       const flat = ss(40, 5, rel) * ss(0.56, 0.66, fbm(x / 260 - 4, z / 260 + 6, 2));                    // bosjes op de dalbodem
@@ -430,7 +433,7 @@ export function createView(canvas, W) {
       if (pick > forestMask(px, pz) * 0.9 + 0.05) continue;
       far.push([px, s.h - 0.3, pz, sc, rot, tone]);
     }
-    for (const o of W.obstacles) { const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; near.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
+    for (const o of W.obstacles) { if (o.mover) continue; const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; near.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
     const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     const fill = (im, t, i) => { Qn.setFromAxisAngle(YA, t[4]); Sc.set(t[3], t[3] * (0.9 + (i % 7) * 0.04), t[3]); M.compose(V.set(t[0], t[1], t[2]), Qn, Sc); im.setMatrixAt(i, M); im.setColorAt(i, c.setRGB(t[5], t[5], Math.min(1, t[5] * 1.03))); };
     const hb = instancedBands(heroGeo, treeMat, near, (t) => t[2], fill, true, 'bomen dichtbij'), ib = instancedBands(impostorGeo, impostorMat, near, (t) => t[2], fill, false, 'bomen ver');
