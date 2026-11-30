@@ -142,11 +142,14 @@ window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') re
 
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight;
+  // De HUD schaalt op wat echt zichtbaar is. Safari op iOS rekent 'vh' zonder adresbalk en tabbladen: dan was de HUD te groot en schoof het itemvak over de snelheid.
+  stage.style.fontSize = Math.min(w * 0.0125, h * 0.025) + 'px';
   view.resize(w, h); hud.layout();
   paused = h > w * 1.05;
   $('rotate').classList.toggle('hide', !paused);
 }
 window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 250));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);   // iOS: balken van Safari verschijnen of verdwijnen
 layout();
 
 // ---- moeilijkheid per speler (startscherm) en verborgen tuning-paneel (drie keer tikken linksboven)
