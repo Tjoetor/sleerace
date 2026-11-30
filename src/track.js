@@ -121,9 +121,12 @@ const COURSE = [
   { len: 40, c: 'blue', mark: 'forkB', items: [30] },
   { len: 50, c: 'blue', hw: 1.3, bridge: true },                 // smalle brug: één slee breed, leuning, afgrond eronder
   { len: 80, turn: -25, c: 'blue' },
-  { len: 80, turn: 35, c: 'blue' },
+  { len: 44, turn: 35, c: 'blue' },
+  // De kam: 36 m vlak, de piste houdt op aan een rand en je ziet alleen het dal. Daarachter de muur: 70 m op 90%, kaarsrecht,
+  // zodat er achter de blinde rand niets staat waar je niet op kon reageren (de boom die hier stond is weg; het itemblok ligt halverwege de muur).
+  { len: 36, c: 'blue', slope: 0 },
   // 6. Zwart: tweede steile stuk, twee bochten waar je moet remmen
-  { len: 70, c: 'black', items: [10], trees: [[45, -3]] },
+  { len: 70, c: 'black', slope: 0.9, items: [40] },
   { len: 90, turn: -70, c: 'black', cliff: 'R' },                // afgrond aan de buitenkant: te snel of geduwd = vallen
   { len: 50, c: 'black', cliff: 'R' },
   { len: 90, turn: 80, c: 'black' },

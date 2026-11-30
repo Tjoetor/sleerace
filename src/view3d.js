@@ -736,11 +736,16 @@ export function createView(canvas, W) {
     const P = W.paths[r.path]; P.at(r.s + 9, G);
     if (!cam.init) { cam.th = G.th; cam.sl = at.sl; cam.init = true; }
     cam.th += (G.th - cam.th) * (1 - Math.exp(-5 * dt));
-    cam.sl += (at.sl - cam.sl) * (1 - Math.exp(-3 * dt));
+    // Aan een kam (de piste wordt plots steiler) blijft de blik even achter: je kijkt eerst het dal in en kantelt dan pas mee. Wordt het vlakker, dan volgt de camera vlug.
+    cam.sl += (at.sl - cam.sl) * (1 - Math.exp(-(at.sl > cam.sl ? 1.8 : 3.5) * dt));
     const fx = Math.sin(cam.th), fz = -Math.cos(cam.th);
     const back = 6.0, up = 2.6, ahead = 14;
-    camera.position.set(at.x - fx * back, at.y + up + cam.sl * back + r.h * 0.35, at.z - fz * back);
-    look.set(at.x + fx * ahead, at.y + 1.0 - cam.sl * ahead * T.camSlope + r.h * 0.3, at.z + fz * ahead);
+    // De camera hangt 'up' boven de sneeuw 6 m achter de slee. Aan een kam ligt de piste achter je hoger dan de slee: dan telt die hoogte, anders zakt de camera in de rand.
+    P.at(Math.max(0, r.s - back), G);
+    camera.position.set(at.x - fx * back, Math.max(at.y + cam.sl * back, G.y) + up + r.h * 0.35, at.z - fz * back);
+    // Tot 35% kantelt de blik helemaal mee (de piste lijkt vlak). Wat steiler is, volgt de blik maar voor 40%: zwart en zeker een muur vallen dan voor je weg.
+    const cs = cam.sl <= 0.35 ? cam.sl : 0.35 + (cam.sl - 0.35) * 0.4;
+    look.set(at.x + fx * ahead, at.y + 1.0 - cs * ahead * T.camSlope + r.h * 0.3, at.z + fz * ahead);
     camera.lookAt(look);
     const fov = 60 + clamp(r.v / 30, 0, 1.3) * 16 + (r.boosting ? 7 : 0);
     if (Math.abs(fov - camera.fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
