@@ -8,6 +8,10 @@ const ICON = {
   bal3: '<svg viewBox="0 0 48 48"><circle cx="15" cy="31" r="11" fill="#fff"/><circle cx="33" cy="31" r="11" fill="#fff"/><circle cx="24" cy="16" r="11" fill="#fff"/><circle cx="20" cy="12" r="3" fill="#e3eefb"/><circle cx="11" cy="27" r="3" fill="#e3eefb"/><circle cx="29" cy="27" r="3" fill="#e3eefb"/></svg>',
   schild: '<svg viewBox="0 0 48 48"><circle cx="24" cy="31" r="13" fill="#fff"/><circle cx="24" cy="13" r="9" fill="#fff"/><circle cx="21" cy="11" r="1.6" fill="#16202e"/><circle cx="27" cy="11" r="1.6" fill="#16202e"/><path d="M24 14l7 2-7 2z" fill="#ff8a1f"/><circle cx="24" cy="27" r="1.6" fill="#16202e"/><circle cx="24" cy="34" r="1.6" fill="#16202e"/></svg>',
   thermos: '<svg viewBox="0 0 48 48"><rect x="16" y="12" width="16" height="30" rx="4" fill="#e5352b"/><rect x="18" y="5" width="12" height="9" rx="2" fill="#fff"/><path d="M27 20l-7 9h5l-3 8 8-10h-5z" fill="#ffc928"/></svg>',
+  ijs: '<svg viewBox="0 0 48 48"><ellipse cx="24" cy="30" rx="20" ry="11" fill="#bfe9ff" stroke="#fff" stroke-width="2.5"/><path d="M12 30l8-5M22 34l10-7M30 26l6-3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  ster: '<svg viewBox="0 0 48 48"><path d="M24 4l5.9 12.6 13.6 1.7-10 9.5 2.6 13.6L24 34.7 11.9 41.4l2.6-13.6-10-9.5 13.6-1.7z" fill="#ffe45c" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>',
+  storm: '<svg viewBox="0 0 48 48"><path d="M13 27a8 8 0 0 1 1.5-15.800A11 11 0 0 1 35 13.5 7 7 0 0 1 35 27z" fill="#fff"/><g fill="#fff"><circle cx="14" cy="34" r="2.6"/><circle cx="24" cy="37" r="2.6"/><circle cx="34" cy="34" r="2.6"/><circle cx="19" cy="43" r="2.2"/><circle cx="30" cy="43" r="2.2"/></g></svg>',
+  lawine: '<svg viewBox="0 0 48 48"><path d="M3 44L27 8l18 36z" fill="#5b6b7c"/><path d="M27 8l-7 10.5 5 3 4-3 5 3z" fill="#fff"/><circle cx="15" cy="34" r="9" fill="#fff"/><circle cx="28" cy="39" r="6" fill="#fff"/><circle cx="12" cy="31" r="2.5" fill="#e3eefb"/></svg>',
 };
 
 export function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; }
@@ -102,8 +106,10 @@ export function createHud(W, R) {
       if (STAGE >= 4 && last.item !== itemKey) {
         last.item = itemKey; el.item.classList.toggle('empty', !r.item);
         el.item.firstElementChild.innerHTML = r.item ? ICON[r.item] : '';
-        el.itemLbl.textContent = r.item === 'bal' ? 'Sneeuwbal · tik om te gooien' : r.item === 'bal3' ? `Sneeuwbal x${r.itemN} · tik om te gooien` : r.item === 'schild' ? 'Sneeuwpop-schild · tik om aan te zetten' : r.item === 'thermos' ? 'Turbo-thermos · tik voor boost' : '';
+        el.itemLbl.textContent = r.item === 'bal' ? 'Sneeuwbal · tik om te gooien' : r.item === 'bal3' ? `Sneeuwbal x${r.itemN} · tik om te gooien` : r.item === 'schild' ? 'Sneeuwpop-schild · tik om aan te zetten' : r.item === 'thermos' ? 'Turbo-thermos · tik voor boost' : r.item === 'ijs' ? 'IJsplek · tik om achter je te leggen' : r.item === 'ster' ? 'Ster · tik: onkwetsbaar en sneller' : r.item === 'storm' ? 'Sneeuwstorm · tik: sneeuw voor wie voor je rijdt' : r.item === 'lawine' ? 'Lawine · tik: ze rolt naar de koploper' : '';
       }
+      // sneeuwstorm: sneeuw over het scherm, het midden blijft half zichtbaar; de laatste halve seconde trekt hij weg
+      { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); } } }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) el.banner.classList.remove('show'); }
     },
     layout,

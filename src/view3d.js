@@ -773,7 +773,7 @@ export function createView(canvas, W) {
     } else {
       f.position.set(0, 0.06, 0); f.rotation.set(r.braking ? 0.09 : 0, 0, 0); o.sled.rotation.y = 0;
     }
-    o.root.visible = !(r.inv > 0 && Math.floor(r.inv * 12) % 2 === 0);
+    o.root.visible = !(r.inv > 0 && !(r.star > 0) && Math.floor(r.inv * 12) % 2 === 0);   // knipperen na een crash, niet met een ster
     return { x, y, z, th: F.th, sl: F.sl };
   }
 
@@ -866,8 +866,9 @@ export function createView(canvas, W) {
       });
       boxMesh.instanceMatrix.needsUpdate = true;
     }
+    const snowballs = R.balls.filter((b) => !b.kind);   // ijsplekken en lawines tekent props.js
     ballPool.forEach((m, i) => {
-      const b = R.balls[i]; m.visible = !!b; if (!b) return;
+      const b = snowballs[i]; m.visible = !!b; if (!b) return;
       W.paths[b.path].at(b.s, F); m.position.set(F.x + Math.cos(F.th) * b.d, F.y + 0.95, F.z + Math.sin(F.th) * b.d);
     });
     for (let i = 0; i < NP; i++) {

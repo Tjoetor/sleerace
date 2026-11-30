@@ -108,9 +108,9 @@ const COURSE = [
   { len: 80, turn: 30, c: 'blue', items: [40] },                  // itemrijen: om de ±185 m; wie springt of het kanon neemt, slaat er geen over
   { len: 80, turn: -30, c: 'blue' },
   // 2. Rood: bochtig stuk met bomen en schans
-  { len: 50, c: 'red', trees: [[30, -3]] },
+  { len: 50, c: 'red', slope: 0.6, trees: [[30, -3]] },              // eerste val: van blauw meteen een steil stuk in (Andy, 30 nov: meer steile hellingen)
   { len: 110, turn: -70, c: 'red', trees: [[70, 3.5]], items: [20] },
-  { len: 70, c: 'red', cliff: 'LR', hw: 5 },          // graat: smal, afgrond aan beide kanten, het veld zit hier nog dicht op elkaar
+  { len: 70, c: 'red', slope: 0.6, cliff: 'LR', hw: 5 },          // graat: smal, afgrond aan beide kanten, het veld zit hier nog dicht op elkaar
   { len: 100, turn: 90, c: 'red', trees: [[60, -3.5]], items: [30] },
   { len: 40, c: 'red' },
   { len: 80, turn: -60, c: 'red' },
@@ -147,6 +147,9 @@ const COURSE = [
   { len: 50, c: 'black', cliff: 'R', zone: 'lawine' },
   { len: 90, turn: 80, c: 'black', zone: 'lawine' },
   { len: 60, c: 'black', zone: 'lawine', items: [36] },
+  // Derde kam: wie aan de lawine ontsnapt, schiet over een rand en valt 80 m op 100%. Geen schans: met zwarte snelheid kom je vanzelf los.
+  { len: 36, c: 'black', slope: 0 },
+  { len: 80, c: 'black', slope: 1.0 },
   // 7. Rood: laatste bochten en schans, het dorp in
   { len: 40, c: 'red', cannon: [20, 4.6] },           // kanon aan de rechterkant: schiet je over de twee bochten
   { len: 70, turn: -45, c: 'red', trees: [[40, 3]] },
@@ -168,8 +171,8 @@ const COURSE = [
   { len: 60, c: 'black', slope: 1.0 },
   { len: 44, c: 'black', slope: 0, jump: 40 },
   { len: 60, c: 'black', slope: 1.0 },
-  { len: 40, c: 'black' },
-  { len: 100, turn: 35, c: 'black', bank: 0.3, items: [50] },      // kombocht: uitrijden zonder remmen
+  { len: 40, c: 'black', slope: 0.8 },
+  { len: 100, turn: 35, c: 'black', slope: 0.8, bank: 0.3, items: [50] },   // steile kombocht: uitrijden zonder remmen
   // 10. De Grote Muur: de langste en steilste val van de baan (150 m op 120%), met een schans op de rand. Daarna recht naar de finish.
   { len: 60, c: 'red', pads: [[40, 0]] },
   { len: 40, c: 'red', slope: 0, jump: 36 },

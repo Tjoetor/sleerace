@@ -15,7 +15,7 @@ export function createRacer(id, isPlayer = false) {
     footL: false, footR: false, braking: false,
     brakeE: 1, brakeLock: false,                 // remenergie
     slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false,
-    wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0,
+    wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
     oneT: 0, oneVd: 0, oneFrom: 0,               // speling tussen twee voeten (zie stepRacer)
     crashShort: false, noShort: false,           // gecrasht in de shortcut -> terug naar de splitsing; de automaat kiest daarna de veilige route
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, prog: 0, spdMul: 1, rank: 1,
@@ -27,7 +27,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
   Object.assign(r, {
     path: 0, s, d, v: 0, vd: 0, h: 0, vh: 0, air: false, mode: 'grid', delay: 0, crashT: 0, inv: 0,
     footL: false, footR: false, braking: false, brakeE: 1, brakeLock: false,
-    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0,
+    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
     oneT: 0, oneVd: 0, oneFrom: 0, crashShort: false, noShort: false,
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, spdMul: 1,
     av: null, avDone: false, gHeld: false, gEarly: false, gBoth: false, launch: '', launchEv: '', goT: 0, spin: 0, trick: false, trickArm: false, draft: 0, hold: 0, inSnow: false,
@@ -45,7 +45,7 @@ function startCrash(r, cause, dir) {
 
 function maxK(P, s, look) { let kA = 0; for (let ds = 0; ds <= look; ds += 4) { const k = P.kAt(s + ds); if (Math.abs(k) > Math.abs(kA)) kA = k; } return kA; }
 
-const FJ = {};   // hulpobject voor de hoogte van de piste onder een slee in de lucht
+const FJ = {}, FB = {};   // hulpobject voor de hoogte van de piste onder een slee in de lucht
 // Raketstart: hou tijdens het aftellen beide voeten in de sneeuw en los ze net na GO (binnen T.rocketWin = volle boost, tot T.rocketLate een kleinere).
 // Te vroeg gelost en bij GO niet meer vast = valse start: de slee hapert even (dat regelt goRace).
 function launch(r, inp, dt, T) {
@@ -104,6 +104,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (r.wob > 0) r.wob -= dt;
     if (r.shove > 0) r.shove -= dt;
     if (r.pushCd > 0) r.pushCd -= dt;
+    if (r.star > 0) { r.star = Math.max(0, r.star - dt); r.inv = Math.max(r.inv, 0.12); }   // ster: onkwetsbaar zolang ze duurt
+    if (r.storm > 0) r.storm = Math.max(0, r.storm - dt);
     const L = !!inp.l, R = !!inp.r;
     const tap = !inp.auto && ((L && !r.footL) || (R && !r.footR));   // een voet die net neerkomt: op de schans is dat een trick
     r.footL = L; r.footR = R;
@@ -145,6 +147,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     let steer = both ? (r.hold || 0) : (R ? 1 : 0) - (L ? 1 : 0);
     if (r.air) steer *= T.airSteer;
     if (r.wob > 0) steer += Math.sin(r.time * 11) * 0.9;
+    // ijsplek: even geen sturing, de slee tolt één keer rond (zelfde draai als een trick, dus ook te zien op de andere toestellen)
+    if (r.ice > 0) { r.ice -= dt; steer = Math.sin(r.time * 9) * 0.7; r.spin = r.ice > 0 ? 1 - r.ice / T.iceTime : 0; }
     if (r.shove > 0) steer *= 0.25;   // net geduwd: even geen grip
 
     // powerslide: voet lang houden in de bocht laadt de boost; loslaten = boost
@@ -175,6 +179,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     let vT = [T.vBlue, T.vRed, T.vBlack][F.col] / 3.6 * r.spdMul;
     if (r.boosting) vT += T.boostV / 3.6;
     if (r.wob > 0) vT *= 0.6;
+    if (r.star > 0) vT += T.starV / 3.6;
+    if (r.storm > 0 && r.ai) vT *= T.stormSlow;   // een computer-slee heeft geen scherm: de sneeuwstorm vertraagt haar
     // Slipstream: wie vlak achter een andere slee blijft hangen (stepRace zet draftOn), wordt meegezogen en gaat sneller.
     r.draft = clamp((r.draft || 0) + (r.draftOn ? dt / T.draftTime : -dt / 0.5), 0, 1);
     if (r.draft >= 1 && !r.draftEv) { r.draftEv = true; r.ev.push('draft'); } else if (r.draft < 0.4) r.draftEv = false;
@@ -183,7 +189,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     let snow = false;
     if (!r.air) for (const z of W.snow || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) snow = true;
     if (snow !== !!r.inSnow) { r.inSnow = snow; if (snow) r.ev.push(r.boosting ? 'snowOk' : 'snow'); }
-    const bogged = snow && !r.boosting;
+    const bogged = snow && !r.boosting && !(r.star > 0);
     if (bogged) vT = Math.min(vT, T.snowV / 3.6);
     const g = 0.6 + F.sl * 2.8;   // hoe steiler, hoe harder de piste je meetrekt
     let a = r.v < vT ? Math.min(r.boosting ? T.boostAccel : T.accelMax * g, (vT - r.v) * T.accel * g + (r.boosting ? 4 : 0.6)) : -(r.v - vT) * T.decay;
@@ -353,8 +359,21 @@ export function autopilot(r, W, T, o = {}) {
 // De race: speler + tegenstanders, klassement, items en sneeuwballen.
 // Verre sleeën kunnen hier later abstract gesimuleerd worden (100 sleeën): alles loopt via G.racers.
 // ---------------------------------------------------------------------------
-// kansen per itemblok: [thermos, sneeuwbal, sneeuwbal x3, schild] voor de achterste helft en voor de voorste helft van het veld
-export const ITEM_ODDS = [[0.45, 0.2, 0.2, 0.15], [0.25, 0.3, 0.15, 0.3]];
+// Acht items. Kansen per itemblok, eerst voor de achterste helft van het veld, dan voor de voorste helft. Achteraan krijg je wat je vooruit helpt
+// (thermos, ster, sneeuwstorm, lawine), vooraan wat je beschermt of wat een achtervolger hindert (schild, ijsplek, sneeuwbal).
+export const ITEMS = ['thermos', 'bal', 'bal3', 'schild', 'ijs', 'ster', 'storm', 'lawine'];
+export const ITEM_ODDS = [[0.26, 0.12, 0.12, 0.08, 0.06, 0.12, 0.12, 0.12], [0.16, 0.22, 0.10, 0.22, 0.22, 0.03, 0.05, 0]];
+export function pickItem(rank, n, x = Math.random()) {
+  const odds = ITEM_ODDS[rank > n / 2 ? 0 : 1]; let it = ITEMS[0];
+  for (let i = 0, acc = 0; i < ITEMS.length; i++) { acc += odds[i]; if (x < acc) { it = ITEMS[i]; break; } }
+  if (it === 'lawine' && rank <= n * 2 / 3) it = 'thermos';   // de lawine is er alleen voor het achterste derde
+  if (it === 'storm' && rank === 1) it = 'schild';             // wie voorop rijdt, heeft niemand voor zich
+  return it;
+}
+// sneeuwstorm: iedereen die voor de gooier rijdt en op dit toestel gesimuleerd wordt, krijgt hem (een ster beschermt)
+export function stormAhead(R, prog, T, owner) {
+  for (const r of R.racers) if (!r.remote && r.id !== owner && r.prog > prog && !r.finished && r.mode !== 'grid' && !(r.star > 0)) r.storm = T.stormTime;
+}
 const JACKETS = [0x2f7de1, 0x23b26d, 0x8e44ad, 0xff8a1f, 0x16a3a3, 0xe91e8c, 0x7f8c8d, 0x1b2a41, 0xb5651d, 0x4caf50, 0x3f51b5, 0xc0392b];
 const HATS = [0xffffff, 0xffc928, 0x16181d, 0xe5352b, 0x39c6f0, 0xff8a1f];
 
@@ -381,7 +400,7 @@ export function makeBot(i, id) {
 }
 
 // ---- online: de slee van een andere speler. Zijn toestel simuleert; wij tekenen bij en schatten kort vooruit.
-export const KEYS = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR', 'braking', 'air', 'crashCause', 'crashDir', 'sliding', 'slideDir', 'boosting', 'boost', 'inv', 'wob', 'finished', 'time', 'shield', 'spin'];   // nieuwe velden altijd achteraan: een toestel met een oudere versie leest dan gewoon minder
+export const KEYS = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR', 'braking', 'air', 'crashCause', 'crashDir', 'sliding', 'slideDir', 'boosting', 'boost', 'inv', 'wob', 'finished', 'time', 'shield', 'spin', 'star'];   // nieuwe velden altijd achteraan: een toestel met een oudere versie leest dan gewoon minder
 export function packState(r) { return KEYS.map((k) => (typeof r[k] === 'number' ? Math.round(r[k] * 100) / 100 : r[k])); }
 export function applyRemote(r, arr, W) {
   const m = {}; KEYS.forEach((k, i) => { m[k] = arr[i]; });
@@ -419,7 +438,9 @@ export function gridRace(R) {
 // ---- online: een sneeuwbal die op een ander toestel gegooid is (door die speler of door een computer-slee van de starter).
 // Hij vertrekt bij de slee zoals wij die hier zien, zodat wat je op je eigen scherm ziet klopt. cr = het toestel dat hem gooide.
 export function addBall(R, cr, a) {
-  const [n, key, path, s, d, v] = a, owner = key === 0 ? cr : key, o = R.racers.find((r) => r.id === owner);
+  const [n, key, path, s, d, v, kind = 0, tg = null] = a, owner = key === 0 ? cr : key, o = R.racers.find((r) => r.id === owner);
+  if (kind === 1) { R.balls.push({ kind, path, s, d, v: 0, life: TUNE.iceLife, owner, n, cr }); return; }                       // ijsplek: ligt waar ze gelegd is
+  if (kind === 2) { R.balls.push({ kind, path, s, d, prog: progress(R.W, path, s) + 3, v, life: 18, owner, n, cr, tg }); return; }   // lawine: tg = wie ze zoekt
   const near = o && o.path === path && Math.abs(o.s - s) < 30;
   R.balls.push({ path, s: near ? o.s + 2 : s, d: near ? o.d : d, v, life: 2.4, owner, n, cr });
 }
@@ -446,7 +467,16 @@ export function useItem(R, r, T) {
   if (!r.item || r.mode !== 'race') return;
   if (r.item === 'thermos') { r.boost = 1; r.ev.push('thermos'); }
   else if (r.item === 'schild') { r.shield = true; r.ev.push('shield'); }      // sneeuwpop-schild: houdt één sneeuwbal tegen en breekt dan
-  else {
+  else if (r.item === 'ster') { r.star = T.starTime; r.ev.push('star'); }      // ster: een paar seconden onkwetsbaar en sneller
+  else if (r.item === 'storm') { stormAhead(R, r.prog, T, r.id); R.out.push(['x', { prog: r.prog }]); }
+  else if (r.item === 'ijs') {                                                 // ijsplek: blijft achter je op de piste liggen
+    const b = { kind: 1, path: r.path, s: Math.max(1, r.s - 3), d: r.d, v: 0, life: T.iceLife, owner: r.id, n: ++R.ballN };
+    R.balls.push(b); R.out.push(['b', b]);
+  } else if (r.item === 'lawine') {                                            // lawine: rolt van bij jou naar de koploper en bedelft hem
+    const t = R.racers.filter((o) => o !== r && !o.finished && o.mode !== 'grid').sort((a, b) => b.prog - a.prog)[0];
+    if (t && t.prog > r.prog) { const b = { kind: 2, path: r.path, s: r.s, d: r.d, prog: r.prog + 3, v: T.lawV, life: 18, owner: r.id, n: ++R.ballN, tg: t.id }; R.balls.push(b); R.out.push(['b', b]); }
+    else { r.boost = 1; }                                                      // niemand voor je: dan is het een thermos
+  } else {
     const b = { path: r.path, s: r.s + 2, d: r.d, v: r.v + T.ballSpeed, life: 2.4, owner: r.id, n: ++R.ballN };
     R.balls.push(b); R.out.push(['b', b]); r.ev.push('throw');
     if (r.item === 'bal3' && --r.itemN > 0) { r.itemT = 0; return; }           // sneeuwbal x3: drie keer gooien met één item
@@ -524,21 +554,37 @@ export function stepRace(R, inp, dt, T, S, t) {
       if (r.mode === 'race' && !r.item && r.path === b.path && Math.abs(r.s - b.s) < 1.8 && Math.abs(r.d - b.d) < 1.6 && r.h < 1.5) {
         // achteraan vaker een boost, vooraan vaker een sneeuwbal
         // achteraan vaker een boost, vooraan vaker een sneeuwbal en een schild (wie voorop rijdt, krijgt de ballen)
-        const back = r.rank > R.racers.length / 2, x = Math.random(), odds = back ? ITEM_ODDS[0] : ITEM_ODDS[1];
-        r.item = x < odds[0] ? 'thermos' : x < odds[0] + odds[1] ? 'bal' : x < odds[0] + odds[1] + odds[2] ? 'bal3' : 'schild';
+        r.item = pickItem(r.rank, R.racers.length);
         r.itemN = r.item === 'bal3' ? 3 : 0; r.itemT = 0; b.cd = T.boxTime; r.ev.push('item'); break;
       }
     }
   }
   // sneeuwballen vliegen recht vooruit over de baan
   for (let i = R.balls.length - 1; i >= 0; i--) {
-    const b = R.balls[i]; b.s += b.v * dt; b.life -= dt;
-    if (b.path === 1 && b.s > W.short.len) { b.path = 0; b.s = W.sB + (b.s - W.short.len); b.d += W.dB0; }
-    let hit = null;
-    // online beslist het toestel van wie geraakt wordt (zoals in Mario Kart): een bal raakt hier alleen sleeën die dit toestel zelf simuleert
-    for (const r of R.racers) if (!r.remote && r.id !== b.owner && r.path === b.path && r.mode === 'race' && r.inv <= 0 && Math.abs(r.s - b.s) < 1.7 && Math.abs(r.d - b.d) < 1.25 && r.h < 1.3) { hit = r; break; }
-    if (hit) R.out.push(['h', b, hit.shield ? 1 : 0]);
-    if (hit && hit.shield) { hit.shield = false; hit.ev.push('block'); if (b.owner === pl.id) pl.ev.push('geblokt'); }
+    const b = R.balls[i]; b.life -= dt;
+    let hit = null, miss = false;
+    // online beslist het toestel van wie geraakt wordt (zoals in Mario Kart): een bal, ijsplek of lawine raakt hier alleen sleeën die dit toestel zelf simuleert
+    if (b.kind === 2) {
+      // Lawine: rolt over de baan naar haar doel (de koploper toen ze gegooid werd) en volgt het ook door de shortcut. Uitwijken kan niet;
+      // een schild of een ster houdt ze tegen.
+      const t = R.racers.find((r) => r.id === b.tg);
+      if (!t || t.finished) { R.balls.splice(i, 1); continue; }
+      b.prog = Math.min(b.prog + b.v * dt, t.prog - 0.5);
+      const short = t.path === 1 && b.prog > W.sA && b.prog < W.sB;
+      b.path = short ? 1 : 0; b.s = short ? (b.prog - W.sA) / (W.sB - W.sA) * W.short.len : b.prog;
+      W.paths[b.path].at(b.s, FB);
+      b.d += ((t.prog - b.prog < 60 && t.path === b.path ? t.d : (FB.wl + FB.wr) / 2) - b.d) * Math.min(1, 5 * dt);
+      // Ze haalt haar doel in en springt er eerst overheen: zo ziet wie voorop rijdt ze boven zich hangen en heeft hij nog net tijd voor een schild of een ster.
+      if (t.prog - b.prog <= 1) { b.hang = (b.hang || 0) + dt; if (b.hang >= T.lawHang) { if (!t.remote && t.mode === 'race') { hit = t; miss = t.inv > 0; } else b.life = Math.min(b.life, 2.5); } }
+    } else {
+      if (!b.kind) { b.s += b.v * dt; if (b.path === 1 && b.s > W.short.len) { b.path = 0; b.s = W.sB + (b.s - W.short.len); b.d += W.dB0; } }
+      for (const r of R.racers) if (!r.remote && r.id !== b.owner && r.path === b.path && r.mode === 'race' && r.inv <= 0 && Math.abs(r.s - b.s) < 1.7 && Math.abs(r.d - b.d) < 1.25 && r.h < 1.3) { hit = r; break; }
+    }
+    const blocked = hit && (hit.shield || miss);
+    if (hit) R.out.push(['h', b, blocked ? 1 : 0]);
+    if (blocked) { if (!miss) { hit.shield = false; hit.ev.push('block'); } if (b.owner === pl.id) pl.ev.push('geblokt'); }
+    else if (hit && b.kind === 2) { startCrash(hit, 'lawine', 0); if (b.owner === pl.id) pl.ev.push('raak'); }
+    else if (hit && b.kind === 1) { hit.ice = T.iceTime; hit.v *= 0.85; hit.boost = 0; hit.ev.push('slip'); if (b.owner === pl.id) pl.ev.push('raak'); }
     else if (hit) { hit.wob = T.wobbleTime; hit.v *= 0.75; hit.boost = 0; hit.ev.push('hit'); if (b.owner === pl.id) pl.ev.push('raak'); }
     if (hit || b.life <= 0) R.balls.splice(i, 1);
   }
@@ -546,7 +592,9 @@ export function stepRace(R, inp, dt, T, S, t) {
   for (const r of R.racers) {
     if (!r.ai || !r.item || r.mode !== 'race') continue;
     r.itemT += dt; if (r.itemT < 1) continue;
-    if (r.item === 'schild') useItem(R, r, T);
+    if (r.item === 'schild' || r.item === 'ster' || r.item === 'lawine') useItem(R, r, T);
+    else if (r.item === 'storm') { if (r.itemT > 2) useItem(R, r, T); }
+    else if (r.item === 'ijs') { let drop = r.itemT > 6; for (const o of R.racers) if (o !== r && o.path === r.path && r.s - o.s > 4 && r.s - o.s < 30) drop = true; if (drop) useItem(R, r, T); }
     else if (r.item === 'thermos') { if (Math.abs(maxK(W.paths[r.path], r.s, 50)) < 0.004 || r.itemT > 6) useItem(R, r, T); }
     else {
       let aim = r.itemT > 7;

@@ -22,6 +22,8 @@
 
   /* afstand tot de finish, groot bovenaan in het midden (de routebalk is vervangen door het kaartje) */
   .fin { position:absolute; left:50%; top:1.2em; transform:translateX(-50%); text-align:center; font-weight:900; line-height:1; white-space:nowrap; }
+  .storm { position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at 18% 22%, #fff 0 5%, transparent 5.6%), radial-gradient(circle at 74% 14%, #fff 0 6.5%, transparent 7.2%), radial-gradient(circle at 38% 70%, #fff 0 8%, transparent 8.8%), radial-gradient(circle at 86% 62%, #fff 0 6%, transparent 6.7%), radial-gradient(circle at 58% 38%, rgba(255,255,255,.9) 0 4%, transparent 4.6%), radial-gradient(circle at 8% 84%, #fff 0 7%, transparent 7.8%), radial-gradient(ellipse at center, rgba(255,255,255,.38) 0 28%, rgba(255,255,255,.92) 72%); animation:stormShake .5s linear infinite; }
+  @keyframes stormShake { 0% { transform:translate(0,0) scale(1.06); } 50% { transform:translate(-1.2%,1%) scale(1.06); } 100% { transform:translate(0,0) scale(1.06); } }
   .av { position:absolute; left:50%; top:7.6em; transform:translateX(-50%); font-size:1.5em; font-weight:900; padding:.3em 1em; border-radius:2em; background:#e5352b; color:#fff; border:.14em solid #fff; white-space:nowrap; }
   .fin b { font-size:3em; font-variant-numeric:tabular-nums; } .fin small { display:block; font-size:1.2em; font-weight:800; margin-top:.35em; }
   .fin #piste { margin-top:.6em; font-size:1.1em; }
@@ -111,6 +113,7 @@
     <div class="left shadow"><div class="pos" id="pos"><b id="rank">7</b><sup>e</sup><span id="rankOf">van 13 sleeën</span><div class="gain hide" id="gain"></div></div><span id="piste">BLAUW</span></div>
     <div class="fin shadow" id="fin"><b id="dist">2,5 km</b><small>tot de finish</small></div>
     <div class="av hide" id="av">LAWINE <b id="avM">45</b> m</div>
+    <div class="storm hide" id="storm"></div>
     <div class="map" id="map"></div>
     <div class="right shadow"><b id="spd">0</b><small>km/u</small><div id="time">0:00.0</div></div>
     <div class="foot l" id="footL"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M30 4H17v20c0 3-2 6-5 8l-5 4c-2 2-1 6 3 6h20c3 0 5-2 5-5V9c0-3-2-5-5-5z"/></svg><small>LINKERVOET</small></div></div>

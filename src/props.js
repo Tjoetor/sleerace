@@ -1,4 +1,5 @@
-// Losse dingen op en boven de piste die in beide tekenlagen gelijk zijn: ijskoker, buckelpiste, pistenbully, kanon en lawine.
+// Losse dingen op en boven de piste die in beide tekenlagen gelijk zijn: ijskoker, buckelpiste, pistenbully, kanon en lawine,
+// en de items die op de piste liggen of rollen: ijsplek, lawine-item en de gloed van de ster.
 // Eenvoudige vormen, zodat de spelregels zichtbaar zijn; mooier tekenwerk kan later per onderdeel.
 // buildProps(THREE, scene, W, mat) -> { update(R, dt) }   mat(hex) geeft een materiaal van de tekenlaag terug.
 import { bankY } from './track.js';
@@ -86,6 +87,21 @@ export function buildProps(THREE, scene, W, mat) {
   }
   let avT = 0, tailS = null, tailT = 0;
 
+  // ---- items: ijsplek (platte lichtblauwe schijf met een witte rand), lawine-item (grote rollende sneeuwbal met brokken), ster (gouden gloed om de slee)
+  const icePool = [], lawPool = [], starPool = [];
+  for (let i = 0; i < 12; i++) {
+    const g = new THREE.Group();
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.05, 20), mat(0xffffff)), ice = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.08, 20), mat(0x8fd8ff));
+    rim.userData.prop = ice.userData.prop = true; g.add(rim, ice); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g);
+  }
+  for (let i = 0; i < 3; i++) {
+    const g = new THREE.Group(), core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 1), mat(0xf4f8ff)); core.userData.prop = true; core.castShadow = true; g.add(core);
+    for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 + (k % 3) * 0.2, 0), mat(k % 2 ? 0xffffff : 0xdfe9f4)); const a = k * 0.9; l.position.set(Math.cos(a) * 1.7, Math.sin(a * 1.7) * 1.2, Math.sin(a) * 1.7); l.userData.prop = true; g.add(l); }
+    g.visible = false; g.userData.prop = true; scene.add(g); lawPool.push(g);
+  }
+  const starMat = new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.3, depthWrite: false });
+  for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1.45, 14, 10), starMat); m.visible = false; m.userData.prop = true; scene.add(m); starPool.push(m); }
+
   function update(R, dt) {
     for (const b of bullies) {
       const P = W.paths[b.o.path]; P.at(b.o.s, F);
@@ -93,6 +109,21 @@ export function buildProps(THREE, scene, W, mat) {
       const dir = b.o.d >= b.last ? 1 : -1; if (Math.abs(b.o.d - b.last) > 1e-4) b.g.rotation.y = -F.th + (dir > 0 ? 0 : Math.PI); b.last = b.o.d;
     }
     const pl = R.player; avT += dt;
+    // items op de piste
+    let ni = 0, nl = 0, ns = 0;
+    for (const b of R.balls) {
+      if (b.kind === 1 && ni < icePool.length) {
+        const g = icePool[ni++], P = W.paths[b.path]; P.at(b.s, F);
+        g.position.set(F.x + Math.cos(F.th) * b.d, F.y + 0.07 + bankY(F, b.d), F.z + Math.sin(F.th) * b.d); g.rotation.y = Math.PI / 2 - F.th; g.rotation.z = -Math.atan(F.sl); g.visible = true;
+      } else if (b.kind === 2 && nl < lawPool.length) {
+        const up = b.hang ? Math.min(1, b.hang / 0.5) : 0;   // boven haar doel springt ze op, zodat wie voorop rijdt ze ziet komen
+        const g = lawPool[nl++], p = at(W.paths[b.path], b.s + up * 3, b.d, 1.9 + up * 4.2); g.position.set(p[0], p[1] + Math.abs(Math.sin(avT * 9)) * 0.5 * (1 - up), p[2]); g.rotation.y = -F.th; g.rotation.z = -avT * 14; g.visible = true;
+      }
+    }
+    for (const r of R.racers) if (r.star > 0 && r.mode !== 'done' && ns < starPool.length) { const m = starPool[ns++], p = at(W.paths[r.path], r.s, r.d, (r.h || 0) + 1.1); m.position.set(p[0], p[1], p[2]); m.scale.setScalar(1 + Math.sin(avT * 12) * 0.08); m.visible = true; }
+    for (let i = ni; i < icePool.length; i++) icePool[i].visible = false;
+    for (let i = nl; i < lawPool.length; i++) lawPool[i].visible = false;
+    for (let i = ns; i < starPool.length; i++) starPool[i].visible = false;
     // na het bedelven rolt de lawine nog even door, over de speler heen
     if (pl.mode === 'crash' && pl.crashCause === 'lawine') { if (tailS == null) { tailS = pl.s - 2; tailT = 0; } tailT += dt; tailS += 24 * dt; } else if (pl.av == null) tailS = null;
     const s = pl.av != null ? pl.av : tailS != null && tailT < 2.2 ? tailS : null;

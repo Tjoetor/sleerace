@@ -1,5 +1,5 @@
 import { buildWorld } from './track.js';
-import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, KEYS } from './sim.js';
+import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, stormAhead, KEYS } from './sim.js';
 import { joinRoom } from './net.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView } from './view.js';
@@ -119,7 +119,10 @@ if (ONLINE) {
         const bs = d[KEYS.length];   // de starter hangt zijn computer-sleeën achteraan zijn eigen toestand
         if (from === raceHost && Array.isArray(bs)) { setBots(bs.length, false); bs.forEach((a, i) => applyRemote(bots[i], a, W)); hostSeen = performance.now(); }
       } else if (e === 'b') {   // een ander toestel gooit een sneeuwbal: hij vliegt hier mee, en dit toestel beslist of hij de eigen sleeën raakt
+        if (d[7] != null && d[7] === net.id) d[7] = player.id;   // een lawine die mij zoekt
         if (state === 'race' || state === 'end' || hostLive()) addBall(R, from, d);
+      } else if (e === 'x') {   // een ander toestel laat een sneeuwstorm los: wie hier voor de gooier rijdt, krijgt hem
+        if (state === 'race' || hostLive()) stormAhead(R, d[0], T, null);
       } else if (e === 'h') {   // een ander toestel meldt een treffer: [toestel van de gooier, balnummer, afgeketst op een schild, gegooid door de speler zelf]
         dropBall(R, d[0] === net.id ? '' : d[0], d[1]);
         if (d[0] === net.id && d[3] && state === 'race') hud.banner(d[2] ? 'AFGEKETST!' : 'RAAK!', 0.9, d[2] ? 'crash' : 'go');
@@ -135,7 +138,9 @@ if (ONLINE) {
   $('online').addEventListener('click', () => { location.search = '?k=' + (room || (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase()); });
 }
 
-const ITEM_USE = { bal: 'GOOI!', bal3: 'GOOI!', thermos: 'TURBO!', schild: 'SCHILD AAN!' }, ITEM_GOT = { bal: 'SNEEUWBAL!', bal3: 'SNEEUWBAL x3!', thermos: 'THERMOS!', schild: 'SCHILD!' };
+const ITEM_USE = { bal: 'GOOI!', bal3: 'GOOI!', thermos: 'TURBO!', schild: 'SCHILD AAN!', ijs: 'IJSPLEK GELEGD!', ster: 'STER!', storm: 'SNEEUWSTORM LOS!', lawine: 'LAWINE LOS!' };
+const ITEM_GOT = { bal: 'SNEEUWBAL!', bal3: 'SNEEUWBAL x3!', thermos: 'THERMOS!', schild: 'SCHILD!', ijs: 'IJSPLEK!', ster: 'STER!', storm: 'SNEEUWSTORM!', lawine: 'LAWINE!' };
+let stormWas = false, incWas = false;
 function fire() { if (state === 'race' && player.item && player.mode === 'race') { hud.banner(ITEM_USE[player.item], 0.7, 'go'); useItem(R, player, T); } }
 $('item').addEventListener('pointerdown', (e) => { e.preventDefault(); fire(); });
 window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); fire(); } });
@@ -224,6 +229,7 @@ function tick(dt) {
       else if (ev === 'block') hud.banner('GEBLOKT!', 1.0, 'go');
       else if (ev === 'geblokt') hud.banner('AFGEKETST!', 0.9, 'crash');
       else if (ev === 'hit') hud.banner('GERAAKT!', 1.0, 'crash');
+      else if (ev === 'slip') hud.banner('UITGEGLEDEN!', 1.0, 'crash');
       else if (ev === 'raak') hud.banner('RAAK!', 0.9, 'go');
       else if (ev === 'finish') { state = 'end'; endT = 1.6; place = player.rank; hud.banner('FINISH!', 1.6, 'go'); }
     }
@@ -232,10 +238,16 @@ function tick(dt) {
   const r2 = (x) => Math.round(x * 100) / 100;
   for (const [e, b, blocked] of R.out) {
     if (!net) break;
-    if (e === 'b') net.send('b', [b.n, b.owner === player.id ? 0 : b.owner, b.path, r2(b.s), r2(b.d), r2(b.v)]);
+    if (e === 'b') net.send('b', [b.n, b.owner === player.id ? 0 : b.owner, b.path, r2(b.s), r2(b.d), r2(b.v), b.kind || 0, b.tg == null ? null : b.tg === player.id ? net.id : b.tg]);   // kind: 0 bal, 1 ijsplek, 2 lawine (met wie ze zoekt)
+    else if (e === 'x') net.send('x', [r2(b.prog)]);
     else net.send('h', [b.cr || net.id, b.n, blocked, b.cr ? (b.owner === b.cr ? 1 : 0) : (b.owner === player.id ? 1 : 0)]);
   }
   R.out.length = 0;
+  // Sneeuwstorm en een lawine die naar je toe rolt kunnen ook van een ander toestel komen, buiten de simulatiestap om: daarom op de toestand letten, niet op een event.
+  const stormOn = player.storm > 0, inc = R.balls.some((b) => b.kind === 2 && b.tg === player.id);
+  if (state === 'race' && stormOn && !stormWas) hud.banner('SNEEUWSTORM!', 1.2, 'crash');
+  if (state === 'race' && inc && !incWas) hud.banner('LAWINE KOMT!', 1.6, 'crash');
+  stormWas = stormOn; incWas = inc;
 }
 
 function frame(t) {

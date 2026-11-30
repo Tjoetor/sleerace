@@ -1,6 +1,6 @@
 // Rijdt het parcours in Node: is de baan uit te rijden, hoe lang duurt het, waar crash je? En een volledige race met tegenstanders.
 import { buildWorld, DS } from '../src/track.js';
-import { createRacer, resetRacer, stepRacer, autopilot, createRace, gridRace, goRace, stepRace, useItem } from '../src/sim.js';
+import { createRacer, resetRacer, stepRacer, autopilot, createRace, gridRace, goRace, stepRace, useItem, pickItem, ITEMS } from '../src/sim.js';
 import { T, S } from '../src/tune.js';
 
 const W = buildWorld();
@@ -180,5 +180,45 @@ for (const lvl of [0, 1, 2]) {
   out.push(`kam met 105 km/u: los, ${snel.sec.toFixed(1)} s en ${snel.m.toFixed(0)} m ver; met 55 km/u: aan de grond; schans van de trap met 105: ${opSchans.sec.toFixed(1)} s, ${opSchans.m.toFixed(0)} m, tot ${opSchans.top.toFixed(0)} m hoog; Grote Muur met 80: ${muur.sec.toFixed(1)} s, ${muur.m.toFixed(0)} m, tot ${muur.top.toFixed(0)} m hoog`);
   if (W.sFinish < 3600) bad.push(`finish op ${W.sFinish} m`);
   console.log(`verlenging: ${out.join('; ')} — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
+  if (bad.length) process.exitCode = 1;
+}
+
+// Items (30 nov): ijsplek, ster, sneeuwstorm en lawine-item naast thermos, sneeuwbal, sneeuwbal x3 en schild.
+{
+  const bad = [], out = [], none = { l: false, r: false };
+  // een kleine race op het rechte stuk voor en op de tweede kam: de speler en twee computer-sleeën, geen itemblokken
+  const mk = (pos) => { S.ai = 1; const R = createRace(W, 2); gridRace(R); goRace(R); R.racers.forEach((r, i) => { Object.assign(r, { mode: 'race', delay: 0, path: 0, s: pos[i], d: 0, v: 18, item: null, shield: false }); r.prog = r.s; }); for (const b of R.boxes) b.cd = 999; return R; };
+  const run = (R, sec, stop) => { const evs = new Map(R.racers.map((r) => [r, []])); let t = 0; for (let i = 0; i < sec * 120; i++) { for (const r of R.racers) if (r.ai) r.item = null; stepRace(R, none, 1 / 120, T, S, t); t += 1 / 120; for (const r of R.racers) for (const e of r.ev) evs.get(r).push(e); if (stop && stop(R)) break; } return evs; };
+  const use = (R, r, item) => { r.item = item; useItem(R, r, T); };
+  // kansen: vooraan nooit een lawine of (op kop) een sneeuwstorm; achteraan wel een lawine
+  const cnt = (rank) => { const c = {}; for (let i = 0; i < 4000; i++) { const it = pickItem(rank, 12, (i + 0.5) / 4000); c[it] = (c[it] || 0) + 1; } return c; };
+  const c1 = cnt(1), c12 = cnt(12);
+  if (c1.lawine || c1.storm || !c12.lawine || Object.keys(c12).length !== ITEMS.length) bad.push(`kansen: kop ${JSON.stringify(c1)}, laatste ${JSON.stringify(c12)}`);
+  out.push(`${ITEMS.length} items; laatste plaats: lawine ${(c12.lawine / 40).toFixed(0)}%, ster ${(c12.ster / 40).toFixed(0)}%`);
+  // ijsplek: de speler legt ze, de slee erachter glijdt uit; met een schild niet
+  { const R = mk([1890, 1880, 1700]), [p, a] = R.racers; use(R, p, 'ijs'); const ice = R.balls.find((b) => b.kind === 1); const ev = run(R, 1.2).get(a);
+    if (!(ice && ev.includes('slip') && !R.balls.some((b) => b.kind === 1))) bad.push(`ijsplek: ${ev.join(',')}`);
+    const R2 = mk([1890, 1880, 1700]), [p2, a2] = R2.racers; a2.shield = true; use(R2, p2, 'ijs'); const ev2 = run(R2, 1.2).get(a2);
+    if (!(ev2.includes('block') && !ev2.includes('slip') && !a2.shield)) bad.push(`ijsplek op een schild: ${ev2.join(',')}`);
+    out.push('ijsplek: wie erover rijdt glijdt uit, een schild houdt ze tegen'); }
+  // ster: onkwetsbaar (een sneeuwbal doet niets) en sneller
+  { const R = mk([1700, 1690, 1500]), [p, a] = R.racers; use(R, p, 'ster'); use(R, a, 'bal'); const ev = run(R, 1.5).get(p);
+    const R0 = mk([1700, 1500, 1400]); run(R0, 1.5);
+    if (!(p.star > 0 && !ev.includes('hit') && p.v > R0.player.v + 2)) bad.push(`ster: star ${p.star.toFixed(1)}, ${ev.join(',')}, ${(p.v * 3.6).toFixed(0)} tegen ${(R0.player.v * 3.6).toFixed(0)} km/u`);
+    run(R, 4); if (p.star > 0) bad.push('ster houdt niet op');
+    out.push(`ster: een sneeuwbal doet niets, ${(T.starTime)} s lang ${T.starV} km/u sneller`); }
+  // sneeuwstorm: wie voor de gooier rijdt krijgt hem, wie erachter rijdt niet
+  { const R = mk([1880, 1900, 1860]), [p, voor, achter] = R.racers; use(R, p, 'storm');
+    if (!(voor.storm > 0 && !(achter.storm > 0) && !(p.storm > 0))) bad.push(`sneeuwstorm: voor ${voor.storm}, achter ${achter.storm}, gooier ${p.storm}`);
+    run(R, T.stormTime + 0.3); if (voor.storm > 0) bad.push('sneeuwstorm houdt niet op');
+    out.push(`sneeuwstorm: ${T.stormTime} s voor wie voor je rijdt`); }
+  // lawine: rolt naar de koploper en bedelft hem; een schild houdt ze tegen
+  { const R = mk([1880, 1960, 1900]), [p, kop] = R.racers; use(R, p, 'lawine'); const b = R.balls.find((q) => q.kind === 2); let t = 0;
+    const ev = run(R, 8, (Rr) => { t += 1 / 120; return kop.mode === 'crash'; }).get(kop);
+    if (!(b && b.tg === kop.id && kop.mode === 'crash' && kop.crashCause === 'lawine' && !R.balls.some((q) => q.kind === 2))) bad.push(`lawine: doel ${b && b.tg}, ${kop.mode} ${kop.crashCause}, ${ev.join(',')}`);
+    const R2 = mk([1880, 1960, 1900]), [p2, kop2] = R2.racers; kop2.shield = true; use(R2, p2, 'lawine'); const ev2 = run(R2, 8, () => !R2.balls.some((q) => q.kind === 2)).get(kop2);
+    if (!(ev2.includes('block') && kop2.mode === 'race')) bad.push(`lawine op een schild: ${ev2.join(',')} ${kop2.mode}`);
+    out.push(`lawine: bedelft de koploper (80 m verder) na ${t.toFixed(1)} s, een schild houdt ze tegen`); }
+  console.log(`items: ${out.join('; ')} — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
   if (bad.length) process.exitCode = 1;
 }

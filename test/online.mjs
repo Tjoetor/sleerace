@@ -126,6 +126,31 @@ await put(B, { s: bot.s - 12, d: bot.d }); await A.waitForTimeout(350);
 await throwBall(B);
 const botHit = await waitFor(A, () => window.__game.bots[0].wob > 0), okB = await waitFor(B, () => window.__ban.includes('RAAK!'));
 ok(botHit && okB, `Bas raakt een computer-slee: het toestel van Anna beslist (${botHit}), Bas krijgt RAAK! (${okB})`);
+// ---- Nieuwe items (30 nov): ijsplek, ster, sneeuwstorm en lawine. Ook hier beslist telkens het toestel van wie het overkomt.
+// 6. IJsplek: Anna legt ze achter zich, Bas rijdt erover en glijdt uit op zijn eigen toestel; Anna krijgt RAAK! en de plek is overal weg.
+// (beide voorbij de bocht die op 1878 m eindigt: zonder sturen duwt die bocht een slee opzij, naast de plek)
+await put(A, { s: 1900, d: 0 }); await put(B, { s: 1884, d: 0 }); await A.waitForTimeout(250);
+const sawIce = waitFor(B, () => window.__game.R.balls.some((b) => b.kind === 1), 4000);
+await A.evaluate(() => { const g = window.__game; g.player.item = 'ijs'; g.fire(); });
+const slip = await waitFor(B, () => window.__ban.includes('UITGEGLEDEN!')), iceOk = await waitFor(A, () => window.__ban.includes('RAAK!')), iceGone = await waitFor(A, () => !window.__game.R.balls.some((b) => b.kind === 1), 3000);
+ok(await sawIce && slip && iceOk && iceGone, `ijsplek van Anna: Bas ziet ze (${await sawIce}), glijdt uit op zijn toestel (${slip}), Anna krijgt RAAK! (${iceOk}), plek weg (${iceGone})`);
+// 7. Ster: Anna zet ze aan, Bas ziet de gloed om haar slee.
+await put(A, { s: 1880, d: 0 }); await put(B, { s: 1860, d: 3 });
+await A.evaluate(() => { const g = window.__game; g.player.item = 'ster'; g.fire(); });
+const starSeen = await waitFor(B, () => [...window.__game.remotes.values()][0].star > 0, 4000), starOn = await A.evaluate(() => window.__game.player.star > 0);
+ok(starOn && starSeen, `ster: Anna heeft ze aan (${starOn}) en Bas ziet ze (${starSeen})`);
+await A.evaluate(() => { const p = window.__game.player; p.star = 0; p.inv = 0; });
+// 8. Sneeuwstorm: Bas rijdt achter Anna en laat hem los; Anna krijgt sneeuw op haar scherm, Bas zelf niet.
+await put(A, { s: 1892, d: 0 }); await put(B, { s: 1870, d: 3 }); await A.waitForTimeout(350);
+await B.evaluate(() => { const g = window.__game; g.player.item = 'storm'; g.fire(); });
+const stormA = await waitFor(A, () => window.__game.player.storm > 0 && window.__ban.includes('SNEEUWSTORM!'), 4000), stormB = await B.evaluate(() => window.__game.player.storm > 0);
+ok(stormA && !stormB, `sneeuwstorm van Bas: Anna, die voor hem rijdt, krijgt hem (${stormA}); Bas zelf niet (${!stormB})`);
+await A.evaluate(() => { window.__game.player.storm = 0; });
+// 9. Lawine: Bas gooit ze, ze zoekt de koploper (Anna). Anna krijgt de waarschuwing en wordt bedolven op haar eigen toestel; Bas krijgt RAAK!
+await put(A, { s: 1895, d: 0 }); await put(B, { s: 1870, d: 3 }); await A.waitForTimeout(350);
+await B.evaluate(() => { const g = window.__game; g.player.item = 'lawine'; g.fire(); });
+const warned = await waitFor(A, () => window.__ban.includes('LAWINE KOMT!'), 4000), buried = await waitFor(A, () => window.__game.player.mode === 'crash' && window.__game.player.crashCause === 'lawine', 8000), lawOk = await waitFor(B, () => window.__ban.includes('RAAK!'), 5000);
+ok(warned && buried && lawOk, `lawine van Bas: Anna krijgt LAWINE KOMT! (${warned}), wordt bedolven op haar toestel (${buried}), Bas krijgt RAAK! (${lawOk})`);
 // De starter valt weg: zijn computer-sleeën verdwijnen bij Bas, en Bas rijdt gewoon verder.
 const sBefore = await B.evaluate(() => { const p = window.__game.player; if (p.mode !== 'race') { p.mode = 'race'; } return p.s; });
 await A.close(); await B.waitForTimeout(4500);

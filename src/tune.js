@@ -61,6 +61,14 @@ export const DEFAULTS = {
   avLead: 45,         // lawine: zoveel meter achter je begint ze
   ballSpeed: 28,      // sneeuwbal vliegt zoveel m/s sneller dan de gooier
   wobbleTime: 1.3,    // zo lang wiebel je na een treffer
+  iceTime: 1.2,       // ijsplek: zo lang heb je geen sturing (s)
+  iceLife: 25,        // ijsplek: zo lang blijft ze liggen (s)
+  starTime: 5,        // ster: zo lang ben je onkwetsbaar en sneller (s)
+  starV: 20,          // ster: extra snelheid (km/u)
+  stormTime: 3,       // sneeuwstorm: zo lang zit er sneeuw op het scherm van wie voor je rijdt (s)
+  stormSlow: 0.85,    // sneeuwstorm: computer-sleeën rijden zolang maar op dit deel van hun snelheid
+  lawV: 55,           // lawine-item: zo snel rolt ze naar de koploper (m/s)
+  lawHang: 0.9,       // lawine-item: zo lang hangt ze boven de koploper voor ze valt (s)
 };
 export const T = { ...DEFAULTS };
 
@@ -75,6 +83,7 @@ export const FIELDS = [
   ['boostV', 'Boost: extra snelheid (km/u)', 10, 60, 1], ['boostGrip', 'Boost: naar buiten gedrukt (1 = geen hulp)', 0, 1, 0.05], ['boostMin', 'Powerslide: minimum voor een boost', 0, 0.6, 0.05], ['boostDrain', 'Boost: leeglopen per seconde', 0.2, 1.5, 0.05],
   ['crashSpeed', 'Crash vanaf snelheid (km/u)', 20, 120, 1], ['crashTime', 'Crash: duur (s)', 0.8, 4, 0.1], ['fallTime', 'Afgrond: duur van een val (s)', 1.5, 6, 0.1],
   ['pushPower', 'Duwen: kracht', 0, 16, 0.5], ['pushTime', 'Duwen: wegglijden (s)', 0.1, 1, 0.05],
+  ['iceTime', 'IJsplek: geen sturing (s)', 0.4, 3, 0.1], ['starTime', 'Ster: duur (s)', 2, 10, 0.5], ['stormTime', 'Sneeuwstorm: duur (s)', 1, 6, 0.5], ['lawV', 'Lawine-item: snelheid (m/s)', 35, 90, 5],
   ['jumpK', 'Spronghoogte', 0.1, 0.6, 0.02], ['crestAir', 'Loskomen op een kam (1 = aan)', 0, 1, 1],
   ['shortBack', 'Shortcut: crash = terug naar de splitsing (1 = aan)', 0, 1, 1],
   ['boxTime', 'Itemblok: komt terug na (s)', 0.5, 6, 0.1],

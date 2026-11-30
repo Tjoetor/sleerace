@@ -304,7 +304,7 @@ export function createView(canvas, W) {
     } else {
       f.position.set(0, 0, 0); f.rotation.set(r.braking ? 0.18 : 0, 0, 0); o.sled.rotation.y = 0;
     }
-    o.root.visible = !(r.inv > 0 && Math.floor(r.inv * 12) % 2 === 0);
+    o.root.visible = !(r.inv > 0 && !(r.star > 0) && Math.floor(r.inv * 12) % 2 === 0);   // knipperen na een crash, niet met een ster
     return { x, y, z, th: F.th, sl: F.sl };
   }
 
@@ -364,8 +364,9 @@ export function createView(canvas, W) {
       boxes.forEach((b, i) => { S.setScalar(b.cd > 0.3 ? 0.0001 : b.cd > 0 ? 1 - b.cd / 0.3 * 0.999 : 1);   /* groeit zichtbaar terug in de laatste 0,3 s */ Q.setFromAxisAngle(YAX, spin + i); M.compose(V.set(b.w[0], b.w[1], b.w[2]), Q, S); boxMesh.setMatrixAt(i, M); });
       boxMesh.instanceMatrix.needsUpdate = true;
     }
+    const snowballs = R.balls.filter((b) => !b.kind);   // ijsplekken en lawines tekent props.js
     ballPool.forEach((m, i) => {
-      const b = R.balls[i]; m.visible = !!b; if (!b) return;
+      const b = snowballs[i]; m.visible = !!b; if (!b) return;
       W.paths[b.path].at(b.s, F); m.position.set(F.x + Math.cos(F.th) * b.d, F.y + 0.9, F.z + Math.sin(F.th) * b.d);
     });
     for (let i = 0; i < NP; i++) {
