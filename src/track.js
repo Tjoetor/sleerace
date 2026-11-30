@@ -101,9 +101,12 @@ const COURSE = [
   { len: 100, turn: 90, c: 'red', trees: [[60, -3.5]] },
   { len: 40, c: 'red' },
   { len: 80, turn: -60, c: 'red' },
-  { len: 80, c: 'red', jump: 40 },
+  { len: 44, c: 'red' },
+  // Schans op de rand van een kam: 36 m vlak met de schans aan het eind, daarachter valt de piste weg (de muur) en vlieg je eroverheen.
+  // Wie naast de schans rijdt, rolt gewoon over de rand en kan het itemblok op de muur pakken. De boom achter de rand is weg.
+  { len: 36, c: 'red', slope: 0, jump: 32 },
   // 3. Zwart: steil en snel, in de laatste twee bochten moet je remmen
-  { len: 80, c: 'black', trees: [[50, 3.2]], items: [20] },
+  { len: 80, c: 'black', slope: 0.9, items: [20] },
   { len: 120, turn: 50, c: 'black' },
   { len: 110, turn: -80, c: 'black', trees: [[20, 3]] },
   { len: 60, c: 'black' },

@@ -44,6 +44,7 @@ function startCrash(r, cause, dir) {
 
 function maxK(P, s, look) { let kA = 0; for (let ds = 0; ds <= look; ds += 4) { const k = P.kAt(s + ds); if (Math.abs(k) > Math.abs(kA)) kA = k; } return kA; }
 
+const FJ = {};   // hulpobject voor de hoogte van de piste onder een slee in de lucht
 export function stepRacer(r, inp, dt, W, T, S = NOSET) {
   r.ev.length = 0;
   if (r.mode === 'grid') return;
@@ -173,8 +174,12 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
     // sprong
     if (r.air) {
-      r.h += r.vh * dt; r.vh -= T.grav * dt;
-      if (r.h <= 0) { r.h = 0; r.air = false; r.ev.push('land'); }
+      // Echte vlucht: de slee valt in de wereld (wy = hoogte, wvy = verticale snelheid), niet "boven de piste". Op een gelijke helling is dat
+      // dezelfde sprong als vroeger. Valt de piste onder je weg (een schans op de rand van een kam), dan vlieg je er ver overheen.
+      P.at(r.s, FJ);
+      r.wy += r.wvy * dt; r.wvy -= T.grav * dt;
+      const h = r.wy - FJ.y; r.vh = (h - r.h) / dt; r.h = h;   // h en vh blijven "boven de piste": zo tekenen de tekenlagen en de andere toestellen de slee
+      if (r.h <= 0) { r.h = 0; r.vh = 0; r.air = false; r.ev.push('land'); }
     } else {
       // De schans is een helling van j.len meter rond j.s, zo getekend in beide tekenlagen. De slee rijdt erover omhoog en vertrekt op de lip.
       // (Vroeger bleef ze op de grond tot het midden van de schans en reed ze dus door de helling heen.)
@@ -182,12 +187,12 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       for (const j of W.jumps) {
         if (j.path !== r.path || Math.abs(r.d - j.d) >= j.hw) continue;
         const a0 = j.s - j.len / 2, lip = j.s + j.len / 2;
-        if (s0 < lip && r.s >= lip && s0 > a0 - 3) { r.air = true; r.h = j.h; r.vh = clamp(r.v * T.jumpK, 3, 9); r.v += T.jumpBoost; r.ev.push('jump'); }
+        if (s0 < lip && r.s >= lip && s0 > a0 - 3) { r.air = true; r.h = j.h; r.vh = clamp(r.v * T.jumpK, 3, 9); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.v += T.jumpBoost; r.ev.push('jump'); }
         else if (r.s < lip) ramp = Math.max(ramp, j.h * clamp((r.s + 0.8 - a0) / j.len, 0, 1));   // + 0,8 m: de hoogte onder de neus van de slee, zodat die nooit in de helling zakt
       }
       if (!r.air) {
         if (ramp >= r.h) r.h = Math.min(ramp, r.h + 12 * dt);   // gewoon oprijden is hooguit ±5 m/s omhoog; van opzij de schans op gaat in een fractie van een seconde
-        else if (r.h - ramp > 0.3) { r.air = true; r.vh = 0; }  // van de zijkant van de schans gereden: je valt eraf
+        else if (r.h - ramp > 0.3) { r.air = true; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; }  // van de zijkant van de schans gereden: je valt eraf
         else r.h = ramp;
       }
     }
