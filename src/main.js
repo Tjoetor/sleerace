@@ -224,6 +224,7 @@ function tick(dt) {
       else if (ev === 'avalanche') hud.banner('LAWINE!', 1.4, 'crash');
       else if (ev === 'avEnd') hud.banner('ONTSNAPT!', 1.0, 'go');
       else if (ev === 'buried') hud.banner('BEDOLVEN!', 1.4, 'crash');
+      else if (ev === 'rock') hud.banner('SNEEUWBROK!', 0.9, 'crash');
       else if (ev === 'ravine') hud.banner('IN HET RAVIJN!', 1.6, 'crash');
       else if (ev === 'item') hud.banner(ITEM_GOT[player.item], 0.8, 'go');
       else if (ev === 'block') hud.banner('GEBLOKT!', 1.0, 'go');

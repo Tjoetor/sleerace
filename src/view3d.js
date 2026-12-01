@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DS, bankY, bankYi } from './track.js';
-import { buildProps } from './props.js';
+import { buildProps, makeFlame, tickFlame } from './props.js';
 import { T } from './tune.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -682,7 +682,7 @@ export function createView(canvas, W) {
     const look = r.look || [0xd8322a, 0xffc928];
     const o = { root: new THREE.Group(), sled: new THREE.Group(), fig: new THREE.Group(), look, isPlayer: !!r.isPlayer, tint: !(look[0] === 0xd8322a && look[1] === 0xffc928), yaw: 0, lean: 0, pose: null, poseNow: '', ropes: null, tag: null, tagName: '' };
     o.sled.position.y = o.fig.position.y = 0.06;
-    o.flame = fxBox(0.3, 0.26, 0.95, 0xff8a1f, 0, 0.3, 1.2, o.sled);                                                    // boost
+    o.flame = makeFlame(THREE); o.flame.position.set(0, 0.26, 0.78); o.sled.add(o.flame);                                // boost: straalvlam (props.js)
     o.sparks = [-1, 1].map((sd) => fxBox(0.2, 0.2, 0.45, 0xfff2a8, sd * 0.26, 0.08, 0.85, o.sled));                     // powerslide: kleur = hoe vol
     o.shield = new THREE.Mesh(new THREE.SphereGeometry(1.08, 16, 12), new THREE.MeshBasicMaterial({ color: 0x39c6f0, transparent: true, opacity: 0.3, depthWrite: false }));
     o.shield.position.set(0, 0.72, 0.02); o.shield.visible = false;
@@ -740,7 +740,7 @@ export function createView(canvas, W) {
     o.root.rotation.x = -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0);
     o.root.rotation.z = o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0);
     o.shield.visible = !!r.shield && r.mode !== 'done'; if (o.shield.visible) o.shield.scale.setScalar(1 + Math.sin(r.time * 6) * 0.04);
-    o.flame.visible = r.boosting && r.mode === 'race'; if (o.flame.visible) o.flame.scale.z = 0.6 + Math.random() * 0.8;
+    o.flame.visible = r.boosting && r.mode === 'race'; if (o.flame.visible) tickFlame(o.flame, dt);
     for (const m of o.sparks) { m.visible = r.sliding; if (r.sliding) { m.material.color.setHex(r.boost < 0.25 ? 0xffffff : r.boost < 0.6 ? 0xffc928 : r.boost < 1 ? 0xff8a1f : 0x39c6f0); m.scale.set(1 + r.boost * 1.4, 1 + Math.random() * (0.5 + r.boost * 2), 1 + Math.random() * (1 + r.boost * 2)); } }
     // zachte vlek onder de slee waar de echte schaduw niet komt (ver weg, of als schaduwen uit staan)
     const dcam = Math.hypot(x - camera.position.x, z - camera.position.z);

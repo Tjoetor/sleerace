@@ -30,7 +30,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
     slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
     oneT: 0, oneVd: 0, oneFrom: 0, crashShort: false, noShort: false,
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, spdMul: 1,
-    av: null, avDone: false, gHeld: false, gEarly: false, gBoth: false, launch: '', launchEv: '', goT: 0, spin: 0, trick: false, trickArm: false, draft: 0, hold: 0, inSnow: false,
+    av: null, avDone: false, rocks: [], rockT: 0, gHeld: false, gEarly: false, gBoth: false, launch: '', launchEv: '', goT: 0, spin: 0, trick: false, trickArm: false, draft: 0, hold: 0, inSnow: false,
   });
   r.prog = r.s; r.ev.length = 0;
 }
@@ -66,9 +66,29 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
   // Elke slee heeft zijn eigen lawine: zo beslist online elk toestel over zijn eigen slee. Computer-sleeën doen niet mee.
   if (r.av != null) {
     const z = (W.avalanches || [])[0];
-    r.av += T.avSpeed / 3.6 * dt;
-    if (!z || r.path !== z.path || r.s > z.s1) { r.av = null; r.ev.push('avEnd'); }
-    else if (r.av >= r.s - 1) { r.av = null; if (r.mode === 'race') { startCrash(r, 'lawine', 0); return; } }
+    // Ze blijft je op de hielen: verder dan T.avGap raak je niet weg, hoe hard je ook rijdt. Wie remt, wiebelt of treuzelt, ziet ze dichterbij komen.
+    r.av = Math.max(r.av + T.avSpeed / 3.6 * dt, r.s - T.avGap);
+    const rocks = r.rocks || (r.rocks = []);
+    if (!z || r.path !== z.path || r.s > z.s1) { r.av = null; rocks.length = 0; r.ev.push('avEnd'); }
+    else if (r.av >= r.s - 1) { r.av = null; rocks.length = 0; if (r.mode === 'race') { startCrash(r, 'lawine', 0); return; } }
+    else if (r.mode === 'race') {
+      // Sneeuwbrokken: de lawine gooit brokken voor je uit. Je ziet de schaduw waar er een neerkomt (T.avRockFall s vooraf); daarna rolt hij trager
+      // dan jij en moet je eromheen. Raak = wiebelen en snelheid kwijt, en dus de lawine dichterbij. De helft mikt op jouw spoor.
+      const P = W.paths[r.path];
+      if (T.avRockEvery > 0 && (r.rockT -= dt) <= 0 && rocks.length < 5) {
+        r.rockT = T.avRockEvery * (0.7 + Math.random() * 0.6);
+        const s = r.s + r.v * T.avRockFall + 20 + Math.random() * 8;
+        if (s < z.s1 - 6) { P.at(s, FB); const d = Math.random() < 0.5 ? clamp(r.d + (Math.random() - 0.5) * 1.6, FB.wl + 1.3, FB.wr - 1.3) : FB.wl + 1.3 + Math.random() * (FB.wr - FB.wl - 2.6); rocks.push({ s, d, t: T.avRockFall, v: 10 }); }
+      }
+      for (let i = rocks.length - 1; i >= 0; i--) {
+        const k = rocks[i];
+        if (k.t > 0) k.t -= dt; else k.s += k.v * dt;
+        if (k.t <= 0 && Math.abs(r.s - k.s) < 1.5 && Math.abs(r.d - k.d) < 1.35 && r.h < 1.2 && r.inv <= 0) {
+          if (r.shield) { r.shield = false; r.ev.push('block'); } else { r.wob = T.wobbleTime; r.v *= 0.72; r.boost = 0; r.ev.push('rock'); }
+          rocks.splice(i, 1);
+        } else if (r.s > k.s + 10 || k.s > z.s1 + 10) rocks.splice(i, 1);
+      }
+    }
   }
   if (r.mode === 'grid') return;
   if (r.mode === 'wait') { r.delay -= dt; if (r.delay <= 0) r.mode = 'race'; return; }

@@ -153,8 +153,15 @@ for (const lvl of [0, 1, 2]) {
     for (const r of R.racers) { r.mode = 'race'; r.delay = 0; if (r !== p) r.s = 60; } Object.assign(p, { path: 0, s: az.s0 - 30, d: 0, v: 26 });
     for (let i = 0; i < 120 * 22 && p.s < az.s1 + 20; i++) { const stop = stopAt && p.s > stopAt && p.s < stopAt + 90; if (stop) p.v = Math.min(p.v, 4); stepRace(R, null, 1 / 120, T, S, t); t += 1 / 120; for (const e of p.ev) evs.push(e); if (p.av != null) gapMin = Math.min(gapMin, p.s - p.av); }
     return { evs, gapMin, crashes: p.crashes }; };
-  const cs = T.crashSpeed; T.crashSpeed = 999;   // een foutloze rit: de stuurautomaat crasht anders zelf in deze bochten
-  const vlot = chase(0); T.crashSpeed = cs; const eenCrash = chase(0), treuzel = chase(W.avalanches[0].s0 + 60);
+  const cs = T.crashSpeed, re = T.avRockEvery; T.crashSpeed = 999; T.avRockEvery = 0;   // een foutloze rit: de stuurautomaat crasht anders zelf in deze bochten, en hij wijkt niet uit voor sneeuwbrokken
+  const vlot = chase(0); T.crashSpeed = cs; const eenCrash = chase(0), treuzel = chase(W.avalanches[0].s0 + 60); T.avRockEvery = re;
+  // sneeuwbrok: valt voor je neer en rolt trager dan jij. Wie in dat spoor blijft, wordt geraakt; wie ernaast rijdt niet.
+  { const rock = (dd) => { const r = createRacer(0, true); resetRacer(r, W, 0, 2076); Object.assign(r, { mode: 'race', v: 26, d: 0, av: 2076 - 28, avDone: true, rocks: [{ s: 2086, d: dd, t: 0.05, v: 10 }], rockT: 99 }); const evs = []; for (let i = 0; i < 120 * 1.75; i++) { stepRacer(r, { l: false, r: false }, 1 / 120, W, T, S); for (const e of r.ev) evs.push(e); } return { evs, wob: r.wob, gap: r.av == null ? -1 : r.s - r.av }; };
+    const raak = rock(0), naast = rock(4);
+    if (!(raak.evs.includes('rock') && raak.wob > 0)) bad.push(`sneeuwbrok in je spoor: ${raak.evs.join(',')}`);
+    if (naast.evs.includes('rock')) bad.push('sneeuwbrok naast je spoor raakt toch');
+    if (!(raak.gap < naast.gap - 3)) bad.push(`sneeuwbrok kost geen voorsprong: ${raak.gap.toFixed(0)} tegen ${naast.gap.toFixed(0)} m`);
+    out.push(`sneeuwbrok: raak = wiebelen en de lawine komt van ${naast.gap.toFixed(0)} naar ${raak.gap.toFixed(0)} m; ernaast rijden = niets`); }
   if (!(vlot.evs.includes('avalanche') && vlot.evs.includes('avEnd') && !vlot.evs.includes('buried'))) bad.push(`lawine: de stuurautomaat ontsnapt niet (${vlot.evs.filter((e) => /av|buried|crash/.test(e)).join(',')}, kleinste voorsprong ${vlot.gapMin.toFixed(0)} m)`);
   if (!treuzel.evs.includes('buried')) bad.push('lawine: wie blijft treuzelen, wordt niet bedolven');
   out.push(`lawine: een foutloze rit ontsnapt met minstens ${vlot.gapMin.toFixed(0)} m voorsprong; de stuurautomaat met ${eenCrash.crashes} crash(es): ${eenCrash.evs.includes('buried') ? 'bedolven' : 'ontsnapt met ' + eenCrash.gapMin.toFixed(0) + ' m'}; wie blijft treuzelen, is bedolven`);

@@ -58,7 +58,10 @@ export const DEFAULTS = {
   cannonV: 40,        // kanon: snelheid waarmee je wegschiet (m/s)
   cannonUp: 24,       // kanon: hoe steil omhoog (m/s)
   avSpeed: 80,        // lawine: snelheid (km/u)
-  avLead: 45,         // lawine: zoveel meter achter je begint ze
+  avLead: 28,         // lawine: zoveel meter achter je begint ze
+  avGap: 30,          // lawine: verder dan dit raak je niet van haar weg (m)
+  avRockEvery: 1.0,   // lawine: om de zoveel seconden gooit ze een sneeuwbrok voor je uit (0 = geen brokken)
+  avRockFall: 0.9,    // lawine: zo lang zie je de schaduw voor de brok neerkomt (s)
   ballSpeed: 28,      // sneeuwbal vliegt zoveel m/s sneller dan de gooier
   wobbleTime: 1.3,    // zo lang wiebel je na een treffer
   iceTime: 1.2,       // ijsplek: zo lang heb je geen sturing (s)
@@ -87,7 +90,7 @@ export const FIELDS = [
   ['jumpK', 'Spronghoogte', 0.1, 0.6, 0.02], ['crestAir', 'Loskomen op een kam (1 = aan)', 0, 1, 1],
   ['shortBack', 'Shortcut: crash = terug naar de splitsing (1 = aan)', 0, 1, 1],
   ['boxTime', 'Itemblok: komt terug na (s)', 0.5, 6, 0.1],
-  ['bankGrip', 'Kombocht: houvast (1 = geen duw naar buiten)', 0, 1, 0.05], ['cannonUp', 'Kanon: hoogte', 10, 40, 1], ['avSpeed', 'Lawine: snelheid (km/u)', 50, 110, 1], ['avLead', 'Lawine: voorsprong voor jou (m)', 15, 90, 5],
+  ['bankGrip', 'Kombocht: houvast (1 = geen duw naar buiten)', 0, 1, 0.05], ['cannonUp', 'Kanon: hoogte', 10, 40, 1], ['avSpeed', 'Lawine: snelheid (km/u)', 50, 110, 1], ['avLead', 'Lawine: voorsprong voor jou (m)', 15, 90, 5], ['avGap', 'Lawine: grootste voorsprong (m)', 10, 60, 1], ['avRockEvery', 'Lawine: sneeuwbrok om de … s (0 = geen)', 0, 3, 0.1],
   ['rocketWin', 'Raketstart: venster na GO (s)', 0.1, 0.6, 0.05], ['padBoost', 'Boostplaat: sterkte', 0.1, 1, 0.05], ['gateBoost', 'Poortje: boost', 0, 0.5, 0.05],
   ['snowV', 'Diepe sneeuw: snelheid zonder boost (km/u)', 10, 80, 5], ['draftV', 'Slipstream: extra snelheid (km/u)', 0, 30, 1], ['trickBoost', 'Trick: boost bij de landing', 0, 1, 0.05],
   ['camSlope', 'Camera: kantelt mee met de helling (1 = helemaal)', 0, 1, 0.05],

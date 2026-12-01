@@ -1,5 +1,5 @@
 // Beelden van de items in de 3D-versie (na `node build3d.mjs`): ijsplek, ster, sneeuwstorm en lawine-item, elk op een stilstaand moment.
-// Gebruik vanuit de repo-map: node test/shot-items.mjs <map>
+// Gebruik vanuit de repo-map: node test/shot-items.mjs <map> [ijs,ster,storm,lawine,vlam,lawinepiste]
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { serve3d } from './shot3d.mjs';
@@ -26,13 +26,15 @@ const shot = async (name, setup) => {
     if (setup === 'ster') { put(bots[0], 1702, 2.5); use(bots[0], 'ster'); use(p, 'ster'); for (let i = 0; i < 30; i++) g.tick(1 / 120); p.item = 'ster'; }
     if (setup === 'storm') { put(bots[0], 1670, 0); use(bots[0], 'storm'); for (let i = 0; i < 40; i++) g.tick(1 / 120); p.item = 'storm'; }
     if (setup === 'lawine') { put(bots[0], 1640, 0); bots[0].prog = 1640; p.prog = 1690; use(bots[0], 'lawine'); for (let i = 0; i < 240 && !R.balls.some((b) => b.kind === 2 && b.hang > 0.55); i++) g.tick(1 / 120); p.item = 'lawine'; }
+    if (setup === 'vlam') { put(bots[0], 1701, 2.6); bots[0].boost = 1; p.boost = 1; for (let i = 0; i < 30; i++) g.tick(1 / 120); }
+    if (setup === 'lawinepiste') { put(p, 2084, 0); p.v = 27; Object.assign(p, { av: 2084 - 11, avDone: true, rockT: 99, rocks: [{ s: 2084 + 21, d: 0.4, t: 0.5, v: 10 }, { s: 2084 + 34, d: -3.2, t: 0, v: 10 }, { s: 2084 + 44, d: 3, t: 0.85, v: 10 }] }); for (let i = 0; i < 12; i++) g.tick(1 / 120); }
     g.view.resetCamera();
-    return { s: Math.round(p.s), ballen: R.balls.map((b) => (b.kind || 0) + '@' + Math.round(b.s)), ster: +p.star.toFixed(1), storm: +p.storm.toFixed(1), tekst: document.getElementById('banner').textContent };
+    return { s: Math.round(p.s), boost: p.boosting, av: p.av == null ? null : Math.round(p.s - p.av), brokken: (p.rocks || []).length, ballen: R.balls.map((b) => (b.kind || 0) + '@' + Math.round(b.s)), ster: +p.star.toFixed(1), storm: +p.storm.toFixed(1), tekst: document.getElementById('banner').textContent };
   }, setup);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.screenshot({ path: `${out}/${name}.png` });
   console.log(name, JSON.stringify(info));
 };
-for (const k of ['ijs', 'ster', 'storm', 'lawine']) await shot(k, k);
+for (const k of (process.argv[3] ? process.argv[3].split(',') : ['ijs', 'ster', 'storm', 'lawine', 'vlam', 'lawinepiste'])) await shot(k, k);
 console.log(errs.length ? 'FOUTEN: ' + errs.join(' | ') : 'geen paginafouten');
 await browser.close(); srv.close();
