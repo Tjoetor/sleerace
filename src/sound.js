@@ -1,0 +1,137 @@
+// Geluid, helemaal gemaakt met Web Audio: geen bestanden, dus niets te laden en niets dat online kan ontbreken.
+// - Doorlopend: het glijden over de sneeuw en de wind (luider en hoger met de snelheid), het schrapen van een powerslide, het gebulder van de
+//   boost, en het gerommel van de lawine (luider naarmate ze dichter komt).
+// - Kort: één geluid per gebeurtenis (aftellen, sprong, crash, item, treffer ...), zie SHOTS.
+// Een browser laat pas geluid toe na een aanraking of toets: main.js roept unlock() aan bij de eerste. Op een iPhone zwijgt Web Audio als de
+// schakelaar aan de zijkant op stil staat. De keuze aan/uit wordt per toestel bewaard.
+//
+// buildSounds(ctx, out) werkt ook op een OfflineAudioContext: zo rekent test/geluid.mjs elk geluid uit en kijkt het na of er iets klinkt.
+
+const KEY = 'sleerace.geluid';
+
+export function buildSounds(ctx, out) {
+  // ruis voor wind, sneeuw, klappen: twee seconden, in een lus
+  const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  { const d = noiseBuf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.04 * w) / 1.04; d[i] = w * 0.5 + b * 6; } }   // wit met wat roze erbij
+  const env = (g, t, a, peak, d) => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  // toon: golfvorm, van f0 naar f1 (Hz) in dur seconden
+  const tone = (t, type, f0, f1, dur, peak = 0.2, attack = 0.008) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    env(g, t, attack, peak, dur); o.connect(g).connect(out); o.start(t); o.stop(t + attack + dur + 0.05);
+  };
+  // ruisstoot door een filter dat van f0 naar f1 schuift
+  const burst = (t, kind, f0, f1, dur, peak = 0.3, q = 0.8, attack = 0.005) => {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = kind; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    env(g, t, attack, peak, dur); s.connect(f).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + attack + dur + 0.05);
+  };
+  const notes = (t, type, list, step, dur, peak = 0.16) => list.forEach((f, i) => tone(t + i * step, type, f, f, dur, peak));
+  const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, E6 = 1318.5, G6 = 1568;
+
+  const SHOTS = {
+    count: (t) => tone(t, 'square', 440, 440, 0.16, 0.12),
+    go: (t) => { tone(t, 'square', 880, 880, 0.45, 0.14); tone(t, 'triangle', 1320, 1320, 0.45, 0.1); },
+    // rijden
+    jump: (t) => { tone(t, 'sine', 300, 900, 0.28, 0.2); burst(t, 'bandpass', 700, 2600, 0.3, 0.16); },
+    crest: (t) => { tone(t, 'sine', 260, 620, 0.22, 0.14); burst(t, 'bandpass', 600, 1800, 0.25, 0.12); },
+    land: (t) => { tone(t, 'sine', 150, 55, 0.16, 0.34); burst(t, 'lowpass', 900, 200, 0.14, 0.2); },
+    hop: (t) => tone(t, 'sine', 240, 420, 0.09, 0.1),
+    boost: (t) => { burst(t, 'bandpass', 300, 3200, 0.5, 0.26, 1.2, 0.03); tone(t, 'sawtooth', 110, 330, 0.45, 0.09, 0.03); },
+    pad: (t) => { tone(t, 'square', 520, 1560, 0.22, 0.1); burst(t, 'bandpass', 500, 4000, 0.35, 0.2, 1.2); },
+    trickland: (t) => { notes(t, 'triangle', [E5, G5, C6], 0.06, 0.16); burst(t, 'bandpass', 500, 3600, 0.35, 0.16, 1.2); },
+    rocket: (t) => { burst(t, 'bandpass', 200, 4200, 0.7, 0.3, 1.4, 0.04); tone(t, 'sawtooth', 90, 420, 0.65, 0.1, 0.04); },
+    gate: (t) => notes(t, 'triangle', [G5, C6], 0.07, 0.14, 0.14),
+    trick: (t) => notes(t, 'triangle', [C6, E6, G6], 0.05, 0.14, 0.14),
+    draft: (t) => burst(t, 'bandpass', 1200, 2400, 0.5, 0.3, 2, 0.1),
+    cannon: (t) => { tone(t, 'sine', 160, 38, 0.5, 0.3); burst(t, 'lowpass', 2400, 120, 0.55, 0.24); tone(t + 0.08, 'sine', 400, 1400, 0.5, 0.1); },
+    shortcut: (t) => notes(t, 'triangle', [C5, G5, C6], 0.08, 0.18),
+    // misgaan
+    crash: (t) => { burst(t, 'lowpass', 1800, 140, 0.45, 0.34); tone(t, 'sine', 120, 42, 0.3, 0.26); tone(t + 0.12, 'sawtooth', 500, 140, 0.35, 0.07); },
+    fall: (t) => { tone(t, 'sine', 900, 120, 1.1, 0.16); burst(t + 1.0, 'lowpass', 900, 100, 0.4, 0.4); },
+    ravine: (t) => { tone(t, 'sine', 700, 90, 0.9, 0.16); burst(t + 0.85, 'lowpass', 900, 100, 0.4, 0.4); },
+    pushed: (t) => { tone(t, 'sine', 180, 80, 0.12, 0.3); burst(t, 'lowpass', 1200, 300, 0.1, 0.2); },
+    push: (t) => { tone(t, 'sine', 220, 110, 0.1, 0.24); burst(t, 'lowpass', 1400, 400, 0.08, 0.14); },
+    brakeEmpty: (t) => notes(t, 'square', [300, 220], 0.12, 0.14, 0.12),
+    early: (t) => notes(t, 'square', [260, 180], 0.14, 0.2, 0.13),
+    back: (t) => notes(t, 'triangle', [G5, E5, C5], 0.1, 0.2, 0.14),
+    snow: (t) => burst(t, 'lowpass', 700, 180, 0.6, 0.4, 0.7, 0.05),
+    hit: (t) => { burst(t, 'lowpass', 2600, 300, 0.22, 0.4); tone(t, 'triangle', 520, 170, 0.35, 0.16); },
+    rock: (t) => { burst(t, 'lowpass', 1500, 160, 0.3, 0.26); tone(t, 'sine', 140, 50, 0.25, 0.22); },
+    slip: (t) => { tone(t, 'sine', 1300, 260, 0.6, 0.16); tone(t + 0.02, 'sine', 1340, 280, 0.6, 0.08); },
+    buried: (t) => { burst(t, 'lowpass', 600, 60, 1.3, 0.34, 0.6, 0.05); tone(t, 'sine', 70, 34, 1.1, 0.3); },
+    // items
+    item: (t) => notes(t, 'triangle', [C6, E6, G6, 2093], 0.055, 0.14, 0.13),
+    'use:thermos': (t) => SHOTS.boost(t),
+    'use:bal': (t) => { burst(t, 'bandpass', 500, 2600, 0.2, 0.22, 1.5); tone(t, 'sine', 400, 700, 0.14, 0.08); },
+    'use:bal3': (t) => SHOTS['use:bal'](t),
+    'use:schild': (t) => notes(t, 'sine', [E5, G5, C6, E6], 0.07, 0.3, 0.12),
+    'use:ijs': (t) => { tone(t, 'sine', 1900, 2600, 0.1, 0.1); tone(t + 0.09, 'sine', 2600, 1700, 0.25, 0.1); },
+    'use:ster': (t) => notes(t, 'square', [C5, E5, G5, C6, E6, G6, 2093], 0.07, 0.14, 0.13),
+    'use:storm': (t) => { burst(t, 'bandpass', 400, 1800, 1.1, 0.3, 3, 0.25); burst(t + 0.3, 'bandpass', 1600, 500, 1.0, 0.2, 3, 0.25); },
+    'use:lawine': (t) => { burst(t, 'lowpass', 300, 900, 1.0, 0.3, 0.6, 0.3); tone(t, 'sine', 50, 90, 0.9, 0.26, 0.2); },
+    storm: (t) => SHOTS['use:storm'](t),
+    incoming: (t) => { for (let i = 0; i < 3; i++) tone(t + i * 0.22, 'square', 740, 520, 0.16, 0.1); },
+    avalanche: (t) => { burst(t, 'lowpass', 200, 800, 1.2, 0.5, 0.6, 0.4); for (let i = 0; i < 2; i++) tone(t + i * 0.25, 'square', 620, 440, 0.18, 0.09); },
+    avEnd: (t) => notes(t, 'triangle', [G5, C6, E6], 0.08, 0.22, 0.14),
+    shield: (t) => SHOTS['use:schild'](t),
+    block: (t) => { tone(t, 'triangle', 1400, 1400, 0.25, 0.16); tone(t, 'triangle', 2100, 2100, 0.2, 0.1); burst(t, 'highpass', 3000, 3000, 0.1, 0.12); },
+    geblokt: (t) => notes(t, 'square', [330, 262], 0.1, 0.14, 0.12),
+    raak: (t) => notes(t, 'triangle', [G5, C6, G6], 0.06, 0.18, 0.15),
+    finish: (t) => notes(t, 'square', [C5, E5, G5, C6, G5, C6, E6], 0.11, 0.22, 0.1),
+  };
+  return { SHOTS, noiseBuf };
+}
+
+export function createSound() {
+  let ctx = null, master = null, S = null, on = true, loops = null, lastEv = {};
+  try { on = localStorage.getItem(KEY) !== 'uit'; } catch (e) { /* geen opslag */ }
+  const Ctx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+
+  function unlock() {
+    if (!Ctx) return;
+    if (!ctx) {
+      try { ctx = new Ctx(); } catch (e) { return; }
+      master = ctx.createGain(); master.gain.value = on ? 0.8 : 0;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;   // veel geluiden tegelijk mogen niet kraken
+      master.connect(comp).connect(ctx.destination);
+      S = buildSounds(ctx, master);
+      // doorlopende lagen: elk een ruisbron door een filter, met een eigen volume dat frame() bijstelt
+      const layer = (kind, f, q) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = S.noiseBuf; s.loop = true; fl.type = kind; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(master); s.start(0, Math.random()); return { f: fl, g }; };
+      loops = { wind: layer('bandpass', 500, 0.6), glide: layer('lowpass', 500, 0.5), slide: layer('highpass', 2600, 0.7), roar: layer('bandpass', 260, 1.4), rumble: layer('lowpass', 110, 0.7) };
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+  }
+
+  // kort geluid bij een gebeurtenis; dezelfde gebeurtenis niet vaker dan om de 60 ms (een rij bobbels, twee treffers in één stap)
+  function ev(name) {
+    if (!ctx || !on || ctx.state !== 'running') return;
+    const fn = S.SHOTS[name]; if (!fn) return;
+    const t = ctx.currentTime; if (lastEv[name] != null && t - lastEv[name] < 0.06) return;
+    lastEv[name] = t; fn(t + 0.005);
+  }
+
+  // elk beeld: de doorlopende lagen volgen de slee van de speler
+  function frame(p, racing) {
+    if (!ctx || !loops) return;
+    const t = ctx.currentTime, set = (param, v) => param.setTargetAtTime(v, t, 0.08);
+    const live = on && racing && p.mode === 'race', v = live ? Math.min(1.3, p.v / 30) : 0, ground = live && !p.air ? 1 : 0;
+    set(loops.wind.g.gain, v * v * 0.13); set(loops.wind.f.frequency, 350 + v * 1300);
+    set(loops.glide.g.gain, ground * v * 0.16); set(loops.glide.f.frequency, 300 + v * 900);
+    set(loops.slide.g.gain, live && p.sliding ? 0.05 + 0.07 * (p.boost || 0) : live && p.braking ? 0.07 : 0);
+    set(loops.roar.g.gain, live && (p.boosting || p.star > 0) ? 0.2 : 0); set(loops.roar.f.frequency, 220 + v * 260);
+    const gap = live && p.av != null ? p.s - p.av : 99;
+    set(loops.rumble.g.gain, gap < 60 ? 0.12 + 0.5 * Math.max(0, 1 - gap / 30) : 0);
+  }
+
+  function setOn(v) { on = !!v; try { localStorage.setItem(KEY, on ? 'aan' : 'uit'); } catch (e) { /* geen opslag */ } if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.03); if (on) unlock(); }
+  // voor test/geluid.mjs: één kort geluid uitrekenen zonder het af te spelen, en de volumes van de doorlopende lagen
+  async function probe(name) {
+    const rate = 44100, off = new OfflineAudioContext(1, rate * 2.6, rate), g = off.createGain(); g.connect(off.destination);
+    buildSounds(off, g).SHOTS[name](0.01); const d = (await off.startRendering()).getChannelData(0);
+    let peak = 0, sum = 0, end = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (!(a >= 0)) return { peak: NaN }; if (a > peak) peak = a; sum += a * a; if (a > 0.004) end = i; }
+    return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(4), sec: +(end / rate).toFixed(2) };
+  }
+  const names = () => { const off = new OfflineAudioContext(1, 4410, 44100); return Object.keys(buildSounds(off, off.destination).SHOTS); };
+  const levels = () => (loops ? Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])) : null);
+  return { unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
+}

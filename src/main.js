@@ -1,5 +1,6 @@
 import { buildWorld } from './track.js';
 import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, stormAhead, KEYS } from './sim.js';
+import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView } from './view.js';
@@ -30,6 +31,9 @@ $('tips').textContent = ['Te snel tegen de wand of een boom is een crash. Oranje
   STAGE >= 4 ? 'Gele blokken geven een item: tik op het itemvak.' : '',
   STAGE >= 5 ? 'Tegen iemand aan sturen is duwen. Gele rand = afgrond.' : ''].filter(Boolean).join(' ');
 
+const snd = createSound();
+// een browser laat pas geluid toe na een aanraking of toets
+for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { capture: true, passive: true });
 let state = 'menu', countT = 0, endT = 0, acc = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
 
 function start() {
@@ -66,6 +70,7 @@ const startAll = () => {
   else if (h.id === net.id) { net.send('go', 0); raceHost = net.id; start(); }   // alleen de starter start, voor iedereen; zijn toestel stuurt ook de computer-sleeën
 };
 $('go').addEventListener('click', startAll);
+{ const b = $('snd'), paint = () => { b.textContent = snd.isOn() ? 'GELUID: AAN' : 'GELUID: UIT'; }; b.addEventListener('click', () => { snd.setOn(!snd.isOn()); paint(); if (snd.isOn()) snd.ev('item'); }); paint(); }
 $('again').addEventListener('click', startAll);
 $('menu').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); });
 
@@ -141,7 +146,7 @@ if (ONLINE) {
 const ITEM_USE = { bal: 'GOOI!', bal3: 'GOOI!', thermos: 'TURBO!', schild: 'SCHILD AAN!', ijs: 'IJSPLEK GELEGD!', ster: 'STER!', storm: 'SNEEUWSTORM LOS!', lawine: 'LAWINE LOS!' };
 const ITEM_GOT = { bal: 'SNEEUWBAL!', bal3: 'SNEEUWBAL x3!', thermos: 'THERMOS!', schild: 'SCHILD!', ijs: 'IJSPLEK!', ster: 'STER!', storm: 'SNEEUWSTORM!', lawine: 'LAWINE!' };
 let stormWas = false, incWas = false;
-function fire() { if (state === 'race' && player.item && player.mode === 'race') { hud.banner(ITEM_USE[player.item], 0.7, 'go'); useItem(R, player, T); } }
+function fire() { if (state === 'race' && player.item && player.mode === 'race') { hud.banner(ITEM_USE[player.item], 0.7, 'go'); snd.ev('use:' + player.item); useItem(R, player, T); } }
 $('item').addEventListener('pointerdown', (e) => { e.preventDefault(); fire(); });
 window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); fire(); } });
 
@@ -193,8 +198,8 @@ function tick(dt) {
   if (state === 'count') {
     const before = Math.ceil(countT); countT -= dt;
     const now = Math.ceil(countT);
-    if (countT <= 0) { state = 'race'; goRace(R); teach(false); hud.banner('GO!', 0.8, 'go'); }
-    else if (now !== before || before === 3 && countT > 2.95) hud.banner(String(now), 0.9, 'count');
+    if (countT <= 0) { state = 'race'; goRace(R); teach(false); hud.banner('GO!', 0.8, 'go'); snd.ev('go'); }
+    else if (now !== before || before === 3 && countT > 2.95) { hud.banner(String(now), 0.9, 'count'); snd.ev('count'); }
   }
   if (state === 'end' && endT > 0) { endT -= dt; if (endT <= 0) finish(); }
   if (state !== 'count' && !$('tip').classList.contains('hide')) teach(false);   // de remuitleg staat er alleen tijdens het aftellen
@@ -203,6 +208,7 @@ function tick(dt) {
     acc -= STEP; raceT += STEP;
     stepRace(R, auto ? null : feet, STEP, T, S, raceT);
     for (const ev of player.ev) {
+      snd.ev(ev);
       if (ev === 'crash') hud.banner('CRASH!', 1.2, 'crash');
       else if (ev === 'fall') hud.banner('DE AFGROND IN!', 1.6, 'crash');
       else if (ev === 'pushed') hud.banner('GEDUWD!', 0.8, 'crash');
@@ -246,8 +252,8 @@ function tick(dt) {
   R.out.length = 0;
   // Sneeuwstorm en een lawine die naar je toe rolt kunnen ook van een ander toestel komen, buiten de simulatiestap om: daarom op de toestand letten, niet op een event.
   const stormOn = player.storm > 0, inc = R.balls.some((b) => b.kind === 2 && b.tg === player.id);
-  if (state === 'race' && stormOn && !stormWas) hud.banner('SNEEUWSTORM!', 1.2, 'crash');
-  if (state === 'race' && inc && !incWas) hud.banner('LAWINE KOMT!', 1.6, 'crash');
+  if (state === 'race' && stormOn && !stormWas) { hud.banner('SNEEUWSTORM!', 1.2, 'crash'); snd.ev('storm'); }
+  if (state === 'race' && inc && !incWas) { hud.banner('LAWINE KOMT!', 1.6, 'crash'); snd.ev('incoming'); }
   stormWas = stormOn; incWas = inc;
 }
 
@@ -263,9 +269,10 @@ function frame(t) {
   W.paths[player.path].at(player.s, F);
   hud.update(R, state === 'race' && !auto ? feet : { l: player.footL, r: player.footR }, F, stop ? 0 : dt);
   view.render(R, stop ? 0 : dt);
+  snd.frame(player, state === 'race' && !stop);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire };
+window.__game = { W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire, snd };

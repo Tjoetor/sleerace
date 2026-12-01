@@ -1,7 +1,7 @@
 // Beeld: grijs prototype. Blokjes, baan in pistekleur, geen mooie graphics.
 import * as THREE from 'three';
 import { DS, bankY, bankYi } from './track.js';
-import { buildProps, makeFlame, tickFlame } from './props.js';
+import { buildProps, makeFlame, tickFlame, makeSparks, tickSparks } from './props.js';
 import { T } from './tune.js';
 
 const BAND = [0x2f7de1, 0xe5352b, 0x16181d];
@@ -209,7 +209,7 @@ export function createView(canvas, W) {
       return hip;
     });
     const flame = makeFlame(THREE); flame.position.set(0, 0.3, 0.8); sled.add(flame);   // boost: straalvlam (props.js)
-    const sparks = [-1, 1].map((sd) => { const m = box(0.22, 0.22, 0.5, 0xfff2a8, sd * 0.3, 0.12, 0.95, sled); m.visible = false; return m; });   // powerslide: kleur = hoe vol
+    const sparks = makeSparks(THREE); sled.add(sparks);   // powerslide: kleur = hoe vol
     // sneeuwpop-schild: een doorzichtige sneeuwbol rond slee en figuur, zichtbaar zolang het schild heel is
     const shield = new THREE.Mesh(new THREE.SphereGeometry(1.25, 14, 10), new THREE.MeshBasicMaterial({ color: 0x39c6f0, transparent: true, opacity: 0.32, depthWrite: false }));
     shield.position.set(0, 0.85, 0.1); shield.visible = false;
@@ -277,7 +277,7 @@ export function createView(canvas, W) {
     o.root.rotation.z = o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0);
     o.shield.visible = !!r.shield && r.mode !== 'done'; if (o.shield.visible) o.shield.scale.setScalar(1 + Math.sin(r.time * 6) * 0.04);
     o.flame.visible = r.boosting && r.mode === 'race'; if (o.flame.visible) tickFlame(o.flame, dt);
-    for (const m of o.sparks) { m.visible = r.sliding; if (r.sliding) { m.material.color.setHex(r.boost < 0.25 ? 0xffffff : r.boost < 0.6 ? 0xffc928 : r.boost < 1 ? 0xff8a1f : 0x39c6f0); m.scale.set(1 + r.boost * 1.4, 1 + Math.random() * (0.5 + r.boost * 2), 1 + Math.random() * (1 + r.boost * 2)); } }
+    o.sparks.visible = r.sliding && r.mode === 'race'; if (o.sparks.visible) tickSparks(o.sparks, dt, r.boost);   // powerslide: kleur = hoe vol
     o.shadow.position.set(x, y + 0.04, z); o.shadow.scale.setScalar(1 / (1 + r.h * 0.5));
     // voeten: been draait naar buiten en zakt in de sneeuw
     const down = [r.footL && !r.air ? 1 : 0, r.footR && !r.air ? 1 : 0];

@@ -33,6 +33,25 @@ export function tickFlame(g, dt) {
   for (const e of u.embers) { const q = (u.t * 2.2 + e.ph) % 1; e.m.position.set(e.sd * (0.33 + q * 0.5) + Math.cos(e.a) * 0.08, q * 0.7 + Math.sin(e.a + q * 5) * 0.08, 0.5 + q * 1.5); e.m.material.opacity = 1 - q; e.m.scale.setScalar(1.3 - q); }
 }
 
+// Vonken van de powerslide: een gloeiende kern op elke glijder en een waaier van scherven die naar achter, opzij en omhoog wegspatten.
+// De kleur toont hoe vol de lading is (wit, geel, oranje, blauw = vol), en hoe voller, hoe verder ze spatten.
+export function makeSparks(THREE) {
+  const g = new THREE.Group(), bits = [], geo = new THREE.TetrahedronGeometry(0.09, 0); geo.scale(0.55, 0.55, 2.6);   // langgerekte scherf
+  for (const sd of [-1, 1]) for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); m.userData.prop = true; g.add(m); bits.push({ m, sd, ph: i / 7, a: (i * 0.618) % 1 }); }
+  const cores = [-1, 1].map((sd) => { const c = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); c.position.set(sd * 0.3, 0.06, 0.85); c.userData.prop = true; g.add(c); return c; });
+  g.userData = { prop: true, bits, cores, t: Math.random() * 9 }; g.visible = false;
+  return g;
+}
+export function tickSparks(g, dt, boost) {
+  const u = g.userData, hex = boost < 0.25 ? 0xffffff : boost < 0.6 ? 0xffc928 : boost < 1 ? 0xff8a1f : 0x39c6f0, reach = 0.5 + boost * 0.6; u.t += dt;
+  for (const c of u.cores) { c.material.color.setHex(hex); c.scale.setScalar(0.6 + boost * 0.45 + Math.random() * 0.25); }
+  for (const b of u.bits) {
+    const q = (u.t * 3.2 + b.ph) % 1;
+    b.m.position.set(b.sd * (0.3 + q * reach * (0.1 + b.a * 0.4)), 0.06 + q * (1 - q) * 4 * (0.12 + b.a * 0.4) * reach, 0.85 + q * reach * 1.2);
+    b.m.rotation.set(-0.7 + q * 1.2, b.sd * 0.5, u.t * 9 + b.ph * 6); b.m.material.color.setHex(hex); b.m.material.opacity = 1 - q * q; b.m.scale.setScalar(0.55 + boost * 0.35);
+  }
+}
+
 export function buildProps(THREE, scene, W, mat) {
   const F = {};
   const at = (P, s, d, h = 0) => { P.at(s, F); return [F.x + Math.cos(F.th) * d, F.y + h + bankY(F, d), F.z + Math.sin(F.th) * d]; };
@@ -117,10 +136,13 @@ export function buildProps(THREE, scene, W, mat) {
   // sneeuwbrokken die de lawine voor de speler uit gooit (r.rocks): een rode ring en een schaduw waar er een neerkomt, dan de brok zelf
   const rockPool = [];
   {
-    const geo = new THREE.IcosahedronGeometry(1.25, 0), ringGeo = new THREE.RingGeometry(1.45, 1.95, 28), shGeo = new THREE.CircleGeometry(1.4, 20);
+    // een bobbelige sneeuwklomp: een fijne bol waarvan elk punt wat naar binnen of buiten schuift; de normalen wijzen van het midden weg, zodat hij rond oogt
+    const lump = (r, seed) => { const g2 = new THREE.IcosahedronGeometry(r, 2), p = g2.attributes.position, n = g2.attributes.normal; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.13 * Math.sin(x * 4.1 / r + seed) * Math.cos(y * 3.7 / r + seed * 2) + 0.09 * Math.sin(z * 6.3 / r + seed * 3), l = Math.hypot(x, y, z); p.setXYZ(i, x * k, y * k * 0.88, z * k); n.setXYZ(i, x / l, y / l, z / l); } return g2; };
+    const ringGeo = new THREE.RingGeometry(1.45, 1.95, 28), shGeo = new THREE.CircleGeometry(1.4, 20);
     ringGeo.rotateX(-Math.PI / 2); shGeo.rotateX(-Math.PI / 2);
     for (let i = 0; i < 5; i++) {
-      const rock = new THREE.Mesh(geo, mat(i % 2 ? 0xc9d9ec : 0xb4c8e0)); rock.castShadow = true;
+      const rock = new THREE.Group(), body = new THREE.Mesh(lump(1.2, i * 1.7), mat(0xe9f1fa)); body.castShadow = true; body.userData.prop = true; rock.add(body);
+      for (let k = 0; k < 3; k++) { const a = k * 2.1 + i, m = new THREE.Mesh(lump(0.5 + (k % 2) * 0.15, k + i), mat(k % 2 ? 0xd3e1f1 : 0xf6faff)); m.position.set(Math.cos(a) * 0.95, -0.25 + k * 0.3, Math.sin(a) * 0.95); m.userData.prop = true; rock.add(m); }
       const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xe5352b, transparent: true, opacity: 0.85, depthWrite: false }));
       const sh = new THREE.Mesh(shGeo, new THREE.MeshBasicMaterial({ color: 0x1c2a40, transparent: true, opacity: 0.35, depthWrite: false }));
       for (const m of [rock, ring, sh]) { m.userData.prop = true; m.visible = false; scene.add(m); }
@@ -131,8 +153,10 @@ export function buildProps(THREE, scene, W, mat) {
   // stuifsneeuw: wolkjes die van achter de camera langs de slee naar voren jagen; hoe dichter de lawine, hoe meer
   const puffs = [];
   {
-    const geo = new THREE.IcosahedronGeometry(1, 1), pm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false });
-    for (let i = 0; i < 20; i++) { const m = new THREE.Mesh(geo, pm); m.userData.prop = true; m.visible = false; scene.add(m); puffs.push({ m, u: (i * 0.618) % 1, ph: (i * 0.377) % 1, h: 0.3 + (i * 29 % 10) / 10 * 2.2, r: 0.3 + (i * 13 % 10) / 10 * 0.5 }); }
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    { const c = cv.getContext('2d'), gr = c.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); }
+    const pm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0.75, depthWrite: false });
+    for (let i = 0; i < 20; i++) { const m = new THREE.Sprite(pm); m.userData.prop = true; m.visible = false; scene.add(m); puffs.push({ m, u: (i * 0.618) % 1, ph: (i * 0.377) % 1, h: 0.3 + (i * 29 % 10) / 10 * 2.2, r: 1.1 + (i * 13 % 10) / 10 * 1.6 }); }
   }
   let avT = 0, tailS = null, tailT = 0;
 
