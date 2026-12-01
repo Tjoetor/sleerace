@@ -14,8 +14,8 @@ export function makeFlame(THREE) {
   const cone = (r, len, hex, op, parent) => { const geo = new THREE.ConeGeometry(r, len, 10, 1, true); geo.rotateX(Math.PI / 2); geo.translate(0, 0, len / 2); const m = new THREE.Mesh(geo, basic(hex, op)); m.userData.prop = true; parent.add(m); return m; };
   for (const sd of [-1, 1]) {
     const jet = new THREE.Group(); jet.position.set(sd * 0.33, 0, 0); jet.rotation.set(-0.42, sd * 0.07, 0);   // staart schuin omhoog, een beetje naar buiten
-    // de kern is ondoorzichtig en wordt eerst getekend; mantel en staart liggen er doorschijnend overheen, zodat je van achter geel, oranje en rood ziet
-    layers.push({ m: cone(0.25, 1.9, 0xe5352b, 0.38, jet), k: 1.0 }, { m: cone(0.18, 1.4, 0xff8a1f, 0.42, jet), k: 0.8 }, { m: cone(0.13, 1.0, 0xfff3b0, 1, jet), k: 0.6 });
+    layers.push({ m: cone(0.25, 1.9, 0xe5352b, 0.38, jet), k: 1.0 }, { m: cone(0.18, 1.4, 0xff8a1f, 0.6, jet), k: 0.8 }, { m: cone(0.12, 1.0, 0xfff6c8, 0.999, jet), k: 0.6 });
+    layers.slice(-3).forEach((l, i) => { l.m.renderOrder = 5 + i; });   // staart, mantel, kern: in die volgorde over elkaar, zodat de kern bovenop ligt
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 6, 14), basic(0x39c6f0, 1)); ring.userData.prop = true; jet.add(ring); rings.push(ring);
     const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.22, 10), basic(0x2b3340, 1)); nozzle.rotation.x = Math.PI / 2; nozzle.position.z = -0.1; nozzle.userData.prop = true; jet.add(nozzle);
     g.add(jet);
