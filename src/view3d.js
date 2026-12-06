@@ -30,10 +30,15 @@ export function createView(canvas, W) {
   const MAIN = W.main;
   const F0 = {};
   const pt = (P, i, d, h = 0) => [P.x[i] + Math.cos(P.th[i]) * d, P.y[i] + h + bankYi(P, i, d), P.z[i] + Math.sin(P.th[i]) * d];   // met de schuinte van een kombocht
+  // Het ravijn: een rechthoekig gat van RV_SIDE m links en rechts naast de piste, met rotswanden (zie 'ravijn' verderop). Terrein dat erin valt, wordt weggelaten.
+  const RV_SIDE = 14;
+  const RAV = (W.gaps || []).map((g) => { const P = W.paths[g.path], i = Math.round((g.s0 + g.s1) / 2 / DS), fx = P.x[i + 1] - P.x[i - 1], fz = P.z[i + 1] - P.z[i - 1], l = Math.hypot(fx, fz);
+    return { x: P.x[i], z: P.z[i], fx: fx / l, fz: fz / l, lx: Math.cos(P.th[i]), lz: Math.sin(P.th[i]), h: (g.s1 - g.s0) / 2, l0: P.wl[i] - RV_SIDE, l1: P.wr[i] + RV_SIDE }; });
+  const inRavine = (x, z, pad = 0) => RAV.some((r) => { const dx = x - r.x, dz = z - r.z, a = dx * r.fx + dz * r.fz, b = dx * r.lx + dz * r.lz; return Math.abs(a) < r.h + pad && b > r.l0 - pad && b < r.l1 + pad; });
   const gapAt = (pi, i) => (W.gaps || []).some((g) => g.path === pi && i * DS >= g.s0 - 0.1 && (i + 1) * DS <= g.s1 + 0.1);   // hier is de piste weg: het ravijn
 
   const SMP = [];
-  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) SMP.push({ pi, i, x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i], rv: P.rv[i] }); });
+  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) SMP.push({ pi, i, x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); });
   const CELL = 50, cells = new Map();
   const ckey = (cx, cz) => cx * 100003 + cz;
   for (const q of SMP) { const k = ckey(Math.floor(q.x / CELL), Math.floor(q.z / CELL)); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(q); }
@@ -95,11 +100,11 @@ export function createView(canvas, W) {
         const d = dx * q.c + dz * q.s, al = dx * q.s - dz * q.c;
         const e = d > q.wr ? d - q.wr : d < q.wl ? q.wl - d : 0;
         const edge = d > q.wr ? q.eR : d < q.wl ? q.eL : 0;
-        const local = q.y - q.rv - q.sl * clamp(al, -30, 30) + (e > 0 ? profile(e, edge, x, z) : 0);   // rv: in een ravijn zakt alles weg
+        const local = q.y - q.sl * clamp(al, -30, 30) + (e > 0 ? profile(e, edge, x, z) : 0);
         const w6 = d2 + 6, w = 1 / (w6 * w6 * w6);
         sw += w; sh += w * local; if (edge) cl += w;
         const eo = Math.hypot(e, Math.max(0, Math.abs(al) - DS)); if (eo < emin) emin = eo;
-        if (eo < 13) low = Math.min(low, q.y - q.rv - q.sl * clamp(al, -30, 30));
+        if (eo < 13) low = Math.min(low, q.y - q.sl * clamp(al, -30, 30));
       }
     }
     if (!sw) { out.h = out.low = m; out.e = 999; out.cliff = 0; return out; }
@@ -244,7 +249,7 @@ export function createView(canvas, W) {
       return [x, y, z, tmpC.r, tmpC.g, tmpC.b];
     }, snowMat);
     shadeBySlope(mesh, (x, y, z, ny, c) => { const r = ss(0.80, 0.62, ny); if (r > 0) c.lerp(tmpRock(x, y, z), r); });
-    mesh.receiveShadow = true; splitMesh(mesh, (x, z) => (offAxis(x, z) > CORR ? null : bandOf(z)), 'terrein dichtbij');
+    mesh.receiveShadow = true; splitMesh(mesh, (x, z) => (offAxis(x, z) > CORR || inRavine(x, z, 4.5) ? null : bandOf(z)), 'terrein dichtbij');
   }
   function tmpRock(x, y, z) { return _rk.copy(COL.rock).lerp(COL.rock2, fbm(x / 9, (z + y) / 9, 2)); }
 
@@ -323,10 +328,10 @@ export function createView(canvas, W) {
         for (let k = 0; k < KE; k++) {
           const e = E[k] * f, d = side ? wr + e : wl - e, v = pt(P, i, d);
           const be = bankYi(P, i, side ? wr : wl);   // de rand van een kombocht ligt hoog; de sneeuw loopt er vanaf naar het terrein
-          let y = P.y[i] + be - P.rv[i];
+          let y = P.y[i] + be;
           if (k > 0) {
             surface(v[0], v[2], s);
-            const local = P.y[i] - P.rv[i] + profile(e, edge, v[0], v[2]) * (edge ? 1 : Math.min(1, f * 1.6));
+            const local = P.y[i] + profile(e, edge, v[0], v[2]) * (edge ? 1 : Math.min(1, f * 1.6));
             y = lerp(local, s.h, ss(2.5, edge ? 30 : 9, E[k]));
             if (k === KE - 1) y -= edge ? 6 : 2.4;
             y += be * (1 - ss(0.5, 8, E[k]));
@@ -337,11 +342,88 @@ export function createView(canvas, W) {
           col.push(tmpC.r, tmpC.g, tmpC.b);
         }
       });
-      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KE - 1; k++) { const a = r * KE + k, b = a + 1, c = a + KE, d = c + 1; if (side) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
+      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KE - 1; k++) { if (gapAt(pi, rings[r][0])) continue; const a = r * KE + k, b = a + 1, c = a + KE, d = c + 1; if (side) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       const m = new THREE.Mesh(g, snowMat); m.receiveShadow = true; m.castShadow = true; splitMesh(m, (x, z) => bandOf(z), 'pisterand');
     }
   });
+
+  // ---------- ravijn: rotswanden met sneeuwrand en ijspegels, naar onder donker (zo lijkt het bodemloos) ----------
+  // Piste, rand en terrein laten het gat open (gapAt, inRavine); deze wanden sluiten het af. Een strook sneeuw rond de bovenrand dekt het grove terrein af.
+  {
+    const rockM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true, side: THREE.DoubleSide });
+    const iceM = new THREE.MeshStandardMaterial({ color: 0xbfe3f7, roughness: 0.25, metalness: 0, transparent: true, opacity: 0.85, flatShading: true });
+    const deep = C(0x050a14), ice = C(0x9fd0ee), strata = C(0x2e323b), warm = C(0x5a4f48);
+    const DEP = 58, ROWS = 26, icicles = [], ir = rng(23), sh = {};
+    const addMesh = (pos, col, idx, mat, flat) => {
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((v, n) => (n % 3 === 1 ? [] : [v / 17])), 2)); geo.setIndex(idx); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.userData.prop = true; scene.add(m); return m;
+    };
+    // pts: bovenrand van de wand, [x, y, z, nx, nz, sneeuwbreedte] met n = naar het ravijn toe
+    const snowM2 = snowMat.clone(); snowM2.side = THREE.DoubleSide;
+    const wall = (pts, rim = []) => {
+      const pos = [], col = [], idx = [], NC = pts.length;
+      for (let r = 0; r < ROWS; r++) {
+        const f = r / (ROWS - 1), dy = -Math.pow(f, 1.6) * DEP;
+        for (let k = 0; k < NC; k++) {
+          const [x, y, z, nx, nz] = pts[k];
+          const n1 = fbm(x / 6 + r * 0.31, z / 6 + y / 9, 3) - 0.5, n2 = fbm(x / 2.2, (y + dy) / 2.2, 2) - 0.5;
+          const out = r === 0 ? 0.6 : (r === 1 ? 0.3 : -0.4) + n1 * 3.2 + n2 * 1.1 + f * 1.5;   // sneeuw steekt over, ruwe rots, naar onder iets smaller
+          pos.push(x + nx * out, y + dy + (r === 0 ? 0.35 : 0), z + nz * out);
+          if (r === 0) tmpC.copy(COL.snow);
+          else {
+            tmpC.copy(tmpRock(x, y + dy, z)).multiplyScalar(0.42).lerp(warm, 0.3);
+            tmpC.lerp(strata, (0.5 + 0.5 * Math.sin((y + dy) * 1.3 + n1 * 4)) * 0.35);   // lagen in de rots
+            if (r === 1) tmpC.lerp(ice, 0.55);
+            tmpC.lerp(deep, ss(1, 22, -dy));                                            // dieper = donkerder
+          }
+          col.push(tmpC.r, tmpC.g, tmpC.b);
+        }
+      }
+      for (let r = 0; r < ROWS - 1; r++) for (let k = 0; k < NC - 1; k++) { const a = r * NC + k, b = a + 1, c = a + NC, d = c + 1; idx.push(a, b, c, b, d, c); }
+      addMesh(pos, col, idx, rockM);
+      // sneeuwstrook van de bovenrand naar buiten, op terreinhoogte (rim loopt voorbij de hoeken door)
+      const sp = [], sc = [], si = [];
+      for (let k = 0; k < rim.length; k++) {
+        const [x, y, z, nx, nz, w] = rim[k], ix = x + nx * 0.6, iz = z + nz * 0.6, ox = x - nx * w, oz = z - nz * w;
+        surface(ox, oz, sh);
+        sp.push(ix, y + 0.35, iz, ox, w > 0.5 ? sh.h + 0.15 : y + 0.35, oz);
+        for (let n = 0; n < 2; n++) { tmpC.copy(COL.snowLo).lerp(COL.snow, n ? ss(0.3, 0.7, fbm(ox / 40, oz / 40, 2)) : 1); sc.push(tmpC.r, tmpC.g, tmpC.b); }
+      }
+      for (let k = 0; k < rim.length - 1; k++) { const a = k * 2, b = a + 1, c = a + 2, d = a + 3; si.push(a, b, c, b, d, c); }
+      if (si.length) addMesh(sp, sc, si, snowM2);
+      for (let k = 0; k < NC; k++) if (ir() < 0.55) { const [x, y, z, nx, nz] = pts[k]; icicles.push([x + nx * (0.5 + ir() * 0.3), y - 0.3, z + nz * (0.5 + ir() * 0.3), 0.5 + ir() * ir() * 2.4]); }
+    };
+    for (const g of (W.gaps || [])) {
+      const P = W.paths[g.path], i0 = Math.round(g.s0 / DS), i1 = Math.round(g.s1 / DS), SNOW = 10;
+      const fw = (i) => { const fx = P.x[i + 1] - P.x[i - 1], fz = P.z[i + 1] - P.z[i - 1], l = Math.hypot(fx, fz); return [fx / l, fz / l]; };
+      for (const [i, sg] of [[i0, 1], [i1, -1]]) {                       // dwarswand bij de afzet en bij de landing
+        const [fx, fz] = fw(i), pts = [];
+        for (let d = P.wl[i] - RV_SIDE; d <= P.wr[i] + RV_SIDE + 0.01; d += 1) { const v = pt(P, i, d), e = Math.max(P.wl[i] - d, d - P.wr[i], 0); surface(v[0], v[2], sh); pts.push([v[0], lerp(v[1], sh.h, ss(0, 4, e)) - 0.15, v[2], fx * sg, fz * sg]); }
+        wall(pts);
+      }
+      for (const sd of [0, 1]) {                                         // zijwanden links en rechts
+        const pts = [], rim = [];
+        for (let i = i0 - 6; i <= i1 + 6; i++) {
+          const d = sd ? P.wr[i] + RV_SIDE : P.wl[i] - RV_SIDE, v = pt(P, i, d), c = Math.cos(P.th[i]), s = Math.sin(P.th[i]); surface(v[0], v[2], sh);
+          const q = [v[0], sh.h - 0.15, v[2], sd ? -c : c, sd ? -s : s, SNOW];
+          if (i >= i0 && i <= i1) pts.push(q); else { q[0] += q[3] * 0.6; q[2] += q[4] * 0.6; q[1] += 0.1; }   // voorbij de hoek: alleen de sneeuwstrook
+          rim.push(q);
+        }
+        wall(pts, rim);
+      }
+      const mid = pt(P, Math.round((i0 + i1) / 2), (P.wl[i0] + P.wr[i0]) / 2);
+      const bot = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshBasicMaterial({ color: 0x050a14 }));   // bodem: zwart
+      bot.rotation.x = -Math.PI / 2; bot.position.set(mid[0], P.y[i0] - DEP + 3, mid[2]); bot.userData.prop = true; scene.add(bot);
+    }
+    if (icicles.length) {
+      const cone = new THREE.ConeGeometry(0.16, 1, 5); cone.rotateX(Math.PI); cone.translate(0, -0.5, 0);
+      const inst = new THREE.InstancedMesh(cone, iceM, icicles.length), mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+      icicles.forEach(([x, y, z, l], n) => { ps.set(x, y, z); sc.set(0.6 + l * 0.3, l, 0.6 + l * 0.3); mtx.compose(ps, q, sc); inst.setMatrixAt(n, mtx); });
+      inst.userData.prop = true; scene.add(inst);
+    }
+  }
 
   // ---------- bomen ----------
   // Dichtbij: een spar uit takken (vlakken met een getekende dennentak met sneeuw erop) rond een donkere kern.
@@ -422,14 +504,14 @@ export function createView(canvas, W) {
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += step) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += step) {
       const px = x + (r() - 0.5) * step * 0.95, pz = z + (r() - 0.5) * step * 0.95, pick = r(), sc = 0.7 + r() * 0.8, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
       if (offAxis(px, pz) > 120) continue;
-      surface(px, pz, s); if (s.e > HERO_E || s.e < 4.8 || s.cliff > 0.02) continue;
+      surface(px, pz, s); if (s.e > HERO_E || s.e < 4.8 || s.cliff > 0.02 || inRavine(px, pz, 4)) continue;
       if (pick > (forestMask(px, pz) * 0.8 + 0.08) * (s.e < 11 ? 0.3 : 1)) continue;
       near.push([px, s.h - 0.3, pz, sc * (s.e < 11 ? 0.8 : 1), rot, tone]);
     }
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += stepF) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += stepF) {
       const px = x + (r() - 0.5) * stepF, pz = z + (r() - 0.5) * stepF, pick = r(), sc = 0.75 + r() * 0.85, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
       if (offAxis(px, pz) > CORR - 14) continue;
-      surface(px, pz, s); if (s.e <= HERO_E || s.cliff > 0.02) continue;
+      surface(px, pz, s); if (s.e <= HERO_E || s.cliff > 0.02 || inRavine(px, pz, 4)) continue;
       if (pick > forestMask(px, pz) * 0.9 + 0.05) continue;
       far.push([px, s.h - 0.3, pz, sc, rot, tone]);
     }
@@ -450,7 +532,7 @@ export function createView(canvas, W) {
   // ---------- pistepaaltjes ----------
   {
     const list = [];
-    W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 6) for (const side of [0, 1]) { if (apronW[pi][i * 2 + side] < 1.2 || (side ? P.eR[i] : P.eL[i]) !== 0) continue; const v = pt(P, i, side ? P.wr[i] + 0.9 : P.wl[i] - 0.9); list.push({ p: v, y: P.y[i] + 0.75, th: P.th[i], c: BAND[P.col[i]] }); } });
+    W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 6) for (const side of [0, 1]) { if (apronW[pi][i * 2 + side] < 1.2 || (side ? P.eR[i] : P.eL[i]) !== 0 || gapAt(pi, i)) continue; const v = pt(P, i, side ? P.wr[i] + 0.9 : P.wl[i] - 0.9); list.push({ p: v, y: P.y[i] + 0.75, th: P.th[i], c: BAND[P.col[i]] }); } });
     const poleG = new THREE.CylinderGeometry(0.05, 0.06, 2.3, 5); poleG.translate(0, 1.15, 0);
     const discG = new THREE.CylinderGeometry(0.3, 0.3, 0.05, 10); discG.rotateX(Math.PI / 2); discG.translate(0, 2.25, 0);
     const pMat = new THREE.MeshLambertMaterial(), M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();

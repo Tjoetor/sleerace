@@ -32,7 +32,7 @@ export class Path {
   constructor(n) {
     this.n = n;
     this.len = (n - 1) * DS;
-    for (const k of ['x', 'y', 'z', 'th', 'k', 'sl', 'wl', 'wr', 'wlP', 'wrP', 'bk', 'rv']) this[k] = new Float32Array(n);   // bk = kombocht (helling dwars op de piste), rv = diepte van een ravijn
+    for (const k of ['x', 'y', 'z', 'th', 'k', 'sl', 'wl', 'wr', 'wlP', 'wrP', 'bk']) this[k] = new Float32Array(n);   // bk = kombocht (helling dwars op de piste)
     this.col = new Uint8Array(n);
     this.eL = new Uint8Array(n); this.eR = new Uint8Array(n);   // rand: 0 = wal, 1 = open afgrond, 2 = leuning boven een afgrond (brug)
   }
@@ -94,7 +94,6 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  for (const g of gaps) for (let i = 0; i < N; i++) { const s = i * DS; p.rv[i] = Math.max(p.rv[i], 26 * ss((s - g.s0 + 2) / 3) * (1 - ss((s - g.s1 - 1) / 3))); }
   return { path: p, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies };
 }
 
