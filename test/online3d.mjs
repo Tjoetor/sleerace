@@ -46,8 +46,13 @@ await A.evaluate(() => { for (const b of window.__game.bots) { b.path = 0; b.s =
 // Remmen op een recht stuk met de rechtervoet 80 ms na de linker: Anna mag amper opzij gaan, en Bas moet haar zien remmen.
 await A.evaluate(() => { const p = window.__game.player; p.s = 700; p.d = 0; p.vd = 0; p.v = 22; p.mode = 'race'; });
 await A.bringToFront(); await A.waitForTimeout(150);
+// Anna eerst op een recht, vlak stuk zetten: zonder sturen ligt ze op dit moment soms al in een crash of hangt ze in de lucht (over het echte
+// netwerk duurt het wachten langer), en dan remt ze niet.
+await A.evaluate(() => { Object.assign(window.__game.player, { path: 0, s: 1884, d: 0, v: 15, vd: 0, h: 0, vh: 0, air: false, mode: 'race', inv: 0, wob: 0, brakeE: 1, brakeLock: false, av: null, avDone: true }); });
 const d0 = await A.evaluate(() => window.__game.player.d);
-await A.keyboard.down('ArrowLeft'); await A.waitForTimeout(80); await A.keyboard.down('ArrowRight'); await A.waitForTimeout(350);
+await A.keyboard.down('ArrowLeft'); await A.waitForTimeout(80); await A.keyboard.down('ArrowRight');
+// wachten tot het spel de tweede voet gezien heeft (onder zware belasting duurt één beeld soms langer dan de 350 ms die hier vroeger stond)
+await A.waitForFunction(() => window.__game.player.braking, null, { timeout: 3000 }).catch(() => {}); await A.waitForTimeout(150);
 const mid = await A.evaluate(() => { const p = window.__game.player; return { d: p.d, braking: p.braking }; });
 const seen = await B.waitForFunction(() => [...window.__game.remotes.values()][0].braking === true, null, { timeout: 3000 }).then(() => true, () => false);
 await A.keyboard.up('ArrowLeft'); await A.keyboard.up('ArrowRight');
@@ -72,7 +77,8 @@ ok(await A.evaluate(() => window.__game.player.shield === true && window.__game.
 for (const p of [A, B]) await p.evaluate(() => { window.__game.view.render = () => {}; });
 const put = (p, o) => p.evaluate((o) => {
   const g = window.__game;
-  Object.assign(g.player, { path: 0, s: o.s, d: o.d, v: 22, vd: 0, h: 0, vh: 0, air: false, mode: 'race', inv: 0, wob: 0, shield: !!o.shield, item: null });
+  Object.assign(g.player, { path: 0, s: o.s, d: o.d, v: 22, vd: 0, h: 0, vh: 0, air: false, mode: 'race', inv: 0, wob: 0, shield: !!o.shield, item: null, ice: 0, star: 0, storm: 0,
+    av: null, avDone: true, rocks: [] });   // geen lawine op de piste tijdens deze proeven: de zone begint 12 m voorbij dit stuk, en over het echte netwerk rijden de sleeën er tijdens het wachten in
   for (const b of g.bots) if (!b.remote) Object.assign(b, { path: 0, s: 120, mode: 'race', item: null });
   for (const b of g.R.boxes) b.cd = 99;   // geen itemblokken tijdens deze proeven
   g.R.balls.length = 0; window.__ban.length = 0;
