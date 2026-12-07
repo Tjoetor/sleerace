@@ -471,7 +471,7 @@ export function buildWorld(id = 'flachau') {
       .concat(caves.map((c) => ({ path: 0, s0: c.s0 + 4, s1: c.s1 - 4, cave: true })))
       .concat(SC.cave ? [{ path: 1, s0: 0, s1: sh.len, cave: true }] : []),   // grot = een lange ijskoker: tegen de wand rijden is geen crash
     lifts: lifts.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })),
-    moguls: zones.filter((z) => z.kind === 'moguls').map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 9 })),
+    moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
     avalanches: [avZone(zones, TR.lawine)].filter(Boolean),
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: 1.5 })),
     obstacles,
@@ -492,6 +492,24 @@ export function buildWorld(id = 'flachau') {
 // De lawine loopt over alle aaneengesloten stukken met zone 'lawine'
 // lawine: van de eerste tot de laatste lawinezone. Lawinevlucht (all): ook de computer-sleeën worden achtervolgd, en wie bedolven is, krijgt ze opnieuw achter zich
 function avZone(zones, all) { const a = zones.filter((z) => z.kind === 'lawine'); return a.length ? { path: 0, s0: a[0].s0 + 6, s1: a[a.length - 1].s1 - 6, all: !!all, v: all ? 75 : 0 } : null; }   // Lawinevlucht: duidelijk trager dan rood (100), anders haalt ze je bij elk foutje in
+
+// Buckelpiste: rijen zachte bobbels (om en om verschoven). Eén vorm voor de slee en de tekening: de slee rijdt erover, en wie snel
+// genoeg is, komt op de top los (7 dec, Andy: "de moguls, daar slee je door"). Hoogte boven de piste: MOG.h * c(ds / MOG.ls) * c(dd / MOG.ld).
+export const MOG = { h: 0.6, ls: 3.6, ld: 1.55, step: 9 };
+const cbump = (x) => (Math.abs(x) >= 1 ? 0 : Math.cos(x * Math.PI / 2) ** 2);
+function mogulZone(P, s0, s1) {
+  const bumps = [], F = {}; let row = 0;
+  for (let s = s0 + MOG.step; s < s1; s += MOG.step, row++) { P.at(s, F); const w = F.wr - F.wl; for (let k = 0; k < 5; k++) bumps.push({ s, d: F.wl + (k + 0.5 + (row % 2 ? 0.22 : -0.22)) * w / 5 }); }
+  return { path: 0, s0, s1, step: MOG.step, bumps };
+}
+export function mogulH(W, path, s, d) {
+  let h = 0;
+  for (const z of W.moguls || []) {
+    if (z.path !== path || s < z.s0 || s > z.s1 + MOG.ls) continue;
+    for (const b of z.bumps) { const u = (s - b.s) / MOG.ls; if (u <= -1 || u >= 1) continue; const v = (d - b.d) / MOG.ld; if (v <= -1 || v >= 1) continue; h = Math.max(h, MOG.h * cbump(u) * cbump(v)); }
+  }
+  return h;
+}
 
 // Voortgang 0..total, ook als je in de shortcut zit (voor klassement en HUD)
 export function progress(W, path, s) {
