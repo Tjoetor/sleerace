@@ -1,6 +1,6 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
-import { progress, DS } from './track.js';
+import { progress, DS, mogulH } from './track.js';
 import { STAGE, AI_LEVEL, T as TUNE } from './tune.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -261,7 +261,9 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       r.airT = (r.airT || 0) + dt;
       if (tap && !r.trick && r.airT < T.trickWin) { r.trick = true; r.spin = 0; r.ev.push('trick'); }
       if (r.trick) r.spin = Math.min(1, r.spin + dt / 0.7);
-      if (r.h <= 0) {
+      const mg = r.airT > 0.05 ? mogulH(W, r.path, r.s, r.d) : 0;   // buckelpiste: je landt op de bobbel, niet erin
+      if (mg > 0 && r.h <= mg && r.vh <= 0) { r.h = mg; r.vh = 0; r.vg = 0; r.air = false; r.ev.push('hopland'); }
+      else if (r.h <= 0) {
         r.h = 0; r.vh = 0; r.air = false; r.ev.push('land');
         for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // te kort gesprongen
         if (r.trick) { r.trick = false; r.boost = Math.max(r.boost, T.trickBoost); r.ev.push('trickland'); }
@@ -275,10 +277,6 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       // kanon: inrijden = weggeschoten worden
       for (const c of W.cannons || []) if (c.path === r.path && s0 < c.s && r.s >= c.s && Math.abs(r.d - c.d) < c.hw) {
         r.air = true; r.h = 1; r.v = T.cannonV; r.vh = T.cannonUp; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.sliding = false; r.ev.push('cannon');
-      }
-      // buckelpiste: elke rij bobbels geeft een sprongetje
-      for (const z of W.moguls || []) if (!r.air && z.path === r.path && r.s > z.s0 && r.s < z.s1 && r.v > 9 && Math.floor((s0 - z.s0) / z.step) !== Math.floor((r.s - z.s0) / z.step)) {
-        r.air = true; r.h = 0.02; r.vh = 2.2 + r.v * 0.05; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.ev.push('hop');
       }
       // boostplaat en poortjes
       for (const p of W.pads || []) if (p.path === r.path && s0 < p.s && r.s >= p.s && Math.abs(r.d - p.d) < p.hw) { r.boost = Math.max(r.boost, T.padBoost); r.ev.push('pad'); }
@@ -302,6 +300,13 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
           r.air = true; r.h = 0.01; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.ev.push('crest');
         }
       }
+      // buckelpiste: de bobbels zijn echte vormen. Je rijdt erover; gaat de top sneller onder je weg dan je valt, dan kom je los
+      if (!r.air && ramp === 0 && (W.moguls || []).some((z) => z.path === r.path && r.s > z.s0 && r.s < z.s1 + 4)) {
+        const mg = mogulH(W, r.path, r.s, r.d), ball = r.h + (r.vg || 0) * dt - 0.5 * T.grav * dt * dt;
+        if ((r.vg || 0) > 0.8 && mg < ball - 0.004 && r.h > 0.05) {
+          r.air = true; r.vh = Math.min(r.vg, 2.2 + r.v * 0.05); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.ev.push('hop');
+        } else { r.vg = (mg - r.h) / dt; ramp = mg; }
+      } else r.vg = 0;
       if (!r.air) {
         if (ramp >= r.h) r.h = Math.min(ramp, r.h + 12 * dt);   // gewoon oprijden is hooguit ±5 m/s omhoog; van opzij de schans op gaat in een fractie van een seconde
         else if (r.h - ramp > 0.3) { r.air = true; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 9; }  // van de zijkant van de schans gereden: je valt eraf

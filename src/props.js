@@ -2,7 +2,7 @@
 // en de items die op de piste liggen of rollen: ijsplek, lawine-item en de gloed van de ster.
 // Eenvoudige vormen, zodat de spelregels zichtbaar zijn; mooier tekenwerk kan later per onderdeel.
 // buildProps(THREE, scene, W, mat) -> { update(R, dt) }   mat(hex) geeft een materiaal van de tekenlaag terug.
-import { bankY } from './track.js';
+import { bankY, mogulH, MOG } from './track.js';
 
 // Boostvlam: twee straalmotoren achter de slee, één boven elke glijder. Van achter gezien (zo kijkt de camera) zie je per motor een blauwe ring
 // met een geelwitte kern en een oranje mantel; de staarten wijzen schuin omhoog en naar buiten en flakkeren, met vonken die wegspatten.
@@ -205,13 +205,23 @@ export function buildProps(THREE, scene, W, mat) {
     for (const [geo, list, hex] of [[lat, lats, 0x2b3340], [rail, rails, 0x8d99a6]]) { const im = new THREE.InstancedMesh(geo, mat(hex), list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false); }
   }
 
-  // ---- buckelpiste: rijen bobbels, om en om verschoven
+  // ---- buckelpiste: zachte bobbels, precies de vorm waar de slee over rijdt (mogulH in track.js)
   if ((W.moguls || []).length) {
-    const geo = new THREE.IcosahedronGeometry(1, 1), m = mat(0xf2f6fc), list = [];
-    for (const z of W.moguls) { const P = W.paths[z.path]; let row = 0; for (let s = z.s0 + z.step; s < z.s1; s += z.step, row++) { P.at(s, F); const w = F.wr - F.wl; for (let k = 0; k < 5; k++) { const d = F.wl + (k + 0.5 + (row % 2 ? 0.22 : -0.22)) * w / 5; list.push([at(P, s, d, -0.15), -F.th]); } } }
-    const im = new THREE.InstancedMesh(geo, m, list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1.5, 0.5, 2.0), V = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-    list.forEach(([p, yaw], i) => { Q.setFromAxisAngle(Y, yaw); M.compose(V.set(p[0], p[1], p[2]), Q, S); im.setMatrixAt(i, M); });
-    im.receiveShadow = true; add(im);
+    const N = 10, pos = [], idx = [];
+    for (const z of W.moguls) {
+      const P = W.paths[z.path];
+      for (const b of z.bumps) {
+        const o = pos.length / 3;
+        for (let i = 0; i <= N; i++) for (let k = 0; k <= N; k++) {
+          const u = i / N * 2.2 - 1.1, v = k / N * 2.2 - 1.1, s = b.s + u * MOG.ls, d = b.d + v * MOG.ld, edge = Math.abs(u) > 1 || Math.abs(v) > 1;
+          const p = at(P, s, d, edge ? -0.06 : mogulH(W, z.path, s, d) + 0.01); pos.push(p[0], p[1], p[2]);
+        }
+        for (let i = 0; i < N; i++) for (let k = 0; k < N; k++) { const a = o + i * (N + 1) + k, c = a + N + 1; idx.push(a, a + 1, c, a + 1, c + 1, c); }
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = mat(0xe4edf8); m.side = THREE.DoubleSide;   // iets blauwer dan de piste, anders zie je de bobbels niet
+    const mesh = add(new THREE.Mesh(g, m)); mesh.receiveShadow = true;
   }
 
   // ---- pistenbully: steekt heen en weer de piste over (de plek komt uit W.obstacles, die de spelcode bijwerkt)
