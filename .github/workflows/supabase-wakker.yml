@@ -1,0 +1,37 @@
+# Houdt het gratis Supabase-project "Sleerace" wakker.
+# Een gratis project pauzeert na 7 dagen zonder database-activiteit; Realtime telt niet mee.
+# Deze taak stuurt twee keer per week een paar gewone verzoeken met de publieke sleutel (dezelfde als in src/net.js).
+# Met de hand starten kan via Actions > Supabase wakker houden > Run workflow.
+name: Supabase wakker houden
+
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'   # maandag en donderdag, 06:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SB_URL: https://hicnqyecrcozvwjbxuxh.supabase.co
+      SB_KEY: sb_publishable_2YyO0LGAc-EH65MDMuBLVw_KbngHG_h
+    steps:
+      - name: Ping Supabase
+        run: |
+          ok=0
+          ping() {
+            code=$(curl -s -o /tmp/antw -w '%{http_code}' --max-time 30 "$@" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY") || code=000
+            echo "$code  $*"; head -c 300 /tmp/antw; echo
+            if [ "$code" = 540 ]; then echo "::error::Het Supabase-project is gepauzeerd. Herstel het in het Supabase-dashboard."; exit 1; fi
+            case "$code" in 2*|4*) ok=1 ;; esac
+          }
+          # GraphQL draait als query in de database zelf (pg_graphql).
+          ping -X POST "$SB_URL/graphql/v1" -H 'Content-Type: application/json' -d '{"query":"{ __typename }"}'
+          # REST (PostgREST) en Auth.
+          ping "$SB_URL/rest/v1/"
+          ping "$SB_URL/auth/v1/health"
+          if [ "$ok" != 1 ]; then echo "::error::Supabase antwoordde niet."; exit 1; fi
+          echo "Supabase is wakker."
