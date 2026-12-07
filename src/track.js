@@ -257,7 +257,7 @@ export const TRACKS = {
   duwgraat: {
     name: 'Rode Duwgraat', btn: 'Duwgraat', sub: 'graten, afgronden en smalle bruggen', hook: 'duw ze de afgrond in',
     course: DUWGRAAT,
-    short: { mid: [{ len: 40, c: 'black', cliff: 'LR' }, { len: 60, turn: 12, c: 'black', cliff: 'LR' }, { len: 60, turn: -12, c: 'black', cliff: 'LR' }, { len: 40, c: 'black', cliff: 'LR' }], halfN: 1.9, trees: [], snow: [[120, 230]], item: null },
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)].map((g) => ({ ...g, cliff: 'LR' })), halfN: 2.2, trees: [], snow: [], item: null },   // smalle graat met slingers, geen diepe sneeuw (de brokken leken een muur)
   },
 };
 export const TRACK_IDS = Object.keys(TRACKS);
