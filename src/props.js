@@ -64,8 +64,8 @@ export function buildProps(THREE, scene, W, mat) {
     const shell = (off) => {   // posities van de buis, 'off' meter naar binnen
       const pos = [];
       for (let s = t.s0; s <= t.s1 + 0.01; s += 2) {
-        P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + 1.7 - off, cx = Math.cos(F.th), sx = Math.sin(F.th);
-        for (let k = 0; k <= SEG; k++) { const a = Math.PI * k / SEG, d = mid - Math.cos(a) * rad; pos.push(F.x + cx * d, F.y - 0.4 + Math.sin(a) * rad * 0.82, F.z + sx * d); }
+        P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + (t.cave ? 2.6 : 1.7) - off, cx = Math.cos(F.th), sx = Math.sin(F.th), hy = t.cave ? 1.0 : 0.82;
+        for (let k = 0; k <= SEG; k++) { const a = Math.PI * k / SEG, d = mid - Math.cos(a) * rad, bump = t.cave ? Math.sin(s * 0.37 + k * 1.9) * 0.35 + Math.sin(s * 0.11 + k) * 0.5 : 0; pos.push(F.x + cx * d, F.y - 0.4 + Math.sin(a) * (rad + bump) * hy, F.z + sx * d); }
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
     };
@@ -73,15 +73,39 @@ export function buildProps(THREE, scene, W, mat) {
     for (let r = 0; r < n - 1; r++) for (let k = 0; k < SEG; k++) { const a = r * (SEG + 1) + k, b = a + 1, c = a + SEG + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
     const ice = mat(0xcfe6f4); ice.side = THREE.DoubleSide;
     const outer = add(new THREE.Mesh(shell(0), ice)); outer.receiveShadow = true;
-    add(new THREE.Mesh(shell(0.2), new THREE.MeshBasicMaterial({ color: 0x2f4d66, side: THREE.DoubleSide })), false);
+    if (!t.cave) add(new THREE.Mesh(shell(0.2), new THREE.MeshBasicMaterial({ color: 0x2f4d66, side: THREE.DoubleSide })), false);
+    else {
+      // grot: binnenkant van gloeiend ijs, lichter onderaan, dieper blauw bovenaan (kleur per hoekpunt, geen licht nodig)
+      const g = shell(0.25), cols = [], pa = g.getAttribute('position');
+      for (let i = 0; i < pa.count; i++) { const k = i % (SEG + 1), up = Math.sin(Math.PI * k / SEG), n = Math.sin(i * 12.9898) * 0.5 + 0.5; cols.push(0.35 - up * 0.25 + n * 0.1, 0.75 - up * 0.35 + n * 0.1, 0.98 - up * 0.2); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), false);
+      // ijspegels aan het plafond en kristallen langs de wand
+      const peg = new THREE.ConeGeometry(0.35, 1, 5); peg.rotateX(Math.PI); peg.translate(0, -0.5, 0);
+      const kri = new THREE.OctahedronGeometry(0.6, 0); kri.scale(0.6, 1.6, 0.6);
+      const pegs = [], kris = [], dm = new THREE.Object3D();
+      let q = 7;
+      const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+      for (let s = t.s0 + 3; s < t.s1 - 3; s += 2.2) {
+        P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + 2.6 - 0.35, cx = Math.cos(F.th), sx = Math.sin(F.th);
+        for (let j = 0; j < 2; j++) {
+          const a = Math.PI * (0.25 + rnd() * 0.5), d = mid - Math.cos(a) * rad, len = 0.8 + rnd() * 2.2;
+          dm.position.set(F.x + cx * d, F.y - 0.4 + Math.sin(a) * rad, F.z + sx * d); dm.rotation.set(0, rnd() * 6, 0); dm.scale.set(0.6 + rnd() * 0.8, len, 0.6 + rnd() * 0.8); dm.updateMatrix(); pegs.push(dm.matrix.clone());
+        }
+        if (rnd() < 0.6) { const sd = rnd() < 0.5 ? -1 : 1, d = sd > 0 ? F.wr + 1.2 + rnd() : F.wl - 1.2 - rnd(); dm.position.set(F.x + cx * d, F.y + 0.3, F.z + sx * d); dm.rotation.set((rnd() - 0.5) * 0.8, rnd() * 6, -sd * (0.3 + rnd() * 0.4)); const k = 0.7 + rnd() * 1.4; dm.scale.set(k, k, k); dm.updateMatrix(); kris.push(dm.matrix.clone()); }
+      }
+      for (const [geo, list, m] of [[peg, pegs, new THREE.MeshBasicMaterial({ color: 0xd9f6ff })], [kri, kris, new THREE.MeshBasicMaterial({ color: 0x7fe3ff })]]) {
+        const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false);
+      }
+    }
     // ingang, uitgang en lichtbogen: blokjes langs de boog, als twee verzamelingen (weinig tekenopdrachten)
     const ends = [], lights = [], dummy = new THREE.Object3D();
     for (let i = 0; i < n; i++) {
-      const s = t.s0 + i * 2, end = i === 0 || i === n - 1, lit = i % 8 === 4; if (!end && !lit) continue;
-      P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + 1.7, cx = Math.cos(F.th), sx = Math.sin(F.th);
+      const s = t.s0 + i * 2, end = i === 0 || i === n - 1, lit = i % (t.cave ? 12 : 8) === 4; if (!end && !lit) continue;
+      P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + (t.cave ? 2.6 : 1.7), cx = Math.cos(F.th), sx = Math.sin(F.th);
       for (let k = 0; k < SEG; k++) {
         const a = Math.PI * (k + 0.5) / SEG, r2 = rad + (end ? 0.3 : -0.45), d = mid - Math.cos(a) * r2;
-        dummy.position.set(F.x + cx * d, F.y - 0.4 + Math.sin(a) * r2 * 0.82, F.z + sx * d); dummy.lookAt(F.x + cx * mid, F.y - 0.4, F.z + sx * mid);
+        dummy.position.set(F.x + cx * d, F.y - 0.4 + Math.sin(a) * r2 * (t.cave ? 1.0 : 0.82), F.z + sx * d); dummy.lookAt(F.x + cx * mid, F.y - 0.4, F.z + sx * mid);
         dummy.scale.set(end ? 1.3 : 0.5, Math.PI * rad / SEG * 1.08, 0.45); dummy.updateMatrix(); (end ? ends : lights).push(dummy.matrix.clone());
       }
     }
@@ -89,6 +113,14 @@ export function buildProps(THREE, scene, W, mat) {
     for (const [list, m] of [[ends, mat(0x39c6f0)], [lights, new THREE.MeshBasicMaterial({ color: 0xbff2ff })]]) {
       const im = new THREE.InstancedMesh(unit, m, list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false);
     }
+  }
+
+  // ---- optakeling (IJsgrot): een ketting van donkere latjes in het midden en twee rails, zoals bij een rollercoaster
+  for (const l of W.lifts || []) {
+    const P = W.paths[l.path], lat = new THREE.BoxGeometry(1.6, 0.12, 0.28), rail = new THREE.BoxGeometry(0.22, 0.2, 2.05), lats = [], rails = [], dm = new THREE.Object3D();
+    for (let s = l.s0; s < l.s1; s += 1) { const p = at(P, s, 0, 0.04); P.at(s, F); dm.position.set(p[0], p[1], p[2]); dm.rotation.set(-Math.atan(F.sl), -F.th, 0, 'YXZ'); dm.scale.set(1, 1, 1); dm.updateMatrix(); lats.push(dm.matrix.clone()); }
+    for (let s = l.s0; s < l.s1; s += 2) for (const sd of [-1.1, 1.1]) { const p = at(P, s + 1, sd, 0.08); P.at(s + 1, F); dm.position.set(p[0], p[1], p[2]); dm.rotation.set(-Math.atan(F.sl), -F.th, 0, 'YXZ'); dm.updateMatrix(); rails.push(dm.matrix.clone()); }
+    for (const [geo, list, hex] of [[lat, lats, 0x2b3340], [rail, rails, 0x8d99a6]]) { const im = new THREE.InstancedMesh(geo, mat(hex), list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false); }
   }
 
   // ---- buckelpiste: rijen bobbels, om en om verschoven

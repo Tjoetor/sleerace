@@ -30,7 +30,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
     slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
     oneT: 0, oneVd: 0, oneFrom: 0, crashShort: false, noShort: false,
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, spdMul: 1,
-    av: null, avDone: false, rocks: [], rockT: 0, gHeld: false, gEarly: false, gBoth: false, launch: '', launchEv: '', goT: 0, spin: 0, trick: false, trickArm: false, draft: 0, hold: 0, inSnow: false,
+    av: null, avDone: false, rocks: [], rockT: 0, gHeld: false, gEarly: false, gBoth: false, launch: '', launchEv: '', goT: 0, spin: 0, trick: false, trickArm: false, draft: 0, hold: 0, inSnow: false, inCave: false,
   });
   r.prog = r.s; r.ev.length = 0;
 }
@@ -217,6 +217,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // de rem (10 m/s²) bijna op: een volle remmeter bracht je van 105 maar naar 74 km/u, boven de crashsnelheid.
     if (!r.air) { if (braking) a = Math.min(a, 0) - T.brake; else if (steer !== 0) a -= T.steerDrag; }
     if (bogged && r.v > vT) a -= T.snowDrag;
+    // optakeling: iedereen wordt aan dezelfde trage snelheid omhoog getrokken, remmen of boosten doet niets
+    for (const l of W.lifts || []) if (l.path === r.path && r.s > l.s0 && r.s < l.s1) { a = ((T.liftV ?? 25) / 3.6 - r.v) * 4; r.boost = 0; }
 
     // zijwaarts: voet stuurt, bocht duwt naar buiten
     const fv = clamp(r.v / 8, 0.35, 1);
@@ -301,7 +303,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
     // wand
     const lo = F.wl + 0.6, hi = F.wr - 0.6;
-    let tun = false; for (const z of W.tunnels || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) tun = true;
+    let tun = false, cave = false; for (const z of W.tunnels || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) { tun = true; if (z.cave) cave = true; }
+    if (cave !== !!r.inCave) { r.inCave = cave; r.ev.push(cave ? 'cave' : 'caveOut'); }
     if (r.d < lo || r.d > hi) {
       const dir = r.d < lo ? -1 : 1;
       const open = (dir < 0 ? F.eL : F.eR) === 1, over = dir < 0 ? r.d < F.wl : r.d > F.wr;
@@ -309,7 +312,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       else if (open && !r.air && r.inv <= 0) startCrash(r, 'afgrond', dir);
       else if (open) { r.d = clamp(r.d, F.wl, F.wr); if (!r.air) r.vd = 0; }
       else if ((r.d = clamp(r.d, lo, hi)), r.air || r.inv > 0) { r.vd = 0; }
-      else if (tun) { r.vd = -dir * 3; }   // ijskoker: je rijdt tegen de ronde wand op en glijdt terug, zonder crash
+      else if (tun) { if (cave && Math.abs(r.vd) > 2 && r.v > 8) { r.v *= 0.85; r.ev.push('bump'); } else if (cave) r.v -= 6 * dt; r.vd = -dir * 3; }   // grot: tegen de ijswand botsen kost snelheid (anders kan je de hele grot blind doorrijden)   // ijskoker: je rijdt tegen de ronde wand op en glijdt terug, zonder crash
       else if ((dir < 0 ? F.eL : F.eR) === 2) { if (Math.abs(r.vd) > 3 && r.v > 6) { r.v *= 0.8; r.ev.push('bump'); } r.vd = -dir * 1.5; }   // brugleuning: je botst terug en verliest wat snelheid, maar crasht niet (Duwgraat: drie bruggen van één slee breed)
       else if (r.v * 3.6 > T.crashSpeed && !(help > 0 && Math.abs(r.vd) < 2.5)) startCrash(r, 'wand', dir);
       else {

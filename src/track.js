@@ -52,7 +52,7 @@ export class Path {
 // Bouwt een pad uit segmenten {len, turn (graden, + = rechts), c, hw?, mark?, jump?}
 function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
-  const zones = [], gaps = [], cannons = [], bullies = [];
+  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [];
   const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [];
   let s = 0;
   for (const g of segs) {
@@ -66,6 +66,8 @@ function build(segs, start) {
     }
     if (g.jump != null) jumps.push({ s: s + g.jump, gap: g.gap || 0 });
     if (g.gap) gaps.push({ s0: s + g.jump + 4, s1: s + g.jump + 4 + g.gap });          // ravijn vlak achter de lip van de schans
+    // grot en optakeling: aansluitende segmenten vormen één stuk (een grot van 1 km is één buis, zonder naden)
+    for (const [flag, list] of [[g.cave, caves], [g.lift, lifts]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS }); }
     if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2) });
     if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1] });
     if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
@@ -94,7 +96,7 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies };
+  return { path: p, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies, caves, lifts };
 }
 
 // ---------------------------------------------------------------------------
@@ -241,6 +243,51 @@ const DUWGRAAT = [
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
 ];
 
+// ---------------------------------------------------------------------------
+// IJsgrot (7 dec, Andy: "eentje waar je start zoals een rollercoaster en in een ijscave duikt waar je pas op het laatste uitkomt").
+// Optakeling zoals een rollercoaster, een steile duik de gletsjer in, en dan bijna de hele afdaling in een grot van ijs:
+// kombochten, een ijsspiraal, een spleet om over te springen, een ijsbrug over een kloof en een smalle zijgang als shortcut.
+// Op het eind spring je met een schans uit de grot het daglicht in, naar de finish. cave = in de grot, lift = optakeling.
+// ---------------------------------------------------------------------------
+const IJSGROT = [
+  { len: 30, c: 'blue', slope: 0, mark: 'start' },
+  { len: 60, c: 'blue', slope: -0.4, lift: true },                             // optakeling: iedereen wordt even traag omhoog getrokken
+  { len: 16, c: 'red', slope: 0 },                                             // de top: even stil...
+  { len: 120, c: 'black', slope: 1.25 },                                       // ...en dan de duik
+  { len: 60, c: 'black', slope: 0.5, cave: true, items: [40] },                // de mond van de gletsjer
+  { len: 120, turn: 70, c: 'black', bank: 0.3, cave: true },                   // kombocht van ijs
+  { len: 80, turn: -50, c: 'red', cave: true, items: [60] },
+  { len: 60, c: 'red', zone: 'moguls', cave: true },                           // ijsbobbels
+  { len: 100, turn: 25, c: 'red', cave: true, trees: [[20, -3], [46, 3.2], [72, -1.5]] },   // ijspilaren van vloer tot plafond: ertussendoor
+  { len: 90, turn: 70, c: 'red', cliff: 'L', cave: true, items: [50] },         // ijsrand: in de bocht ligt de afgrond aan de buitenkant
+  { len: 80, turn: -60, c: 'red', cliff: 'R', cave: true },
+  { len: 70, c: 'red', jump: 40, gap: 12, pads: [[18, 0]], cave: true, warn: [[2, 0, 'SPLEET! SPRINGEN']] },   // spleet in het ijs
+  { len: 40, c: 'red', cave: true, items: [30] },
+  { len: 70, turn: 30, c: 'red', hw: 4, cliff: 'LR', cave: true },             // ijsbrug over een kloof: geen leuning
+  { len: 40, c: 'red', cave: true },
+  // splitsing: brede grot (rood) of een smalle zijgang (zwart)
+  { len: 24, c: 'red', hw: 8.5, mark: 'forkA', cave: true },
+  { len: 60, turn: 50, c: 'red', hw: 8.5, cave: true },
+  { len: 40, c: 'red', hw: 8.5, items: [20], cave: true },
+  { len: 100, turn: -100, c: 'red', hw: 8.5, cave: true },
+  { len: 40, c: 'red', hw: 8.5, items: [20], cave: true },
+  { len: 60, turn: 50, c: 'red', hw: 8.5, cave: true },
+  { len: 24, c: 'red', hw: 8.5, cave: true },
+  { len: 40, c: 'blue', mark: 'forkB', items: [30], cave: true },
+  { len: 80, turn: 40, c: 'blue', gates: [[14, -2.5], [38, 2.5], [62, -2.5]], cave: true },   // lichtpoortjes
+  { len: 40, c: 'red', cave: true },
+  { len: 50, c: 'red', hw: 3.5, cliff: 'LR', cave: true, warn: [[2, 0, 'SMALLE IJSBRUG']] },   // tweede ijsbrug, nog smaller
+  { len: 30, c: 'red', cave: true },
+  { len: 200, turn: 300, c: 'red', bank: 0.4, cave: true, items: [100] },      // ijsspiraal: bijna een volle draai naar beneden
+  { len: 50, c: 'red', cave: true },
+  { len: 90, turn: -60, c: 'black', bank: 0.3, cave: true, items: [70] },
+  { len: 50, c: 'red', slope: 0, pads: [[20, 0]], jump: 44, cave: true },      // schans in de uitgang: je vliegt de grot uit, het daglicht in
+  { len: 80, c: 'black', slope: 1.0 },
+  { len: 60, c: 'red', items: [30] },
+  { len: 40, c: 'blue' },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
 // Elke piste: de baan (segmenten) plus hoe de shortcut eruitziet. buildWorld(id) bouwt er één; de rest van het spel leest alleen W.
@@ -259,12 +306,17 @@ export const TRACKS = {
     course: DUWGRAAT,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)].map((g) => ({ ...g, cliff: 'LR' })), halfN: 2.2, trees: [], snow: [], item: null },   // smalle graat met slingers, geen diepe sneeuw (de brokken leken een muur)
   },
+  ijsgrot: {
+    name: 'IJsgrot', btn: 'IJsgrot', sub: 'optakeling, duik en een grot van ijs', hook: 'rollercoaster-start, de hele race onder het ijs',
+    course: IJSGROT,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 2.8, trees: [], snow: [], item: 150, cave: true },   // smalle zijgang, ook onder het ijs
+  },
 };
 export const TRACK_IDS = Object.keys(TRACKS);
 
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
-  const { path: main, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies, caves, lifts } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
 
   // Linkerrand van de hoofdpiste rond de splitsing (trechter open, daarna smal langs het eiland)
@@ -320,7 +372,10 @@ export function buildWorld(id = 'flachau') {
     sA, sB, iA, iB, dB0, dSplit: -(SPLIT + RIDGE / 2),
     jumps: jumps.map((j) => ({ path: 0, s: j.s, d: 0, hw: j.gap ? 99 : 3.6, len: 7, h: 1.1, gap: j.gap })),   // een schans voor een ravijn is zo breed als de piste
     gaps: gaps.map((g) => ({ path: 0, s0: g.s0, s1: g.s1 })),
-    tunnels: zones.filter((z) => z.kind === 'tunnel').map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })),
+    tunnels: zones.filter((z) => z.kind === 'tunnel').map((z) => ({ path: 0, s0: z.s0, s1: z.s1 }))
+      .concat(caves.map((c) => ({ path: 0, s0: c.s0 + 4, s1: c.s1 - 4, cave: true })))
+      .concat(SC.cave ? [{ path: 1, s0: 0, s1: sh.len, cave: true }] : []),   // grot = een lange ijskoker: tegen de wand rijden is geen crash
+    lifts: lifts.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })),
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 9 })),
     avalanches: [avZone(zones)].filter(Boolean),
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: 1.5 })),

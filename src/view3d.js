@@ -121,7 +121,8 @@ export function createView(canvas, W) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
-  const HAZE = new THREE.Color(0xd3e4f4);
+  const HAZE = new THREE.Color(0xd3e4f4), CAVE_FOG = new THREE.Color(0x0f3a5e);
+  let caveK = 0, caveWas = false;
   scene.fog = new THREE.FogExp2(HAZE, 0.00019);
   const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 26000);
   const MAXA = renderer.capabilities.getMaxAnisotropy();
@@ -515,12 +516,20 @@ export function createView(canvas, W) {
       if (pick > forestMask(px, pz) * 0.9 + 0.05) continue;
       far.push([px, s.h - 0.3, pz, sc, rot, tone]);
     }
-    for (const o of W.obstacles) { if (o.mover) continue; const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; near.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
+    const inCave = (o) => (W.tunnels || []).some((z) => z.cave && z.path === o.path && o.s > z.s0 && o.s < z.s1);
+    for (const o of W.obstacles) { if (o.mover || inCave(o)) continue; const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; near.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
     const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     const fill = (im, t, i) => { Qn.setFromAxisAngle(YA, t[4]); Sc.set(t[3], t[3] * (0.9 + (i % 7) * 0.04), t[3]); M.compose(V.set(t[0], t[1], t[2]), Qn, Sc); im.setMatrixAt(i, M); im.setColorAt(i, c.setRGB(t[5], t[5], Math.min(1, t[5] * 1.03))); };
     const hb = instancedBands(heroGeo, treeMat, near, (t) => t[2], fill, true, 'bomen dichtbij'), ib = instancedBands(impostorGeo, impostorMat, near, (t) => t[2], fill, false, 'bomen ver');
     for (const [k, m] of hb) treeLod.push([k, m, ib.get(k)]);     // dezelfde bomen in twee versies: dichtbij de echte, verderop het plaatje
     instancedBands(impostorGeo, impostorMat, far, (t) => t[2], fill, false, 'bomen ver');
+  }
+  // ijspilaar in de grot: van vloer tot plafond, in plaats van een boom
+  for (const o of W.obstacles) {
+    if (o.mover || !(W.tunnels || []).some((z) => z.cave && z.path === o.path && o.s > z.s0 && o.s < z.s1)) continue;
+    const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d, hgt = (F0.wr - F0.wl) / 2 + 2.6;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(o.r * 0.8, o.r * 1.3, hgt + 1, 7), new THREE.MeshStandardMaterial({ color: 0x9fe6ff, roughness: 0.15, metalness: 0.1, emissive: 0x2a8fc0, emissiveIntensity: 0.6 }));
+    m.position.set(x, F0.y + hgt / 2 - 0.5, z); m.castShadow = true; scene.add(m);
   }
   // valmat rond een boom op de piste (zoals op echte pistes)
   for (const [x, y, z, rad] of obstacleSpots) {
@@ -589,7 +598,7 @@ export function createView(canvas, W) {
   // ---------- licht: de zon staat vast; de schaduwkaart schuift mee met de speler ----------
   sunDir.set(Math.sin(-1.78) * Math.cos(0.64), Math.sin(0.64), -Math.cos(-1.78) * Math.cos(0.64)).normalize();   // zon van opzij, 37 graden hoog: lange schaduwen, maar de piste ligt meestal in de zon
   scene.add(new THREE.HemisphereLight(0xbcd8ff, 0xe8eef8, 1.15));
-  const sun = new THREE.DirectionalLight(0xfff1dc, 3.1);
+  const sun = new THREE.DirectionalLight(0xfff1dc, 3.1); const SUN_I = sun.intensity;
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 72, bottom: -72, near: 20, far: 620 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.35; sun.shadow.radius = 2.5;
@@ -909,6 +918,10 @@ export function createView(canvas, W) {
     if (fast > 0 && !r.air) { const tt = performance.now() / 1000; camera.position.y += Math.sin(tt * 53) * 0.05 * fast; camera.position.x += Math.sin(tt * 41) * 0.04 * fast; }
     speedFx(fast + (r.boosting ? 0.35 : 0));
     const fov = 60 + clamp(r.v / 32, 0, 1.3) * 20 + (r.boosting ? 8 : 0);
+    // in de grot: blauwe mist, minder zon; buiten weer de gewone lucht
+    let caveIn = 0; for (const z of W.tunnels || []) if (z.cave && z.path === r.path && r.s > z.s0 + 2 && r.s < z.s1 - 8) caveIn = 1;
+    caveK = cam.snapCave ? caveIn : caveK + (caveIn - caveK) * (1 - Math.exp(-3 * dt)); cam.snapCave = false;
+    if (caveK > 0.002 || caveWas) { scene.fog.color.copy(HAZE).lerp(CAVE_FOG, caveK); scene.fog.density = 0.00019 + caveK * 0.0045; sun.intensity = SUN_I * (1 - caveK * 0.5); caveWas = caveK > 0.002; }
     if (Math.abs(fov - camera.fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
     aimSun(at.x + fx * 30, at.y - 8, at.z + fz * 30);
   }
@@ -1013,5 +1026,5 @@ export function createView(canvas, W) {
     if (fpsEl && (fpsEl.n = (fpsEl.n || 0) + 1) % 20 === 0) fpsEl.textContent = `${Math.round(1000 / ft)} beelden/s · kwaliteit ${level} · ${Math.round(renderer.info.render.triangles / 1000)}k driehoeken · ${renderer.info.render.calls} opdrachten`;
   }
 
-  return { three: THREE /* voor test/zak3d.mjs */, addRider, removeRider, setBoxes, render, resize, resetCamera: () => { cam.init = false; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { three: THREE /* voor test/zak3d.mjs */, addRider, removeRider, setBoxes, render, resize, resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

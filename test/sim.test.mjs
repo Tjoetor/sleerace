@@ -68,11 +68,14 @@ for (const lvl of [0, 1, 2]) {
 {
   const bad = [], F = {};
   const go = (s, v, foot, hold) => { const r = createRacer(0, true); resetRacer(r, W, 0, s); r.mode = 'race'; r.v = v; let boost = false; const st = (inp, n) => { for (let i = 0; i < n; i++) { stepRacer(r, inp, 1 / 120, W, T, S); if (r.ev.includes('boost')) boost = true; } }; st({ l: foot === 'l', r: foot === 'r' }, Math.round(hold * 120)); const vd0 = r.vd, slid = r.sliding, v0 = r.v, d0 = r.d; st({ l: true, r: true }, 18); return { r, vd0, slid, v0, d0, boost }; };
-  const a = go(1236, 20, 'l', 0.6);   // recht stuk, links sturen, dan rechts erbij
+  // een recht, breed stuk zonder grot: op Flachau 1236 m, op een andere piste het eerste dat er zo uitziet
+  let sR = 1236;
+  if (W.id !== 'flachau') for (let s = 300; s < W.total - 100; s += 2) { let ok = true; for (let q = s; q < s + 40; q += 2) { W.main.at(q, F); if (Math.abs(F.k) > 1e-4 || F.wr - F.wl < 12 || F.eL || F.eR || (W.tunnels || []).some((z) => z.path === 0 && q > z.s0 - 5 && q < z.s1 + 5)) { ok = false; break; } } if (ok) { sR = s; break; } }
+  const a = go(sR, 20, 'l', 0.6);   // recht stuk, links sturen, dan rechts erbij
   if (!(a.vd0 < -5 && a.r.vd < -5 && a.r.braking && a.r.v < a.v0 - 1)) bad.push(`recht stuk: zijwaarts ${a.vd0.toFixed(1)} → ${a.r.vd.toFixed(1)} m/s, remt ${a.r.braking}`);
-  const c = go(1236, 20, 'l', 0.08);  // beide voeten bijna samen
+  const c = go(sR, 20, 'l', 0.08);  // beide voeten bijna samen
   if (!(Math.abs(c.r.vd) < 0.5 && c.r.braking)) bad.push(`samen: zijwaarts ${c.r.vd.toFixed(1)} m/s`);
-  let sb = 0; for (let s = 800; s < 1200; s += 2) { W.main.at(s, F); if (Math.abs(F.k) > 0.008) { sb = s; break; } }
+  let sb = 0; for (let s = 800; s < W.total - 100; s += 2) { W.main.at(s, F); if (Math.abs(F.k) > 0.008 && !F.eL && !F.eR && Math.abs(F.bk) < 0.01) { sb = s; break; } }   // eerste gewone bocht (geen afgrond, geen kombocht)
   W.main.at(sb + 10, F);
   const b = go(sb, 24, F.k > 0 ? 'r' : 'l', 1.0);   // bocht: powerslide bezig
   if (!(b.slid && !b.boost && !b.r.boosting && b.r.boost === 0 && b.r.braking && b.r.v < b.v0 - 1 && Math.abs(b.r.d - b.d0) < 0.6)) bad.push(`bocht: slide ${b.slid}, boost vertrokken ${b.boost}, lading ${b.r.boost.toFixed(2)}, opzij ${(b.r.d - b.d0).toFixed(1)} m`);
