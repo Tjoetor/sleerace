@@ -766,6 +766,7 @@ export function createView(canvas, W) {
     o.sled.position.y = o.fig.position.y = 0.06;
     o.flame = makeFlame(THREE); o.flame.position.set(0, 0.26, 0.78); o.sled.add(o.flame);                                // boost: straalvlam (props.js)
     o.sparks = makeSparks(THREE); o.sled.add(o.sparks);                     // powerslide: kleur = hoe vol
+    for (const fx of [o.flame, o.sparks]) fx.traverse((m) => { m.userData.fx = true; });   // eigen materialen: niet doorzichtig maken (fadeNear)
     o.shield = new THREE.Mesh(new THREE.SphereGeometry(1.08, 16, 12), new THREE.MeshBasicMaterial({ color: 0x39c6f0, transparent: true, opacity: 0.3, depthWrite: false }));
     o.shield.position.set(0, 0.72, 0.02); o.shield.visible = false;
     o.root.add(o.sled, o.fig, o.shield); o.root.scale.setScalar(RS);
@@ -859,6 +860,27 @@ export function createView(canvas, W) {
     return { x, y, z, th: F.th, sl: F.sl };
   }
 
+  // ---------- sleeën vlak voor de camera (tussen camera en speler) worden doorzichtig, zodat ze het beeld niet vullen ----------
+  const CF = new THREE.Vector3(), CD = new THREE.Vector3();
+  function ghostList(o) { // per slee eigen kopieën van de materialen; de gewone blijven gedeeld
+    if (o.ghosts && o.ghosts.length) return o.ghosts;
+    o.ghosts = [];
+    for (const part of [o.sled, o.fig]) part.traverse((m) => {
+      if (!m.isMesh || m.userData.fx) return;
+      const g = m.material.clone(); g.transparent = true; g.onBeforeCompile = m.material.onBeforeCompile; g.customProgramCacheKey = m.material.customProgramCacheKey;
+      o.ghosts.push([m, m.material, g]);
+    });
+    return o.ghosts;
+  }
+  function fadeNear(r) {
+    const o = riders.get(r.id); if (!o) return;
+    camera.getWorldDirection(CF); const depth = CD.subVectors(o.root.position, camera.position).dot(CF);
+    const t = clamp((depth - 2.5) / 3.5, 0, 1), a = o.root.visible ? 0.22 + 0.78 * t * t * (3 - 2 * t) : 1;
+    if (a > 0.99) { if (o.faded) { for (const [m, orig] of o.ghosts) m.material = orig; o.faded = false; } return; }
+    for (const [m, , g] of ghostList(o)) { m.material = g; g.opacity = a; }
+    o.faded = o.ghosts.length > 0;
+  }
+
   // ---------- camera achter de speler (zelfde regels als de grijze versie) ----------
   const cam = { th: 0, sl: 0.06, init: false };
   const look = new THREE.Vector3();
@@ -936,6 +958,7 @@ export function createView(canvas, W) {
     const player = R.player; let at = null;
     for (const r of R.racers) { const gap = Math.abs(r.prog - player.prog); const a = place(r, dt, gap < 45, gap > 280); if (r === player) at = { ...a }; }
     if (at) follow(player, at, dt);
+    if (at) for (const r of R.racers) if (r !== player) fadeNear(r);
     sky.position.copy(camera.position);
     const cb = bandOf(camera.position.z);
     if (cb !== lastBand) { lastBand = cb; for (const [k, hero, imp] of treeLod) { const nearBand = Math.abs(k - cb) <= 1; hero.visible = nearBand; imp.visible = !nearBand; } }
