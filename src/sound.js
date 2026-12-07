@@ -79,6 +79,51 @@ export function buildSounds(ctx, out) {
     raak: (t) => notes(t, 'triangle', [G5, C6, G6], 0.06, 0.18, 0.15),
     finish: (t) => notes(t, 'square', [C5, E5, G5, C6, G5, C6, E6], 0.11, 0.22, 0.1),
   };
+
+  // Stemmetjes van je eigen sleeër: stripfiguur-gebrabbel, ook zonder bestanden. Een zaagtand (de stembanden) door drie smalle filters (de
+  // mond: formanten), zodat het als een klinker klinkt: 'a', 'oe', 'ie' ... Een lettergreep schuift van klinker naar klinker (a -> oe = "auw")
+  // en van toonhoogte naar toonhoogte. Geen echte woorden, wel herkenbaar: "auw!", "whoe-hoew!", "hé!".
+  const VOW = { a: [1000, 1550, 3200], e: [620, 2300, 3300], i: [400, 2900, 3700], o: [620, 1050, 3000], oe: [420, 950, 2800], u: [680, 1450, 3000], m: [300, 1100, 2600] };
+  const FG = [1, 0.6, 0.28];   // hoe sterk elke formant klinkt
+  // één lettergreep: start t, duur d, toon [van, (midden,) naar] in Hz, klinkers (pad), h = adem ervoor, peak = luidheid
+  const syl = (t, d, pitch, vowels, peak = 0.5, h = 0) => {
+    peak *= 0.8;   // net onder de effecten, die blijven het belangrijkst
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth';
+    pitch.forEach((f, i) => { const at = t + d * i / Math.max(1, pitch.length - 1); if (i === 0) o.frequency.setValueAtTime(f, at); else o.frequency.exponentialRampToValueAtTime(f, at); });
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.5 + Math.random(); lg.gain.value = pitch[0] * 0.025; lfo.connect(lg).connect(o.frequency);   // wat trilling
+    const a = Math.min(0.03, d * 0.25), r = Math.min(0.08, d * 0.35);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + d - r); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    for (let k = 0; k < 3; k++) {
+      const f = ctx.createBiquadFilter(), fg = ctx.createGain(); f.type = 'bandpass'; f.Q.value = 7 + k * 3; fg.gain.value = FG[k] * (2.4 + k * 1.2);
+      vowels.forEach((v, i) => { const at = t + d * i / Math.max(1, vowels.length - 1), hz = VOW[v][k]; if (i === 0) f.frequency.setValueAtTime(hz, at); else f.frequency.linearRampToValueAtTime(hz, at); });
+      o.connect(f).connect(fg).connect(g);
+    }
+    g.connect(out); o.start(t); o.stop(t + d + 0.05); lfo.start(t); lfo.stop(t + d + 0.05);
+    if (h) burst(Math.max(0, t - 0.04), 'bandpass', 1400, 1100, 0.07, h, 1.2, 0.01);   // de h van "hé" en "hoew"
+  };
+  const V = () => 0.92 + Math.random() * 0.18;   // elke keer een tikje anders, zodat het niet gaat vervelen
+  const VOICES = {
+    crash: (t, k = V()) => syl(t, 0.42, [520 * k, 600 * k, 300 * k], ['a', 'a', 'oe']),                                      // "AUW!"
+    fall: (t, k = V()) => syl(t, 1.15, [620 * k, 700 * k, 260 * k], ['a', 'a', 'a', 'o'], 0.42),                            // "aaaaah!" de afgrond in
+    ravine: (t, k = V()) => VOICES.fall(t, k),
+    buried: (t, k = V()) => { syl(t, 0.3, [300 * k, 260 * k], ['m', 'm'], 0.4); syl(t + 0.34, 0.32, [280 * k, 220 * k], ['m', 'u'], 0.35); },   // "mmm-mpf"
+    rock: (t, k = V()) => syl(t, 0.22, [460 * k, 330 * k], ['o', 'e'], 0.45, 0.12),                                          // "oef"
+    pushed: (t, k = V()) => syl(t, 0.26, [380 * k, 620 * k, 520 * k], ['e', 'e'], 0.5, 0.18),                               // "hé!"
+    push: (t, k = V()) => syl(t, 0.2, [440 * k, 360 * k], ['u', 'a'], 0.45, 0.2),                                            // "hup!"
+    boost: (t, k = V()) => { syl(t, 0.2, [360 * k, 480 * k], ['oe', 'oe'], 0.42); syl(t + 0.2, 0.45, [520 * k, 760 * k, 640 * k], ['oe', 'o', 'oe'], 0.5, 0.16); },   // "whoe-hoew!"
+    jump: (t, k = V()) => syl(t, 0.4, [420 * k, 820 * k], ['i', 'i', 'e'], 0.4, 0.08),                                       // "wiee!"
+    trickland: (t, k = V()) => { syl(t, 0.14, [440 * k, 500 * k], ['i', 'e'], 0.4); syl(t + 0.15, 0.36, [560 * k, 700 * k, 520 * k], ['a', 'a'], 0.48, 0.16); },   // "jiehaa!"
+    hit: (t, k = V()) => syl(t, 0.24, [480 * k, 300 * k], ['o', 'u'], 0.5, 0.15),                                            // "oef!"
+    slip: (t, k = V()) => { for (let i = 0; i < 3; i++) syl(t + i * 0.13, 0.13, [(560 - i * 60) * k, (500 - i * 60) * k], ['oe', 'i'], 0.36); },   // "oei-oei-oei"
+    raak: (t, k = V()) => { for (let i = 0; i < 3; i++) syl(t + i * 0.12, 0.1, [(620 - i * 30) * k, (560 - i * 30) * k], ['a', 'a'], 0.4, 0.2); },   // "ha-ha-ha"
+    item: (t, k = V()) => syl(t + 0.15, 0.32, [380 * k, 560 * k], ['o', 'o'], 0.38),                                         // "ooh!"
+    brakeEmpty: (t, k = V()) => { syl(t, 0.16, [520 * k, 520 * k], ['o', 'u'], 0.42); syl(t + 0.2, 0.28, [400 * k, 340 * k], ['o', 'u'], 0.42); },   // "oh-oh"
+    snow: (t, k = V()) => syl(t, 0.35, [340 * k, 300 * k], ['u', 'u'], 0.36),                                                // "uhh"
+    avEnd: (t, k = V()) => syl(t, 0.5, [440 * k, 280 * k], ['i', 'oe'], 0.36, 0.22),                                         // "pfieuw"
+    finish: (t, k = V()) => { syl(t + 0.3, 0.22, [520 * k, 620 * k], ['i', 'e'], 0.45); syl(t + 0.55, 0.5, [700 * k, 820 * k, 640 * k], ['e', 'e'], 0.5); },   // "jee-ej!"
+  };
+  VOICES.pad = VOICES.boost; VOICES.rocket = VOICES.boost; VOICES.cannon = VOICES.jump; VOICES['use:thermos'] = VOICES.boost; VOICES['use:ster'] = VOICES.trickland;
+  for (const n in VOICES) SHOTS['stem:' + n] = (t) => VOICES[n](t);   // zo rekent test/geluid.mjs ook elk stemmetje na
   return { SHOTS, noiseBuf };
 }
 
@@ -120,6 +165,18 @@ export function createSound() {
     const fn = S.SHOTS[name]; if (!fn) return;
     const t = ctx.currentTime; if (lastEv[name] != null && t - lastEv[name] < 0.06) return;
     lastEv[name] = t; fn(t + 0.005);
+    voice(name, t);
+  }
+
+  // een stemmetje bij de gebeurtenis, maar nooit twee door elkaar; boosts zijn vaak, dus daar hoogstens om de 2,5 s een "whoe-hoew"
+  let talkUntil = 0; const lastVoice = {};
+  const BIG = { crash: 1, fall: 1, ravine: 1, buried: 1, pushed: 1, hit: 1, finish: 1 };   // deze mogen een ander stemmetje onderbreken
+  const GAP = { boost: 2.5, pad: 2.5, rocket: 2.5, jump: 1.5, item: 2, snow: 3, raak: 1 };
+  function voice(name, t) {
+    const fn = S.SHOTS['stem:' + name]; if (!fn) return;
+    if (t < talkUntil && !BIG[name]) return;
+    const gap = GAP[name] || 0.8; if (lastVoice[name] != null && t - lastVoice[name] < gap) return;
+    lastVoice[name] = t; talkUntil = t + 0.7; fn(t + 0.04);
   }
 
   // elk beeld: de doorlopende lagen volgen de slee van de speler
