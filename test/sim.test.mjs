@@ -137,7 +137,7 @@ if (W.id === 'flachau') {
   out.push(`kombocht: zonder remmen erdoor met ${Math.round(komb.r.v * 3.6)} km/u`);
   // buckelpiste
   const mz = W.moguls[0], buck = drive(mz.s0 - 5, 0, 25, 2.6); const hops = buck.evs.filter((e) => e === 'hop').length;
-  if (hops < 4) bad.push(`buckelpiste: ${hops} sprongetjes`); out.push(`buckelpiste: ${hops} sprongetjes`);
+  if (hops < 3) bad.push(`buckelpiste: ${hops} sprongetjes`); out.push(`buckelpiste: ${hops} sprongetjes`);   // 7 dec: alles 25% sneller, dus langere en minder sprongetjes over dezelfde 56 m (was minstens 4)
   // ijskoker: hard tegen de wand zonder crash
   const tz = W.tunnels[0], tun = drive(tz.s0 + 6, 0, 28, 1.2, () => ({ l: true, r: false }));
   if (tun.evs.includes('crash')) bad.push('ijskoker: crash tegen de wand');
