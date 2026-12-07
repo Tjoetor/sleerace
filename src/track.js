@@ -382,7 +382,7 @@ const wig = (sgn) => [
 ];
 export const TRACKS = {
   flachau: {
-    name: 'Flachau', btn: 'Flachau', sub: 'Kemahdhöhe → Altenmarkt', hook: 'alles erin: lawine, kanon, schansen',
+    name: 'Lawinepiste', btn: 'Lawinepiste', sub: 'Kemahdhöhe → Altenmarkt', hook: 'alles erin: lawine, kanon, schansen',
     course: FLACHAU,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },

@@ -36,7 +36,6 @@ const hud = createHud(W, R);
 const STEP = 1 / 120, F = {};
 const STEPNAME = ['', 'a · baan en besturing', 'b · + remmeter en powerslide', 'c · + tegenstanders en klassement', 'd · + items', 'f · + afgrond, brug en duwen'];
 $('tag').textContent = 'Grijs prototype · stap ' + STEPNAME[STAGE];
-$('pName').textContent = W.name;
 $('sub').textContent = W.sub + ' · grijs prototype, stap ' + 'abcdf'[STAGE - 1];
 // spelregels: korte regels met een icoontje (het 3D-beeld zet "Gele blokken" om in "Sneeuwvlokken")
 $('tips').innerHTML = [['CRASH', 'te snel tegen een boom of de wand', 1], ['SPRONG', 'over de oranje schans', 1],
@@ -185,6 +184,34 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', layo
 layout();
 
 // ---- moeilijkheid per speler (startscherm) en verborgen tuning-paneel (drie keer tikken linksboven)
+// ---- pistekeuze op het startscherm: een kaartje per piste met een kaartje van de baan (van links naar rechts), vergrendelde pistes erachter
+const SOON = [['Blauwe Boostbaan', 'lang en snel: boost is alles', ['#2f7de1']], ['Zwarte Muur', 'steil: zuinig met je rem', ['#16181d']]];
+function miniMap(Wd) {
+  const P = Wd.main, ang = Math.atan2(P.x[P.n - 1] - P.x[0], P.z[P.n - 1] - P.z[0]), ca = Math.cos(ang), sa = Math.sin(ang);
+  const u = (i) => P.x[i] * sa + P.z[i] * ca, v = (i) => P.x[i] * ca - P.z[i] * sa;   // u langs de baan (start links), v zijwaarts
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < P.n; i++) { u0 = Math.min(u0, u(i)); u1 = Math.max(u1, u(i)); v0 = Math.min(v0, v(i)); v1 = Math.max(v1, v(i)); }
+  const Wd2 = 170, H = 74, pad = 10, sx = (Wd2 - 2 * pad) / (u1 - u0), sy = Math.min(sx * 3, (H - 2 * pad) / Math.max(1, v1 - v0));
+  const X = (i) => (pad + (u(i) - u0) * sx).toFixed(1), Y = (i) => (H / 2 + (v(i) - (v0 + v1) / 2) * sy).toFixed(1);
+  const seg = (a, b) => { let d = ''; for (let i = a; i <= b; i += 2) d += (i === a ? 'M' : 'L') + X(i) + ' ' + Y(i); return d + 'L' + X(b) + ' ' + Y(b); };
+  const HEX = ['#2f7de1', '#e5352b', '#16181d'];
+  let out = `<path d="${seg(0, P.n - 1)}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (let i = 1, from = 0; i < P.n; i++) if (i === P.n - 1 || P.col[i] !== P.col[from]) { out += `<path d="${seg(from, i)}" fill="none" stroke="${HEX[P.col[from]]}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; from = i; }
+  return `<svg class="mm" viewBox="0 0 ${Wd2} ${H}" preserveAspectRatio="xMidYMid meet">${out}</svg>`;
+}
+function pisteCards(kies) {
+  const host = $('pistes'), LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" fill="#fff"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const squiggle = '<svg class="mm" viewBox="0 0 170 74"><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#8a97a6" stroke-width="5" stroke-linecap="round"/></svg>';
+  const HEX = ['#2f7de1', '#e5352b', '#16181d'];
+  let html = '';
+  for (const id of TRACK_IDS) {
+    const Wd = id === PISTE ? W : buildWorld(id), cols = [...new Set(Wd.main.col)].sort();
+    html += `<button class="pk${id === PISTE ? ' sel' : ''}" data-id="${id}">${miniMap(Wd)}<div class="lv">${cols.map((c) => `<i style="background:${HEX[c]}"></i>`).join('')}</div><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`;
+  }
+  for (const [name, hook, cols] of SOON) html += `<button class="pk lock" disabled>${squiggle}<div class="lv">${cols.map((c) => `<i style="background:${c}"></i>`).join('')}</div><span class="lk">${LOCK}</span><div class="pt"><b>${name}</b><small>Binnenkort: ${hook}</small></div></button>`;
+  host.innerHTML = html;
+  host.querySelectorAll('.pk[data-id]').forEach((b) => b.addEventListener('click', () => kies(b.dataset.id)));
+  const sel = host.querySelector('.pk.sel'); if (sel) requestAnimationFrame(() => { host.scrollLeft = sel.offsetLeft - (host.clientWidth - sel.offsetWidth) / 2; });
+}
 function seg(host, label, opts, get, setv) {
   const row = document.createElement('div'); row.className = 'seg';
   const l = document.createElement('span'); l.textContent = label; row.appendChild(l);
@@ -199,9 +226,7 @@ if (STAGE >= 5) {
     else goPiste(v);
   };
   seg(host, 'Piste', TRACK_IDS.map((id) => [TRACKS[id].btn, id]), () => PISTE, kies);
-  // pijltjes op de pistekaart van het startscherm: zelfde keuze
-  if (TRACK_IDS.length > 1) { const step = (d) => kies(TRACK_IDS[(TRACK_IDS.indexOf(PISTE) + d + TRACK_IDS.length) % TRACK_IDS.length]);
-    for (const [id, d] of [['pPrev', -1], ['pNext', 1]]) { $(id).classList.remove('hide'); $(id).addEventListener('click', () => step(d)); } }
+  pisteCards(kies);
   seg(host, 'Stuurhulp', [['Uit', false], ['Aan', true]], () => S.assist, (v) => { S.assist = v; });
   seg(host, 'Tegenstanders', [['Traag', 0], ['Normaal', 1], ['Snel', 2]], () => S.ai, (v) => { S.ai = v; });
   seg(host, 'Rem laadt op', [['Normaal', false], ['2x sneller', true]], () => S.fastRegen, (v) => { S.fastRegen = v; });
