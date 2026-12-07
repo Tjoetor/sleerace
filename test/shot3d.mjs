@@ -35,6 +35,7 @@ if (process.argv[1].endsWith('shot3d.mjs')) {
       g.start(); g.tick(3.05);
       if (opt === 'pad1') { p.path = 1; p.s = s; p.d = 0; p.v = 14; }
       else if (s > 0) { p.path = 0; p.s = s; p.d = 0; p.v = 14; }
+      const dAt = /@(-?[\d.]+)/.exec(opt); if (dAt) p.d = Number(dAt[1]);   // optie@d: de slee op d meter van het midden zetten (bv. vrij@-4)
       if (/^(L|R|B|vrij)/.test(opt)) { for (const r of g.R.racers) if (r !== p) r.s = Math.max(0, p.s - 150); }   // de anderen uit de weg
       if (/^[LRB]$/.test(opt)) { g.setAuto(false); g.feet.l = opt !== 'R'; g.feet.r = opt !== 'L'; }
       if (opt === 'none') g.setAuto(false);

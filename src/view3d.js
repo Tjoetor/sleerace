@@ -448,7 +448,7 @@ export function createView(canvas, W) {
   boughTex.wrapS = boughTex.wrapT = THREE.ClampToEdgeWrapping;
   const treeMat = new THREE.MeshLambertMaterial({ map: boughTex, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
   treeMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.05, 0.032), 0.82);'); };   // onderkant van een tak: donker, geen sneeuw
-  function heroTreeGeo(seed) {
+  function heroTreeGeo(seed, trim = false) {   // trim: boom óp de piste, onderaan zonder takken (je rijdt eronderdoor tot tegen de valmat, zoals de slee het voelt)
     const r = rng(seed), pos = [], uv = [], col = [], idx = [];
     const V = (x, y, z, u, v, c) => { pos.push(x, y, z); uv.push(u, v); col.push(c, c, c); return pos.length / 3 - 1; };
     const VC = (x, y, z, u, v, c) => { pos.push(x, y, z); uv.push(u, v); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; };
@@ -462,12 +462,13 @@ export function createView(canvas, W) {
     const band = (A, B) => { for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length; tri(A[i], B[i], A[j], true); tri(A[j], B[i], B[j], true); } };
     const bark = [0.3, 0.21, 0.15], dark = [0.03, 0.075, 0.05];
     band(ring(0.3, -0.5, bark), ring(0.2, 3.2, bark));
-    const stem = [0.1, 0.085, 0.06], c0 = ring(2.0, 1.4, dark, 7), c1 = ring(0.9, 5.8, dark, 7), c1b = ring(0.26, 8.6, stem, 7), c2 = ring(0.1, 12.8, stem, 7); band(c0, c1); band(c1, c1b); band(c1b, c2);
+    const stem = [0.1, 0.085, 0.06], c0 = trim ? ring(0.9, 3.4, dark, 7) : ring(2.0, 1.4, dark, 7), c1 = ring(0.9, 5.8, dark, 7), c1b = ring(0.26, 8.6, stem, 7), c2 = ring(0.1, 12.8, stem, 7); band(c0, c1); band(c1, c1b); band(c1b, c2);
     const N = 13;
     for (let i = 0; i < N; i++) {
       const t = i / (N - 1), y = 1.9 + i * 0.89 + (r() - 0.5) * 0.12, L0 = lerp(4.0, 0.95, Math.pow(t, 1.12)), n = Math.round(lerp(9, 5, t));
       for (let k = 0; k < n; k++) {
         const az = (k / n) * 6.2832 + i * 0.83 + (r() - 0.5) * 0.45, L = L0 * (0.8 + r() * 0.4), wd = L * 0.5, droop = (0.3 + r() * 0.24) * (1 - t * 0.3) + (i === 0 ? 0.12 : 0), ca = Math.cos(az), sa = Math.sin(az), st = [];
+        if (trim && y - L * (droop + 0.16) < 3.1) continue;
         for (const [q, sh] of [[0, 0.55], [1, 1]]) {
           const rad = 0.1 + L * q * 0.95, yy = y - L * droop * q, sag = 0.16 * L;
           st.push([V(ca * rad + sa * wd, yy - sag, sa * rad - ca * wd, 0.08, 0.012 + q * 0.95, sh), V(ca * rad, yy, sa * rad, 0.5, 0.012 + q * 0.95, sh), V(ca * rad - sa * wd, yy - sag, sa * rad + ca * wd, 0.92, 0.012 + q * 0.95, sh)]);
@@ -479,7 +480,7 @@ export function createView(canvas, W) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     return g;
   }
-  const heroGeo = heroTreeGeo(21);
+  const heroGeo = heroTreeGeo(21), pisteTreeGeo = heroTreeGeo(21, true);
   // plaatje van de boom voor de verre bomen
   const impostorTex = (() => {
     const rt = new THREE.WebGLRenderTarget(256, 512, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
@@ -516,19 +517,21 @@ export function createView(canvas, W) {
       if (pick > forestMask(px, pz) * 0.9 + 0.05) continue;
       far.push([px, s.h - 0.3, pz, sc, rot, tone]);
     }
+    const pisteTrees = [];
     const inCave = (o) => (W.tunnels || []).some((z) => z.cave && z.path === o.path && o.s > z.s0 && o.s < z.s1);
-    for (const o of W.obstacles) { if (o.mover || inCave(o)) continue; const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; near.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
+    for (const o of W.obstacles) { if (o.mover || inCave(o)) continue; const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; pisteTrees.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
     const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     const fill = (im, t, i) => { Qn.setFromAxisAngle(YA, t[4]); Sc.set(t[3], t[3] * (0.9 + (i % 7) * 0.04), t[3]); M.compose(V.set(t[0], t[1], t[2]), Qn, Sc); im.setMatrixAt(i, M); im.setColorAt(i, c.setRGB(t[5], t[5], Math.min(1, t[5] * 1.03))); };
     const hb = instancedBands(heroGeo, treeMat, near, (t) => t[2], fill, true, 'bomen dichtbij'), ib = instancedBands(impostorGeo, impostorMat, near, (t) => t[2], fill, false, 'bomen ver');
     for (const [k, m] of hb) treeLod.push([k, m, ib.get(k)]);     // dezelfde bomen in twee versies: dichtbij de echte, verderop het plaatje
     instancedBands(impostorGeo, impostorMat, far, (t) => t[2], fill, false, 'bomen ver');
+    if (pisteTrees.length) { const im = new THREE.InstancedMesh(pisteTreeGeo, treeMat, pisteTrees.length); pisteTrees.forEach((t, i) => fill(im, t, i)); im.castShadow = true; im.frustumCulled = false; scene.add(im); }   // bomen op de piste: altijd de echte boom
   }
   // ijspilaar in de grot: van vloer tot plafond, in plaats van een boom
   for (const o of W.obstacles) {
     if (o.mover || !(W.tunnels || []).some((z) => z.cave && z.path === o.path && o.s > z.s0 && o.s < z.s1)) continue;
     const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d, hgt = (F0.wr - F0.wl) / 2 + 2.6;
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(o.r * 0.8, o.r * 1.3, hgt + 1, 7), new THREE.MeshStandardMaterial({ color: 0x9fe6ff, roughness: 0.15, metalness: 0.1, emissive: 0x2a8fc0, emissiveIntensity: 0.6 }));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(o.r * 0.75, o.r, hgt + 1, 7), new THREE.MeshStandardMaterial({ color: 0x9fe6ff, roughness: 0.15, metalness: 0.1, emissive: 0x2a8fc0, emissiveIntensity: 0.6 }));
     m.position.set(x, F0.y + hgt / 2 - 0.5, z); m.castShadow = true; scene.add(m);
   }
   // valmat rond een boom op de piste (zoals op echte pistes)
@@ -675,6 +678,13 @@ export function createView(canvas, W) {
     W.main.at(s, F);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 512), label(text, bg));
     m.position.set(F.x + Math.cos(F.th) * d, F.y + 7.2, F.z + Math.sin(F.th) * d); m.rotation.y = -F.th; scene.add(m);
+    // in de grot: het bord hangt onder het ijsplafond (anders steekt het door de boog of hangt het erboven) en is hooguit zo breed dat het past
+    if ((W.tunnels || []).some((z) => z.cave && z.path === 0 && s > z.s0 && s < z.s1)) {
+      const R = (F.wr - F.wl) / 2 + 2.35, off = Math.abs(d - (F.wl + F.wr) / 2);
+      let k = 1, y = 7.2;
+      for (; k > 0.45; k -= 0.05) { const hw = w * k / 2, hh = w * k * 160 / 512 / 2; y = Math.min(7.2, Math.sqrt(Math.max(0, R * R - (off + hw) ** 2)) - 0.4 - 0.4 - hh); if (y >= 3.8) break; }
+      m.scale.set(k, k, 1); m.position.y = F.y + Math.max(3.8, y);
+    }
   };
   board(W.sA - 6, W.dB0, '← SHORTCUT', '#16181d', 9);
   board(W.sA - 6, 1.5, 'VEILIG →', '#e5352b', 9);

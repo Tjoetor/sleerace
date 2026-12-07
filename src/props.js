@@ -59,59 +59,141 @@ export function buildProps(THREE, scene, W, mat) {
   const box = (w, h, d, hex) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(hex));
 
   // ---- ijskoker: een halve buis van ijs over de piste. Buiten licht, binnen donker met lichtbogen.
+  // Grot (IJsgrot, 7 dec, Andy: "je sleet doorheen elementen"): wat je ziet, volgt nu wat de slee voelt.
+  // - de boog loopt mee met de kombocht (anders zakt het plafond aan de hoge kant tot op je hoofd);
+  // - aan een open rand (ijsbrug, ijsrand) loopt de wand diep de kloof in, zodat je er niet doorheen valt;
+  // - bij de splitsing krijgt elke baan haar eigen boog die op de wal tussen de banen landt, met een ijswand ervoor en erachter.
+  const caveFork = (W.tunnels || []).some((t) => t.cave && t.path === 1);
+  const pieces = [];
   for (const t of W.tunnels || []) {
-    const P = W.paths[t.path], SEG = 14, idx = [];
-    const shell = (off) => {   // posities van de buis, 'off' meter naar binnen
-      const pos = [];
-      for (let s = t.s0; s <= t.s1 + 0.01; s += 2) {
-        P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + (t.cave ? 2.6 : 1.7) - off, cx = Math.cos(F.th), sx = Math.sin(F.th), hy = t.cave ? 1.0 : 0.82;
-        for (let k = 0; k <= SEG; k++) { const a = Math.PI * k / SEG, d = mid - Math.cos(a) * rad, bump = t.cave ? Math.sin(s * 0.37 + k * 1.9) * 0.35 + Math.sin(s * 0.11 + k) * 0.5 : 0; pos.push(F.x + cx * d, F.y - 0.4 + Math.sin(a) * (rad + bump) * hy, F.z + sx * d); }
+    if (caveFork && t.cave && t.path === 0 && t.s0 < W.sA && t.s1 > W.sB) {
+      pieces.push({ t, s0: t.s0, s1: W.sA - 0.01, e0: true }, { t, s0: W.sA, s1: W.sB - 0.01, fork: true }, { t, s0: W.sB, s1: t.s1, e1: true });
+    } else pieces.push({ t, s0: t.s0, s1: t.s1, e0: true, e1: true, fork: caveFork && t.cave && t.path === 1 });
+  }
+  // afstand van een randpunt tot de andere baan (alleen tussen de splitsing en het samenkomen)
+  const other = (p) => {
+    const P = W.paths[p], pts = [];
+    if (p === 1) for (let s = 0; s <= P.len; s += 2) { P.at(s, F); pts.push([F.x, F.z, (F.wr - F.wl) / 2, F.x + Math.cos(F.th) * (F.wl + F.wr) / 2, F.z + Math.sin(F.th) * (F.wl + F.wr) / 2]); }
+    else for (let s = W.sA; s < W.sB; s += 2) { P.at(s, F); pts.push([F.x, F.z, (F.wr - F.wl) / 2, F.x + Math.cos(F.th) * (F.wl + F.wr) / 2, F.z + Math.sin(F.th) * (F.wl + F.wr) / 2]); }
+    return pts;
+  };
+  const others = caveFork ? [other(0), other(1)] : null;
+  const gapTo = (pts, x, z) => { let g = 99; for (const q of pts) g = Math.min(g, Math.hypot(x - q[3], z - q[4]) - q[2]); return g; };
+  const SEG = 14, RING = SEG + 3;
+  const rings = (pc) => {
+    const { t } = pc, P = W.paths[t.path], base = t.cave ? 2.6 : 1.7, out = [], ss = [];
+    for (let s = pc.s0; s < pc.s1 - 0.5; s += 2) ss.push(s); ss.push(pc.s1);
+    for (const s of ss) {
+      P.at(s, F); const cx = Math.cos(F.th), sx = Math.sin(F.th);
+      let mL = base, mR = base;
+      if (pc.fork) {
+        const pts = others[1 - t.path];
+        mL = Math.max(0.25, Math.min(base, gapTo(pts, F.x + cx * F.wl, F.z + sx * F.wl) / 2));
+        mR = Math.max(0.25, Math.min(base, gapTo(pts, F.x + cx * F.wr, F.z + sx * F.wr) / 2));
       }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-    };
-    const n = Math.floor((t.s1 - t.s0) / 2) + 1;
-    for (let r = 0; r < n - 1; r++) for (let k = 0; k < SEG; k++) { const a = r * (SEG + 1) + k, b = a + 1, c = a + SEG + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-    const ice = mat(0xcfe6f4); ice.side = THREE.DoubleSide;
-    const outer = add(new THREE.Mesh(shell(0), ice)); outer.receiveShadow = true;
-    if (!t.cave) add(new THREE.Mesh(shell(0.2), new THREE.MeshBasicMaterial({ color: 0x2f4d66, side: THREE.DoubleSide })), false);
+      if (t.cave && F.eL === 1) mL = 7;   // boven een kloof is de grot breder: wie valt (en de camera erachter) blijft binnen het ijs
+      if (t.cave && F.eR === 1) mR = 7;
+      const dL = F.wl - mL, dR = F.wr + mR;
+      out.push({ s, x: F.x, y: F.y, z: F.z, cx, sx, wl: F.wl, wr: F.wr, bk: F.bk, mid: (dL + dR) / 2, rad: (dR - dL) / 2, mL, mR, openL: t.cave && F.eL === 1, openR: t.cave && F.eR === 1 });
+    }
+    return out;
+  };
+  const floorY = (R, d) => R.y + bankY(R, Math.min(R.wr, Math.max(R.wl, d)));
+  // punt k op de boog van ring R, 'off' meter naar binnen; k = -1 en SEG + 1 zijn de voeten (diep de kloof in aan een open rand)
+  const vtx = (R, t, k, off) => {
+    const hy = t.cave ? 1.0 : 0.82;
+    if (k < 0 || k > SEG) {
+      const left = k < 0, open = left ? R.openL : R.openR, edge = left ? R.mid - R.rad + off : R.mid + R.rad - off;
+      const d = open ? edge + (left ? -16 : 16) : edge;
+      return [R.x + R.cx * d, open ? R.y - 80 : floorY(R, edge) - 1.6, R.z + R.sx * d];
+    }
+    const a = Math.PI * k / SEG, rr = R.rad - off, d = R.mid - Math.cos(a) * rr, bump = t.cave ? Math.sin(R.s * 0.37 + k * 1.9) * 0.35 + Math.sin(R.s * 0.11 + k) * 0.5 : 0;
+    return [R.x + R.cx * d, floorY(R, d) - 0.4 + Math.sin(a) * (rr + bump) * hy, R.z + R.sx * d];
+  };
+  const tubeGeo = (rs, t, off) => {
+    const pos = [], idx = [];
+    for (const R of rs) for (let k = -1; k <= SEG + 1; k++) pos.push(...vtx(R, t, k, off));
+    for (let r = 0; r < rs.length - 1; r++) for (let k = 0; k < RING - 1; k++) { const a = r * RING + k, b = a + 1, c = a + RING, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  const RS = new Map();
+  const iceOut = mat(0xcfe6f4); iceOut.side = THREE.DoubleSide;
+  const caveIn = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  for (const pc of pieces) {
+    const { t } = pc, P = W.paths[t.path], rs = rings(pc); RS.set(pc, rs);
+    const outer = add(new THREE.Mesh(tubeGeo(rs, t, 0), iceOut)); outer.receiveShadow = true;
+    if (!t.cave) add(new THREE.Mesh(tubeGeo(rs, t, 0.2), new THREE.MeshBasicMaterial({ color: 0x2f4d66, side: THREE.DoubleSide })), false);
     else {
       // grot: binnenkant van gloeiend ijs, lichter onderaan, dieper blauw bovenaan (kleur per hoekpunt, geen licht nodig)
-      const g = shell(0.25), cols = [], pa = g.getAttribute('position');
-      for (let i = 0; i < pa.count; i++) { const k = i % (SEG + 1), up = Math.sin(Math.PI * k / SEG), n = Math.sin(i * 12.9898) * 0.5 + 0.5; cols.push(0.35 - up * 0.25 + n * 0.1, 0.75 - up * 0.35 + n * 0.1, 0.98 - up * 0.2); }
+      const g = tubeGeo(rs, t, 0.25), cols = [], pa = g.getAttribute('position');
+      for (let i = 0; i < pa.count; i++) { const kk = (i % RING) - 1, k = Math.min(SEG, Math.max(0, kk)), up = kk < 0 || kk > SEG ? 0.9 : Math.sin(Math.PI * k / SEG), n = Math.sin(i * 12.9898) * 0.5 + 0.5; cols.push(0.35 - up * 0.25 + n * 0.1, 0.75 - up * 0.35 + n * 0.1, 0.98 - up * 0.2); }
       g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-      add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), false);
-      // ijspegels aan het plafond en kristallen langs de wand
+      add(new THREE.Mesh(g, caveIn), false);
+      // ijspegels aan het plafond en kristallen langs de wand. Een pegel hangt nooit lager dan 4,3 m boven de sneeuw
+      // (hoofd en camera blijven eronder) en niet boven een schans of spleet, waar je hoger vliegt.
       const peg = new THREE.ConeGeometry(0.35, 1, 5); peg.rotateX(Math.PI); peg.translate(0, -0.5, 0);
       const kri = new THREE.OctahedronGeometry(0.6, 0); kri.scale(0.6, 1.6, 0.6);
       const pegs = [], kris = [], dm = new THREE.Object3D();
-      let q = 7;
+      let q = 7 + Math.round(pc.s0);
       const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
-      for (let s = t.s0 + 3; s < t.s1 - 3; s += 2.2) {
-        P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + 2.6 - 0.35, cx = Math.cos(F.th), sx = Math.sin(F.th);
+      const nearJump = (s) => W.jumps.some((j) => j.path === t.path && s > j.s - j.len && s < j.s + 60);
+      for (let i = 1; i < rs.length - 1; i++) {
+        const R = rs[i]; if (R.s < t.s0 + 3 || R.s > t.s1 - 3) continue;
+        const jump = nearJump(R.s);
         for (let j = 0; j < 2; j++) {
-          const a = Math.PI * (0.25 + rnd() * 0.5), d = mid - Math.cos(a) * rad, len = 0.8 + rnd() * 2.2;
-          dm.position.set(F.x + cx * d, F.y - 0.4 + Math.sin(a) * rad, F.z + sx * d); dm.rotation.set(0, rnd() * 6, 0); dm.scale.set(0.6 + rnd() * 0.8, len, 0.6 + rnd() * 0.8); dm.updateMatrix(); pegs.push(dm.matrix.clone());
+          const a = Math.PI * (0.3 + rnd() * 0.4), rr = R.rad - 0.35, d = R.mid - Math.cos(a) * rr, y = floorY(R, d) - 0.4 + Math.sin(a) * rr, sxz = 0.6 + rnd() * 0.8, sz2 = 0.6 + rnd() * 0.8, rot = rnd() * 6;
+          const len = Math.min(0.6 + rnd() * 1.1, y - floorY(R, d) - 4.3);
+          if (jump || len < 0.35) continue;
+          dm.position.set(R.x + R.cx * d, y, R.z + R.sx * d); dm.rotation.set(0, rot, 0); dm.scale.set(sxz, len, sz2); dm.updateMatrix(); pegs.push(dm.matrix.clone());
         }
-        if (rnd() < 0.6) { const sd = rnd() < 0.5 ? -1 : 1, d = sd > 0 ? F.wr + 1.2 + rnd() : F.wl - 1.2 - rnd(); dm.position.set(F.x + cx * d, F.y + 0.3, F.z + sx * d); dm.rotation.set((rnd() - 0.5) * 0.8, rnd() * 6, -sd * (0.3 + rnd() * 0.4)); const k = 0.7 + rnd() * 1.4; dm.scale.set(k, k, k); dm.updateMatrix(); kris.push(dm.matrix.clone()); }
+        if (rnd() < 0.6) {
+          const sd = rnd() < 0.5 ? -1 : 1, open = sd > 0 ? R.openR : R.openL, m = sd > 0 ? R.mR : R.mL, d = sd > 0 ? R.wr + 1.2 + rnd() * 0.8 : R.wl - 1.2 - rnd() * 0.8;
+          const tilt = (rnd() - 0.5) * 0.8, rot = rnd() * 6, lean = 0.3 + rnd() * 0.4, k = 0.7 + rnd() * 1.4;
+          if (open || m < 2.4) continue;   // geen kristal boven de kloof of op de wal tussen twee banen
+          dm.position.set(R.x + R.cx * d, floorY(R, d) + 0.3, R.z + R.sx * d); dm.rotation.set(tilt, rot, -sd * lean); dm.scale.set(k, k, k); dm.updateMatrix(); kris.push(dm.matrix.clone());
+        }
       }
       for (const [geo, list, m] of [[peg, pegs, new THREE.MeshBasicMaterial({ color: 0xd9f6ff })], [kri, kris, new THREE.MeshBasicMaterial({ color: 0x7fe3ff })]]) {
+        if (!list.length) continue;
         const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false);
       }
     }
     // ingang, uitgang en lichtbogen: blokjes langs de boog, als twee verzamelingen (weinig tekenopdrachten)
     const ends = [], lights = [], dummy = new THREE.Object3D();
-    for (let i = 0; i < n; i++) {
-      const s = t.s0 + i * 2, end = i === 0 || i === n - 1, lit = i % (t.cave ? 12 : 8) === 4; if (!end && !lit) continue;
-      P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + (t.cave ? 2.6 : 1.7), cx = Math.cos(F.th), sx = Math.sin(F.th);
+    rs.forEach((R, i) => {
+      const end = (i === 0 && pc.e0) || (i === rs.length - 1 && pc.e1), lit = Math.round((R.s - t.s0) / 2) % (t.cave ? 12 : 8) === 4; if (!end && !lit) return;
       for (let k = 0; k < SEG; k++) {
-        const a = Math.PI * (k + 0.5) / SEG, r2 = rad + (end ? 0.3 : -0.45), d = mid - Math.cos(a) * r2;
-        dummy.position.set(F.x + cx * d, F.y - 0.4 + Math.sin(a) * r2 * (t.cave ? 1.0 : 0.82), F.z + sx * d); dummy.lookAt(F.x + cx * mid, F.y - 0.4, F.z + sx * mid);
-        dummy.scale.set(end ? 1.3 : 0.5, Math.PI * rad / SEG * 1.08, 0.45); dummy.updateMatrix(); (end ? ends : lights).push(dummy.matrix.clone());
+        const a = Math.PI * (k + 0.5) / SEG, r2 = R.rad + (end ? 0.3 : -0.45), d = R.mid - Math.cos(a) * r2, fy = floorY(R, d);
+        dummy.position.set(R.x + R.cx * d, fy - 0.4 + Math.sin(a) * r2 * (t.cave ? 1.0 : 0.82), R.z + R.sx * d); dummy.lookAt(R.x + R.cx * R.mid, fy - 0.4, R.z + R.sx * R.mid);
+        dummy.scale.set(end ? 1.3 : 0.5, Math.PI * R.rad / SEG * 1.08, 0.45); dummy.updateMatrix(); (end ? ends : lights).push(dummy.matrix.clone());
       }
-    }
+    });
     const unit = new THREE.BoxGeometry(1, 1, 1);
     for (const [list, m] of [[ends, mat(0x39c6f0)], [lights, new THREE.MeshBasicMaterial({ color: 0xbff2ff })]]) {
+      if (!list.length) continue;
       const im = new THREE.InstancedMesh(unit, m, list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false);
+    }
+  }
+  // splitsing in de grot: een ijswand tussen de grote boog (voor de splitsing) en de twee kleinere bogen erachter, en net zo bij het samenkomen
+  if (caveFork) {
+    const main = pieces.filter((pc) => pc.t.path === 0 && pc.t.cave), sc = pieces.find((pc) => pc.t.path === 1);
+    const capAt = (big, mn, sr, t) => {
+      const pts = [];
+      for (let k = 0; k <= SEG; k++) pts.push(vtx(big, t, k, 0.1));          // grote boog, van links over de top naar rechts
+      for (let k = SEG; k >= 0; k--) pts.push(vtx(mn, t, k, 0.1));           // terug over de boog van de gewone baan (rechts)
+      for (let k = SEG; k >= 0; k--) pts.push(vtx(sr, t, k, 0.1));           // en over die van de shortcut (links)
+      const ox = big.x, oz = big.z, flat = [], P3 = [];
+      for (const p of pts) { const u = (p[0] - ox) * big.cx + (p[2] - oz) * big.sx; if (flat.length && Math.hypot(u - flat[flat.length - 1].x, p[1] - flat[flat.length - 1].y) < 0.05) continue; flat.push(new THREE.Vector2(u, p[1])); P3.push(p); }
+      if (flat.length > 3 && flat[0].distanceTo(flat[flat.length - 1]) < 0.05) { flat.pop(); P3.pop(); }
+      const tri = THREE.ShapeUtils.triangulateShape(flat, []), pos = [];
+      for (const [a, b, c] of tri) pos.push(...P3[a], ...P3[b], ...P3[c]);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x5f9fd0, side: THREE.DoubleSide })), false);
+    };
+    if (main.length === 3 && sc) {
+      const [a, m, b] = main.map((pc) => RS.get(pc)), s = RS.get(sc);
+      capAt(a[a.length - 1], m[0], s[0], sc.t);
+      capAt(b[0], m[m.length - 1], s[s.length - 1], sc.t);
     }
   }
 
