@@ -8,6 +8,7 @@
 // buildSounds(ctx, out) werkt ook op een OfflineAudioContext: zo rekent test/geluid.mjs elk geluid uit en kijkt het na of er iets klinkt.
 
 const KEY = 'sleerace.geluid';
+const VOICE_URL = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3LdaAWAz8Vu54KIso703APksfIZ/084748ea-3e0a-4721-9bca-cd7efd5c8989.json';
 
 export function buildSounds(ctx, out) {
   // ruis voor wind, sneeuw, klappen: twee seconden, in een lus
@@ -148,6 +149,7 @@ export function createSound() {
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;   // veel geluiden tegelijk mogen niet kraken
       master.connect(comp).connect(ctx.destination);
       S = buildSounds(ctx, master);
+      loadVoices();
       // doorlopende lagen: elk een ruisbron door een filter, met een eigen volume dat frame() bijstelt
       const layer = (kind, f, q) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = S.noiseBuf; s.loop = true; fl.type = kind; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(master); s.start(0, Math.random()); return { f: fl, g }; };
       loops = { wind: layer('bandpass', 500, 0.6), glide: layer('lowpass', 500, 0.5), slide: layer('highpass', 2600, 0.7), roar: layer('bandpass', 260, 1.4), rumble: layer('lowpass', 110, 0.7) };
@@ -176,7 +178,23 @@ export function createSound() {
     const fn = S.SHOTS['stem:' + name]; if (!fn) return;
     if (t < talkUntil && !BIG[name]) return;
     const gap = GAP[name] || 0.8; if (lastVoice[name] != null && t - lastVoice[name] < gap) return;
-    lastVoice[name] = t; talkUntil = t + 0.7; fn(t + 0.04);
+    lastVoice[name] = t;
+    const buf = SAMPLES[SAMPLE_OF[name] || name];
+    if (buf) { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = 0.75; src.connect(g).connect(master); src.start(t + 0.03); talkUntil = t + buf.duration; return; }
+    talkUntil = t + 0.7; fn(t + 0.04);
+  }
+
+  // Echte kinderstemmen (gemaakt met AI via Higgsfield): één klein bestand met 15 korte mp3's, opgehaald bij de eerste aanraking.
+  // Lukt dat niet (geen internet, bestand weg), dan blijft het stripfiguur-gebrabbel hierboven.
+  const SAMPLES = {};
+  const SAMPLE_OF = { ravine: 'fall', pad: 'boost', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
+  let voicesAsked = false;
+  function loadVoices() {
+    if (voicesAsked || typeof fetch === 'undefined') return; voicesAsked = true;
+    fetch(VOICE_URL).then((r) => (r.ok ? r.json() : {})).then((all) => Promise.all(Object.entries(all).map(([n, b64]) => {
+      const bin = atob(b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Promise((ok) => ctx.decodeAudioData(bytes.buffer, (b) => { SAMPLES[n] = b; ok(); }, () => ok()));   // oude Safari: geen promise-versie
+    }))).catch(() => {});
   }
 
   // elk beeld: de doorlopende lagen volgen de slee van de speler
@@ -202,5 +220,5 @@ export function createSound() {
   }
   const names = () => { const off = new OfflineAudioContext(1, 4410, 44100); return Object.keys(buildSounds(off, off.destination).SHOTS); };
   const levels = () => (loops ? Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])) : null);
-  return { unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
+  return { voices: () => Object.keys(SAMPLES), unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
 }
