@@ -1,4 +1,4 @@
-// Zelfde controle als online.mjs, maar op de 3D-proef (docs/3d, na `node build3d.mjs`). Met ?geenbeeld=1: alles loopt, alleen het tekenen zelf wordt overgeslagen, want software-render is hier te traag voor twee tabbladen in echte tijd.
+// Zelfde controle als online.mjs, maar op de 3D-proef (docs, na `node build3d.mjs`). Met ?geenbeeld=1: alles loopt, alleen het tekenen zelf wordt overgeslagen, want software-render is hier te traag voor twee tabbladen in echte tijd.
 // lobby, starterrol, gezamenlijke start, elkaars slee zien rijden, en remmen met twee voeten die niet precies gelijk landen.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const require = createRequire('/opt/npm-tools/node_modules/');
 const { chromium } = require('playwright');
 import { serve3d } from './shot3d.mjs';
-const srv = serve3d();   // de 3D-proef: docs/3d met de modellen als losse bestanden
+const srv = serve3d();   // de 3D-proef: docs met de modellen als losse bestanden
 const LAG = Number(process.argv[2]) || 0;   // node test/online.mjs 150 = dezelfde test met 150 ms vertraging tussen de tabbladen
 const url = `http://localhost:${srv.address().port}/?k=TEST&lokaal=1&kw=0&geenbeeld=1` + (LAG ? '&vertraging=' + LAG : '');
 if (LAG) console.log(`met ${LAG} ms vertraging`);

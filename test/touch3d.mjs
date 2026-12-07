@@ -1,4 +1,4 @@
-// Zelfde controle als touch.mjs, maar op de 3D-proef (docs/3d, na `node build3d.mjs`).
+// Zelfde controle als touch.mjs, maar op de 3D-proef (docs, na `node build3d.mjs`).
 import { createRequire } from 'node:module';
 const require = createRequire('/opt/npm-tools/node_modules/');
 const { chromium } = require('playwright');

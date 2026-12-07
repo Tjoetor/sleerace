@@ -1,4 +1,4 @@
-// Headless controle van de 3D-proef (docs/3d, na `node build3d.mjs`): laadt de pagina via een lokale server (de modellen zijn losse bestanden),
+// Headless controle van de 3D-proef (docs, na `node build3d.mjs`): laadt de pagina via een lokale server (de modellen zijn losse bestanden),
 // zet de speler op een plek, rijdt even met de stuurautomaat en maakt een schermafbeelding. Software-render: traag, geen maat voor de iPad.
 // Gebruik: node test/shot3d.mjs <map> "naam|s|seconden|optie;..." [BxH] [extra query]   optie: safe | short | none | finish | menu | pad1 (in de shortcut) | L, R, B (voet links, rechts, beide) | vrij (de anderen uit de weg)
 import { createRequire } from 'node:module';
@@ -7,7 +7,7 @@ import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 const require = createRequire('/opt/npm-tools/node_modules/');
 const { chromium } = require('playwright');
 export function serve3d() {
-  const root = process.cwd() + '/docs/3d';
+  const root = process.cwd() + '/docs';
   return createServer((q, s) => {
     const p = q.url.split('?')[0], f = root + (p === '/' ? '/index.html' : p);
     if (!existsSync(f) || p.includes('..')) { s.statusCode = 404; return s.end('niet gevonden'); }

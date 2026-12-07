@@ -1,6 +1,6 @@
 // Maakt de vier modellen voor de 3D-proef uit de twee bronmodellen van Andy's Mac (~/Claude/Sleerace/v3/models/).
 // Gebruik (eenmalig, los van het spel):  npm i --no-save @gltf-transform/core @gltf-transform/functions meshoptimizer
-//                                        node tools3d/lod.mjs <map met kid_sled.glb en kid_sled_brake.glb> docs/3d/assets
+//                                        node tools3d/lod.mjs <map met kid_sled.glb en kid_sled_brake.glb> docs/assets
 // hi = voor de speler (slee-onderdelen samengevoegd per materiaal); lo = voor de andere sleeën (kind uitgedund).
 import { NodeIO } from '@gltf-transform/core';
 import { flatten, join, weld, simplify, dedup, prune } from '@gltf-transform/functions';
