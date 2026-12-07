@@ -282,7 +282,12 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       }
       // boostplaat en poortjes
       for (const p of W.pads || []) if (p.path === r.path && s0 < p.s && r.s >= p.s && Math.abs(r.d - p.d) < p.hw) { r.boost = Math.max(r.boost, T.padBoost); r.ev.push('pad'); }
-      for (const q of W.gates || []) if (q.path === r.path && s0 < q.s && r.s >= q.s && Math.abs(r.d - q.d) < q.hw) { r.boost = Math.min(1, r.boost + T.gateBoost); r.ev.push('gate'); }
+      for (const q of W.gates || []) {
+        if (q.path !== r.path || !(s0 < q.s && r.s >= q.s)) continue;
+        const dd = r.d - q.d, pole = Math.abs(Math.abs(dd) - q.hw) < 0.45 && r.h < 2.3;   // de stokken van het poortje zijn echt: erop botsen kost snelheid (geen crash)
+        if (pole) { if (r.v > 6) r.v *= 0.8; r.vd = (Math.abs(dd) < q.hw ? -Math.sign(dd || 1) : Math.sign(dd || 1)) * 2; r.ev.push('bump'); }
+        else if (Math.abs(dd) < q.hw) { r.boost = Math.min(1, r.boost + T.gateBoost); r.ev.push('gate'); }
+      }
       for (const j of W.jumps) {
         if (j.path !== r.path || Math.abs(r.d - j.d) >= j.hw) continue;
         const a0 = j.s - j.len / 2, lip = j.s + j.len / 2;
@@ -366,6 +371,7 @@ export function autopilot(r, W, T, o = {}) {
   let near = null;
   for (const ob of W.obstacles) if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && (!near || ob.s < near.s)) near = ob;
   if (near && Math.abs(target - near.d) < 2.4) target = near.d + (near.d > c ? -2.6 : 2.6);
+  for (const q of W.gates || []) if (q.path === r.path && q.s > r.s && q.s < r.s + 22 && Math.abs(target - q.d) < q.hw + 1) { target = q.d; break; }   // poortje vlakbij: er middenin, niet tegen een stok
   if (G.eR === 1) target -= 1.8; if (G.eL === 1) target += 1.8;       // weg van de afgrond
   const mg = Math.min(1.6, half * 0.4);
   target = clamp(target, Math.max(G.wl, F.wl) + mg, Math.min(G.wr, F.wr) - mg);   // ook binnen de rand waar de slee nu rijdt: de trechter naar de shortcut gaat pas verderop open
