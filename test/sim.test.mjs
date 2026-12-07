@@ -3,7 +3,7 @@ import { buildWorld, DS } from '../src/track.js';
 import { createRacer, resetRacer, stepRacer, autopilot, createRace, gridRace, goRace, stepRace, useItem, pickItem, ITEMS } from '../src/sim.js';
 import { T, S } from '../src/tune.js';
 
-const W = buildWorld();
+const W = buildWorld(process.argv[2] || 'flachau');
 const m = W.main, sh = W.short;
 console.log(`finish op ${W.sFinish} m, splitsing ${W.sA}–${W.sB} m (lus ${W.sB - W.sA} m, shortcut ${sh.len} m), hoogteverschil ${(-m.y[W.sFinish / DS]).toFixed(0)} m`);
 console.log(`sprongen ${W.jumps.map((j) => j.s).join(', ')}; bomen ${W.obstacles.length}; itemrijen ${W.itemRows.map((q) => (q.path ? 'shortcut ' : '') + q.s).join(', ')}`);
@@ -81,7 +81,7 @@ for (const lvl of [0, 1, 2]) {
 }
 
 // Mechanics uit de keuzelijst (30 nov): raketstart, boostplaat, poortje, diepe sneeuw, slipstream, trick.
-{
+if (W.id === 'flachau') {   // meet op de plekken van de Flachau-piste
   const bad = [], out = [], F = {};
   const none = { l: false, r: false }, both = { l: true, r: true };
   // raketstart: vasthouden tijdens het aftellen, lossen 'na' seconden na GO (of 'voor' GO)
@@ -119,7 +119,7 @@ for (const lvl of [0, 1, 2]) {
 }
 
 // Mechanics met 3D-tekenwerk (30 nov): ravijnsprong, kombocht, buckelpiste, pistenbully, ijskoker, lawine, kanon.
-{
+if (W.id === 'flachau') {
   const bad = [], out = [], F = {}, none = { l: false, r: false };
   const drive = (s, d, v, sec, inp = () => none, keepV = false) => { const r = createRacer(0, true); resetRacer(r, W, d, s); r.mode = 'race'; r.v = v; r.d = d; const evs = []; let top = 0, smax = 0, air = 0; for (let i = 0; i < Math.round(sec * 120); i++) { if (keepV && !r.air && r.mode === 'race') r.v = v; stepRacer(r, inp(r, i), 1 / 120, W, T, S); for (const e of r.ev) evs.push(e); top = Math.max(top, r.h); if (r.air) air += 1 / 120; smax = r.s; } return { r, evs, top, air }; };
   // ravijn: snel genoeg = eroverheen, te traag = erin en aan de overkant weer verder
@@ -171,7 +171,7 @@ for (const lvl of [0, 1, 2]) {
 
 // Verlenging (30 nov): pistenbully-plein, de trap en de Grote Muur. Wie snel over een kam rijdt, komt vanzelf los; traag blijf je aan de grond;
 // vlak voor een schans wacht de slee op de lip.
-{
+if (W.id === 'flachau') {
   const bad = [], out = [], none = { l: false, r: false };
   // een slee rechtdoor laten rijden vanaf s met snelheid v (km/u) en de eerste vlucht meten
   const flight = (s, kmh, sec = 6) => { const r = createRacer(0, true); resetRacer(r, W, 0, s); r.mode = 'race'; r.v = kmh / 3.6; r.d = 0; let t = 0, t0 = -1, s0 = 0, kind = '', top = 0, res = null; while (t < sec && !res) { stepRacer(r, none, 1 / 120, W, T, S); t += 1 / 120; for (const e of r.ev) { if ((e === 'crest' || e === 'jump') && t0 < 0) { t0 = t; s0 = r.s; kind = e; } if (e === 'land' && t0 >= 0) res = { kind, sec: t - t0, m: r.s - s0, top }; } if (r.air) top = Math.max(top, r.h); } return res || { kind: '', sec: 0, m: 0, top: 0 }; };

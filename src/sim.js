@@ -310,6 +310,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       else if (open) { r.d = clamp(r.d, F.wl, F.wr); if (!r.air) r.vd = 0; }
       else if ((r.d = clamp(r.d, lo, hi)), r.air || r.inv > 0) { r.vd = 0; }
       else if (tun) { r.vd = -dir * 3; }   // ijskoker: je rijdt tegen de ronde wand op en glijdt terug, zonder crash
+      else if ((dir < 0 ? F.eL : F.eR) === 2) { if (Math.abs(r.vd) > 3 && r.v > 6) { r.v *= 0.8; r.ev.push('bump'); } r.vd = -dir * 1.5; }   // brugleuning: je botst terug en verliest wat snelheid, maar crasht niet (Duwgraat: drie bruggen van één slee breed)
       else if (r.v * 3.6 > T.crashSpeed && !(help > 0 && Math.abs(r.vd) < 2.5)) startCrash(r, 'wand', dir);
       else {
         // harde tik kost snelheid; langs de wand schuren kost weinig, zodat je altijd vooruit blijft gaan
