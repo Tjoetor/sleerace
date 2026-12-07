@@ -953,7 +953,7 @@ export function createView(canvas, W) {
     props.update(R, dt);
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
-      if (tag) tag.textContent = '3D-proef · zelfde spel als de grijze versie'; if (sub) sub.textContent = sub.textContent.replace(/grijs prototype.*$/i, '3D-proef'); if (tips) tips.textContent = tips.textContent.replace('Gele blokken geven', 'Sneeuwvlokken geven');
+      if (tag) tag.textContent = ''; if (sub) sub.textContent = sub.textContent.replace(/ · grijs prototype.*$/i, ''); if (tips) tips.innerHTML = tips.innerHTML.replace('pak een gele blok', 'pak een sneeuwvlok');
     }
     const player = R.player; let at = null;
     for (const r of R.racers) { const gap = Math.abs(r.prog - player.prog); const a = place(r, dt, gap < 45, gap > 280); if (r === player) at = { ...a }; }

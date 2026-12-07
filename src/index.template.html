@@ -100,6 +100,41 @@
   /* online: de kaart moet op elk scherm passen, dus uitleg en computer-niveau weg */
   #startScr.online .how, #startScr.online #tips, #startScr.online #settings .seg:nth-child(2) { display:none; }
   #startScr.online h2 { font-size:2.6em; }
+
+  /* startscherm zoals bij mobiele racegames: titel, piste en een grote START; uitleg (?) en instellingen (tandwiel) in een eigen venster */
+  #stage:has(#startScr:not(.hide)) .hud { opacity:0; }
+  #startScr { display:block; padding:0; background:linear-gradient(rgba(15,23,34,.55), rgba(15,23,34,.15) 40%, rgba(15,23,34,.6)); }
+  .s-top { position:absolute; left:2em; right:2em; top:1.4em; display:flex; justify-content:space-between; align-items:flex-start; }
+  .s-title { text-align:left; }
+  .s-title h2 { margin:0; font-size:6em; font-weight:900; letter-spacing:.03em; line-height:.95; -webkit-text-stroke:.05em #16202e; paint-order:stroke fill; }
+  .s-title p { margin:.2em 0 0; font-size:1.6em; font-weight:800; }
+  .s-icons { display:flex; gap:1em; }
+  button.ico { margin:0; width:2.3em; height:2.3em; padding:0; font-size:2.4em; border-radius:50%; display:grid; place-items:center; background:rgba(18,28,44,.7); color:#fff; box-shadow:none; }
+  .s-mid { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); }
+  .piste { display:flex; align-items:center; gap:1em; padding:.8em 1.2em; border-radius:1.2em; background:rgba(18,28,44,.72); border:.16em solid rgba(255,255,255,.85); }
+  .piste .arr { font-size:2.4em; font-weight:900; opacity:.9; }
+  .piste .pn { text-align:center; min-width:14em; }
+  .piste .pn b { display:block; font-size:2.6em; font-weight:900; line-height:1.05; }
+  .piste .pn small { font-size:1.2em; font-weight:700; opacity:.85; }
+  .piste .dots { display:flex; gap:.3em; justify-content:center; margin-top:.4em; } .piste .dots i { width:2.2em; height:.5em; border-radius:.3em; }
+  .s-bottom { position:absolute; left:0; right:0; bottom:1.8em; display:flex; justify-content:center; align-items:center; gap:1.4em; }
+  .s-bottom button { margin:0; }
+  .s-bottom #go { font-size:3.2em; padding:.35em 2.2em; }
+  .s-bottom .ghost { font-size:1.7em; }
+  .pop { position:absolute; inset:0; display:grid; place-items:center; background:rgba(15,23,34,.75); }
+  .pop .card { background:rgba(15,23,34,.95); padding:1.2em 1.8em 1.4em; max-height:none; overflow:visible; }
+  .pop h3 { margin:0 0 .6em; font-size:2.2em; font-weight:900; }
+  .pop .btns { justify-content:center; }
+  #helpPop .card { width:min(70em, 94vw); }
+  #helpPop .how { margin:0 0 1em; }
+  #tips { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:.7em; }
+  #tips li { display:flex; flex-direction:column; align-items:center; gap:.25em; padding:.7em .5em; border-radius:1em; background:rgba(255,255,255,.1); font-size:1.15em; font-weight:700; line-height:1.15; }
+  #tips b { color:var(--yellow); font-size:1.6em; font-weight:900; letter-spacing:.04em; }
+  #tips span { opacity:.9; }
+  button.ico svg { width:1.1em; height:1.1em; display:block; }
+  #setPop .card { width:min(46em, 92vw); }
+  #setPop .seg span { flex:0 0 8em; text-align:left; }
+  #startScr.online .s-mid { top:50%; } #startScr.online .piste { display:none; }
   #lastTxt { font-size:1.4em !important; font-weight:900; color:var(--yellow); }
   .card h2 { margin:0; font-size:4em; font-weight:900; letter-spacing:.03em; line-height:1; }
   .card p { margin:.7em 0 0; font-size:1.25em; font-weight:700; opacity:.92; }
@@ -136,20 +171,31 @@
     <div class="tag shadow" id="tag"></div>
   </div>
 
-  <div class="screen" id="startScr">
-    <div class="card panel ui">
-      <h2>SLEERACE</h2>
-      <p id="sub"></p>
+  <div class="screen ui" id="startScr">
+    <div class="s-top">
+      <div class="s-title shadow"><h2>SLEERACE</h2></div>
+      <div class="s-icons"><button id="helpBtn" class="ico" aria-label="Zo speel je">?</button><button id="setBtn" class="ico" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="snd" class="ico" aria-label="Geluid"></button></div>
+    </div>
+    <div class="s-mid">
+      <div class="piste" id="piste1"><span class="arr hide" id="pPrev">◀</span><div class="pn"><b id="pName">Flachau</b><small id="sub"></small></div><span class="arr hide" id="pNext">▶</span></div>
+      <div id="lobby" class="hide ui"><p id="lastTxt"></p><p id="roomTxt"></p><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p></div>
+    </div>
+    <div class="s-bottom"><button id="online" class="ghost hide">ONLINE SPELEN</button><button id="go">START</button><button id="solo" class="ghost hide">SOLO</button></div>
+    <div class="pop hide" id="helpPop"><div class="card panel">
+      <h3>Zo speel je</h3>
       <div class="how">
         <div><b>◀ Links</b>linkerduim houden</div>
-        <div><b>Remmen</b>beide duimen</div>
+        <div><b>Remmen</b>beide duimen · kost remenergie</div>
         <div><b>Rechts ▶</b>rechterduim houden</div>
       </div>
-      <p id="tips"></p>
-      <div id="lobby" class="hide ui"><p id="lastTxt"></p><p id="roomTxt"></p><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p></div>
+      <ul id="tips"></ul>
+      <div class="btns"><button id="helpOk">OK!</button></div>
+    </div></div>
+    <div class="pop hide" id="setPop"><div class="card panel">
+      <h3>Instellingen</h3>
       <div id="settings" class="hide"></div>
-      <button id="go">START</button> <button id="online" class="ghost hide">ONLINE SPELEN</button> <button id="solo" class="ghost hide">SOLO TEGEN DE COMPUTER</button> <button id="snd" class="ghost">GELUID: AAN</button>
-    </div>
+      <div class="btns"><button id="setOk">KLAAR</button></div>
+    </div></div>
   </div>
   <div class="screen hide" id="endScr">
     <div class="card panel">

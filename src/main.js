@@ -36,11 +36,19 @@ const hud = createHud(W, R);
 const STEP = 1 / 120, F = {};
 const STEPNAME = ['', 'a · baan en besturing', 'b · + remmeter en powerslide', 'c · + tegenstanders en klassement', 'd · + items', 'f · + afgrond, brug en duwen'];
 $('tag').textContent = 'Grijs prototype · stap ' + STEPNAME[STAGE];
-$('sub').textContent = W.name + ': ' + W.sub + ' · grijs prototype, stap ' + 'abcdf'[STAGE - 1];
-$('tips').textContent = ['Te snel tegen de wand of een boom is een crash. Oranje schans is een sprong.',
-  STAGE >= 2 ? 'Voet lang houden in een bocht = powerslide: die laadt je boost, loslaten = boost. Remmen kost remenergie.' : '',
-  STAGE >= 4 ? 'Gele blokken geven een item: tik op het itemvak.' : '',
-  STAGE >= 5 ? 'Tegen iemand aan sturen is duwen. Gele rand = afgrond.' : ''].filter(Boolean).join(' ');
+$('pName').textContent = W.name;
+$('sub').textContent = W.sub + ' · grijs prototype, stap ' + 'abcdf'[STAGE - 1];
+// spelregels: korte regels met een icoontje (het 3D-beeld zet "Gele blokken" om in "Sneeuwvlokken")
+$('tips').innerHTML = [['CRASH', 'te snel tegen een boom of de wand', 1], ['SPRONG', 'over de oranje schans', 1],
+  ['BOOST', 'voet lang vast in de bocht, dan loslaten', 2], ['ITEM', 'pak een gele blok, tik op het itemvak', 4],
+  ['DUWEN', 'stuur tegen iemand aan', 5], ['AFGROND', 'gele rand: niet erover!', 5]]
+  .filter((t) => STAGE >= t[2]).map(([k, t]) => `<li><b>${k}</b><span>${t}</span></li>`).join('');
+// uitleg en instellingen in een eigen venster; de eerste keer opent de uitleg vanzelf
+{ const pop = (id, on) => $(id).classList.toggle('hide', !on);
+  $('helpBtn').addEventListener('click', () => pop('helpPop', true)); $('helpOk').addEventListener('click', () => pop('helpPop', false));
+  $('setBtn').addEventListener('click', () => pop('setPop', true)); $('setOk').addEventListener('click', () => pop('setPop', false));
+  let seen = false; try { seen = !!localStorage.getItem('sleerace.uitleg'); localStorage.setItem('sleerace.uitleg', '1'); } catch (e) { /* geen opslag */ }
+  if (!seen) pop('helpPop', true); }
 
 const snd = createSound();
 // een browser laat pas geluid toe na een aanraking of toets
@@ -81,7 +89,7 @@ const startAll = () => {
   else if (h.id === net.id) { net.send('go', PISTE); raceHost = net.id; start(); }   // alleen de starter start, voor iedereen; zijn toestel stuurt ook de computer-sleeën
 };
 $('go').addEventListener('click', startAll);
-{ const b = $('snd'), paint = () => { b.textContent = snd.isOn() ? 'GELUID: AAN' : 'GELUID: UIT'; }; b.addEventListener('click', () => { snd.setOn(!snd.isOn()); paint(); if (snd.isOn()) snd.ev('item'); }); paint(); }
+{ const b = $('snd'), paint = () => { b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/>' + (snd.isOn() ? '<path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + '</svg>'; }; b.addEventListener('click', () => { snd.setOn(!snd.isOn()); paint(); if (snd.isOn()) snd.ev('item'); }); paint(); }
 $('again').addEventListener('click', startAll);
 $('menu').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); });
 
@@ -186,10 +194,14 @@ function seg(host, label, opts, get, setv) {
 }
 if (STAGE >= 5) {
   const host = $('settings'); host.classList.remove('hide');
-  seg(host, 'Piste', TRACK_IDS.map((id) => [TRACKS[id].btn, id]), () => PISTE, (v) => {
+  const kies = (v) => {
     if (ONLINE) { const h = starter(); if (h && h.id !== net.id) { $('roomTxt').textContent = h.name + ' start de race en kiest de piste.'; return; } goPiste(v, !!hostSince); }
     else goPiste(v);
-  });
+  };
+  seg(host, 'Piste', TRACK_IDS.map((id) => [TRACKS[id].btn, id]), () => PISTE, kies);
+  // pijltjes op de pistekaart van het startscherm: zelfde keuze
+  if (TRACK_IDS.length > 1) { const step = (d) => kies(TRACK_IDS[(TRACK_IDS.indexOf(PISTE) + d + TRACK_IDS.length) % TRACK_IDS.length]);
+    for (const [id, d] of [['pPrev', -1], ['pNext', 1]]) { $(id).classList.remove('hide'); $(id).addEventListener('click', () => step(d)); } }
   seg(host, 'Stuurhulp', [['Uit', false], ['Aan', true]], () => S.assist, (v) => { S.assist = v; });
   seg(host, 'Tegenstanders', [['Traag', 0], ['Normaal', 1], ['Snel', 2]], () => S.ai, (v) => { S.ai = v; });
   seg(host, 'Rem laadt op', [['Normaal', false], ['2x sneller', true]], () => S.fastRegen, (v) => { S.fastRegen = v; });
