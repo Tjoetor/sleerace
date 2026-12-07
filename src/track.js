@@ -64,8 +64,8 @@ function build(segs, start) {
       eL.push(g.bridge ? 2 : (g.cliff || '').includes('L') ? 1 : 0); eR.push(g.bridge ? 2 : (g.cliff || '').includes('R') ? 1 : 0);
       bk.push(g.bank ? (g.turn > 0 ? -g.bank : g.bank) : 0);   // de buitenkant van de bocht ligt hoger
     }
-    if (g.jump != null) jumps.push({ s: s + g.jump, gap: g.gap || 0 });
-    if (g.gap) gaps.push({ s0: s + g.jump + 4, s1: s + g.jump + 4 + g.gap });          // ravijn vlak achter de lip van de schans
+    if (g.jump != null) jumps.push({ s: s + g.jump, gap: g.gap || 0, big: !!g.big });   // big = reuzenschans (Vliegpiste)
+    if (g.gap) { const o = g.big ? 10 : 4; gaps.push({ s0: s + g.jump + o, s1: s + g.jump + o + g.gap }); }   // ravijn vlak achter de lip van de schans (een reuzenschans is langer)
     // grot en optakeling: aansluitende segmenten vormen één stuk (een grot van 1 km is één buis, zonder naden)
     for (const [flag, list] of [[g.cave, caves], [g.lift, lifts]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS }); }
     if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2) });
@@ -288,6 +288,91 @@ const IJSGROT = [
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
 ];
 
+// ---------------------------------------------------------------------------
+// Vliegpiste (7 dec): vijf schansen die groter worden, met twee reuzenschansen (big) en een sprong over een kloof van 40 m.
+// Achter een reuzenschans valt de piste steil weg: je vliegt seconden lang en stuurt in de lucht naar de boostplaten op de landing.
+// De laatste vlucht gaat over het dal, met het dorp voor je.
+// ---------------------------------------------------------------------------
+const VLIEG = [
+  { len: 70, c: 'blue', mark: 'start' },
+  { len: 60, turn: 20, c: 'blue', items: [30] },
+  { len: 40, c: 'red' },
+  { len: 36, c: 'red', slope: 0, jump: 30 },                                   // opwarmer
+  { len: 70, c: 'black', slope: 0.9 },
+  { len: 80, turn: -40, c: 'red', items: [40] },
+  { len: 50, c: 'red' },
+  { len: 56, c: 'red', slope: 0, pads: [[18, 0]], jump: 46, big: true, warn: [[2, 0, 'REUZENSCHANS!']] },   // eerste reuzenschans
+  { len: 150, c: 'black', slope: 0.85, pads: [[95, -3.5], [118, 3.5]] },      // landing: stuur in de lucht naar een boostplaat
+  { len: 80, turn: 60, c: 'red', items: [40] },
+  { len: 60, turn: -40, c: 'red' },
+  { len: 36, c: 'red', slope: 0 },                                             // dubbele kam: twee keer los
+  { len: 50, c: 'black', slope: 1.0 },
+  { len: 36, c: 'red', slope: 0, items: [20] },
+  { len: 50, c: 'black', slope: 1.0 },
+  { len: 60, c: 'red' },
+  // splitsing: veilige lus of de shortcut door het bos
+  { len: 24, c: 'red', hw: 8.5, mark: 'forkA' },
+  { len: 60, turn: 50, c: 'red', hw: 8.5 },
+  { len: 40, c: 'red', hw: 8.5, items: [20] },
+  { len: 100, turn: -100, c: 'red', hw: 8.5 },
+  { len: 40, c: 'red', hw: 8.5, items: [20] },
+  { len: 60, turn: 50, c: 'red', hw: 8.5 },
+  { len: 24, c: 'red', hw: 8.5 },
+  { len: 40, c: 'blue', mark: 'forkB', items: [30] },
+  { len: 70, c: 'red', pads: [[20, 0]], jump: 56, gap: 40, big: true, warn: [[4, 0, 'KLOOF: VOLLE BOOST!']] },   // reuzenschans over een kloof van 40 m
+  { len: 60, c: 'red', items: [40] },
+  { len: 80, turn: 50, c: 'red' },
+  { len: 60, turn: -30, c: 'red', items: [30] },
+  { len: 40, c: 'blue' },
+  { len: 64, c: 'blue', slope: 0, pads: [[10, 0], [30, 0]], jump: 56, big: true, warn: [[2, 0, 'DE VLIEGSCHANS']] },   // de finale: over het dal
+  { len: 230, c: 'black', slope: 0.9, pads: [[150, -4], [175, 4], [200, 0]] },
+  { len: 70, c: 'red', items: [30] },
+  { len: 40, c: 'blue' },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
+// ---------------------------------------------------------------------------
+// Lawinevlucht (7 dec): vanaf de start rolt een lawine achter het hele veld aan, ook achter de computer-sleeën.
+// Wie bedolven wordt, staat even later weer op en heeft ze meteen weer op de hielen. Brede zwarte en rode stukken,
+// bomen, twee smalle doorgangen tussen rotsen waar iedereen tegelijk door wil, kammen om over te vliegen.
+// ---------------------------------------------------------------------------
+const LAWINE = [
+  { len: 60, c: 'blue', mark: 'start' },
+  { len: 60, c: 'red', zone: 'lawine', warn: [[4, 0, 'LAWINE! RIJDEN!']] },
+  { len: 100, turn: 30, c: 'black', hw: 9, zone: 'lawine', items: [50], trees: [[70, -4]] },
+  { len: 90, turn: -50, c: 'black', hw: 9, zone: 'lawine', trees: [[30, 3], [60, -2]] },
+  { len: 50, c: 'red', hw: 4.5, zone: 'lawine', warn: [[2, 0, 'SMALLE DOORGANG']] },   // tussen de rotsen: één of twee tegelijk
+  { len: 60, c: 'red', zone: 'lawine', items: [40] },
+  { len: 36, c: 'red', slope: 0, zone: 'lawine' },
+  { len: 70, c: 'black', slope: 1.0, zone: 'lawine' },                         // kam: vliegen, de lawine komt er gewoon achteraan
+  { len: 100, turn: 60, c: 'black', hw: 9, zone: 'lawine', items: [40], trees: [[60, 4], [80, -3]] },
+  { len: 90, turn: -70, c: 'red', cliff: 'R', zone: 'lawine' },
+  { len: 60, c: 'red', zone: 'lawine', items: [30] },
+  // splitsing: veilige lus of een smalle bosweg
+  { len: 24, c: 'red', hw: 8.5, mark: 'forkA', zone: 'lawine' },
+  { len: 60, turn: 50, c: 'red', hw: 8.5, zone: 'lawine' },
+  { len: 40, c: 'red', hw: 8.5, items: [20], zone: 'lawine' },
+  { len: 100, turn: -100, c: 'red', hw: 8.5, zone: 'lawine' },
+  { len: 40, c: 'red', hw: 8.5, items: [20], zone: 'lawine' },
+  { len: 60, turn: 50, c: 'red', hw: 8.5, zone: 'lawine' },
+  { len: 24, c: 'red', hw: 8.5, zone: 'lawine' },
+  { len: 40, c: 'red', mark: 'forkB', items: [30], zone: 'lawine' },
+  { len: 90, turn: 40, c: 'black', hw: 9, zone: 'lawine', trees: [[40, -3], [65, 3]] },
+  { len: 50, c: 'red', hw: 4.5, zone: 'lawine', warn: [[2, 0, 'SMALLE DOORGANG']] },
+  { len: 80, turn: -40, c: 'black', zone: 'lawine', items: [50] },
+  { len: 100, turn: 30, c: 'red', hw: 9, zone: 'lawine', trees: [[50, -3]], items: [85] },
+  { len: 90, turn: -60, c: 'black', cliff: 'L', zone: 'lawine' },            // afgrond aan de buitenkant: wie te wijd gaat, valt, en de lawine wacht niet
+  { len: 60, c: 'red', zone: 'lawine', items: [40] },
+  { len: 36, c: 'red', slope: 0, zone: 'lawine' },
+  { len: 80, c: 'black', slope: 1.1, zone: 'lawine' },
+  { len: 100, turn: 50, c: 'black', hw: 9, bank: 0.3, zone: 'lawine', items: [60] },
+  { len: 80, c: 'red', zone: 'lawine', trees: [[40, 0]] },
+  { len: 60, c: 'red', zone: 'lawine', jump: 40, gap: 14 },                      // laatste sprong: daarna ben je veilig
+  { len: 60, c: 'red', items: [30] },
+  { len: 40, c: 'blue' },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
 // Elke piste: de baan (segmenten) plus hoe de shortcut eruitziet. buildWorld(id) bouwt er één; de rest van het spel leest alleen W.
@@ -310,6 +395,16 @@ export const TRACKS = {
     name: 'IJsgrot', btn: 'IJsgrot', sub: 'optakeling, duik en een grot van ijs', hook: 'rollercoaster-start, de hele race onder het ijs',
     course: IJSGROT,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 2.8, trees: [], snow: [], item: 150, cave: true },   // smalle zijgang, ook onder het ijs
+  },
+  vlieg: {
+    name: 'Vliegpiste', btn: 'Vliegpiste', sub: 'reuzenschansen, vliegen over het dal', hook: 'seconden lang vliegen',
+    course: VLIEG,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  lawine: {
+    name: 'Lawinevlucht', btn: 'Lawine', sub: 'de lawine zit iedereen op de hielen', hook: 'vluchten voor de lawine', lawine: true,
+    course: LAWINE,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
 };
 export const TRACK_IDS = Object.keys(TRACKS);
@@ -370,14 +465,14 @@ export function buildWorld(id = 'flachau') {
   return {
     main, short: sh, paths: [main, sh],
     sA, sB, iA, iB, dB0, dSplit: -(SPLIT + RIDGE / 2),
-    jumps: jumps.map((j) => ({ path: 0, s: j.s, d: 0, hw: j.gap ? 99 : 3.6, len: 7, h: 1.1, gap: j.gap })),   // een schans voor een ravijn is zo breed als de piste
+    jumps: jumps.map((j) => (j.big ? { path: 0, s: j.s, d: 0, hw: 99, len: 16, h: 3, gap: j.gap, up: 14 } : { path: 0, s: j.s, d: 0, hw: j.gap ? 99 : 3.6, len: 7, h: 1.1, gap: j.gap })),   // een schans voor een ravijn is zo breed als de piste
     gaps: gaps.map((g) => ({ path: 0, s0: g.s0, s1: g.s1 })),
     tunnels: zones.filter((z) => z.kind === 'tunnel').map((z) => ({ path: 0, s0: z.s0, s1: z.s1 }))
       .concat(caves.map((c) => ({ path: 0, s0: c.s0 + 4, s1: c.s1 - 4, cave: true })))
       .concat(SC.cave ? [{ path: 1, s0: 0, s1: sh.len, cave: true }] : []),   // grot = een lange ijskoker: tegen de wand rijden is geen crash
     lifts: lifts.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })),
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 9 })),
-    avalanches: [avZone(zones)].filter(Boolean),
+    avalanches: [avZone(zones, TR.lawine)].filter(Boolean),
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: 1.5 })),
     obstacles,
     // boostplaat: eroverheen rijden geeft boost. De laatste ligt in de mond van de shortcut, vlak voor de diepe sneeuw, over de volle breedte: je kan ze niet missen.
@@ -395,7 +490,8 @@ export function buildWorld(id = 'flachau') {
 }
 
 // De lawine loopt over alle aaneengesloten stukken met zone 'lawine'
-function avZone(zones) { const a = zones.filter((z) => z.kind === 'lawine'); return a.length ? { path: 0, s0: a[0].s0 + 6, s1: a[a.length - 1].s1 - 6 } : null; }
+// lawine: van de eerste tot de laatste lawinezone. Lawinevlucht (all): ook de computer-sleeën worden achtervolgd, en wie bedolven is, krijgt ze opnieuw achter zich
+function avZone(zones, all) { const a = zones.filter((z) => z.kind === 'lawine'); return a.length ? { path: 0, s0: a[0].s0 + 6, s1: a[a.length - 1].s1 - 6, all: !!all, v: all ? 75 : 0 } : null; }   // Lawinevlucht: duidelijk trager dan rood (100), anders haalt ze je bij elk foutje in
 
 // Voortgang 0..total, ook als je in de shortcut zit (voor klassement en HUD)
 export function progress(W, path, s) {

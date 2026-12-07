@@ -67,7 +67,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
   if (r.av != null) {
     const z = (W.avalanches || [])[0];
     // Ze blijft je op de hielen: verder dan T.avGap raak je niet weg, hoe hard je ook rijdt. Wie remt, wiebelt of treuzelt, ziet ze dichterbij komen.
-    r.av = Math.max(r.av + T.avSpeed / 3.6 * dt, r.s - T.avGap);
+    r.av = Math.max(r.av + ((z && z.v) || T.avSpeed) / 3.6 * dt, r.s - T.avGap);
+    if (z && z.all && r.mode === 'crash') r.av = Math.min(r.av, r.s - T.avLead);   // Lawinevlucht: tijdens een crash wacht ze op avLead achter je, anders is elke crash ook bedolven
     const rocks = r.rocks || (r.rocks = []);
     if (!z || r.path !== z.path || r.s > z.s1) { r.av = null; rocks.length = 0; r.ev.push('avEnd'); }
     else if (r.av >= r.s - 1) { r.av = null; rocks.length = 0; if (r.mode === 'race') { startCrash(r, 'lawine', 0); return; } }
@@ -245,7 +246,10 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.d += r.vd * dt;
     adv();
 
-    for (const z of W.avalanches || []) if (!r.ai && !r.avDone && r.av == null && z.path === r.path && s0 < z.s0 && r.s >= z.s0) { r.av = z.s0 - T.avLead; r.avDone = true; r.ev.push('avalanche'); }
+    for (const z of W.avalanches || []) if ((!r.ai || z.all) && !r.avDone && r.av == null && z.path === r.path && s0 < z.s0 && r.s >= z.s0) { r.av = z.s0 - T.avLead; r.avDone = true; r.ev.push('avalanche'); }
+    // Lawinevlucht: wie bedolven was, krijgt de lawine opnieuw achter zich zodra hij weer rijdt (in de shortcut niet: de bosweg ontsnapt er even aan)
+    // eerst 4 s rust, anders word je na het opstaan meteen weer bedolven (gemeten: 5 keer per slee per race)
+    for (const z of W.avalanches || []) if (z.all && r.avDone && r.av == null && r.mode === 'race') { r.avCool = (r.avCool || 0) + dt; if (r.avCool > 4 && r.path === z.path && r.s < z.s1 - 20) { r.avCool = 0; r.av = r.s - T.avLead; r.ev.push('avalanche'); } }
     // sprong
     if (r.air) {
       // Echte vlucht: de slee valt in de wereld (wy = hoogte, wvy = verticale snelheid), niet "boven de piste". Op een gelijke helling is dat
@@ -282,7 +286,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       for (const j of W.jumps) {
         if (j.path !== r.path || Math.abs(r.d - j.d) >= j.hw) continue;
         const a0 = j.s - j.len / 2, lip = j.s + j.len / 2;
-        if (!r.air && s0 < lip && r.s >= lip && s0 > a0 - 3) { if (j.gap && r.ai) r.v = Math.max(r.v, 20); r.air = true; r.h = j.h; r.vh = clamp(r.v * T.jumpK, 3, 9); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.v += T.jumpBoost; r.ev.push('jump'); r.airT = 0; r.trick = false; r.spin = 0; if (r.trickArm || (r.ai && Math.random() < 0.3)) { r.trick = true; r.ev.push('trick'); } r.trickArm = false; }
+        if (!r.air && s0 < lip && r.s >= lip && s0 > a0 - 3) { if (j.gap && r.ai) r.v = Math.max(r.v, 20); r.air = true; r.h = j.h; r.vh = j.up || clamp(r.v * T.jumpK, 3, 9); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.v += T.jumpBoost; r.ev.push('jump'); r.airT = 0; r.trick = false; r.spin = 0; if (r.trickArm || (r.ai && Math.random() < 0.3)) { r.trick = true; r.ev.push('trick'); } r.trickArm = false; }
         else if (!r.air && r.s < lip) ramp = Math.max(ramp, j.h * clamp((r.s + 0.8 - a0) / j.len, 0, 1));   // + 0,8 m: de hoogte onder de neus van de slee, zodat die nooit in de helling zakt
       }
       // Kam: valt de piste sneller onder je weg dan een slee kan vallen, dan kom je vanzelf los (het rollercoastergevoel). Hoe sneller over de rand,
