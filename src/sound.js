@@ -82,14 +82,22 @@ export function buildSounds(ctx, out) {
   return { SHOTS, noiseBuf };
 }
 
+// 0,1 s stilte als wav (8 kHz, 8 bit): genoeg voor iOS om in afspeelstand te gaan
+const SILENT = (() => { const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < 4; i++) b[o + i] = t.charCodeAt(i); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+  let str = ''; for (const x of b) str += String.fromCharCode(x); return 'data:audio/wav;base64,' + (typeof btoa !== 'undefined' ? btoa(str) : ''); })();
+
 export function createSound() {
-  let ctx = null, master = null, S = null, on = true, loops = null, lastEv = {};
+  let silentTag = null, ctx = null, master = null, S = null, on = true, loops = null, lastEv = {};
   try { on = localStorage.getItem(KEY) !== 'uit'; } catch (e) { /* geen opslag */ }
   const Ctx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
 
   function unlock() {
     if (!Ctx) return;
     if (!ctx) {
+      // iPhone/iPad: met de stilschakelaar op stil zwijgt Web Audio. Als 'playback' (zoals een video) klinkt het spel toch, net als YouTube.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* oudere Safari */ }
       try { ctx = new Ctx(); } catch (e) { return; }
       master = ctx.createGain(); master.gain.value = on ? 0.8 : 0;
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;   // veel geluiden tegelijk mogen niet kraken
@@ -99,7 +107,11 @@ export function createSound() {
       const layer = (kind, f, q) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = S.noiseBuf; s.loop = true; fl.type = kind; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(master); s.start(0, Math.random()); return { f: fl, g }; };
       loops = { wind: layer('bandpass', 500, 0.6), glide: layer('lowpass', 500, 0.5), slide: layer('highpass', 2600, 0.7), roar: layer('bandpass', 260, 1.4), rumble: layer('lowpass', 110, 0.7) };
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});   // ook 'interrupted' (iOS na een oproep of het slot)
+    // oudere iOS zonder audioSession: een stil <audio>-fragment zet het toestel in afspeelstand, zodat de stilschakelaar het spel niet dempt
+    if (!silentTag && typeof Audio !== 'undefined' && !(typeof navigator !== 'undefined' && navigator.audioSession)) {
+      try { silentTag = new Audio(SILENT); silentTag.setAttribute('playsinline', ''); silentTag.loop = true; silentTag.volume = 0.01; const pr = silentTag.play(); if (pr) pr.catch(() => { silentTag = null; }); } catch (e) { silentTag = null; }
+    }
   }
 
   // kort geluid bij een gebeurtenis; dezelfde gebeurtenis niet vaker dan om de 60 ms (een rij bobbels, twee treffers in één stap)
