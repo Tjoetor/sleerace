@@ -262,6 +262,8 @@ function tick(dt) {
       else if (ev === 'buried') hud.banner('BEDOLVEN!', 1.4, 'crash');
       else if (ev === 'rock') hud.banner('SNEEUWBROK!', 0.9, 'crash');
       else if (ev === 'ravine') hud.banner('IN HET RAVIJN!', 1.6, 'crash');
+      else if (ev === 'cave') hud.banner('DE GROT IN!', 1.1, 'go');
+      else if (ev === 'caveOut') hud.banner('BUITEN!', 1.0, 'go');
       else if (ev === 'item') hud.banner(ITEM_GOT[player.item], 0.8, 'go');
       else if (ev === 'block') hud.banner('GEBLOKT!', 1.0, 'go');
       else if (ev === 'geblokt') hud.banner('AFGEKETST!', 0.9, 'crash');

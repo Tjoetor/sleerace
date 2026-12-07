@@ -57,6 +57,7 @@ export const DEFAULTS = {
   bankGrip: 0.75,     // kombocht: zoveel van de duw naar buiten vangt de schuine piste op
   cannonV: 40,        // kanon: snelheid waarmee je wegschiet (m/s)
   cannonUp: 24,       // kanon: hoe steil omhoog (m/s)
+  liftV: 25,         // optakeling (IJsgrot): zo traag word je omhoog getrokken (km/u)
   avSpeed: 100,        // lawine: snelheid (km/u)
   avLead: 28,         // lawine: zoveel meter achter je begint ze
   avGap: 30,          // lawine: verder dan dit raak je niet van haar weg (m)
