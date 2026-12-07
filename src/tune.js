@@ -5,15 +5,15 @@
 export const STAGE = typeof __STAGE__ === 'undefined' ? 5 : __STAGE__;
 
 export const DEFAULTS = {
-  vBlue: 55, vRed: 80, vBlack: 105, // topsnelheid per pistekleur
+  vBlue: 70, vRed: 100, vBlack: 130, // topsnelheid per pistekleur (7 dec, Andy: "het moet sneller": alles +25%, was 55/80/105; sturen, remmen en crashgrens mee omhoog)
   accel: 0.5,         // hoe snel je naar de topsnelheid van de piste toe versnelt
-  accelMax: 4.5,      // maximale versnelling (m/s²)
+  accelMax: 5.6,      // maximale versnelling (m/s²)
   decay: 0.30,        // hoe snel te veel snelheid wegvloeit (zwart -> blauw)
-  steerSpeed: 7.5,    // zijwaartse snelheid bij één voet (m/s)
+  steerSpeed: 8.5,    // zijwaartse snelheid bij één voet (m/s)
   steerResp: 7.0,     // hoe direct de slee reageert (hoger = directer)
   steerDrag: 0.7,     // vertraging door één slepende voet (m/s²)
-  drift: 0.9,         // bochtgrip: hoe hard een bocht je naar buiten duwt (lager = meer grip)
-  brake: 10,          // remkracht beide voeten (m/s²)
+  drift: 0.65,         // bochtgrip: hoe hard een bocht je naar buiten duwt (lager = meer grip)
+  brake: 12.5,          // remkracht beide voeten (m/s²)
   brakeGrip: 0.3,     // tijdens het remmen duwt de bocht je maar zoveel naar buiten (1 = geen hulp): remmen is ook je lijn houden
   brakeGrace: 0.15,   // speling: zoveel seconden mag er tussen je twee voeten zitten zonder dat je opzij gaat
   vmin: 2,
@@ -24,16 +24,16 @@ export const DEFAULTS = {
   slideDelay: 0.45,   // zo lang voet houden in een bocht voor de powerslide begint
   slideCharge: 0.55,  // boost die een powerslide per seconde oplaadt
   slideMinK: 0.004,   // hoe scherp een bocht minstens moet zijn (1/straal)
-  boostV: 30,         // extra snelheid tijdens boost (km/u)
+  boostV: 38,         // extra snelheid tijdens boost (km/u)
   boostDrain: 0.55,   // boostmeter die per seconde leegloopt
   boostAccel: 9,
   boostGrip: 0.3,     // tijdens de boost duwt de bocht je maar zoveel naar buiten (1 = geen extra grip)
   boostMin: 0.25,     // korter geslide dan dit = geen boost
-  crashSpeed: 60,     // boven deze snelheid is de wand raken een crash (km/u)
+  crashSpeed: 75,     // boven deze snelheid is de wand raken een crash (km/u)
   fallTime: 3.0,      // een val in de afgrond duurt langer dan een crash
   pushPower: 11,      // zijwaartse snelheid die je iemand geeft door ertegenaan te sturen (m/s)
   pushTime: 0.55,     // zo lang glijdt wie geduwd is weg zonder te kunnen sturen
-  crashTime: 2.0, invTime: 1.5, respawnV: 7, crashSlide: 4,
+  crashTime: 2.0, invTime: 1.5, respawnV: 9, crashSlide: 4,
   jumpK: 0.3, jumpBoost: 1.5, grav: 16, airSteer: 0.3,
   crestAir: 1,        // 1 = wie snel over een kam rijdt, komt vanzelf los; 0 = alleen een schans laat je vliegen
   assist: 0.6,        // sterkte van de stuurhulp (0..1)
@@ -47,9 +47,9 @@ export const DEFAULTS = {
   falseStart: 0.5,    // te vroeg gelost: zo lang hapert je slee bij de start
   padBoost: 0.5,      // boostplaat: zoveel boost krijg je (1 = volle meter)
   gateBoost: 0.2,     // poortje: zoveel boost per poortje
-  snowV: 50,          // diepe sneeuw: zo traag ga je erdoor zonder boost (km/u)
+  snowV: 60,          // diepe sneeuw: zo traag ga je erdoor zonder boost (km/u)
   snowDrag: 14,       // diepe sneeuw: hoe hard ze je afremt (m/s²)
-  draftV: 12,         // slipstream: extra snelheid vlak achter een andere slee (km/u)
+  draftV: 15,         // slipstream: extra snelheid vlak achter een andere slee (km/u)
   draftDist: 16,      // slipstream: tot zoveel meter achter de ander
   draftTime: 0.8,     // slipstream: zo lang moet je erachter blijven voor hij helemaal werkt (s)
   trickBoost: 0.6,    // trick op de schans: boost bij de landing
@@ -57,7 +57,7 @@ export const DEFAULTS = {
   bankGrip: 0.75,     // kombocht: zoveel van de duw naar buiten vangt de schuine piste op
   cannonV: 40,        // kanon: snelheid waarmee je wegschiet (m/s)
   cannonUp: 24,       // kanon: hoe steil omhoog (m/s)
-  avSpeed: 80,        // lawine: snelheid (km/u)
+  avSpeed: 100,        // lawine: snelheid (km/u)
   avLead: 28,         // lawine: zoveel meter achter je begint ze
   avGap: 30,          // lawine: verder dan dit raak je niet van haar weg (m)
   avRockEvery: 1.0,   // lawine: om de zoveel seconden gooit ze een sneeuwbrok voor je uit (0 = geen brokken)

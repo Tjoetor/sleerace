@@ -904,7 +904,11 @@ export function createView(canvas, W) {
     // lawine vlak achter je: het beeld trilt, harder naarmate ze dichterbij komt
     if (r.av != null) { const c = clamp(1 - (r.s - r.av) / 45, 0.15, 1), tt = performance.now() / 1000; camera.position.y += Math.sin(tt * 47) * 0.2 * c; camera.position.x += Math.sin(tt * 39) * 0.14 * c; }
     camera.lookAt(look);
-    const fov = 60 + clamp(r.v / 30, 0, 1.3) * 16 + (r.boosting ? 7 : 0);
+    // snelheidsgevoel (7 dec): breder beeld, vanaf ±90 km/u een lichte tril en witte strepen aan de randen
+    const fast = clamp((r.v * 3.6 - 85) / 50, 0, 1);
+    if (fast > 0 && !r.air) { const tt = performance.now() / 1000; camera.position.y += Math.sin(tt * 53) * 0.05 * fast; camera.position.x += Math.sin(tt * 41) * 0.04 * fast; }
+    speedFx(fast + (r.boosting ? 0.35 : 0));
+    const fov = 60 + clamp(r.v / 32, 0, 1.3) * 20 + (r.boosting ? 8 : 0);
     if (Math.abs(fov - camera.fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
     aimSun(at.x + fx * 30, at.y - 8, at.z + fz * 30);
   }
@@ -949,6 +953,21 @@ export function createView(canvas, W) {
   let first = true, lastBand = 1e9;
   const noDraw = QS.has('geenbeeld');   // alleen voor de automatische test met twee tabbladen: software-render is te traag om in echte tijd te tekenen
   const props = buildProps(THREE, scene, W, (hex) => lam(hex));   // ijskoker, bobbels, pistenbully, kanon, lawine
+  // witte strepen aan de randen van het beeld: een laag boven het spel, alleen transform en doorzichtigheid veranderen (goedkoop op de iPad)
+  const fxEl = (() => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:absolute;left:-25%;top:-25%;width:150%;height:150%;pointer-events:none;opacity:0;' +
+      'background:repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.9) 0deg .7deg, transparent .7deg 6deg);' +
+      '-webkit-mask-image:radial-gradient(circle at 50% 50%, transparent 30%, #000 58%);mask-image:radial-gradient(circle at 50% 50%, transparent 30%, #000 58%)';
+    const host = canvas.parentElement; if (host) host.insertBefore(d, canvas.nextSibling);
+    return d;
+  })();
+  let fxWas = -1;
+  function speedFx(k) {
+    const o = Math.round(clamp(k, 0, 1) * 0.6 * 100) / 100;
+    if (o !== fxWas) { fxEl.style.opacity = o; fxWas = o; }
+    if (o > 0) fxEl.style.transform = 'rotate(' + (Math.random() * 7).toFixed(1) + 'deg)';
+  }
   function render(R, dt) {
     props.update(R, dt);
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
