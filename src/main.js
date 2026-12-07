@@ -1,4 +1,4 @@
-import { buildWorld } from './track.js';
+import { buildWorld, TRACKS, TRACK_IDS } from './track.js';
 import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, stormAhead, KEYS } from './sim.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
@@ -10,11 +10,22 @@ import { createHud, fmtTime } from './hud.js';
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
 if (STAGE >= 5) loadStored();
-const W = buildWorld();
-const view = createView($('c'), W);
-const feet = createInput(stage);
 // Online: een link met ?k=CODE is een kamer. Dan rijden alleen mensen; zonder code speel je alleen tegen de computer.
 const Q = new URLSearchParams(location.search), ROOM = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16), ONLINE = !!ROOM;
+// Piste: ?p=duwgraat, anders de laatst gekozen. Een andere piste kiezen laadt de pagina opnieuw (het 3D-landschap wordt rond de baan gebouwd).
+// Online rijdt iedereen de piste van wie de race start: wie een andere heeft, laadt die automatisch.
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { /* geen opslag */ } return ''; };
+const PISTE = TRACKS[Q.get('p')] ? Q.get('p') : TRACKS[store('sleerace.piste')] ? store('sleerace.piste') : 'flachau';
+store('sleerace.piste', PISTE);
+function goPiste(id, keepHost) {
+  if (!TRACKS[id] || id === PISTE) return;
+  store('sleerace.piste', id);
+  if (keepHost) try { sessionStorage.setItem('sleerace.host', '1'); } catch (e) { /* geen opslag */ }
+  const q = new URLSearchParams(location.search); q.set('p', id); location.search = '?' + q.toString();
+}
+const W = buildWorld(PISTE);
+const view = createView($('c'), W);
+const feet = createInput(stage);
 const R = createRace(W, ONLINE ? 0 : 11);
 const player = R.player;
 for (const r of R.racers) view.addRider(r);
@@ -25,7 +36,7 @@ const hud = createHud(W, R);
 const STEP = 1 / 120, F = {};
 const STEPNAME = ['', 'a · baan en besturing', 'b · + remmeter en powerslide', 'c · + tegenstanders en klassement', 'd · + items', 'f · + afgrond, brug en duwen'];
 $('tag').textContent = 'Grijs prototype · stap ' + STEPNAME[STAGE];
-$('sub').textContent = 'Kemahdhöhe → Altenmarkt · grijs prototype, stap ' + 'abcdf'[STAGE - 1];
+$('sub').textContent = W.name + ': ' + W.sub + ' · grijs prototype, stap ' + 'abcdf'[STAGE - 1];
 $('tips').textContent = ['Te snel tegen de wand of een boom is een crash. Oranje schans is een sprong.',
   STAGE >= 2 ? 'Voet lang houden in een bocht = powerslide: die laadt je boost, loslaten = boost. Remmen kost remenergie.' : '',
   STAGE >= 4 ? 'Gele blokken geven een item: tik op het itemvak.' : '',
@@ -67,7 +78,7 @@ const startAll = () => {
   if (!ONLINE) return start();
   const h = starter();
   if (!h) { hostSince = Date.now(); net.rename(); lobbyUi(); }            // "Nieuwe race": jij wordt de starter
-  else if (h.id === net.id) { net.send('go', 0); raceHost = net.id; start(); }   // alleen de starter start, voor iedereen; zijn toestel stuurt ook de computer-sleeën
+  else if (h.id === net.id) { net.send('go', PISTE); raceHost = net.id; start(); }   // alleen de starter start, voor iedereen; zijn toestel stuurt ook de computer-sleeën
 };
 $('go').addEventListener('click', startAll);
 { const b = $('snd'), paint = () => { b.textContent = snd.isOn() ? 'GELUID: AAN' : 'GELUID: UIT'; }; b.addEventListener('click', () => { snd.setOn(!snd.isOn()); paint(); if (snd.isOn()) snd.ev('item'); }); paint(); }
@@ -77,6 +88,7 @@ $('menu').addEventListener('click', () => { $('endScr').classList.add('hide'); $
 // ---- online: lobby en de sleeën van de anderen. Wie "Nieuwe race" kiest, is de starter; alleen die kan starten.
 const remotes = new Map(), LOOKS = [[0xe91e8c, 0xffffff], [0x23b26d, 0xffc928], [0xff8a1f, 0x39c6f0], [0x8e44ad, 0x16181d], [0x16a3a3, 0xe5352b], [0x2f7de1, 0xffffff]];   // roze en groen eerst: die steken op het kaartje af tegen blauw, rood en zwart
 let net = null, sendAcc = 0, hostSince = 0, peersNow = [];
+try { if (ONLINE && sessionStorage.getItem('sleerace.host')) hostSince = Date.now(); sessionStorage.removeItem('sleerace.host'); } catch (e) { /* geen opslag */ }   // de starter die een andere piste koos, blijft starter
 // Computer-sleeën online: het veld wordt aangevuld tot FIELD. Het toestel van de starter (raceHost) simuleert ze en stuurt ze mee
 // in zijn eigen bericht; op de andere toestellen zijn het `remote`-sleeën. Valt de starter weg, dan verdwijnen ze.
 const FIELD = 12, bots = [];
@@ -95,7 +107,9 @@ function lobbyUi() {
   $('who').textContent = n ? 'Er zijn er nu ' + (n + 1) + ': jij, ' + peersNow.map((p) => p.name).join(', ') : 'Je bent hier nog alleen.';
   $('go').classList.toggle('hide', !!h && !mine);
   $('go').textContent = mine ? 'START' : 'NIEUWE RACE';
-  $('roomTxt').textContent = !h ? 'Kies "Nieuwe race" om een race klaar te zetten.' : mine ? 'Jij start. Wacht tot iedereen er is en druk dan op START.' : h.name + ' start de race. Even wachten…';
+  $('roomTxt').textContent = (!h ? 'Kies "Nieuwe race" om een race klaar te zetten.' : mine ? 'Jij start. Wacht tot iedereen er is en druk dan op START.' : h.name + ' start de race. Even wachten…') + ' Piste: ' + W.name + '.';
+  // iedereen rijdt de piste van de starter
+  if (h && !mine && h.piste && h.piste !== PISTE && TRACKS[h.piste] && state === 'menu') goPiste(h.piste);
 }
 if (ONLINE) {
   const nameIn = $('nameIn');
@@ -105,7 +119,7 @@ if (ONLINE) {
   // solo spelen kan vanuit de lobby; de kamer wordt onthouden zodat je met één tik terug bent
   try { localStorage.setItem('sleerace.kamer', ROOM); } catch (e) { /* geen opslag */ }
   $('solo').classList.remove('hide'); $('solo').addEventListener('click', () => { location.search = ''; });
-  net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince }), Q.has('lokaal'), {
+  net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince, piste: PISTE }), Q.has('lokaal'), {
     status: (s) => { $('netTxt').textContent = s; },
     peers: (list) => {
       peersNow = list;
@@ -131,7 +145,7 @@ if (ONLINE) {
       } else if (e === 'h') {   // een ander toestel meldt een treffer: [toestel van de gooier, balnummer, afgeketst op een schild, gegooid door de speler zelf]
         dropBall(R, d[0] === net.id ? '' : d[0], d[1]);
         if (d[0] === net.id && d[3] && state === 'race') hud.banner(d[2] ? 'AFGEKETST!' : 'RAAK!', 0.9, d[2] ? 'crash' : 'go');
-      } else if (e === 'go') { const h = starter(); if (!h || h.id === from) { raceHost = from; hostSeen = performance.now(); start(); } }
+      } else if (e === 'go') { const h = starter(); if (typeof d === 'string' && d !== PISTE && TRACKS[d]) { goPiste(d); return; } if (!h || h.id === from) { raceHost = from; hostSeen = performance.now(); start(); } }
     },
   });
   lobbyUi();
@@ -172,6 +186,10 @@ function seg(host, label, opts, get, setv) {
 }
 if (STAGE >= 5) {
   const host = $('settings'); host.classList.remove('hide');
+  seg(host, 'Piste', TRACK_IDS.map((id) => [TRACKS[id].btn, id]), () => PISTE, (v) => {
+    if (ONLINE) { const h = starter(); if (h && h.id !== net.id) { $('roomTxt').textContent = h.name + ' start de race en kiest de piste.'; return; } goPiste(v, !!hostSince); }
+    else goPiste(v);
+  });
   seg(host, 'Stuurhulp', [['Uit', false], ['Aan', true]], () => S.assist, (v) => { S.assist = v; });
   seg(host, 'Tegenstanders', [['Traag', 0], ['Normaal', 1], ['Snel', 2]], () => S.ai, (v) => { S.ai = v; });
   seg(host, 'Rem laadt op', [['Normaal', false], ['2x sneller', true]], () => S.fastRegen, (v) => { S.fastRegen = v; });
@@ -275,4 +293,4 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire, snd };
+window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire, snd };

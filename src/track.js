@@ -101,7 +101,7 @@ function build(segs, start) {
 // Afdaling Kemahdhöhe -> Altenmarkt. Naam en grove route echt, bochten verzonnen.
 // Kleurvolgorde is in dit prototype op ritme gekozen, niet van de pistekaart.
 // ---------------------------------------------------------------------------
-const COURSE = [
+const FLACHAU = [
   // 1. Blauw: startplateau, leren sturen
   { len: 70, c: 'blue', mark: 'start' },
   { len: 80, turn: 30, c: 'blue', items: [40] },                  // itemrijen: om de ±185 m; wie springt of het kanon neemt, slaat er geen over
@@ -182,10 +182,89 @@ const COURSE = [
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
 ];
 
+// ---------------------------------------------------------------------------
+// Rode Duwgraat (7 dec, Andy: "afgronden waar je iemand in kan duwen, bruggetjes waar maar één slee door kan").
+// Bijna alles rood. Graten met afgrond links en rechts, bochten met de afgrond aan de buitenkant, drie bruggen van één slee breed
+// en een shortcut die zelf een smalle graat is. Geen lawine, kanon of pistenbully: hier draait het om duwen en als eerste op de brug zijn.
+// ---------------------------------------------------------------------------
+const DUWGRAAT = [
+  // 1. Blauw: start, het veld zit dicht op elkaar
+  { len: 70, c: 'blue', mark: 'start' },
+  { len: 60, turn: 20, c: 'blue', items: [30] },
+  // 2. Eerste graat: meteen smal met afgrond aan beide kanten, en iedereen zit nog naast elkaar
+  { len: 40, c: 'red' },
+  { len: 110, turn: -25, c: 'red', hw: 4.5, cliff: 'LR' },
+  { len: 70, turn: 25, c: 'red', hw: 4.5, cliff: 'LR', items: [60] },
+  // 3. Kom: breed, even op adem komen
+  { len: 60, c: 'red', hw: 9 },
+  { len: 80, turn: 60, c: 'red', hw: 9 },
+  // 4. Eerste brug: één slee breed, met leuning. Wie er niet als eerste op is, moet wachten of valt ernaast
+  { len: 36, c: 'red', slope: 0.12, hw: 6, cliff: 'LR', warn: [[2, 0, 'BRUG: 1 SLEE!']] },
+  { len: 50, c: 'red', slope: 0.1, hw: 1.3, bridge: true },
+  { len: 30, c: 'red', slope: 0.12, hw: 6, cliff: 'LR', items: [26] },
+  // 5. Zigzag langs de rand: in elke bocht ligt de afgrond aan de buitenkant. Duwen = iemand eruit duwen
+  { len: 80, turn: 70, c: 'red', cliff: 'L' },
+  { len: 80, turn: -70, c: 'red', cliff: 'R', items: [70] },
+  { len: 70, turn: 60, c: 'red', cliff: 'L' },
+  // 6. Even los: een rand en een korte zwarte val
+  { len: 36, c: 'red', slope: 0 },
+  { len: 60, c: 'black', slope: 0.8 },
+  { len: 50, c: 'red', items: [30] },
+  // 7. Splitsing: brede veilige lus (rood) of de smalle graat (zwart, afgrond aan beide kanten)
+  { len: 24, c: 'red', hw: 8.5, mark: 'forkA' },
+  { len: 60, turn: 50, c: 'red', hw: 8.5 },
+  { len: 40, c: 'red', hw: 8.5, items: [20] },
+  { len: 100, turn: -100, c: 'red', hw: 8.5 },
+  { len: 40, c: 'red', hw: 8.5, items: [20] },
+  { len: 60, turn: 50, c: 'red', hw: 8.5 },
+  { len: 24, c: 'red', hw: 8.5 },
+  // 8. Blauw met de tweede brug, de langste
+  { len: 40, c: 'blue', mark: 'forkB', items: [30] },
+  { len: 70, c: 'blue', hw: 1.3, bridge: true },
+  { len: 80, turn: -30, c: 'blue', gates: [[14, -2.5], [38, 2.5], [62, -2.5]] },
+  // 9. Lange graat: smal, afgrond aan beide kanten, zacht slingerend
+  { len: 40, c: 'red', items: [20] },
+  { len: 150, turn: 30, c: 'red', hw: 4, cliff: 'LR' },
+  { len: 110, turn: -40, c: 'red', hw: 4, cliff: 'LR', items: [60] },
+  // 10. Kom en derde brug
+  { len: 60, c: 'red', hw: 9 },
+  { len: 80, turn: -50, c: 'red', hw: 9, items: [40] },
+  { len: 30, c: 'red', slope: 0.12, hw: 6, cliff: 'LR', warn: [[2, 0, 'BRUG: 1 SLEE!']] },
+  { len: 44, c: 'red', slope: 0.1, hw: 1.3, bridge: true },
+  { len: 40, c: 'red', hw: 6, cliff: 'LR' },
+  // 11. Ravijnsprong en de laatste graat naar de finish
+  { len: 70, c: 'red', pads: [[20, 0]], jump: 50, gap: 14 },
+  { len: 60, c: 'red', items: [40] },
+  { len: 60, c: 'black', slope: 0.7, hw: 5, cliff: 'LR' },
+  { len: 60, c: 'red' },
+  { len: 40, c: 'blue' },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
-export function buildWorld() {
-  const { path: main, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies } = build(COURSE, { x: 0, y: 0, z: 0, th: 0 });
+// Elke piste: de baan (segmenten) plus hoe de shortcut eruitziet. buildWorld(id) bouwt er één; de rest van het spel leest alleen W.
+// short.mid = de segmenten tussen de twee rechte stukken; halfN = halve breedte; trees/snow/item in meter vanaf het begin van de shortcut.
+const wig = (sgn) => [
+  { len: 26, turn: sgn * 22, c: 'black' }, { len: 52, turn: -sgn * 44, c: 'black' }, { len: 26, turn: sgn * 22, c: 'black' },
+];
+export const TRACKS = {
+  flachau: {
+    name: 'Flachau', btn: 'Flachau', sub: 'Kemahdhöhe → Altenmarkt', hook: 'alles erin: lawine, kanon, schansen',
+    course: FLACHAU,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  duwgraat: {
+    name: 'Rode Duwgraat', btn: 'Duwgraat', sub: 'graten, afgronden en smalle bruggen', hook: 'duw ze de afgrond in',
+    course: DUWGRAAT,
+    short: { mid: [{ len: 40, c: 'black', cliff: 'LR' }, { len: 60, turn: 12, c: 'black', cliff: 'LR' }, { len: 60, turn: -12, c: 'black', cliff: 'LR' }, { len: 40, c: 'black', cliff: 'LR' }], halfN: 1.9, trees: [], snow: [[120, 230]], item: null },
+  },
+};
+export const TRACK_IDS = Object.keys(TRACKS);
+
+export function buildWorld(id = 'flachau') {
+  const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
+  const { path: main, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
 
   // Linkerrand van de hoofdpiste rond de splitsing (trechter open, daarna smal langs het eiland)
@@ -206,16 +285,13 @@ export function buildWorld() {
   }
 
   // Shortcut: start en einde liggen links naast de hoofdpiste, daartussen twee slingers
-  const dB0 = -(MOUTH + SPLIT + RIDGE) / 2, half0 = (MOUTH - SPLIT - RIDGE) / 2, halfN = 3.6;
+  const dB0 = -(MOUTH + SPLIT + RIDGE) / 2, half0 = (MOUTH - SPLIT - RIDGE) / 2, halfN = SC.halfN;
   const A = {}, B = {};
   main.at(sA, A); main.at(sB, B);
   const P0 = { x: A.x + Math.cos(A.th) * dB0, z: A.z + Math.sin(A.th) * dB0 };
   const P1 = { x: B.x + Math.cos(B.th) * dB0, z: B.z + Math.sin(B.th) * dB0 };
   const chord = Math.hypot(P1.x - P0.x, P1.z - P0.z);
-  const wig = (sgn) => [
-    { len: 26, turn: sgn * 22, c: 'black' }, { len: 52, turn: -sgn * 44, c: 'black' }, { len: 26, turn: sgn * 22, c: 'black' },
-  ];
-  const mid = [...wig(-1), { len: 20, c: 'black' }, ...wig(1)];
+  const mid = SC.mid;
   const probe = build(mid, { x: 0, y: 0, z: 0, th: 0 }).path;
   const fwd = -probe.z[probe.n - 1];
   const pad = Math.max(24, Math.round((chord - fwd) / 2 / DS) * DS);
@@ -236,7 +312,7 @@ export function buildWorld() {
   const obstacles = trees.map((o) => ({ path: 0, s: o.s, d: o.d, r: 0.7 }));
   // pistenbully: een hindernis die heen en weer de piste oversteekt (de spelcode zet elke stap zijn plek)
   for (const b of bullies) obstacles.push({ path: 0, s: b.s, d: 0, r: 1.7, mover: { amp: b.amp, period: b.period, phase: b.phase } });
-  for (const [s, d] of [[84, 2.3], [208, -2.3]]) obstacles.push({ path: 1, s, d, r: 0.7 });
+  for (const [s, d] of SC.trees) obstacles.push({ path: 1, s, d, r: 0.7 });
   const mouth = {}; sh.at(8, mouth);
 
   return {
@@ -255,11 +331,11 @@ export function buildWorld() {
     gates: gates.map((g) => ({ path: 0, s: g.s, d: g.d, hw: 1.6 })),
     // diepe sneeuw (de shortcut is een ongeprepareerde zwarte piste): zonder boost zak je naar T.snowV. Door het eerste veld draagt de boostplaat je;
     // het tweede, op het eind, kost tijd. Dat veld houdt de winst van een goede rit op hoogstens ±2 s (Andy, 30 nov); zonder zou het 4 s zijn.
-    snow: [{ path: 1, s0: 16, s1: 42 }, { path: 1, s0: 232, s1: 280 }],
+    snow: SC.snow.map(([s0, s1]) => ({ path: 1, s0, s1 })),
     // waarschuwingsbord vóór een blinde rand met een hindernis erachter
     signs: signs.map((g) => ({ path: 0, s: g.s, d: g.d, text: g.text })),
-    itemRows: items.map((s) => ({ path: 0, s })).concat([{ path: 1, s: 146 }]),   // de laatste ligt midden in de shortcut
-    sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish,
+    itemRows: items.map((s) => ({ path: 0, s })).concat(SC.item != null ? [{ path: 1, s: SC.item }] : []),   // de laatste ligt midden in de shortcut
+    sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish, id: TRACKS[id] ? id : 'flachau', name: TR.name, sub: TR.sub,
   };
 }
 
