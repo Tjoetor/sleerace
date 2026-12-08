@@ -1,0 +1,16 @@
+name: Diagnose accounts
+on: { push: { branches: [diag-accounts], paths: ['tools/diag-accounts.mjs', '.github/workflows/diag-accounts.yml'] }, workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - run: node tools/diag-accounts.mjs
+      - run: |
+          git config user.name diag; git config user.email diag@users.noreply.github.com
+          git add diag/accounts.txt; git commit -m "diag accounts uitslag"; git push
