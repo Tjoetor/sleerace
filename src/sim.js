@@ -1,6 +1,6 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
-import { progress, DS, mogulH } from './track.js';
+import { progress, DS, mogulH, shapedAt } from './track.js';
 import { STAGE, AI_LEVEL, T as TUNE } from './tune.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -301,7 +301,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
         }
       }
       // buckelpiste: de bobbels zijn echte vormen. Je rijdt erover; gaat de top sneller onder je weg dan je valt, dan kom je los
-      if (!r.air && ramp === 0 && (W.moguls || []).some((z) => z.path === r.path && r.s > z.s0 && r.s < z.s1 + 4)) {
+      if (!r.air && ramp === 0 && shapedAt(W, r.path, r.s)) {   // ook een trap (Dorpsafdaling): van trede naar trede
         const mg = mogulH(W, r.path, r.s, r.d), ball = r.h + (r.vg || 0) * dt - 0.5 * T.grav * dt * dt;
         if ((r.vg || 0) > 0.8 && mg < ball - 0.004 && r.h > 0.05) {
           r.air = true; r.vh = Math.min(r.vg, 2.2 + r.v * 0.05); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.ev.push('hop');
@@ -317,7 +317,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
     // wand
     const lo = F.wl + 0.6, hi = F.wr - 0.6;
-    let tun = false, cave = false; for (const z of W.tunnels || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) { tun = true; if (z.cave) cave = true; }
+    let tun = false, cave = false, goot = false; for (const z of W.tunnels || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) { tun = true; if (z.cave) cave = true; if (z.chute) goot = true; }
     if (cave !== !!r.inCave) { r.inCave = cave; r.ev.push(cave ? 'cave' : 'caveOut'); }
     if (r.d < lo || r.d > hi) {
       const dir = r.d < lo ? -1 : 1;
@@ -326,7 +326,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       else if (open && !r.air && r.inv <= 0) startCrash(r, 'afgrond', dir);
       else if (open) { r.d = clamp(r.d, F.wl, F.wr); if (!r.air) r.vd = 0; }
       else if ((r.d = clamp(r.d, lo, hi)), r.air || r.inv > 0) { r.vd = 0; }
-      else if (tun) { if (cave && Math.abs(r.vd) > 2 && r.v > 8) { r.v *= 0.85; r.ev.push('bump'); } else if (cave) r.v -= 6 * dt; r.vd = -dir * 3; }   // grot: tegen de ijswand botsen kost snelheid (anders kan je de hele grot blind doorrijden)   // ijskoker: je rijdt tegen de ronde wand op en glijdt terug, zonder crash
+      else if (tun) { if ((cave || goot) && Math.abs(r.vd) > 2 && r.v > 8) { r.v *= cave ? 0.85 : 0.9; r.ev.push('bump'); } else if (cave || goot) r.v -= 6 * dt; r.vd = -dir * 3; }   // grot: tegen de ijswand botsen kost snelheid (anders kan je de hele grot blind doorrijden)   // ijskoker: je rijdt tegen de ronde wand op en glijdt terug, zonder crash
       else if ((dir < 0 ? F.eL : F.eR) === 2) { if (Math.abs(r.vd) > 3 && r.v > 6) { r.v *= 0.8; r.ev.push('bump'); } r.vd = -dir * 1.5; }   // brugleuning: je botst terug en verliest wat snelheid, maar crasht niet (Duwgraat: drie bruggen van één slee breed)
       else if (r.v * 3.6 > T.crashSpeed && !(help > 0 && Math.abs(r.vd) < 2.5)) startCrash(r, 'wand', dir);
       else {

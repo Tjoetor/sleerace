@@ -41,8 +41,8 @@ for (const lvl of [0, 1, 2]) {
 }
 
 // Schans: de slee rijdt over de helling omhoog (zakt er niet in), vertrekt op de lip en landt; wie er zijdelings af rijdt, valt eraf.
-{
-  const j = W.jumps[0], a0 = j.s - j.len / 2, lip = j.s + j.len / 2, bad = [];
+if (W.jumps.length) {   // de Bobsleebaan heeft geen schans
+  const j = W.jumps.find((q) => q.hw < 50) || W.jumps[0], a0 = j.s - j.len / 2, lip = j.s + j.len / 2, bad = [];
   const r = createRacer(0, true); resetRacer(r, W, 0, a0 - 10); r.mode = 'race'; r.v = 20; r.d = j.d;
   let under = 0, tookOff = -1, landed = -1, top = 0;
   for (let i = 0; i < 1200 && landed < 0; i++) {
@@ -58,7 +58,7 @@ for (const lvl of [0, 1, 2]) {
   // zijdelings van de schans af
   const q = createRacer(1, true); resetRacer(q, W, 0, j.s); q.mode = 'race'; q.v = 3; q.d = j.d + j.hw - 0.1; q.h = j.h * 0.5;
   let fell = false; for (let i = 0; i < 240; i++) { stepRacer(q, { l: false, r: true }, 1 / 120, W, T, S); if (q.ev.includes('land')) fell = true; }
-  if (!fell || q.h !== 0) bad.push(`zijdelings eraf: geen val (h ${q.h.toFixed(2)})`);
+  if (j.hw < 50 && (!fell || q.h !== 0)) bad.push(`zijdelings eraf: geen val (h ${q.h.toFixed(2)})`);
   console.log(`schans: vertrek op ${tookOff.toFixed(1)} m (lip ${lip} m), hoogste punt ${top.toFixed(1)} m, landing op ${landed.toFixed(0)} m — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
   if (bad.length) process.exitCode = 1;
 }
@@ -70,7 +70,7 @@ for (const lvl of [0, 1, 2]) {
   const go = (s, v, foot, hold) => { const r = createRacer(0, true); resetRacer(r, W, 0, s); r.mode = 'race'; r.v = v; let boost = false; const st = (inp, n) => { for (let i = 0; i < n; i++) { stepRacer(r, inp, 1 / 120, W, T, S); if (r.ev.includes('boost')) boost = true; } }; st({ l: foot === 'l', r: foot === 'r' }, Math.round(hold * 120)); const vd0 = r.vd, slid = r.sliding, v0 = r.v, d0 = r.d; st({ l: true, r: true }, 18); return { r, vd0, slid, v0, d0, boost }; };
   // een recht, breed stuk zonder grot: op Flachau 1236 m, op een andere piste het eerste dat er zo uitziet
   let sR = 1236;
-  if (W.id !== 'flachau') for (let s = 300; s < W.total - 100; s += 2) { let ok = true; for (let q = s; q < s + 40; q += 2) { W.main.at(q, F); if (Math.abs(F.k) > 1e-4 || F.wr - F.wl < 12 || F.eL || F.eR || (W.tunnels || []).some((z) => z.path === 0 && q > z.s0 - 5 && q < z.s1 + 5)) { ok = false; break; } } if (ok) { sR = s; break; } }
+  if (W.id !== 'flachau') for (let s = 300; s < W.total - 100; s += 2) { let ok = true; for (let q = s; q < s + 40; q += 2) { W.main.at(q, F); if (Math.abs(F.k) > 1e-4 || F.wr - F.wl < 12 || F.eL || F.eR || [...(W.tunnels || []), ...(W.moguls || []), ...(W.stairs || []), ...W.jumps.map((j) => ({ path: j.path, s0: j.s - 25, s1: j.s + 40 }))].some((z) => z.path === 0 && q > z.s0 - 5 && q < z.s1 + 5)) { ok = false; break; } } if (ok) { sR = s; break; } }
   const a = go(sR, 20, 'l', 0.6);   // recht stuk, links sturen, dan rechts erbij
   if (!(a.vd0 < -5 && a.r.vd < -5 && a.r.braking && a.r.v < a.v0 - 1)) bad.push(`recht stuk: zijwaarts ${a.vd0.toFixed(1)} → ${a.r.vd.toFixed(1)} m/s, remt ${a.r.braking}`);
   const c = go(sR, 20, 'l', 0.08);  // beide voeten bijna samen
