@@ -168,10 +168,11 @@ if (ONLINE) {
     },
   });
   lobbyUi();
-  // De kamercode staat in de lobby: wie een andere kamer heeft (oud icoon, "Online spelen" zonder link), ziet dat en past ze hier aan.
-  const roomIn = $('roomIn'); roomIn.value = ROOM;
-  roomIn.addEventListener('change', () => { const c = roomIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); if (!c) { roomIn.value = ROOM; return; } if (c !== ROOM) { const q = new URLSearchParams(location.search); q.set('k', c); nav('?' + q.toString()); } });
-  roomIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') roomIn.blur(); });
+  // De kamer staat in de lobby met haar naam (uit je favorieten) en code. Nog geen favoriet? Dan kan je ze hier bewaren met een naam.
+  const roomUi = () => { const f = favs().find((x) => x.code === ROOM); $('roomName').textContent = f ? f.naam : 'Kamer zonder naam'; $('roomCode').textContent = ROOM; $('favAdd').classList.toggle('hide', !!f); };
+  roomUi();
+  $('favAdd').addEventListener('click', () => ask('Naam voor deze kamer', 'bv. Met Viktor', '', false, (n) => { setFavs([...favs().filter((x) => x.code !== ROOM), { naam: n, code: ROOM }]); roomUi(); }));
+  $('roomOther').addEventListener('click', () => roomPop(true));
   // de lobbylink delen (iPhone: deelmenu; anders kopiëren)
   $('share').addEventListener('click', async () => {
     const url = location.origin + location.pathname + '?k=' + ROOM, b = $('share');
@@ -182,9 +183,56 @@ if (ONLINE) {
   nameIn.addEventListener('change', () => { try { localStorage.setItem('sleerace.naam', nameIn.value); } catch (e) { /* geen opslag */ } net.rename(); });
 } else if (window.self === window.top && /^https?:$/.test(location.protocol)) {
   $('online').classList.remove('hide');
-  let room = ''; try { room = localStorage.getItem('sleerace.kamer') || ''; } catch (e) { /* geen opslag */ }
-  $('online').addEventListener('click', () => { nav('?k=' + (room || (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase())); });
+  $('online').addEventListener('click', () => roomPop(true));
 }
+
+// ---- kamers kiezen (8 dec 2026): een lijst favorieten met een eigen naam ("Gezin", "Met Viktor"), op dit toestel bewaard.
+// De gezinskamer staat er standaard in. Tik op een kamer om erheen te gaan; AANPASSEN = naam wijzigen of weghalen.
+function favs() {
+  let l = null; try { l = JSON.parse(localStorage.getItem('sleerace.kamers')); } catch (e) { /* geen opslag */ }
+  return Array.isArray(l) ? l.filter((f) => f && f.code) : [{ naam: 'Gezin', code: '9PJGJ72AKZ' }];
+}
+function setFavs(l) { try { localStorage.setItem('sleerace.kamers', JSON.stringify(l)); } catch (e) { /* geen opslag */ } }
+const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+function goRoom(c) { c = cleanCode(c); if (!c || c === ROOM) { roomPop(false); return; } const q = new URLSearchParams(location.search); q.set('k', c); nav('?' + q.toString()); }
+let favEditing = false;
+function roomPop(on) {
+  $('roomPop').classList.toggle('hide', !on); if (!on) return;
+  const box = $('favs'), l = favs(); box.innerHTML = '';
+  // de onthouden kamer (bv. uit een gedeelde link) staat vooraan als ze nog geen favoriet is
+  let last = ''; try { last = localStorage.getItem('sleerace.kamer') || ''; } catch (e) { /* geen opslag */ }
+  if (!favEditing && last && last !== ROOM && !l.some((f) => f.code === last)) {
+    const b = document.createElement('button'), n = document.createElement('b'), c = document.createElement('small'); b.className = 'fav last';
+    n.textContent = 'Laatste kamer'; c.textContent = last; b.append(n, c); b.addEventListener('click', () => goRoom(last)); box.append(b);
+  }
+  $('favEdit').textContent = favEditing ? 'KLAAR' : 'AANPASSEN'; $('favEdit').classList.toggle('hide', !l.length);
+  $('favHint').textContent = favEditing ? 'Tik op een kamer om de naam te wijzigen. Rood kruisje = weghalen.' : l.length ? 'Tik op een kamer om erheen te gaan.' : 'Nog geen kamers. Tik een code in of maak een nieuwe kamer.';
+  l.forEach((f, i) => {
+    const b = document.createElement('button'), n = document.createElement('b'), c = document.createElement('small');
+    b.className = 'fav' + (f.code === ROOM ? ' here' : '') + (favEditing ? ' edit' : ''); n.textContent = f.naam; c.textContent = f.code; b.append(n, c);
+    if (favEditing) {   // aanpassen: tik op de kamer = nieuwe naam, rood kruisje = weghalen
+      const x = document.createElement('span'); x.className = 'del'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Weghalen'); x.innerHTML = '<svg viewBox="0 0 12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
+      x.addEventListener('click', (e) => { e.stopPropagation(); setFavs(favs().filter((_, k) => k !== i)); roomPop(true); });
+      b.append(x);
+      b.addEventListener('click', () => ask('Nieuwe naam', '', f.naam, false, (v) => { const all = favs(); if (all[i]) { all[i].naam = v; setFavs(all); } roomPop(true); }));
+    } else b.addEventListener('click', () => goRoom(f.code));
+    box.append(b);
+  });
+}
+$('favEdit').addEventListener('click', () => { favEditing = !favEditing; roomPop(true); });
+$('roomClose').addEventListener('click', () => { favEditing = false; roomPop(false); });
+$('codeGo').addEventListener('click', () => ask('Kamercode', 'bv. 9PJGJ72AKZ', '', true, goRoom));
+// Tekst intikken (code, naam van een kamer) gebeurt in een balk bovenaan: het toetsenbord van de iPhone bedekt de onderste helft.
+let typDone = null;
+function ask(label, hint, val, code, done) {
+  const t = $('typIn'); $('typLbl').textContent = label; t.placeholder = hint; t.value = val; t.classList.toggle('code', code);
+  t.setAttribute('autocapitalize', code ? 'characters' : 'words'); typDone = done; $('typ').classList.remove('hide'); t.focus();
+}
+const typClose = () => { $('typ').classList.add('hide'); $('typIn').blur(); typDone = null; window.scrollTo(0, 0); };
+const typOk = () => { const v = $('typIn').value.trim().slice(0, 16), d = typDone; if (!v) return; typClose(); if (d) d(v); };
+$('typOk').addEventListener('click', typOk); $('typX').addEventListener('click', typClose);
+$('typIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') typOk(); });
+$('newRoom').addEventListener('click', () => goRoom((Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase()));
 
 // ---- accounts (8 dec 2026): eerst inloggen (staand), daarna het liggende startscherm. Je naam staat linksboven; tik erop om uit te nodigen of uit te loggen.
 // Automatische tests (navigator.webdriver) slaan dit over, behalve met ?account=1 of ?account=nep (nep = alles lokaal, zonder Supabase).
