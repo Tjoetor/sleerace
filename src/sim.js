@@ -1,6 +1,6 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
-import { progress, DS } from './track.js';
+import { progress, DS, mogulH, shapedAt } from './track.js';
 import { STAGE, AI_LEVEL, T as TUNE } from './tune.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -261,7 +261,9 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       r.airT = (r.airT || 0) + dt;
       if (tap && !r.trick && r.airT < T.trickWin) { r.trick = true; r.spin = 0; r.ev.push('trick'); }
       if (r.trick) r.spin = Math.min(1, r.spin + dt / 0.7);
-      if (r.h <= 0) {
+      const mg = r.airT > 0.05 ? mogulH(W, r.path, r.s, r.d) : 0;   // buckelpiste: je landt op de bobbel, niet erin
+      if (mg > 0 && r.h <= mg && r.vh <= 0) { r.h = mg; r.vh = 0; r.vg = 0; r.air = false; r.ev.push('hopland'); }
+      else if (r.h <= 0) {
         r.h = 0; r.vh = 0; r.air = false; r.ev.push('land');
         for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // te kort gesprongen
         if (r.trick) { r.trick = false; r.boost = Math.max(r.boost, T.trickBoost); r.ev.push('trickland'); }
@@ -276,13 +278,14 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       for (const c of W.cannons || []) if (c.path === r.path && s0 < c.s && r.s >= c.s && Math.abs(r.d - c.d) < c.hw) {
         r.air = true; r.h = 1; r.v = T.cannonV; r.vh = T.cannonUp; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.sliding = false; r.ev.push('cannon');
       }
-      // buckelpiste: elke rij bobbels geeft een sprongetje
-      for (const z of W.moguls || []) if (!r.air && z.path === r.path && r.s > z.s0 && r.s < z.s1 && r.v > 9 && Math.floor((s0 - z.s0) / z.step) !== Math.floor((r.s - z.s0) / z.step)) {
-        r.air = true; r.h = 0.02; r.vh = 2.2 + r.v * 0.05; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.ev.push('hop');
-      }
       // boostplaat en poortjes
       for (const p of W.pads || []) if (p.path === r.path && s0 < p.s && r.s >= p.s && Math.abs(r.d - p.d) < p.hw) { r.boost = Math.max(r.boost, T.padBoost); r.ev.push('pad'); }
-      for (const q of W.gates || []) if (q.path === r.path && s0 < q.s && r.s >= q.s && Math.abs(r.d - q.d) < q.hw) { r.boost = Math.min(1, r.boost + T.gateBoost); r.ev.push('gate'); }
+      for (const q of W.gates || []) {
+        if (q.path !== r.path || !(s0 < q.s && r.s >= q.s)) continue;
+        const dd = r.d - q.d, pole = Math.abs(Math.abs(dd) - q.hw) < 0.45 && r.h < 2.3;   // de stokken van het poortje zijn echt: erop botsen kost snelheid (geen crash)
+        if (pole) { if (r.v > 6) r.v *= 0.8; r.vd = (Math.abs(dd) < q.hw ? -Math.sign(dd || 1) : Math.sign(dd || 1)) * 2; r.ev.push('bump'); }
+        else if (Math.abs(dd) < q.hw) { r.boost = Math.min(1, r.boost + T.gateBoost); r.ev.push('gate'); }
+      }
       for (const j of W.jumps) {
         if (j.path !== r.path || Math.abs(r.d - j.d) >= j.hw) continue;
         const a0 = j.s - j.len / 2, lip = j.s + j.len / 2;
@@ -297,6 +300,13 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
           r.air = true; r.h = 0.01; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.ev.push('crest');
         }
       }
+      // buckelpiste: de bobbels zijn echte vormen. Je rijdt erover; gaat de top sneller onder je weg dan je valt, dan kom je los
+      if (!r.air && ramp === 0 && shapedAt(W, r.path, r.s)) {   // ook een trap (Dorpsafdaling): van trede naar trede
+        const mg = mogulH(W, r.path, r.s, r.d), ball = r.h + (r.vg || 0) * dt - 0.5 * T.grav * dt * dt;
+        if ((r.vg || 0) > 0.8 && mg < ball - 0.004 && r.h > 0.05) {
+          r.air = true; r.vh = Math.min(r.vg, 2.2 + r.v * 0.05); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.ev.push('hop');
+        } else { r.vg = (mg - r.h) / dt; ramp = mg; }
+      } else r.vg = 0;
       if (!r.air) {
         if (ramp >= r.h) r.h = Math.min(ramp, r.h + 12 * dt);   // gewoon oprijden is hooguit ±5 m/s omhoog; van opzij de schans op gaat in een fractie van een seconde
         else if (r.h - ramp > 0.3) { r.air = true; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 9; }  // van de zijkant van de schans gereden: je valt eraf
@@ -307,7 +317,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
     // wand
     const lo = F.wl + 0.6, hi = F.wr - 0.6;
-    let tun = false, cave = false; for (const z of W.tunnels || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) { tun = true; if (z.cave) cave = true; }
+    let tun = false, cave = false, goot = false; for (const z of W.tunnels || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) { tun = true; if (z.cave) cave = true; if (z.chute) goot = true; }
     if (cave !== !!r.inCave) { r.inCave = cave; r.ev.push(cave ? 'cave' : 'caveOut'); }
     if (r.d < lo || r.d > hi) {
       const dir = r.d < lo ? -1 : 1;
@@ -316,7 +326,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       else if (open && !r.air && r.inv <= 0) startCrash(r, 'afgrond', dir);
       else if (open) { r.d = clamp(r.d, F.wl, F.wr); if (!r.air) r.vd = 0; }
       else if ((r.d = clamp(r.d, lo, hi)), r.air || r.inv > 0) { r.vd = 0; }
-      else if (tun) { if (cave && Math.abs(r.vd) > 2 && r.v > 8) { r.v *= 0.85; r.ev.push('bump'); } else if (cave) r.v -= 6 * dt; r.vd = -dir * 3; }   // grot: tegen de ijswand botsen kost snelheid (anders kan je de hele grot blind doorrijden)   // ijskoker: je rijdt tegen de ronde wand op en glijdt terug, zonder crash
+      else if (tun) { if ((cave || goot) && Math.abs(r.vd) > 2 && r.v > 8) { r.v *= cave ? 0.85 : 0.9; r.ev.push('bump'); } else if (cave || goot) r.v -= 6 * dt; r.vd = -dir * 3; }   // grot: tegen de ijswand botsen kost snelheid (anders kan je de hele grot blind doorrijden)   // ijskoker: je rijdt tegen de ronde wand op en glijdt terug, zonder crash
       else if ((dir < 0 ? F.eL : F.eR) === 2) { if (Math.abs(r.vd) > 3 && r.v > 6) { r.v *= 0.8; r.ev.push('bump'); } r.vd = -dir * 1.5; }   // brugleuning: je botst terug en verliest wat snelheid, maar crasht niet (Duwgraat: drie bruggen van één slee breed)
       else if (r.v * 3.6 > T.crashSpeed && !(help > 0 && Math.abs(r.vd) < 2.5)) startCrash(r, 'wand', dir);
       else {
@@ -366,6 +376,7 @@ export function autopilot(r, W, T, o = {}) {
   let near = null;
   for (const ob of W.obstacles) if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && (!near || ob.s < near.s)) near = ob;
   if (near && Math.abs(target - near.d) < 2.4) target = near.d + (near.d > c ? -2.6 : 2.6);
+  for (const q of W.gates || []) if (q.path === r.path && q.s > r.s && q.s < r.s + 22 && Math.abs(target - q.d) < q.hw + 1) { target = q.d; break; }   // poortje vlakbij: er middenin, niet tegen een stok
   if (G.eR === 1) target -= 1.8; if (G.eL === 1) target += 1.8;       // weg van de afgrond
   const mg = Math.min(1.6, half * 0.4);
   target = clamp(target, Math.max(G.wl, F.wl) + mg, Math.min(G.wr, F.wr) - mg);   // ook binnen de rand waar de slee nu rijdt: de trechter naar de shortcut gaat pas verderop open

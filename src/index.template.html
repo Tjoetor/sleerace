@@ -76,6 +76,8 @@
   #lobby p { margin:.2em 0 .5em; font-size:1.1em; }
   #nameIn { font:inherit; font-size:1.5em; font-weight:800; text-align:center; width:12em; max-width:100%; padding:.3em .6em; border-radius:.6em; border:.12em solid #fff; background:#fff; color:#16202e; -webkit-user-select:text; user-select:text; touch-action:manipulation; pointer-events:auto; }
   #netTxt { opacity:.7; font-size:.9em !important; }
+  #lobby .room { font-size:.95em; opacity:.85; }
+  #roomIn { font:inherit; font-weight:800; letter-spacing:.08em; text-align:center; width:8.5em; padding:.15em .4em; border-radius:.5em; border:.1em solid rgba(255,255,255,.8); background:rgba(255,255,255,.15); color:#fff; -webkit-user-select:text; user-select:text; touch-action:manipulation; pointer-events:auto; }
 
   .foot { position:absolute; bottom:1.6em; width:11.5em; height:11.5em; border-radius:50%; display:grid; place-items:center; text-align:center; background:rgba(18,28,44,.42); border:.3em solid rgba(255,255,255,.85); font-weight:900; }
   .foot.l { left:2em; } .foot.r { right:2em; }
@@ -188,7 +190,7 @@
     </div>
     <div class="s-mid">
       <div class="pistes" id="pistes"></div><small id="sub" class="hide"></small>
-      <div id="lobby" class="hide ui"><p id="lastTxt"></p><p id="roomTxt"></p><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p></div>
+      <div id="lobby" class="hide ui"><p id="lastTxt"></p><p id="roomTxt"></p><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p><p class="room">Kamercode <input id="roomIn" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kamercode"></p></div>
     </div>
     <div class="s-bottom"><button id="online" class="ghost hide">ONLINE SPELEN</button><button id="go">START</button><button id="solo" class="ghost hide">SOLO</button></div>
     <div class="pop hide" id="helpPop"><div class="card panel">

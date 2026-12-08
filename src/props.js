@@ -2,7 +2,7 @@
 // en de items die op de piste liggen of rollen: ijsplek, lawine-item en de gloed van de ster.
 // Eenvoudige vormen, zodat de spelregels zichtbaar zijn; mooier tekenwerk kan later per onderdeel.
 // buildProps(THREE, scene, W, mat) -> { update(R, dt) }   mat(hex) geeft een materiaal van de tekenlaag terug.
-import { bankY } from './track.js';
+import { bankY, mogulH, MOG } from './track.js';
 
 // Boostvlam: twee straalmotoren achter de slee, één boven elke glijder. Van achter gezien (zo kijkt de camera) zie je per motor een blauwe ring
 // met een geelwitte kern en een oranje mantel; de staarten wijzen schuin omhoog en naar buiten en flakkeren, met vonken die wegspatten.
@@ -59,59 +59,243 @@ export function buildProps(THREE, scene, W, mat) {
   const box = (w, h, d, hex) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(hex));
 
   // ---- ijskoker: een halve buis van ijs over de piste. Buiten licht, binnen donker met lichtbogen.
+  // Grot (IJsgrot, 7 dec, Andy: "je sleet doorheen elementen"): wat je ziet, volgt nu wat de slee voelt.
+  // - de boog loopt mee met de kombocht (anders zakt het plafond aan de hoge kant tot op je hoofd);
+  // - aan een open rand (ijsbrug, ijsrand) loopt de wand diep de kloof in, zodat je er niet doorheen valt;
+  // - bij de splitsing krijgt elke baan haar eigen boog die op de wal tussen de banen landt, met een ijswand ervoor en erachter.
+  const caveFork = (W.tunnels || []).some((t) => (t.cave || t.chute) && t.path === 1);   // ook de bobsleegoot splitst in twee goten
+  const pieces = [];
   for (const t of W.tunnels || []) {
-    const P = W.paths[t.path], SEG = 14, idx = [];
-    const shell = (off) => {   // posities van de buis, 'off' meter naar binnen
-      const pos = [];
-      for (let s = t.s0; s <= t.s1 + 0.01; s += 2) {
-        P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + (t.cave ? 2.6 : 1.7) - off, cx = Math.cos(F.th), sx = Math.sin(F.th), hy = t.cave ? 1.0 : 0.82;
-        for (let k = 0; k <= SEG; k++) { const a = Math.PI * k / SEG, d = mid - Math.cos(a) * rad, bump = t.cave ? Math.sin(s * 0.37 + k * 1.9) * 0.35 + Math.sin(s * 0.11 + k) * 0.5 : 0; pos.push(F.x + cx * d, F.y - 0.4 + Math.sin(a) * (rad + bump) * hy, F.z + sx * d); }
+    if (caveFork && (t.cave || t.chute) && t.path === 0 && t.s0 < W.sA && t.s1 > W.sB) {
+      pieces.push({ t, s0: t.s0, s1: W.sA - 0.01, e0: true }, { t, s0: W.sA, s1: W.sB - 0.01, fork: true }, { t, s0: W.sB, s1: t.s1, e1: true });
+    } else pieces.push({ t, s0: t.s0, s1: t.s1, e0: true, e1: true, fork: caveFork && (t.cave || t.chute) && t.path === 1 });
+  }
+  // afstand van een randpunt tot de andere baan (alleen tussen de splitsing en het samenkomen)
+  const other = (p) => {
+    const P = W.paths[p], pts = [];
+    if (p === 1) for (let s = 0; s <= P.len; s += 2) { P.at(s, F); pts.push([F.x, F.z, (F.wr - F.wl) / 2, F.x + Math.cos(F.th) * (F.wl + F.wr) / 2, F.z + Math.sin(F.th) * (F.wl + F.wr) / 2]); }
+    else for (let s = W.sA; s < W.sB; s += 2) { P.at(s, F); pts.push([F.x, F.z, (F.wr - F.wl) / 2, F.x + Math.cos(F.th) * (F.wl + F.wr) / 2, F.z + Math.sin(F.th) * (F.wl + F.wr) / 2]); }
+    return pts;
+  };
+  const others = caveFork ? [other(0), other(1)] : null;
+  const gapTo = (pts, x, z) => { let g = 99; for (const q of pts) g = Math.min(g, Math.hypot(x - q[3], z - q[4]) - q[2]); return g; };
+  const SEG = 14, RING = SEG + 3;
+  const rings = (pc) => {
+    const { t } = pc, P = W.paths[t.path], base = t.cave ? 2.6 : t.chute ? 2.2 : 1.7, out = [], ss = [];
+    for (let s = pc.s0; s < pc.s1 - 0.5; s += 2) ss.push(s); ss.push(pc.s1);
+    for (const s of ss) {
+      P.at(s, F); const cx = Math.cos(F.th), sx = Math.sin(F.th);
+      let mL = base, mR = base;
+      if (pc.fork) {
+        const pts = others[1 - t.path];
+        mL = Math.max(0.25, Math.min(base, gapTo(pts, F.x + cx * F.wl, F.z + sx * F.wl) / 2));
+        mR = Math.max(0.25, Math.min(base, gapTo(pts, F.x + cx * F.wr, F.z + sx * F.wr) / 2));
       }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-    };
-    const n = Math.floor((t.s1 - t.s0) / 2) + 1;
-    for (let r = 0; r < n - 1; r++) for (let k = 0; k < SEG; k++) { const a = r * (SEG + 1) + k, b = a + 1, c = a + SEG + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-    const ice = mat(0xcfe6f4); ice.side = THREE.DoubleSide;
-    const outer = add(new THREE.Mesh(shell(0), ice)); outer.receiveShadow = true;
-    if (!t.cave) add(new THREE.Mesh(shell(0.2), new THREE.MeshBasicMaterial({ color: 0x2f4d66, side: THREE.DoubleSide })), false);
+      if (t.cave && F.eL === 1) mL = 7;   // boven een kloof is de grot breder: wie valt (en de camera erachter) blijft binnen het ijs
+      if (t.cave && F.eR === 1) mR = 7;
+      const dL = F.wl - mL, dR = F.wr + mR;
+      out.push({ s, x: F.x, y: F.y, z: F.z, cx, sx, wl: F.wl, wr: F.wr, bk: F.bk, mid: (dL + dR) / 2, rad: (dR - dL) / 2, mL, mR, openL: t.cave && F.eL === 1, openR: t.cave && F.eR === 1 });
+    }
+    return out;
+  };
+  const floorY = (R, d) => R.y + bankY(R, Math.min(R.wr, Math.max(R.wl, d)));
+  // punt k op de boog van ring R, 'off' meter naar binnen; k = -1 en SEG + 1 zijn de voeten (diep de kloof in aan een open rand)
+  const vtx = (R, t, k, off) => {
+    const hy = t.cave ? 1.0 : 0.82;
+    if (k < 0 || k > SEG) {
+      const left = k < 0, open = left ? R.openL : R.openR, edge = left ? R.mid - R.rad + off : R.mid + R.rad - off;
+      const d = open ? edge + (left ? -16 : 16) : edge;
+      return [R.x + R.cx * d, open ? R.y - 80 : floorY(R, edge) - 1.6, R.z + R.sx * d];
+    }
+    const a = Math.PI * k / SEG, rr = R.rad - off, d = R.mid - Math.cos(a) * rr, bump = t.cave ? Math.sin(R.s * 0.37 + k * 1.9) * 0.35 + Math.sin(R.s * 0.11 + k) * 0.5 : 0;
+    return [R.x + R.cx * d, floorY(R, d) - 0.4 + Math.sin(a) * (rr + bump) * hy, R.z + R.sx * d];
+  };
+  const tubeGeo = (rs, t, off) => {
+    const pos = [], idx = [];
+    for (const R of rs) for (let k = -1; k <= SEG + 1; k++) pos.push(...vtx(R, t, k, off));
+    for (let r = 0; r < rs.length - 1; r++) for (let k = 0; k < RING - 1; k++) { const a = r * RING + k, b = a + 1, c = a + RING, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  // bobsleegoot: aan elke rand een ijswand die als een kwartpijp omhoog buigt (straal = de marge van de ring, op de wal tussen twee goten kleiner),
+  // met een vlakke rand bovenop. De slee botst onderaan tegen de wand (sim.js), dus ze rijdt er nooit doorheen.
+  const iceWall = new THREE.MeshStandardMaterial({ color: 0xbfe2f6, roughness: 0.18, metalness: 0.05, side: THREE.DoubleSide });
+  const lipMat = mat(0x2f7de1); lipMat.side = THREE.DoubleSide;
+  function chuteWalls(rs) {
+    const K = 6;
+    for (const sd of [-1, 1]) {
+      const pos = [], idx = [], lip = [], lidx = [];
+      for (const R of rs) {
+        const edge = sd < 0 ? R.wl : R.wr, r = sd < 0 ? R.mL : R.mR, y0 = floorY(R, edge);
+        for (let k = 0; k <= K; k++) { const th = (k / K) * Math.PI / 2, d = edge + sd * r * Math.sin(th); pos.push(R.x + R.cx * d, y0 + r - r * Math.cos(th), R.z + R.sx * d); }
+        const d1 = edge + sd * r, d2 = d1 + sd * 0.45;   // blauwe rand bovenop, dan recht naar beneden
+        for (const [d, y] of [[d1 - sd * 0.05, y0 + r + 0.02], [d2, y0 + r + 0.02], [d2, y0 - 1.5]]) lip.push(R.x + R.cx * d, y, R.z + R.sx * d);
+      }
+      for (let r = 0; r < rs.length - 1; r++) {
+        for (let k = 0; k < K; k++) { const a = r * (K + 1) + k, b = a + 1, c = a + K + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+        for (let k = 0; k < 2; k++) { const a = r * 3 + k, b = a + 1, c = a + 3, d = c + 1; lidx.push(a, c, b, b, c, d); }
+      }
+      for (const [P3, I, m] of [[pos, idx, iceWall], [lip, lidx, lipMat]]) {
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g.setIndex(I); g.computeVertexNormals();
+        const mesh = add(new THREE.Mesh(g, m)); mesh.receiveShadow = true;
+      }
+    }
+  }
+  const RS = new Map();
+  const iceOut = mat(0xcfe6f4); iceOut.side = THREE.DoubleSide;
+  const caveIn = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  for (const pc of pieces) {
+    const { t } = pc, P = W.paths[t.path], rs = rings(pc); RS.set(pc, rs);
+    if (t.chute) { chuteWalls(rs); continue; }
+    const outer = add(new THREE.Mesh(tubeGeo(rs, t, 0), iceOut)); outer.receiveShadow = true;
+    if (!t.cave) add(new THREE.Mesh(tubeGeo(rs, t, 0.2), new THREE.MeshBasicMaterial({ color: 0x2f4d66, side: THREE.DoubleSide })), false);
     else {
       // grot: binnenkant van gloeiend ijs, lichter onderaan, dieper blauw bovenaan (kleur per hoekpunt, geen licht nodig)
-      const g = shell(0.25), cols = [], pa = g.getAttribute('position');
-      for (let i = 0; i < pa.count; i++) { const k = i % (SEG + 1), up = Math.sin(Math.PI * k / SEG), n = Math.sin(i * 12.9898) * 0.5 + 0.5; cols.push(0.35 - up * 0.25 + n * 0.1, 0.75 - up * 0.35 + n * 0.1, 0.98 - up * 0.2); }
+      const g = tubeGeo(rs, t, 0.25), cols = [], pa = g.getAttribute('position');
+      for (let i = 0; i < pa.count; i++) { const kk = (i % RING) - 1, k = Math.min(SEG, Math.max(0, kk)), up = kk < 0 || kk > SEG ? 0.9 : Math.sin(Math.PI * k / SEG), n = Math.sin(i * 12.9898) * 0.5 + 0.5; cols.push(0.35 - up * 0.25 + n * 0.1, 0.75 - up * 0.35 + n * 0.1, 0.98 - up * 0.2); }
       g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-      add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), false);
-      // ijspegels aan het plafond en kristallen langs de wand
+      add(new THREE.Mesh(g, caveIn), false);
+      // ijspegels aan het plafond en kristallen langs de wand. Een pegel hangt nooit lager dan 4,3 m boven de sneeuw
+      // (hoofd en camera blijven eronder) en niet boven een schans of spleet, waar je hoger vliegt.
       const peg = new THREE.ConeGeometry(0.35, 1, 5); peg.rotateX(Math.PI); peg.translate(0, -0.5, 0);
       const kri = new THREE.OctahedronGeometry(0.6, 0); kri.scale(0.6, 1.6, 0.6);
       const pegs = [], kris = [], dm = new THREE.Object3D();
-      let q = 7;
+      let q = 7 + Math.round(pc.s0);
       const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
-      for (let s = t.s0 + 3; s < t.s1 - 3; s += 2.2) {
-        P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + 2.6 - 0.35, cx = Math.cos(F.th), sx = Math.sin(F.th);
+      const nearJump = (s) => W.jumps.some((j) => j.path === t.path && s > j.s - j.len && s < j.s + 60);
+      for (let i = 1; i < rs.length - 1; i++) {
+        const R = rs[i]; if (R.s < t.s0 + 3 || R.s > t.s1 - 3) continue;
+        const jump = nearJump(R.s);
         for (let j = 0; j < 2; j++) {
-          const a = Math.PI * (0.25 + rnd() * 0.5), d = mid - Math.cos(a) * rad, len = 0.8 + rnd() * 2.2;
-          dm.position.set(F.x + cx * d, F.y - 0.4 + Math.sin(a) * rad, F.z + sx * d); dm.rotation.set(0, rnd() * 6, 0); dm.scale.set(0.6 + rnd() * 0.8, len, 0.6 + rnd() * 0.8); dm.updateMatrix(); pegs.push(dm.matrix.clone());
+          const a = Math.PI * (0.3 + rnd() * 0.4), rr = R.rad - 0.35, d = R.mid - Math.cos(a) * rr, y = floorY(R, d) - 0.4 + Math.sin(a) * rr, sxz = 0.6 + rnd() * 0.8, sz2 = 0.6 + rnd() * 0.8, rot = rnd() * 6;
+          const len = Math.min(0.6 + rnd() * 1.1, y - floorY(R, d) - 4.3);
+          if (jump || len < 0.35) continue;
+          dm.position.set(R.x + R.cx * d, y, R.z + R.sx * d); dm.rotation.set(0, rot, 0); dm.scale.set(sxz, len, sz2); dm.updateMatrix(); pegs.push(dm.matrix.clone());
         }
-        if (rnd() < 0.6) { const sd = rnd() < 0.5 ? -1 : 1, d = sd > 0 ? F.wr + 1.2 + rnd() : F.wl - 1.2 - rnd(); dm.position.set(F.x + cx * d, F.y + 0.3, F.z + sx * d); dm.rotation.set((rnd() - 0.5) * 0.8, rnd() * 6, -sd * (0.3 + rnd() * 0.4)); const k = 0.7 + rnd() * 1.4; dm.scale.set(k, k, k); dm.updateMatrix(); kris.push(dm.matrix.clone()); }
+        if (rnd() < 0.6) {
+          const sd = rnd() < 0.5 ? -1 : 1, open = sd > 0 ? R.openR : R.openL, m = sd > 0 ? R.mR : R.mL, d = sd > 0 ? R.wr + 1.2 + rnd() * 0.8 : R.wl - 1.2 - rnd() * 0.8;
+          const tilt = (rnd() - 0.5) * 0.8, rot = rnd() * 6, lean = 0.3 + rnd() * 0.4, k = 0.7 + rnd() * 1.4;
+          if (open || m < 2.4) continue;   // geen kristal boven de kloof of op de wal tussen twee banen
+          dm.position.set(R.x + R.cx * d, floorY(R, d) + 0.3, R.z + R.sx * d); dm.rotation.set(tilt, rot, -sd * lean); dm.scale.set(k, k, k); dm.updateMatrix(); kris.push(dm.matrix.clone());
+        }
       }
       for (const [geo, list, m] of [[peg, pegs, new THREE.MeshBasicMaterial({ color: 0xd9f6ff })], [kri, kris, new THREE.MeshBasicMaterial({ color: 0x7fe3ff })]]) {
+        if (!list.length) continue;
         const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false);
       }
     }
     // ingang, uitgang en lichtbogen: blokjes langs de boog, als twee verzamelingen (weinig tekenopdrachten)
     const ends = [], lights = [], dummy = new THREE.Object3D();
-    for (let i = 0; i < n; i++) {
-      const s = t.s0 + i * 2, end = i === 0 || i === n - 1, lit = i % (t.cave ? 12 : 8) === 4; if (!end && !lit) continue;
-      P.at(s, F); const mid = (F.wl + F.wr) / 2, rad = (F.wr - F.wl) / 2 + (t.cave ? 2.6 : 1.7), cx = Math.cos(F.th), sx = Math.sin(F.th);
+    rs.forEach((R, i) => {
+      const end = (i === 0 && pc.e0) || (i === rs.length - 1 && pc.e1), lit = Math.round((R.s - t.s0) / 2) % (t.cave ? 12 : 8) === 4; if (!end && !lit) return;
       for (let k = 0; k < SEG; k++) {
-        const a = Math.PI * (k + 0.5) / SEG, r2 = rad + (end ? 0.3 : -0.45), d = mid - Math.cos(a) * r2;
-        dummy.position.set(F.x + cx * d, F.y - 0.4 + Math.sin(a) * r2 * (t.cave ? 1.0 : 0.82), F.z + sx * d); dummy.lookAt(F.x + cx * mid, F.y - 0.4, F.z + sx * mid);
-        dummy.scale.set(end ? 1.3 : 0.5, Math.PI * rad / SEG * 1.08, 0.45); dummy.updateMatrix(); (end ? ends : lights).push(dummy.matrix.clone());
+        const a = Math.PI * (k + 0.5) / SEG, r2 = R.rad + (end ? 0.3 : -0.45), d = R.mid - Math.cos(a) * r2, fy = floorY(R, d);
+        dummy.position.set(R.x + R.cx * d, fy - 0.4 + Math.sin(a) * r2 * (t.cave ? 1.0 : 0.82), R.z + R.sx * d); dummy.lookAt(R.x + R.cx * R.mid, fy - 0.4, R.z + R.sx * R.mid);
+        dummy.scale.set(end ? 1.3 : 0.5, Math.PI * R.rad / SEG * 1.08, 0.45); dummy.updateMatrix(); (end ? ends : lights).push(dummy.matrix.clone());
       }
-    }
+    });
     const unit = new THREE.BoxGeometry(1, 1, 1);
     for (const [list, m] of [[ends, mat(0x39c6f0)], [lights, new THREE.MeshBasicMaterial({ color: 0xbff2ff })]]) {
+      if (!list.length) continue;
       const im = new THREE.InstancedMesh(unit, m, list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false);
+    }
+  }
+  // splitsing in de grot: een ijswand tussen de grote boog (voor de splitsing) en de twee kleinere bogen erachter, en net zo bij het samenkomen
+  if (caveFork) {
+    const main = pieces.filter((pc) => pc.t.path === 0 && pc.t.cave), sc = pieces.find((pc) => pc.t.path === 1 && pc.t.cave);
+    const capAt = (big, mn, sr, t) => {
+      const pts = [];
+      for (let k = 0; k <= SEG; k++) pts.push(vtx(big, t, k, 0.1));          // grote boog, van links over de top naar rechts
+      for (let k = SEG; k >= 0; k--) pts.push(vtx(mn, t, k, 0.1));           // terug over de boog van de gewone baan (rechts)
+      for (let k = SEG; k >= 0; k--) pts.push(vtx(sr, t, k, 0.1));           // en over die van de shortcut (links)
+      const ox = big.x, oz = big.z, flat = [], P3 = [];
+      for (const p of pts) { const u = (p[0] - ox) * big.cx + (p[2] - oz) * big.sx; if (flat.length && Math.hypot(u - flat[flat.length - 1].x, p[1] - flat[flat.length - 1].y) < 0.05) continue; flat.push(new THREE.Vector2(u, p[1])); P3.push(p); }
+      if (flat.length > 3 && flat[0].distanceTo(flat[flat.length - 1]) < 0.05) { flat.pop(); P3.pop(); }
+      const tri = THREE.ShapeUtils.triangulateShape(flat, []), pos = [];
+      for (const [a, b, c] of tri) pos.push(...P3[a], ...P3[b], ...P3[c]);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x5f9fd0, side: THREE.DoubleSide })), false);
+    };
+    if (main.length === 3 && sc) {
+      const [a, m, b] = main.map((pc) => RS.get(pc)), s = RS.get(sc);
+      capAt(a[a.length - 1], m[0], s[0], sc.t);
+      capAt(b[0], m[m.length - 1], s[s.length - 1], sc.t);
+    }
+  }
+
+  // ---- trap (Dorpsafdaling): stenen treden met sneeuw erop. Elke trede is vlak en ligt precies waar de slee ze voelt (mogulH):
+  // de bovenkant op de hoogte van de piste aan de rand van de trede, de voorkant valt naar de volgende.
+  if ((W.stairs || []).length) {
+    const G0 = {}, G1 = {}, list = [];
+    for (const z of W.stairs) {
+      const P = W.paths[z.path];
+      for (let a = z.s0; a < z.s1 - 0.1; a += z.step) {
+        const b = Math.min(a + z.step, z.s1); P.at(a, G0); P.at(b, G1); const mid = (a + b) / 2; P.at(mid, F);
+        const top = G0.y, bot = G1.y - 0.6, w = G0.wr - G0.wl + 0.8, cd = (G0.wl + G0.wr) / 2;
+        list.push([F.x + Math.cos(F.th) * cd, top, bot, F.z + Math.sin(F.th) * cd, F.th, b - a + 0.02, w]);
+      }
+    }
+    // twee verzamelingen (steen en de sneeuw bovenop): weinig tekenopdrachten
+    const box = new THREE.BoxGeometry(1, 1, 1), stone = new THREE.InstancedMesh(box, mat(0x8d949c), list.length), snow = new THREE.InstancedMesh(box, mat(0xf4f8fc), list.length);
+    const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+    list.forEach(([x, top, bot, z, th, len, w], i) => {
+      Qn.setFromAxisAngle(Y, Math.PI / 2 - th);
+      M.compose(V.set(x, (top - 0.12 + bot) / 2, z), Qn, Sc.set(len, top - 0.12 - bot, w)); stone.setMatrixAt(i, M);
+      M.compose(V.set(x, top - 0.06, z), Qn, Sc.set(len - 0.08, 0.12, w)); snow.setMatrixAt(i, M);
+    });
+    for (const m of [stone, snow]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; add(m); }
+  }
+
+  // ---- dorp (Dorpsafdaling): chalets langs de straatjes, met verlichte ramen naar de piste toe; een stenen brug over de piste;
+  // en op het dorpsplein onder de reuzenschans liggen de daken diep onder je in het ravijn.
+  if ((W.village || []).length) {
+    let q = 11; const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+    const H = [];   // [x, y, z, yaw, breedte (langs de piste), diepte, hoogte, kleur]
+    const WALLS = [0xe9dcc3, 0x8a5c3c, 0xd9c7a8, 0x6f4a34, 0xf0e6d2, 0xc9b08a];
+    for (const z of W.village) {
+      const P = W.paths[z.path];
+      for (let s = z.s0 + 6; s < z.s1 - 4; s += 12 + rnd() * 3) for (const sd of [-1, 1]) {
+        P.at(s, F); if ((sd < 0 ? F.eL : F.eR) === 1) continue;
+        if ((W.overpasses || []).some((o) => Math.abs(o.s - s) < 9) || (W.gaps || []).some((g) => s > g.s0 - 6 && s < g.s1 + 6)) continue;
+        const wd = 8 + rnd() * 2, dp = 7 + rnd() * 2, hg = 6 + rnd() * 3, d = sd < 0 ? F.wl - 4 - dp / 2 : F.wr + 4 + dp / 2;
+        H.push([F.x + Math.cos(F.th) * d, F.y - 1.2, F.z + Math.sin(F.th) * d, F.th, wd, dp, hg + 1.2, WALLS[Math.floor(rnd() * WALLS.length)], sd]);
+      }
+    }
+    // dorpsplein in het ravijn: daken die je onder je ziet als je over de reuzenschans vliegt
+    for (const g of W.gaps || []) {
+      if (!(W.village || []).some((z) => g.s0 > z.s0 - 20 && g.s0 < z.s1 + 20)) continue;
+      const P = W.paths[g.path]; P.at(g.s0, F); const yTop = F.y - 3;
+      for (const [o, d] of [[7, -4.5], [9, 4.5], [21, -4], [23, 5]]) { P.at(g.s0 + o, F); H.push([F.x + Math.cos(F.th) * d, yTop - 26, F.z + Math.sin(F.th) * d, F.th + (rnd() - 0.5) * 0.3, 7.5, 7, 26 - 3.4, WALLS[Math.floor(rnd() * WALLS.length)], 0]); }
+    }
+    const wallG = new THREE.BoxGeometry(1, 1, 1); wallG.translate(0, 0.5, 0);
+    const roofG = new THREE.CylinderGeometry(0, 0.78, 0.5, 4, 1); roofG.rotateY(Math.PI / 4); roofG.translate(0, 0.25, 0);   // vierkante piramide met sneeuw
+    const winG = new THREE.PlaneGeometry(1.1, 1.3);
+    const walls = new THREE.InstancedMesh(wallG, new THREE.MeshStandardMaterial({ roughness: 0.9 }), H.length);
+    const roofs = new THREE.InstancedMesh(roofG, new THREE.MeshStandardMaterial({ color: 0xf6f9fd, roughness: 0.85 }), H.length);
+    const wins = new THREE.InstancedMesh(winG, new THREE.MeshBasicMaterial({ color: 0xffcf73 }), H.length * 2);
+    const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    H.forEach(([x, y, z, th, wd, dp, hg, col, sd], i) => {
+      Qn.setFromAxisAngle(Y, Math.PI / 2 - th);
+      M.compose(V.set(x, y, z), Qn, Sc.set(wd, hg, dp)); walls.setMatrixAt(i, M); walls.setColorAt(i, c.setHex(col));
+      M.compose(V.set(x, y + hg, z), Qn, Sc.set(wd * 1.25, 4.2, dp * 1.25)); roofs.setMatrixAt(i, M);
+      // twee ramen in de gevel naar de piste toe
+      const nx = -Math.cos(th) * sd, nz = -Math.sin(th) * sd, fx = Math.sin(th), fz = -Math.cos(th);
+      for (let k = 0; k < 2; k++) {
+        const o = (k ? 1 : -1) * wd * 0.22, px = x + nx * (dp / 2 + 0.03) + fx * o, pz = z + nz * (dp / 2 + 0.03) + fz * o;
+        Qn.setFromAxisAngle(Y, Math.atan2(nx, nz)); M.compose(V.set(px, y + Math.min(hg - 1.5, 3.4), pz), Qn, Sc.set(sd ? 1 : 0, sd ? 1 : 0, 1)); wins.setMatrixAt(i * 2 + k, M);
+      }
+    });
+    for (const m of [walls, roofs]) { m.castShadow = true; m.receiveShadow = true; add(m); }
+    add(wins, false);
+    // stenen brug: een boog over de straat, de pijlers staan naast de piste en het dek hangt hoog genoeg (6 m) om onderdoor te rijden
+    const brugM = mat(0x9b8f83);
+    for (const o of W.overpasses || []) {
+      const P = W.paths[o.path]; P.at(o.s, F); const w = F.wr - F.wl, mid = (F.wl + F.wr) / 2;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, w + 12), brugM); deck.position.set(F.x + Math.cos(F.th) * mid, F.y + 6.6, F.z + Math.sin(F.th) * mid); deck.rotation.y = Math.PI / 2 - F.th; add(deck);
+      const snowL = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.3, w + 12), mat(0xf6f9fd)); snowL.position.copy(deck.position); snowL.position.y += 0.82; snowL.rotation.copy(deck.rotation); add(snowL);
+      for (const sd of [-1, 1]) {
+        const d = sd < 0 ? F.wl - 3.2 : F.wr + 3.2, pil = new THREE.Mesh(new THREE.BoxGeometry(3.0, 9, 2.6), brugM);
+        pil.position.set(F.x + Math.cos(F.th) * d, F.y + 6 - 4.5 - 0.1, F.z + Math.sin(F.th) * d); pil.rotation.y = Math.PI / 2 - F.th; add(pil);
+      }
     }
   }
 
@@ -123,13 +307,23 @@ export function buildProps(THREE, scene, W, mat) {
     for (const [geo, list, hex] of [[lat, lats, 0x2b3340], [rail, rails, 0x8d99a6]]) { const im = new THREE.InstancedMesh(geo, mat(hex), list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false); }
   }
 
-  // ---- buckelpiste: rijen bobbels, om en om verschoven
+  // ---- buckelpiste: zachte bobbels, precies de vorm waar de slee over rijdt (mogulH in track.js)
   if ((W.moguls || []).length) {
-    const geo = new THREE.IcosahedronGeometry(1, 1), m = mat(0xf2f6fc), list = [];
-    for (const z of W.moguls) { const P = W.paths[z.path]; let row = 0; for (let s = z.s0 + z.step; s < z.s1; s += z.step, row++) { P.at(s, F); const w = F.wr - F.wl; for (let k = 0; k < 5; k++) { const d = F.wl + (k + 0.5 + (row % 2 ? 0.22 : -0.22)) * w / 5; list.push([at(P, s, d, -0.15), -F.th]); } } }
-    const im = new THREE.InstancedMesh(geo, m, list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1.5, 0.5, 2.0), V = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-    list.forEach(([p, yaw], i) => { Q.setFromAxisAngle(Y, yaw); M.compose(V.set(p[0], p[1], p[2]), Q, S); im.setMatrixAt(i, M); });
-    im.receiveShadow = true; add(im);
+    const N = 10, pos = [], idx = [];
+    for (const z of W.moguls) {
+      const P = W.paths[z.path];
+      for (const b of z.bumps) {
+        const o = pos.length / 3;
+        for (let i = 0; i <= N; i++) for (let k = 0; k <= N; k++) {
+          const u = i / N * 2.2 - 1.1, v = k / N * 2.2 - 1.1, s = b.s + u * MOG.ls, d = b.d + v * MOG.ld, edge = Math.abs(u) > 1 || Math.abs(v) > 1;
+          const p = at(P, s, d, edge ? -0.06 : mogulH(W, z.path, s, d) + 0.01); pos.push(p[0], p[1], p[2]);
+        }
+        for (let i = 0; i < N; i++) for (let k = 0; k < N; k++) { const a = o + i * (N + 1) + k, c = a + N + 1; idx.push(a, a + 1, c, a + 1, c + 1, c); }
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = mat(0xe4edf8); m.side = THREE.DoubleSide;   // iets blauwer dan de piste, anders zie je de bobbels niet
+    const mesh = add(new THREE.Mesh(g, m)); mesh.receiveShadow = true;
   }
 
   // ---- pistenbully: steekt heen en weer de piste over (de plek komt uit W.obstacles, die de spelcode bijwerkt)

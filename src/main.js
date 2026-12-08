@@ -111,7 +111,7 @@ const hostLive = () => raceHost === net.id && bots.length > 0 && [...remotes.val
 const starter = () => { let h = hostSince ? { id: net.id, host: hostSince, name: 'jij' } : null; for (const p of peersNow) if (p.host && (!h || p.host < h.host)) h = p; return h; };
 function lobbyUi() {
   const h = starter(), mine = h && h.id === net.id, n = peersNow.length;
-  $('who').textContent = n ? 'Er zijn er nu ' + (n + 1) + ': jij, ' + peersNow.map((p) => p.name).join(', ') : 'Je bent hier nog alleen.';
+  $('who').textContent = n ? 'Er zijn er nu ' + (n + 1) + ': jij, ' + peersNow.map((p) => p.name).join(', ') : 'Je bent hier nog alleen. Zie je de anderen niet? Kijk of iedereen dezelfde kamercode heeft.';
   $('go').classList.toggle('hide', !!h && !mine);
   $('go').textContent = mine ? 'START' : 'NIEUWE RACE';
   $('roomTxt').textContent = (!h ? 'Kies "Nieuwe race" om een race klaar te zetten.' : mine ? 'Jij start. Wacht tot iedereen er is en druk dan op START.' : h.name + ' start de race. Even wachten…') + ' Piste: ' + W.name + '.';
@@ -156,6 +156,10 @@ if (ONLINE) {
     },
   });
   lobbyUi();
+  // De kamercode staat in de lobby: wie een andere kamer heeft (oud icoon, "Online spelen" zonder link), ziet dat en past ze hier aan.
+  const roomIn = $('roomIn'); roomIn.value = ROOM;
+  roomIn.addEventListener('change', () => { const c = roomIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); if (!c) { roomIn.value = ROOM; return; } if (c !== ROOM) { const q = new URLSearchParams(location.search); q.set('k', c); location.search = '?' + q.toString(); } });
+  roomIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') roomIn.blur(); });
   nameIn.addEventListener('change', () => { try { localStorage.setItem('sleerace.naam', nameIn.value); } catch (e) { /* geen opslag */ } net.rename(); });
 } else if (window.self === window.top && /^https?:$/.test(location.protocol)) {
   $('online').classList.remove('hide');

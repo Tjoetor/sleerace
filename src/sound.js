@@ -7,8 +7,25 @@
 //
 // buildSounds(ctx, out) werkt ook op een OfflineAudioContext: zo rekent test/geluid.mjs elk geluid uit en kijkt het na of er iets klinkt.
 
+// Echte kinderstemmen (AI, Higgsfield), als mp3 in src/stemmen/; esbuild zet ze als base64 in het spel (loader .mp3).
+import v_avEnd from './stemmen/avEnd.mp3';
+import v_boost from './stemmen/boost.mp3';
+import v_brakeEmpty from './stemmen/brakeEmpty.mp3';
+import v_buried from './stemmen/buried.mp3';
+import v_crash from './stemmen/crash.mp3';
+import v_fall from './stemmen/fall.mp3';
+import v_finish from './stemmen/finish.mp3';
+import v_hit from './stemmen/hit.mp3';
+import v_item from './stemmen/item.mp3';
+import v_jump from './stemmen/jump.mp3';
+import v_push from './stemmen/push.mp3';
+import v_pushed from './stemmen/pushed.mp3';
+import v_raak from './stemmen/raak.mp3';
+import v_slip from './stemmen/slip.mp3';
+import v_trickland from './stemmen/trickland.mp3';
+const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, buried: v_buried, crash: v_crash, fall: v_fall, finish: v_finish, hit: v_hit, item: v_item, jump: v_jump, push: v_push, pushed: v_pushed, raak: v_raak, slip: v_slip, trickland: v_trickland };
+
 const KEY = 'sleerace.geluid';
-const VOICE_URL = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3LdaAWAz8Vu54KIso703APksfIZ/084748ea-3e0a-4721-9bca-cd7efd5c8989.json';
 
 export function buildSounds(ctx, out) {
   // ruis voor wind, sneeuw, klappen: twee seconden, in een lus
@@ -184,17 +201,17 @@ export function createSound() {
     talkUntil = t + 0.7; fn(t + 0.04);
   }
 
-  // Echte kinderstemmen (gemaakt met AI via Higgsfield): één klein bestand met 15 korte mp3's, opgehaald bij de eerste aanraking.
-  // Lukt dat niet (geen internet, bestand weg), dan blijft het stripfiguur-gebrabbel hierboven.
+  // Echte kinderstemmen: zitten in het spel zelf (VOICE_MP3), worden bij de eerste aanraking één keer omgezet. Lukt dat niet, dan blijft
+  // het stripfiguur-gebrabbel hierboven.
   const SAMPLES = {};
   const SAMPLE_OF = { ravine: 'fall', pad: 'boost', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
   let voicesAsked = false;
   function loadVoices() {
-    if (voicesAsked || typeof fetch === 'undefined') return; voicesAsked = true;
-    fetch(VOICE_URL).then((r) => (r.ok ? r.json() : {})).then((all) => Promise.all(Object.entries(all).map(([n, b64]) => {
+    if (voicesAsked || typeof atob === 'undefined') return; voicesAsked = true;
+    for (const [n, b64] of Object.entries(VOICE_MP3)) {
       const bin = atob(b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return new Promise((ok) => ctx.decodeAudioData(bytes.buffer, (b) => { SAMPLES[n] = b; ok(); }, () => ok()));   // oude Safari: geen promise-versie
-    }))).catch(() => {});
+      try { const pr = ctx.decodeAudioData(bytes.buffer, (b) => { SAMPLES[n] = b; }, () => {}); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* oude browser */ }   // callback-vorm: ook oude Safari
+    }
   }
 
   // elk beeld: de doorlopende lagen volgen de slee van de speler

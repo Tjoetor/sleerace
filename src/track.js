@@ -52,7 +52,7 @@ export class Path {
 // Bouwt een pad uit segmenten {len, turn (graden, + = rechts), c, hw?, mark?, jump?}
 function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
-  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [];
+  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [];
   const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [];
   let s = 0;
   for (const g of segs) {
@@ -67,7 +67,9 @@ function build(segs, start) {
     if (g.jump != null) jumps.push({ s: s + g.jump, gap: g.gap || 0, big: !!g.big });   // big = reuzenschans (Vliegpiste)
     if (g.gap) { const o = g.big ? 10 : 4; gaps.push({ s0: s + g.jump + o, s1: s + g.jump + o + g.gap }); }   // ravijn vlak achter de lip van de schans (een reuzenschans is langer)
     // grot en optakeling: aansluitende segmenten vormen één stuk (een grot van 1 km is één buis, zonder naden)
-    for (const [flag, list] of [[g.cave, caves], [g.lift, lifts]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS }); }
+    if (g.trap) stairs.push({ s0: s + 2, s1: s + n * DS - 2 });   // trap: treden van steen, je stuitert ervan af
+    if (g.brug != null) overpasses.push({ s: s + g.brug });       // stenen brug over de piste: je rijdt eronderdoor
+    for (const [flag, list] of [[g.cave, caves], [g.lift, lifts], [g.goot, chutes], [g.dorp, dorp]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS }); }
     if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2) });
     if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1] });
     if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
@@ -96,7 +98,7 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies, caves, lifts };
+  return { path: p, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses };
 }
 
 // ---------------------------------------------------------------------------
@@ -373,6 +375,114 @@ const LAWINE = [
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
 ];
 
+// De splitsing van de nieuwe pistes (8 dec): zelfde lus als op de andere pistes, met extra vlaggen (bv. goot) op elk stuk
+const forkLoop = (x = {}) => [
+  { len: 24, c: 'red', hw: 8.5, mark: 'forkA' }, { len: 60, turn: 50, c: 'red', hw: 8.5 }, { len: 40, c: 'red', hw: 8.5, items: [20] },
+  { len: 100, turn: -100, c: 'red', hw: 8.5 }, { len: 40, c: 'red', hw: 8.5, items: [20] }, { len: 60, turn: 50, c: 'red', hw: 8.5 },
+  { len: 24, c: 'red', hw: 8.5 }, { len: 40, c: 'blue', mark: 'forkB', items: [30] },
+].map((g) => ({ ...g, ...x }));
+
+// ---------------------------------------------------------------------------
+// Bobsleebaan (8 dec, Andy: "maak ze allemaal"): een smalle ijsgoot met muurhoge kombochten en twee kreisels (hoefijzerbochten). Je kan er niet af:
+// tegen de ijswand botsen kost snelheid, geen crash. Het spel zit in de lijn: hoog in de bocht, laag op het rechte stuk.
+// ---------------------------------------------------------------------------
+const goot = (g) => ({ hw: 5, goot: true, ...g });
+const BOB = [
+  { len: 60, c: 'blue', mark: 'start' },
+  goot({ len: 40, c: 'red', items: [20] }),                                    // de goot in
+  goot({ len: 70, turn: 80, c: 'red', bank: 0.5 }),
+  goot({ len: 50, c: 'black', slope: 0.55 }),
+  goot({ len: 80, turn: -60, c: 'red', bank: 0.55, items: [40] }),
+  goot({ len: 40, c: 'black' }),
+  goot({ len: 90, turn: 85, c: 'red', bank: 0.55 }),
+  goot({ len: 60, c: 'black', slope: 0.6, items: [30] }),
+  goot({ len: 200, turn: -210, c: 'red', bank: 0.6, warn: [[2, 0, 'KREISEL!']] }),   // kreisel: een hoefijzerbocht met een muur als bodem (een volle spiraal zou boven zijn eigen uitgang liggen)
+  goot({ len: 60, c: 'black', items: [30] }),
+  goot({ len: 80, turn: 100, c: 'red', bank: 0.5 }),
+  goot({ len: 40, c: 'red', pads: [[20, 0]] }),
+  goot({ len: 70, turn: -40, c: 'red', bank: 0.4, items: [50] }),
+  goot({ len: 60, c: 'red' }),
+  ...forkLoop({ goot: true }),
+  goot({ len: 90, turn: -60, c: 'red', bank: 0.55 }),
+  goot({ len: 50, c: 'black', slope: 0.6, items: [25] }),
+  goot({ len: 60, c: 'red', pads: [[30, 0]] }),
+  goot({ len: 200, turn: 210, c: 'red', bank: 0.6, items: [100], warn: [[2, 0, 'KREISEL!']] }),   // tweede kreisel, de andere kant op
+  goot({ len: 60, c: 'black' }),
+  goot({ len: 80, turn: -80, c: 'red', bank: 0.5, items: [40] }),
+  goot({ len: 70, turn: -60, c: 'red', bank: 0.45 }),
+  goot({ len: 60, c: 'black', slope: 0.6, items: [30] }),
+  goot({ len: 80, turn: 50, c: 'red', bank: 0.45 }),
+  goot({ len: 50, c: 'red' }),
+  { len: 60, c: 'blue', items: [30] },
+  { len: 40, c: 'blue' },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
+// ---------------------------------------------------------------------------
+// Nachtpiste (8 dec): dezelfde soort afdaling, maar in het donker. Je ziet wat je koplamp en de fakkels langs de piste verlichten,
+// dus een bocht of een boom zie je pas laat. De sneeuwvlokken (items) gloeien.
+// ---------------------------------------------------------------------------
+const NACHT = [
+  { len: 60, c: 'blue', mark: 'start' },
+  { len: 80, turn: 30, c: 'blue', items: [40] },
+  { len: 60, c: 'red', slope: 0.5, trees: [[30, -3]] },
+  { len: 100, turn: -60, c: 'red', trees: [[50, 3]], items: [30] },
+  { len: 50, c: 'red', hw: 5, cliff: 'R' },
+  { len: 90, turn: 70, c: 'red', items: [45], trees: [[70, -3]] },
+  { len: 36, c: 'red', slope: 0, jump: 30 },
+  { len: 70, c: 'black', slope: 0.9 },
+  { len: 100, turn: -80, c: 'red', items: [50], trees: [[30, 3], [75, -3]] },
+  { len: 60, c: 'red', zone: 'moguls' },
+  { len: 80, turn: 50, c: 'black', items: [40] },
+  { len: 60, c: 'red' },
+  ...forkLoop(),
+  { len: 90, turn: -60, c: 'black', trees: [[45, 0]] },
+  { len: 60, c: 'red', items: [30] },
+  { len: 36, c: 'red', slope: 0, jump: 30 },
+  { len: 70, c: 'black', slope: 1.0 },
+  { len: 100, turn: 90, c: 'red', bank: 0.3, items: [50] },
+  { len: 80, turn: -40, c: 'red', trees: [[40, -3]] },
+  { len: 90, turn: 60, c: 'black', items: [45], trees: [[25, 3]] },
+  { len: 60, c: 'black', slope: 0.6 },
+  { len: 100, turn: -50, c: 'red', items: [50], trees: [[60, 3]] },
+  { len: 60, c: 'red', items: [30] },
+  { len: 40, c: 'blue' },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
+// ---------------------------------------------------------------------------
+// Dorpsafdaling (8 dec): door twee bergdorpjes. Smalle straatjes tussen de huizen, trappen waar je van trede naar trede stuitert,
+// een stenen brug waar je onderdoor rijdt, en een reuzenschans die je over de daken van het dorpsplein laat vliegen.
+// ---------------------------------------------------------------------------
+const DORP = [
+  { len: 60, c: 'blue', mark: 'start' },
+  { len: 80, turn: -20, c: 'blue', items: [40] },
+  { len: 70, c: 'red', hw: 5, dorp: true },                                   // het eerste straatje
+  { len: 60, turn: 60, c: 'red', hw: 5, dorp: true, items: [30] },
+  { len: 40, c: 'red', slope: 0.5, hw: 5, dorp: true, trap: true, warn: [[0, 0, 'TRAP!']] },
+  { len: 60, c: 'red', hw: 6, dorp: true, brug: 30 },                         // onder de brug door
+  { len: 80, turn: -70, c: 'red', hw: 5, dorp: true, items: [40] },
+  { len: 56, c: 'red', slope: 0, hw: 6, dorp: true, pads: [[18, 0]], jump: 46, big: true, gap: 30, warn: [[2, 0, 'OVER DE DAKEN!']] },
+  { len: 140, c: 'black', slope: 0.8, items: [100] },                         // landing onder het dorp
+  { len: 80, turn: 50, c: 'red', items: [40] },
+  { len: 60, c: 'red' },
+  ...forkLoop(),
+  { len: 60, c: 'red', hw: 5, dorp: true, items: [30] },                      // het tweede dorp
+  { len: 50, c: 'red', slope: 0.5, hw: 5, dorp: true, trap: true, warn: [[0, 0, 'TRAP!']] },
+  { len: 70, turn: 70, c: 'red', hw: 5, dorp: true, brug: 35 },
+  { len: 60, c: 'red', hw: 6, dorp: true, trees: [[30, 0]] },                 // de boom op het dorpsplein
+  { len: 80, turn: -60, c: 'red', hw: 5, dorp: true, items: [40] },
+  { len: 40, c: 'red', slope: 0.5, hw: 5, dorp: true, trap: true },
+  { len: 100, turn: 40, c: 'black', items: [50] },
+  { len: 100, turn: -50, c: 'red', items: [50], trees: [[70, -3]] },
+  { len: 80, turn: 40, c: 'black', slope: 0.6 },
+  { len: 90, turn: -40, c: 'red', items: [45] },
+  { len: 100, turn: 50, c: 'red', trees: [[50, 3]] },
+  { len: 60, c: 'red', items: [30] },
+  { len: 40, c: 'blue' },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
 // Elke piste: de baan (segmenten) plus hoe de shortcut eruitziet. buildWorld(id) bouwt er één; de rest van het spel leest alleen W.
@@ -407,11 +517,28 @@ export const TRACKS = {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
 };
+Object.assign(TRACKS, {
+  bob: {
+    name: 'Bobsleebaan', btn: 'Bobslee', sub: 'een ijsgoot met muurhoge bochten', hook: 'je kan er niet af: puur snelheid en lijn',
+    course: BOB,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)].map((g) => ({ ...g, hw: 3 })), halfN: 2.8, trees: [], snow: [], item: 146, goot: true },   // smalle zijgoot
+  },
+  nacht: {
+    name: 'Nachtpiste', btn: 'Nacht', sub: 'in het donker, met koplamp en fakkels', hook: 'je ziet de bocht pas als je erin zit', night: true,
+    course: NACHT,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  dorp: {
+    name: 'Dorpsafdaling', btn: 'Dorp', sub: 'straatjes, trappen en over de daken', hook: 'door het dorp, over het plein',
+    course: DORP,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+});
 export const TRACK_IDS = Object.keys(TRACKS);
 
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
-  const { path: main, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies, caves, lifts } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
 
   // Linkerrand van de hoofdpiste rond de splitsing (trechter open, daarna smal langs het eiland)
@@ -469,9 +596,14 @@ export function buildWorld(id = 'flachau') {
     gaps: gaps.map((g) => ({ path: 0, s0: g.s0, s1: g.s1 })),
     tunnels: zones.filter((z) => z.kind === 'tunnel').map((z) => ({ path: 0, s0: z.s0, s1: z.s1 }))
       .concat(caves.map((c) => ({ path: 0, s0: c.s0 + 4, s1: c.s1 - 4, cave: true })))
-      .concat(SC.cave ? [{ path: 1, s0: 0, s1: sh.len, cave: true }] : []),   // grot = een lange ijskoker: tegen de wand rijden is geen crash
+      .concat(SC.cave ? [{ path: 1, s0: 0, s1: sh.len, cave: true }] : [])
+      .concat(chutes.map((c) => ({ path: 0, s0: c.s0, s1: c.s1, chute: true })))
+      .concat(SC.goot ? [{ path: 1, s0: 0, s1: sh.len, chute: true }] : []),   // bobsleegoot: ijswanden zonder dak, tegen de wand botsen is geen crash   // grot = een lange ijskoker: tegen de wand rijden is geen crash
     lifts: lifts.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })),
-    moguls: zones.filter((z) => z.kind === 'moguls').map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 9 })),
+    moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
+    stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
+    village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
+    night: !!TR.night,
     avalanches: [avZone(zones, TR.lawine)].filter(Boolean),
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: 1.5 })),
     obstacles,
@@ -492,6 +624,33 @@ export function buildWorld(id = 'flachau') {
 // De lawine loopt over alle aaneengesloten stukken met zone 'lawine'
 // lawine: van de eerste tot de laatste lawinezone. Lawinevlucht (all): ook de computer-sleeën worden achtervolgd, en wie bedolven is, krijgt ze opnieuw achter zich
 function avZone(zones, all) { const a = zones.filter((z) => z.kind === 'lawine'); return a.length ? { path: 0, s0: a[0].s0 + 6, s1: a[a.length - 1].s1 - 6, all: !!all, v: all ? 75 : 0 } : null; }   // Lawinevlucht: duidelijk trager dan rood (100), anders haalt ze je bij elk foutje in
+
+// Buckelpiste: rijen zachte bobbels (om en om verschoven). Eén vorm voor de slee en de tekening: de slee rijdt erover, en wie snel
+// genoeg is, komt op de top los (7 dec, Andy: "de moguls, daar slee je door"). Hoogte boven de piste: MOG.h * c(ds / MOG.ls) * c(dd / MOG.ld).
+export const MOG = { h: 0.6, ls: 3.6, ld: 1.55, step: 9 };
+const lerpArr = (A, f) => { const i = Math.min(A.length - 2, Math.max(0, Math.floor(f))), t = f - i; return A[i] + (A[i + 1] - A[i]) * t; };
+// zit (s) in een stuk waar de piste een eigen vorm heeft (bobbels of een trap)?
+export function shapedAt(W, path, s) { return (W.moguls || []).some((z) => z.path === path && s > z.s0 && s < z.s1 + 4) || (W.stairs || []).some((z) => z.path === path && s > z.s0 - 1 && s < z.s1 + 1); }
+const cbump = (x) => (Math.abs(x) >= 1 ? 0 : Math.cos(x * Math.PI / 2) ** 2);
+function mogulZone(P, s0, s1) {
+  const bumps = [], F = {}; let row = 0;
+  for (let s = s0 + MOG.step; s < s1; s += MOG.step, row++) { P.at(s, F); const w = F.wr - F.wl; for (let k = 0; k < 5; k++) bumps.push({ s, d: F.wl + (k + 0.5 + (row % 2 ? 0.22 : -0.22)) * w / 5 }); }
+  return { path: 0, s0, s1, step: MOG.step, bumps };
+}
+export function mogulH(W, path, s, d) {
+  let h = 0;
+  // trap: elke trede is vlak (in de wereld), de piste eronder daalt. Hoogte boven de piste = hoe ver de piste al gezakt is sinds de rand van de trede.
+  for (const z of W.stairs || []) {
+    if (z.path !== path || s < z.s0 || s >= z.s1) continue;
+    const P = W.paths[path], a = z.s0 + Math.floor((s - z.s0) / z.step) * z.step, i0 = a / DS, i1 = s / DS;
+    const ya = lerpArr(P.y, i0), y = lerpArr(P.y, i1); h = Math.max(h, ya - y);
+  }
+  for (const z of W.moguls || []) {
+    if (z.path !== path || s < z.s0 || s > z.s1 + MOG.ls) continue;
+    for (const b of z.bumps) { const u = (s - b.s) / MOG.ls; if (u <= -1 || u >= 1) continue; const v = (d - b.d) / MOG.ld; if (v <= -1 || v >= 1) continue; h = Math.max(h, MOG.h * cbump(u) * cbump(v)); }
+  }
+  return h;
+}
 
 // Voortgang 0..total, ook als je in de shortcut zit (voor klassement en HUD)
 export function progress(W, path, s) {
