@@ -1,0 +1,3 @@
+settings: {"disable_signup":false,"mailer_autoconfirm":true,"email":true}
+is_eerste: true null
+login onbekend: {"msg":"Invalid login credentials","code":"invalid_credentials"}
