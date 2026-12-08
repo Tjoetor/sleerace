@@ -613,6 +613,44 @@ export function createView(canvas, W) {
     sun.target.position.copy(sunT); sun.position.copy(sunT).addScaledVector(sunDir, 300);
   }
 
+  // ---------- Nachtpiste (8 dec): donkere lucht met sterren en een maan, mist die alles verder dan een bocht inslikt,
+  // een koplamp die met de camera meedraait en fakkels langs de piste (vlam + gloed op de sneeuw, geen echte lampen: dat blijft vlot op een iPad)
+  let headlamp = null, hemi0 = null;
+  if (W.night) {
+    HAZE.setHex(0x101a33); scene.fog.color.copy(HAZE); scene.fog.density = 0.0034;
+    sky.material.uniforms.cMid.value.setHex(0x0a1330); sky.material.uniforms.cZen.value.setHex(0x03060f);
+    sunDir.set(-0.35, 0.55, -0.76).normalize();   // de maan: dezelfde schijf in de lucht, nu wit en hoog
+    sun.color.setHex(0x9fb8ff); sun.intensity = 0.55;
+    scene.traverse((o) => { if (o.isHemisphereLight) { o.intensity = 0.32; o.color.setHex(0x6d86c8); o.groundColor.setHex(0x22304f); hemi0 = o; } });
+    // sterren
+    { const n = 1400, pos = new Float32Array(n * 3), rr = rng(77); for (let i = 0; i < n; i++) { const a = rr() * Math.PI * 2, y = 0.08 + rr() * 0.92, c = Math.sqrt(1 - y * y); pos.set([Math.cos(a) * c * 20000, y * 20000, Math.sin(a) * c * 20000], i * 3); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const st = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85, depthWrite: false }));
+      st.renderOrder = -9; st.frustumCulled = false; sky.add(st); }
+    // koplamp
+    headlamp = new THREE.SpotLight(0xfff1d6, 260, 130, 0.55, 0.6, 1.4); headlamp.castShadow = false; scene.add(headlamp, headlamp.target);
+    // fakkels: om de 22 m aan beide kanten, om en om verschoven
+    const flames = [], poles = [], glowsN = [];
+    W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 11) for (const side of [0, 1]) {
+      if ((i / 11 + side) % 2 || (side ? P.eR[i] : P.eL[i]) === 1 || gapAt(pi, i)) continue;
+      const d = side ? P.wr[i] + 1.3 : P.wl[i] - 1.3, x = P.x[i] + Math.cos(P.th[i]) * d, z = P.z[i] + Math.sin(P.th[i]) * d, y = P.y[i] + bankYi(P, i, side ? P.wr[i] : P.wl[i]);
+      poles.push([x, y, z]); flames.push([x, y + 2.25, z]); glowsN.push([x, y + 0.05, z]);
+    } });
+    const M4 = new THREE.Matrix4(), V3 = new THREE.Vector3(), Q0 = new THREE.Quaternion(), S1 = new THREE.Vector3(1, 1, 1);
+    const inst = (geo, m, list, shadow) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((p, i) => { M4.compose(V3.set(p[0], p[1], p[2]), Q0, S1); im.setMatrixAt(i, M4); }); im.castShadow = shadow; im.frustumCulled = false; scene.add(im); return im; };
+    const poleG = new THREE.CylinderGeometry(0.06, 0.08, 2.1, 5); poleG.translate(0, 1.05, 0);
+    inst(poleG, lam(0x2a2018), poles, false);
+    const flameG = new THREE.ConeGeometry(0.2, 0.75, 7); flameG.translate(0, 0.3, 0);
+    inst(flameG, new THREE.MeshBasicMaterial({ color: 0xffb347, fog: false }), flames, false);
+    // gloed: een zachte oranje vlek op de sneeuw en een halo rond de vlam (optellend licht)
+    const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,200,120,1)'); g.addColorStop(0.35, 'rgba(255,150,60,0.45)'); g.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const spotG = new THREE.PlaneGeometry(9, 9); spotG.rotateX(-Math.PI / 2);
+    inst(spotG, new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7 }), glowsN, false);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.9, fog: false }));
+    const haloPool = []; for (let i = 0; i < 40; i++) { const h = halo.clone(); h.scale.set(2.6, 2.6, 1); h.visible = false; scene.add(h); haloPool.push(h); }
+    headlamp.userData.halos = { pool: haloPool, flames };
+  }
+
   // ---------- vaste dingen op de baan: schansen, poorten, borden, brugleuning ----------
   function label(text, bg, fg = '#fff') {
     const c = document.createElement('canvas'); c.width = 512; c.height = 160;
@@ -1000,6 +1038,13 @@ export function createView(canvas, W) {
     const player = R.player; let at = null;
     for (const r of R.racers) { const gap = Math.abs(r.prog - player.prog); const a = place(r, dt, gap < 45, gap > 280); if (r === player) at = { ...a }; }
     if (at) follow(player, at, dt);
+    if (headlamp && at) {   // koplamp: van net boven de camera naar 30 m voor de slee; halo's alleen rond de dichtstbijzijnde fakkels
+      headlamp.position.set(camera.position.x, camera.position.y + 0.6, camera.position.z);
+      const P = W.paths[player.path]; P.at(player.s + 34, G); headlamp.target.position.set(G.x + Math.cos(G.th) * player.d * 0.5, G.y, G.z + Math.sin(G.th) * player.d * 0.5);
+      const { pool, flames } = headlamp.userData.halos; let k = 0;
+      for (const f of flames) { if (k >= pool.length) break; const dx = f[0] - camera.position.x, dz = f[2] - camera.position.z; if (dx * dx + dz * dz < 140 * 140) { pool[k].position.set(f[0], f[1] + 0.35, f[2]); pool[k].visible = true; k++; } }
+      for (; k < pool.length; k++) pool[k].visible = false;
+    }
     if (at) for (const r of R.racers) if (r !== player) fadeNear(r);
     sky.position.copy(camera.position);
     const cb = bandOf(camera.position.z);

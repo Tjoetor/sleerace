@@ -63,12 +63,12 @@ export function buildProps(THREE, scene, W, mat) {
   // - de boog loopt mee met de kombocht (anders zakt het plafond aan de hoge kant tot op je hoofd);
   // - aan een open rand (ijsbrug, ijsrand) loopt de wand diep de kloof in, zodat je er niet doorheen valt;
   // - bij de splitsing krijgt elke baan haar eigen boog die op de wal tussen de banen landt, met een ijswand ervoor en erachter.
-  const caveFork = (W.tunnels || []).some((t) => t.cave && t.path === 1);
+  const caveFork = (W.tunnels || []).some((t) => (t.cave || t.chute) && t.path === 1);   // ook de bobsleegoot splitst in twee goten
   const pieces = [];
   for (const t of W.tunnels || []) {
-    if (caveFork && t.cave && t.path === 0 && t.s0 < W.sA && t.s1 > W.sB) {
+    if (caveFork && (t.cave || t.chute) && t.path === 0 && t.s0 < W.sA && t.s1 > W.sB) {
       pieces.push({ t, s0: t.s0, s1: W.sA - 0.01, e0: true }, { t, s0: W.sA, s1: W.sB - 0.01, fork: true }, { t, s0: W.sB, s1: t.s1, e1: true });
-    } else pieces.push({ t, s0: t.s0, s1: t.s1, e0: true, e1: true, fork: caveFork && t.cave && t.path === 1 });
+    } else pieces.push({ t, s0: t.s0, s1: t.s1, e0: true, e1: true, fork: caveFork && (t.cave || t.chute) && t.path === 1 });
   }
   // afstand van een randpunt tot de andere baan (alleen tussen de splitsing en het samenkomen)
   const other = (p) => {
@@ -81,7 +81,7 @@ export function buildProps(THREE, scene, W, mat) {
   const gapTo = (pts, x, z) => { let g = 99; for (const q of pts) g = Math.min(g, Math.hypot(x - q[3], z - q[4]) - q[2]); return g; };
   const SEG = 14, RING = SEG + 3;
   const rings = (pc) => {
-    const { t } = pc, P = W.paths[t.path], base = t.cave ? 2.6 : 1.7, out = [], ss = [];
+    const { t } = pc, P = W.paths[t.path], base = t.cave ? 2.6 : t.chute ? 2.2 : 1.7, out = [], ss = [];
     for (let s = pc.s0; s < pc.s1 - 0.5; s += 2) ss.push(s); ss.push(pc.s1);
     for (const s of ss) {
       P.at(s, F); const cx = Math.cos(F.th), sx = Math.sin(F.th);
@@ -116,11 +116,36 @@ export function buildProps(THREE, scene, W, mat) {
     for (let r = 0; r < rs.length - 1; r++) for (let k = 0; k < RING - 1; k++) { const a = r * RING + k, b = a + 1, c = a + RING, d = c + 1; idx.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   };
+  // bobsleegoot: aan elke rand een ijswand die als een kwartpijp omhoog buigt (straal = de marge van de ring, op de wal tussen twee goten kleiner),
+  // met een vlakke rand bovenop. De slee botst onderaan tegen de wand (sim.js), dus ze rijdt er nooit doorheen.
+  const iceWall = new THREE.MeshStandardMaterial({ color: 0xbfe2f6, roughness: 0.18, metalness: 0.05, side: THREE.DoubleSide });
+  const lipMat = mat(0x2f7de1); lipMat.side = THREE.DoubleSide;
+  function chuteWalls(rs) {
+    const K = 6;
+    for (const sd of [-1, 1]) {
+      const pos = [], idx = [], lip = [], lidx = [];
+      for (const R of rs) {
+        const edge = sd < 0 ? R.wl : R.wr, r = sd < 0 ? R.mL : R.mR, y0 = floorY(R, edge);
+        for (let k = 0; k <= K; k++) { const th = (k / K) * Math.PI / 2, d = edge + sd * r * Math.sin(th); pos.push(R.x + R.cx * d, y0 + r - r * Math.cos(th), R.z + R.sx * d); }
+        const d1 = edge + sd * r, d2 = d1 + sd * 0.45;   // blauwe rand bovenop, dan recht naar beneden
+        for (const [d, y] of [[d1 - sd * 0.05, y0 + r + 0.02], [d2, y0 + r + 0.02], [d2, y0 - 1.5]]) lip.push(R.x + R.cx * d, y, R.z + R.sx * d);
+      }
+      for (let r = 0; r < rs.length - 1; r++) {
+        for (let k = 0; k < K; k++) { const a = r * (K + 1) + k, b = a + 1, c = a + K + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+        for (let k = 0; k < 2; k++) { const a = r * 3 + k, b = a + 1, c = a + 3, d = c + 1; lidx.push(a, c, b, b, c, d); }
+      }
+      for (const [P3, I, m] of [[pos, idx, iceWall], [lip, lidx, lipMat]]) {
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g.setIndex(I); g.computeVertexNormals();
+        const mesh = add(new THREE.Mesh(g, m)); mesh.receiveShadow = true;
+      }
+    }
+  }
   const RS = new Map();
   const iceOut = mat(0xcfe6f4); iceOut.side = THREE.DoubleSide;
   const caveIn = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   for (const pc of pieces) {
     const { t } = pc, P = W.paths[t.path], rs = rings(pc); RS.set(pc, rs);
+    if (t.chute) { chuteWalls(rs); continue; }
     const outer = add(new THREE.Mesh(tubeGeo(rs, t, 0), iceOut)); outer.receiveShadow = true;
     if (!t.cave) add(new THREE.Mesh(tubeGeo(rs, t, 0.2), new THREE.MeshBasicMaterial({ color: 0x2f4d66, side: THREE.DoubleSide })), false);
     else {
@@ -176,7 +201,7 @@ export function buildProps(THREE, scene, W, mat) {
   }
   // splitsing in de grot: een ijswand tussen de grote boog (voor de splitsing) en de twee kleinere bogen erachter, en net zo bij het samenkomen
   if (caveFork) {
-    const main = pieces.filter((pc) => pc.t.path === 0 && pc.t.cave), sc = pieces.find((pc) => pc.t.path === 1);
+    const main = pieces.filter((pc) => pc.t.path === 0 && pc.t.cave), sc = pieces.find((pc) => pc.t.path === 1 && pc.t.cave);
     const capAt = (big, mn, sr, t) => {
       const pts = [];
       for (let k = 0; k <= SEG; k++) pts.push(vtx(big, t, k, 0.1));          // grote boog, van links over de top naar rechts
@@ -194,6 +219,83 @@ export function buildProps(THREE, scene, W, mat) {
       const [a, m, b] = main.map((pc) => RS.get(pc)), s = RS.get(sc);
       capAt(a[a.length - 1], m[0], s[0], sc.t);
       capAt(b[0], m[m.length - 1], s[s.length - 1], sc.t);
+    }
+  }
+
+  // ---- trap (Dorpsafdaling): stenen treden met sneeuw erop. Elke trede is vlak en ligt precies waar de slee ze voelt (mogulH):
+  // de bovenkant op de hoogte van de piste aan de rand van de trede, de voorkant valt naar de volgende.
+  if ((W.stairs || []).length) {
+    const G0 = {}, G1 = {}, list = [];
+    for (const z of W.stairs) {
+      const P = W.paths[z.path];
+      for (let a = z.s0; a < z.s1 - 0.1; a += z.step) {
+        const b = Math.min(a + z.step, z.s1); P.at(a, G0); P.at(b, G1); const mid = (a + b) / 2; P.at(mid, F);
+        const top = G0.y, bot = G1.y - 0.6, w = G0.wr - G0.wl + 0.8, cd = (G0.wl + G0.wr) / 2;
+        list.push([F.x + Math.cos(F.th) * cd, top, bot, F.z + Math.sin(F.th) * cd, F.th, b - a + 0.02, w]);
+      }
+    }
+    // twee verzamelingen (steen en de sneeuw bovenop): weinig tekenopdrachten
+    const box = new THREE.BoxGeometry(1, 1, 1), stone = new THREE.InstancedMesh(box, mat(0x8d949c), list.length), snow = new THREE.InstancedMesh(box, mat(0xf4f8fc), list.length);
+    const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+    list.forEach(([x, top, bot, z, th, len, w], i) => {
+      Qn.setFromAxisAngle(Y, Math.PI / 2 - th);
+      M.compose(V.set(x, (top - 0.12 + bot) / 2, z), Qn, Sc.set(len, top - 0.12 - bot, w)); stone.setMatrixAt(i, M);
+      M.compose(V.set(x, top - 0.06, z), Qn, Sc.set(len - 0.08, 0.12, w)); snow.setMatrixAt(i, M);
+    });
+    for (const m of [stone, snow]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; add(m); }
+  }
+
+  // ---- dorp (Dorpsafdaling): chalets langs de straatjes, met verlichte ramen naar de piste toe; een stenen brug over de piste;
+  // en op het dorpsplein onder de reuzenschans liggen de daken diep onder je in het ravijn.
+  if ((W.village || []).length) {
+    let q = 11; const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+    const H = [];   // [x, y, z, yaw, breedte (langs de piste), diepte, hoogte, kleur]
+    const WALLS = [0xe9dcc3, 0x8a5c3c, 0xd9c7a8, 0x6f4a34, 0xf0e6d2, 0xc9b08a];
+    for (const z of W.village) {
+      const P = W.paths[z.path];
+      for (let s = z.s0 + 6; s < z.s1 - 4; s += 12 + rnd() * 3) for (const sd of [-1, 1]) {
+        P.at(s, F); if ((sd < 0 ? F.eL : F.eR) === 1) continue;
+        if ((W.overpasses || []).some((o) => Math.abs(o.s - s) < 9) || (W.gaps || []).some((g) => s > g.s0 - 6 && s < g.s1 + 6)) continue;
+        const wd = 8 + rnd() * 2, dp = 7 + rnd() * 2, hg = 6 + rnd() * 3, d = sd < 0 ? F.wl - 4 - dp / 2 : F.wr + 4 + dp / 2;
+        H.push([F.x + Math.cos(F.th) * d, F.y - 1.2, F.z + Math.sin(F.th) * d, F.th, wd, dp, hg + 1.2, WALLS[Math.floor(rnd() * WALLS.length)], sd]);
+      }
+    }
+    // dorpsplein in het ravijn: daken die je onder je ziet als je over de reuzenschans vliegt
+    for (const g of W.gaps || []) {
+      if (!(W.village || []).some((z) => g.s0 > z.s0 - 20 && g.s0 < z.s1 + 20)) continue;
+      const P = W.paths[g.path]; P.at(g.s0, F); const yTop = F.y - 3;
+      for (const [o, d] of [[7, -4.5], [9, 4.5], [21, -4], [23, 5]]) { P.at(g.s0 + o, F); H.push([F.x + Math.cos(F.th) * d, yTop - 26, F.z + Math.sin(F.th) * d, F.th + (rnd() - 0.5) * 0.3, 7.5, 7, 26 - 3.4, WALLS[Math.floor(rnd() * WALLS.length)], 0]); }
+    }
+    const wallG = new THREE.BoxGeometry(1, 1, 1); wallG.translate(0, 0.5, 0);
+    const roofG = new THREE.CylinderGeometry(0, 0.78, 0.5, 4, 1); roofG.rotateY(Math.PI / 4); roofG.translate(0, 0.25, 0);   // vierkante piramide met sneeuw
+    const winG = new THREE.PlaneGeometry(1.1, 1.3);
+    const walls = new THREE.InstancedMesh(wallG, new THREE.MeshStandardMaterial({ roughness: 0.9 }), H.length);
+    const roofs = new THREE.InstancedMesh(roofG, new THREE.MeshStandardMaterial({ color: 0xf6f9fd, roughness: 0.85 }), H.length);
+    const wins = new THREE.InstancedMesh(winG, new THREE.MeshBasicMaterial({ color: 0xffcf73 }), H.length * 2);
+    const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    H.forEach(([x, y, z, th, wd, dp, hg, col, sd], i) => {
+      Qn.setFromAxisAngle(Y, Math.PI / 2 - th);
+      M.compose(V.set(x, y, z), Qn, Sc.set(wd, hg, dp)); walls.setMatrixAt(i, M); walls.setColorAt(i, c.setHex(col));
+      M.compose(V.set(x, y + hg, z), Qn, Sc.set(wd * 1.25, 4.2, dp * 1.25)); roofs.setMatrixAt(i, M);
+      // twee ramen in de gevel naar de piste toe
+      const nx = -Math.cos(th) * sd, nz = -Math.sin(th) * sd, fx = Math.sin(th), fz = -Math.cos(th);
+      for (let k = 0; k < 2; k++) {
+        const o = (k ? 1 : -1) * wd * 0.22, px = x + nx * (dp / 2 + 0.03) + fx * o, pz = z + nz * (dp / 2 + 0.03) + fz * o;
+        Qn.setFromAxisAngle(Y, Math.atan2(nx, nz)); M.compose(V.set(px, y + Math.min(hg - 1.5, 3.4), pz), Qn, Sc.set(sd ? 1 : 0, sd ? 1 : 0, 1)); wins.setMatrixAt(i * 2 + k, M);
+      }
+    });
+    for (const m of [walls, roofs]) { m.castShadow = true; m.receiveShadow = true; add(m); }
+    add(wins, false);
+    // stenen brug: een boog over de straat, de pijlers staan naast de piste en het dek hangt hoog genoeg (6 m) om onderdoor te rijden
+    const brugM = mat(0x9b8f83);
+    for (const o of W.overpasses || []) {
+      const P = W.paths[o.path]; P.at(o.s, F); const w = F.wr - F.wl, mid = (F.wl + F.wr) / 2;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, w + 12), brugM); deck.position.set(F.x + Math.cos(F.th) * mid, F.y + 6.6, F.z + Math.sin(F.th) * mid); deck.rotation.y = Math.PI / 2 - F.th; add(deck);
+      const snowL = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.3, w + 12), mat(0xf6f9fd)); snowL.position.copy(deck.position); snowL.position.y += 0.82; snowL.rotation.copy(deck.rotation); add(snowL);
+      for (const sd of [-1, 1]) {
+        const d = sd < 0 ? F.wl - 3.2 : F.wr + 3.2, pil = new THREE.Mesh(new THREE.BoxGeometry(3.0, 9, 2.6), brugM);
+        pil.position.set(F.x + Math.cos(F.th) * d, F.y + 6 - 4.5 - 0.1, F.z + Math.sin(F.th) * d); pil.rotation.y = Math.PI / 2 - F.th; add(pil);
+      }
     }
   }
 
