@@ -222,7 +222,7 @@ export function createView(canvas, W) {
 
   const riders = new Map();
   function addRider(r) {
-    const [jacket, hat] = r.look || [0xd8322a, 0xffc928];
+    const [jacket, hat] = Array.isArray(r.look) ? r.look : r.look ? [parseInt(r.look.jas.slice(1), 16), parseInt(r.look.muts.slice(1), 16)] : [0xd8322a, 0xffc928];
     const o = makeRider(jacket, hat); o.shadow = new THREE.Mesh(shadowGeo, shadowMat);
     scene.add(o.root, o.shadow); riders.set(r.id, o); return o;
   }
@@ -379,5 +379,5 @@ export function createView(canvas, W) {
     renderer.render(scene, camera);
   }
 
-  return { addRider, removeRider, setBoxes, render, resize, resetCamera: () => { cam.init = false; }, renderer, scene, camera };
+  return { addRider, removeRider, setLook: () => {}, setBoxes, render, resize, resetCamera: () => { cam.init = false; }, renderer, scene, camera };
 }

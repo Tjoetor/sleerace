@@ -22,7 +22,12 @@ await shot('1-welkom');
 await page.click('#acToNew'); await page.waitForTimeout(100);
 ok(!(await vis('nwCode')), 'eerste account vraagt geen code');
 await page.fill('#nwName', 'Andy'); await page.fill('#nwPw', 'geheim1'); await page.click('#nwGo');
-await page.waitForSelector('#acDraai:not(.hide)'); await shot('4-draai');
+await page.waitForSelector('#acMaak:not(.hide)'); ok(true, 'nieuw account: karaktermaker');
+await page.click('#mkTabs [data-k="jas"]'); await page.click('#mkSw [data-c="#2f7de1"]'); await page.click('#mkTabs [data-k="haar"]'); await page.click('#mkSw [data-c="#f0d27a"]');
+await page.waitForTimeout(4000); await shot('3b-maker');
+await page.click('#mkOk'); await page.waitForSelector('#acDraai:not(.hide)'); await shot('4-draai');
+ok(await page.evaluate(() => JSON.parse(localStorage.getItem('nep.spelers'))[0].look.jas === '#2f7de1'), 'uiterlijk bewaard bij het account');
+ok(await page.evaluate(() => window.__game && window.__game.player.look && window.__game.player.look.haar === '#f0d27a'), 'speler rijdt met het nieuwe uiterlijk');
 ok((await page.textContent('#drHi')).includes('Andy'), 'welkom met naam');
 await page.setViewportSize({ width: 696, height: 323 }); await page.waitForTimeout(400);
 ok(!(await vis('acct')) && await vis('meChip'), 'liggend: startscherm met naam linksboven');
@@ -31,7 +36,9 @@ await page.click('#meChip'); ok(await vis('meAdmBtn'), 'beheerder ziet WACHTWOOR
 await page.click('#meInvite'); await page.waitForFunction(() => /-\d{6}$/.test(document.getElementById('meCode').textContent));
 const code = await page.textContent('#meCode'); ok(/^[A-Z]+-\d{6}$/.test(code), 'uitnodigingscode ' + code);
 await shot('6-uitnodigen');
-await page.click('#meOut'); await page.setViewportSize({ width: 390, height: 664 }); await page.waitForSelector('#acWelkom:not(.hide)');
+await page.click('#meLook'); await page.waitForSelector('#acMaak:not(.hide)'); await page.waitForTimeout(4000); await shot('7-maker-liggend');
+await page.click('#mkOk'); await page.waitForTimeout(400); ok(!(await vis('acct')), 'liggend: na KLAAR terug naar het startscherm');
+await page.click('#meChip'); await page.click('#meOut'); await page.setViewportSize({ width: 390, height: 664 }); await page.waitForSelector('#acWelkom:not(.hide)');
 // tweede account: foute code, dan goede code
 await page.click('#acToNew'); await page.waitForTimeout(100); ok(await vis('nwCode'), 'tweede account vraagt een code');
 await page.fill('#nwCode', 'IJS-000000'); await page.fill('#nwName', 'Lotte'); await page.fill('#nwPw', 'sneeuw'); await page.click('#nwGo'); await page.waitForTimeout(400);
@@ -41,7 +48,7 @@ ok((await page.textContent('#nwFrom')) === 'Andy', 'toont wie uitnodigt');
 await page.fill('#nwName', 'andy'); await page.click('#nwGo'); await page.waitForTimeout(500);
 ok((await page.textContent('#nwErr')).includes('bezet'), 'bezette naam geweigerd (hoofdletters tellen niet)');
 await page.fill('#nwName', 'Lotte'); await shot('3-uitnodiging');
-await page.click('#nwGo'); await page.waitForSelector('#acDraai:not(.hide)');
+await page.click('#nwGo'); await page.waitForSelector('#acMaak:not(.hide)'); await page.click('#mkRnd'); await page.click('#mkOk'); await page.waitForSelector('#acDraai:not(.hide)');
 ok(true, 'Lotte heeft een account');
 // code is opgebruikt
 await page.evaluate(() => localStorage.setItem('nep.sessie', '""')); await page.reload(); await page.waitForSelector('#acWelkom:not(.hide)');

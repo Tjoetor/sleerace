@@ -3,6 +3,8 @@ import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, 
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { createAccounts, nameOk, cleanName } from './account.js';
+import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook } from './look.js';
+import { createPreview } from './preview.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView } from './view.js';
 import { createInput } from './input.js';
@@ -138,7 +140,7 @@ if (ONLINE) {
   // solo spelen kan vanuit de lobby; de kamer wordt onthouden zodat je met één tik terug bent
   try { localStorage.setItem('sleerace.kamer', ROOM); } catch (e) { /* geen opslag */ }
   $('solo').classList.remove('hide'); $('solo').addEventListener('click', () => { nav(''); });
-  net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince, piste: PISTE }), Q.has('lokaal'), {
+  net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince, piste: PISTE, look: me && me.look }), Q.has('lokaal'), {
     status: (s) => { $('netTxt').textContent = s; },
     peers: (list) => {
       peersNow = list;
@@ -146,6 +148,7 @@ if (ONLINE) {
         let r = remotes.get(p.id);
         if (!r) { r = createRacer(p.id); r.remote = true; r.look = LOOKS[remotes.size % LOOKS.length]; r.s = W.sStart - 6; remotes.set(p.id, r); R.racers.push(r); view.addRider(r); }
         r.name = p.name;
+        const lk = cleanLook(p.look); if (lk && (!r.look || Array.isArray(r.look) || JSON.stringify(r.look) !== JSON.stringify(lk))) { r.look = lk; view.setLook(r); }
       }
       for (const [id, r] of remotes) if (!list.some((p) => p.id === id)) { remotes.delete(id); R.racers.splice(R.racers.indexOf(r), 1); view.removeRider(id); }
       if (raceHost && raceHost !== net.id && !list.some((p) => p.id === raceHost)) setBots(0, false);   // de starter is weg: zijn computer-sleeën ook
@@ -238,9 +241,14 @@ $('newRoom').addEventListener('click', () => goRoom((Math.random().toString(36).
 // Automatische tests (navigator.webdriver) slaan dit over, behalve met ?account=1 of ?account=nep (nep = alles lokaal, zonder Supabase).
 const ACCOUNT = Q.has('account') || !navigator.webdriver, ACC = ACCOUNT ? createAccounts(Q.get('account') === 'nep') : null;
 const acctOpen = () => !$('acct').classList.contains('hide');
-function acShow(id) { $('acct').classList.remove('hide'); for (const s of ['acWelkom', 'acLogin', 'acNew', 'acDraai']) $(s).classList.toggle('hide', s !== id); layout(); }
+function acShow(id) { $('acct').classList.remove('hide'); for (const s of ['acWelkom', 'acLogin', 'acNew', 'acMaak', 'acDraai']) $(s).classList.toggle('hide', s !== id); layout(); }
 function signedIn(m) {
   me = m; $('meName').textContent = m.naam; $('meChip').classList.remove('hide');
+  if (m.look) {
+    player.look = m.look; view.setLook(player);
+    const sv = $('meChip').querySelector('svg'), ps = sv.querySelectorAll('path'), cs = sv.querySelectorAll('circle');   // het poppetje in je naamknop in jouw kleuren
+    ps[0].setAttribute('fill', m.look.jas); ps[1].setAttribute('fill', m.look.muts); cs[1].setAttribute('fill', m.look.huid); cs[2].setAttribute('fill', m.look.muts);
+  }
   if (ONLINE) { $('nameIn').value = m.naam; $('nameIn').classList.add('hide'); if (net) net.rename(); }
   $('drHi').textContent = 'Welkom, ' + m.naam + '!';
   if (stage.clientHeight > stage.clientWidth * 1.05) acShow('acDraai'); else $('acct').classList.add('hide');
@@ -284,10 +292,34 @@ if (ACCOUNT) {
     try {
       if (needCode && !(await ACC.inviter(code))) throw new Error('Die code werkt niet (meer). Kijk ze na of vraag een nieuwe.');
       if (!(await ACC.nameFree(naam))) throw new Error('Die naam is al bezet. Kies een andere.');
-      signedIn(await ACC.signUp(code, naam, pw)); $('nwPw').value = '';
+      me = await ACC.signUp(code, naam, pw); $('nwPw').value = ''; openMaker(true);
     } catch (e) { err.textContent = e.message; }
     busy(b, false, 'MAAK MIJN ACCOUNT');
   });
+
+  // ---- karaktermaker: na een nieuw account, en later via je naam > MIJN SLEEËR
+  let mkLook = null, mkPart = 'jas', mkNew = false, prev = null;
+  const mkDraw = () => {
+    $('mkTabs').innerHTML = PARTS.map((k) => `<button data-k="${k}" class="${k === mkPart ? 'on' : ''}">${LABEL[k]}</button>`).join('');
+    $('mkSw').innerHTML = PALETTE[mkPart].map((c) => `<button data-c="${c}" aria-label="${c}" class="${mkLook[mkPart] === c ? 'on' : ''}" style="background:${c}"></button>`).join('');
+    if (prev) prev.set(mkLook);
+  };
+  function openMaker(isNew) {
+    mkNew = isNew; mkLook = { ...(me.look || (isNew ? randomLook() : LOOK0)) }; mkPart = 'jas'; $('mkErr').textContent = '';
+    $('mePop').classList.add('hide'); acShow('acMaak');
+    if (!prev) prev = createPreview($('mkCv'));
+    prev.start(); mkDraw();
+  }
+  $('mkTabs').addEventListener('click', (e) => { const k = e.target.dataset && e.target.dataset.k; if (k) { mkPart = k; mkDraw(); } });
+  $('mkSw').addEventListener('click', (e) => { const c = e.target.dataset && e.target.dataset.c; if (c) { mkLook[mkPart] = c; mkDraw(); } });
+  $('mkRnd').addEventListener('click', () => { mkLook = randomLook(); mkDraw(); });
+  $('mkOk').addEventListener('click', async () => {
+    const b = $('mkOk'); b.disabled = true; b.textContent = 'BEWAREN…'; $('mkErr').textContent = '';
+    try { await ACC.saveLook(mkLook); me.look = cleanLook(mkLook); prev.stop(); signedIn(me); }
+    catch (e) { $('mkErr').textContent = e.message; }
+    b.disabled = false; b.textContent = 'KLAAR';
+  });
+  $('meLook').addEventListener('click', () => openMaker(false));
   // jouw naam linksboven: uitnodigen, beheer, uitloggen
   const pop = (on) => $('mePop').classList.toggle('hide', !on);
   $('meChip').addEventListener('click', () => {

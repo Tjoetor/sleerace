@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { lookMaterial, sledMaterial, lookKey, DEFAULT as LOOK0 } from './look.js';
 import { DS, bankY, bankYi } from './track.js';
 import { buildProps, makeFlame, tickFlame, makeSparks, tickSparks } from './props.js';
 import { T } from './tune.js';
@@ -792,10 +793,32 @@ export function createView(canvas, W) {
     const side = b.kid.g.boundingBox.min.x < a.kid.g.boundingBox.min.x - 0.03 ? -1 : 1;       // aan welke kant de voet uitsteekt
     return { sit: a.kid.g, foot: b.kid.g, both: bothFeet(b.kid.g, side), side, mat: a.kid.m, sled: a.sled, rope: a.rope };
   }
+  // uiterlijk: een account-uiterlijk (object, zie look.js) of het oude kleurenpaar [jas, muts] van de computer-sleeën
+  const lookMats = new Map();
+  function kidMat(o, set) {
+    if (o.lookObj) { const key = set.mat.uuid + lookKey(o.lookObj); let m = lookMats.get(key); if (!m) { m = lookMaterial(set.mat, o.lookObj, 100, 10.2); lookMats.set(key, m); } return m; }
+    return o.tint ? tintMat(set.mat, o.look) : set.mat;
+  }
+  function woodMat(o, base) {
+    const c = o.lookObj && o.lookObj.slee; if (!c || c === LOOK0.slee || !/wood/i.test(base.name)) return base;
+    const key = base.uuid + c; let m = lookMats.get(key); if (!m) { m = sledMaterial(base, c, /dark/i.test(base.name)); lookMats.set(key, m); } return m;
+  }
+  function setLook(r) {   // ander uiterlijk voor een slee die al bestaat (je eigen keuze, of een vriend online)
+    const o = riders.get(r.id); if (!o) return;
+    const lk = r.look && !Array.isArray(r.look) ? r.look : null;
+    if ((lk && o.lookObj && lookKey(lk) === lookKey(o.lookObj)) || (!lk && !o.lookObj && o.look === r.look)) return;
+    o.lookObj = lk; if (!lk && Array.isArray(r.look)) { o.look = r.look; o.tint = !(r.look[0] === 0xd8322a && r.look[1] === 0xffc928); }
+    if (o.faded) { for (const [m, orig] of o.ghosts) m.material = orig; o.faded = false; }
+    o.ghosts = null;
+    if (MODEL.state !== 'klaar') return;
+    const set = o.isPlayer ? MODEL.hi : MODEL.lo, mat = kidMat(o, set);
+    o.fig.traverse((x) => { if (x.isMesh) x.material = mat; });
+    o.sled.traverse((x) => { if (x.isMesh && x.userData.wood) x.material = woodMat(o, x.userData.wood); });
+  }
   function buildModel(o) {
-    const set = o.isPlayer ? MODEL.hi : MODEL.lo, mat = o.tint ? tintMat(set.mat, o.look) : set.mat;
+    const set = o.isPlayer ? MODEL.hi : MODEL.lo, mat = kidMat(o, set);
     const mesh = (g, m, parent) => { const x = new THREE.Mesh(g, m); x.castShadow = true; x.receiveShadow = true; parent.add(x); return x; };
-    for (const s of set.sled) mesh(s.g, s.m, o.sled);
+    for (const s of set.sled) { const x = mesh(s.g, woodMat(o, s.m), o.sled); x.userData.wood = s.m; }
     o.ropes = set.rope.map((s) => mesh(s.g, s.m, o.sled));
     const mir = new THREE.Group(); mir.scale.x = -1; o.fig.add(mir);
     const sit = mesh(set.sit, mat, o.fig), one = mesh(set.foot, mat, o.fig), both = mesh(set.both, mat, o.fig); mesh(set.foot, mat, mir);
@@ -804,7 +827,7 @@ export function createView(canvas, W) {
   }
   function buildFallback(o) { // als de modellen niet laden: de blokfiguur van de grijze versie, zodat het spel speelbaar blijft
     const box = (w, h, d, hex, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(hex)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-    const k = 0.8, [jacket, hat] = o.look;
+    const k = 0.8, [jacket, hat] = o.lookObj ? [new THREE.Color(o.lookObj.jas).getHex(), new THREE.Color(o.lookObj.muts).getHex()] : o.look;
     box(0.62 * k, 0.1 * k, 1.5 * k, 0xb5793c, 0, 0.3 * k, 0, o.sled); box(0.08 * k, 0.26 * k, 1.6 * k, 0x5b4630, -0.27 * k, 0.13 * k, 0, o.sled); box(0.08 * k, 0.26 * k, 1.6 * k, 0x5b4630, 0.27 * k, 0.13 * k, 0, o.sled);
     box(0.5 * k, 0.6 * k, 0.36 * k, jacket, 0, 0.7 * k, 0.25 * k, o.fig); box(0.5 * k, 0.48 * k, 0.48 * k, 0xf0c9a0, 0, 1.28 * k, 0.22 * k, o.fig); box(0.56 * k, 0.2 * k, 0.54 * k, hat, 0, 1.6 * k, 0.22 * k, o.fig);
     box(0.19 * k, 0.19 * k, 0.72 * k, 0x34404f, -0.17 * k, 0.46 * k, -0.26 * k, o.fig); box(0.19 * k, 0.19 * k, 0.72 * k, 0x34404f, 0.17 * k, 0.46 * k, -0.26 * k, o.fig);
@@ -818,8 +841,8 @@ export function createView(canvas, W) {
   const shadowMat = new THREE.MeshBasicMaterial({ color: 0x24344d, transparent: true, opacity: 0.26, depthWrite: false });
   const fxBox = (w, h, d, hex, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: hex })); m.position.set(x, y, z); m.visible = false; parent.add(m); return m; };
   function addRider(r) {
-    const look = r.look || [0xd8322a, 0xffc928];
-    const o = { root: new THREE.Group(), sled: new THREE.Group(), fig: new THREE.Group(), look, isPlayer: !!r.isPlayer, tint: !(look[0] === 0xd8322a && look[1] === 0xffc928), yaw: 0, lean: 0, pose: null, poseNow: '', ropes: null, tag: null, tagName: '' };
+    const lookObj = r.look && !Array.isArray(r.look) ? r.look : null, look = lookObj ? [0xd8322a, 0xffc928] : r.look || [0xd8322a, 0xffc928];
+    const o = { root: new THREE.Group(), sled: new THREE.Group(), fig: new THREE.Group(), look, lookObj, isPlayer: !!r.isPlayer, tint: !(look[0] === 0xd8322a && look[1] === 0xffc928), yaw: 0, lean: 0, pose: null, poseNow: '', ropes: null, tag: null, tagName: '' };
     o.sled.position.y = o.fig.position.y = 0.06;
     o.flame = makeFlame(THREE); o.flame.position.set(0, 0.26, 0.78); o.sled.add(o.flame);                                // boost: straalvlam (props.js)
     o.sparks = makeSparks(THREE); o.sled.add(o.sparks);                     // powerslide: kleur = hoe vol
@@ -1081,5 +1104,5 @@ export function createView(canvas, W) {
     if (fpsEl && (fpsEl.n = (fpsEl.n || 0) + 1) % 20 === 0) fpsEl.textContent = `${Math.round(1000 / ft)} beelden/s · kwaliteit ${level} · ${Math.round(renderer.info.render.triangles / 1000)}k driehoeken · ${renderer.info.render.calls} opdrachten`;
   }
 
-  return { three: THREE /* voor test/zak3d.mjs */, addRider, removeRider, setBoxes, render, resize, resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { three: THREE /* voor test/zak3d.mjs */, addRider, removeRider, setLook, setBoxes, render, resize, resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }
