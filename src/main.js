@@ -12,7 +12,17 @@ const $ = (id) => document.getElementById(id);
 const stage = $('stage');
 if (STAGE >= 5) loadStored();
 // Online: een link met ?k=CODE is een kamer. Dan rijden alleen mensen; zonder code speel je alleen tegen de computer.
-const Q = new URLSearchParams(location.search), ROOM = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16), ONLINE = !!ROOM;
+// Openen = altijd het startscherm. Een link met ?k=CODE bij een koude start (icoon, gedeelde link) wordt onthouden als kamer
+// en uit de adresbalk gehaald; "Online spelen" brengt je er dan met één tik heen. Sprongen binnen het spel gaan via nav() en houden ?k.
+const nav = (q) => { try { sessionStorage.setItem('sleerace.nav', '1'); } catch (e) { /* geen opslag */ } location.search = q; };
+const Q = new URLSearchParams(location.search);
+{ let inApp = false; try { inApp = !!sessionStorage.getItem('sleerace.nav'); sessionStorage.removeItem('sleerace.nav'); } catch (e) { /* geen opslag */ }
+  const k0 = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+  if (k0 && !inApp && !Q.has('lokaal') && !navigator.webdriver) {
+    try { localStorage.setItem('sleerace.kamer', k0); } catch (e) { /* geen opslag */ }
+    Q.delete('k'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : ''));
+  } }
+const ROOM = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16), ONLINE = !!ROOM;
 // Piste: ?p=duwgraat, anders de laatst gekozen. Een andere piste kiezen laadt de pagina opnieuw (het 3D-landschap wordt rond de baan gebouwd).
 // Online rijdt iedereen de piste van wie de race start: wie een andere heeft, laadt die automatisch.
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { /* geen opslag */ } return ''; };
@@ -22,7 +32,7 @@ function goPiste(id, keepHost) {
   if (!TRACKS[id] || id === PISTE) return;
   store('sleerace.piste', id);
   if (keepHost) try { sessionStorage.setItem('sleerace.host', '1'); } catch (e) { /* geen opslag */ }
-  const q = new URLSearchParams(location.search); q.set('p', id); location.search = '?' + q.toString();
+  const q = new URLSearchParams(location.search); q.set('p', id); nav('?' + q.toString());
 }
 const W = buildWorld(PISTE);
 const view = createView($('c'), W);
@@ -127,7 +137,7 @@ if (ONLINE) {
   $('lobby').classList.remove('hide'); $('startScr').classList.add('online');
   // solo spelen kan vanuit de lobby; de kamer wordt onthouden zodat je met één tik terug bent
   try { localStorage.setItem('sleerace.kamer', ROOM); } catch (e) { /* geen opslag */ }
-  $('solo').classList.remove('hide'); $('solo').addEventListener('click', () => { location.search = ''; });
+  $('solo').classList.remove('hide'); $('solo').addEventListener('click', () => { nav(''); });
   net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince, piste: PISTE }), Q.has('lokaal'), {
     status: (s) => { $('netTxt').textContent = s; },
     peers: (list) => {
@@ -160,7 +170,7 @@ if (ONLINE) {
   lobbyUi();
   // De kamercode staat in de lobby: wie een andere kamer heeft (oud icoon, "Online spelen" zonder link), ziet dat en past ze hier aan.
   const roomIn = $('roomIn'); roomIn.value = ROOM;
-  roomIn.addEventListener('change', () => { const c = roomIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); if (!c) { roomIn.value = ROOM; return; } if (c !== ROOM) { const q = new URLSearchParams(location.search); q.set('k', c); location.search = '?' + q.toString(); } });
+  roomIn.addEventListener('change', () => { const c = roomIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); if (!c) { roomIn.value = ROOM; return; } if (c !== ROOM) { const q = new URLSearchParams(location.search); q.set('k', c); nav('?' + q.toString()); } });
   roomIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') roomIn.blur(); });
   // de lobbylink delen (iPhone: deelmenu; anders kopiëren)
   $('share').addEventListener('click', async () => {
@@ -173,8 +183,7 @@ if (ONLINE) {
 } else if (window.self === window.top && /^https?:$/.test(location.protocol)) {
   $('online').classList.remove('hide');
   let room = ''; try { room = localStorage.getItem('sleerace.kamer') || ''; } catch (e) { /* geen opslag */ }
-  if (room) $('online').textContent = 'TERUG NAAR DE LOBBY';
-  $('online').addEventListener('click', () => { location.search = '?k=' + (room || (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase()); });
+  $('online').addEventListener('click', () => { nav('?k=' + (room || (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase())); });
 }
 
 // ---- accounts (8 dec 2026): eerst inloggen (staand), daarna het liggende startscherm. Je naam staat linksboven; tik erop om uit te nodigen of uit te loggen.
@@ -248,6 +257,14 @@ if (ACCOUNT) {
   });
   $('meOut').addEventListener('click', async () => { await ACC.logOut(); me = null; pop(false); $('meChip').classList.add('hide'); if (ONLINE) $('nameIn').classList.remove('hide'); acShow('acWelkom'); });
 }
+
+// De app op het beginscherm herlaadt nooit vanzelf: wie na 10 minuten terugkomt en niet midden in een race zit, begint vers op het startscherm
+// (en krijgt zo ook de nieuwste versie).
+{ let hidAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hidAt = Date.now(); return; }
+    if (hidAt && Date.now() - hidAt > 10 * 60 * 1000 && state !== 'race' && state !== 'count') location.replace(location.pathname);
+  }); }
 
 const ITEM_USE = { bal: 'GOOI!', bal3: 'GOOI!', thermos: 'TURBO!', schild: 'SCHILD AAN!', ijs: 'IJSPLEK GELEGD!', ster: 'STER!', storm: 'SNEEUWSTORM LOS!', lawine: 'LAWINE LOS!' };
 const ITEM_GOT = { bal: 'SNEEUWBAL!', bal3: 'SNEEUWBAL x3!', thermos: 'THERMOS!', schild: 'SCHILD!', ijs: 'IJSPLEK!', ster: 'STER!', storm: 'SNEEUWSTORM!', lawine: 'LAWINE!' };
