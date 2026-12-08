@@ -7,6 +7,24 @@
 //
 // buildSounds(ctx, out) werkt ook op een OfflineAudioContext: zo rekent test/geluid.mjs elk geluid uit en kijkt het na of er iets klinkt.
 
+// Echte kinderstemmen (AI, Higgsfield), als mp3 in src/stemmen/; esbuild zet ze als base64 in het spel (loader .mp3).
+import v_avEnd from './stemmen/avEnd.mp3';
+import v_boost from './stemmen/boost.mp3';
+import v_brakeEmpty from './stemmen/brakeEmpty.mp3';
+import v_buried from './stemmen/buried.mp3';
+import v_crash from './stemmen/crash.mp3';
+import v_fall from './stemmen/fall.mp3';
+import v_finish from './stemmen/finish.mp3';
+import v_hit from './stemmen/hit.mp3';
+import v_item from './stemmen/item.mp3';
+import v_jump from './stemmen/jump.mp3';
+import v_push from './stemmen/push.mp3';
+import v_pushed from './stemmen/pushed.mp3';
+import v_raak from './stemmen/raak.mp3';
+import v_slip from './stemmen/slip.mp3';
+import v_trickland from './stemmen/trickland.mp3';
+const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, buried: v_buried, crash: v_crash, fall: v_fall, finish: v_finish, hit: v_hit, item: v_item, jump: v_jump, push: v_push, pushed: v_pushed, raak: v_raak, slip: v_slip, trickland: v_trickland };
+
 const KEY = 'sleerace.geluid';
 
 export function buildSounds(ctx, out) {
@@ -148,6 +166,7 @@ export function createSound() {
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;   // veel geluiden tegelijk mogen niet kraken
       master.connect(comp).connect(ctx.destination);
       S = buildSounds(ctx, master);
+      loadVoices();
       // doorlopende lagen: elk een ruisbron door een filter, met een eigen volume dat frame() bijstelt
       const layer = (kind, f, q) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = S.noiseBuf; s.loop = true; fl.type = kind; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(master); s.start(0, Math.random()); return { f: fl, g }; };
       loops = { wind: layer('bandpass', 500, 0.6), glide: layer('lowpass', 500, 0.5), slide: layer('highpass', 2600, 0.7), roar: layer('bandpass', 260, 1.4), rumble: layer('lowpass', 110, 0.7) };
@@ -176,7 +195,23 @@ export function createSound() {
     const fn = S.SHOTS['stem:' + name]; if (!fn) return;
     if (t < talkUntil && !BIG[name]) return;
     const gap = GAP[name] || 0.8; if (lastVoice[name] != null && t - lastVoice[name] < gap) return;
-    lastVoice[name] = t; talkUntil = t + 0.7; fn(t + 0.04);
+    lastVoice[name] = t;
+    const buf = SAMPLES[SAMPLE_OF[name] || name];
+    if (buf) { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = 0.75; src.connect(g).connect(master); src.start(t + 0.03); talkUntil = t + buf.duration; return; }
+    talkUntil = t + 0.7; fn(t + 0.04);
+  }
+
+  // Echte kinderstemmen: zitten in het spel zelf (VOICE_MP3), worden bij de eerste aanraking één keer omgezet. Lukt dat niet, dan blijft
+  // het stripfiguur-gebrabbel hierboven.
+  const SAMPLES = {};
+  const SAMPLE_OF = { ravine: 'fall', pad: 'boost', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
+  let voicesAsked = false;
+  function loadVoices() {
+    if (voicesAsked || typeof atob === 'undefined') return; voicesAsked = true;
+    for (const [n, b64] of Object.entries(VOICE_MP3)) {
+      const bin = atob(b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      try { const pr = ctx.decodeAudioData(bytes.buffer, (b) => { SAMPLES[n] = b; }, () => {}); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* oude browser */ }   // callback-vorm: ook oude Safari
+    }
   }
 
   // elk beeld: de doorlopende lagen volgen de slee van de speler
@@ -202,5 +237,5 @@ export function createSound() {
   }
   const names = () => { const off = new OfflineAudioContext(1, 4410, 44100); return Object.keys(buildSounds(off, off.destination).SHOTS); };
   const levels = () => (loops ? Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])) : null);
-  return { unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
+  return { voices: () => Object.keys(SAMPLES), unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
 }
