@@ -16,6 +16,7 @@ const vis = (id) => page.isVisible('#' + id);
 const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
 await page.waitForSelector('#acWelkom:not(.hide)');
 ok(await vis('acct') && !(await vis('rotate')), 'staand: aanmelden zichtbaar, geen "draai je toestel" van het spel');
+await page.waitForTimeout(300); ok(!(await vis('acToLogin')) && (await page.textContent('#acToNew')).includes('EERSTE'), 'nog niemand: grote knop = eerste account');
 await shot('1-welkom');
 // eerste account: zonder code, wordt beheerder
 await page.click('#acToNew'); await page.waitForTimeout(100);

@@ -162,6 +162,13 @@ if (ONLINE) {
   const roomIn = $('roomIn'); roomIn.value = ROOM;
   roomIn.addEventListener('change', () => { const c = roomIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); if (!c) { roomIn.value = ROOM; return; } if (c !== ROOM) { const q = new URLSearchParams(location.search); q.set('k', c); location.search = '?' + q.toString(); } });
   roomIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') roomIn.blur(); });
+  // de lobbylink delen (iPhone: deelmenu; anders kopiëren)
+  $('share').addEventListener('click', async () => {
+    const url = location.origin + location.pathname + '?k=' + ROOM, b = $('share');
+    try { if (navigator.share) { await navigator.share({ title: 'Sleerace', text: 'Race mee in mijn kamer!', url }); return; } await navigator.clipboard.writeText(url); b.textContent = 'GEKOPIEERD!'; }
+    catch (e) { if (e && e.name === 'AbortError') return; b.textContent = url; }
+    setTimeout(() => { b.textContent = 'DEEL LINK'; }, 2500);
+  });
   nameIn.addEventListener('change', () => { try { localStorage.setItem('sleerace.naam', nameIn.value); } catch (e) { /* geen opslag */ } net.rename(); });
 } else if (window.self === window.top && /^https?:$/.test(location.protocol)) {
   $('online').classList.remove('hide');
@@ -185,6 +192,8 @@ function signedIn(m) {
 if (ACCOUNT) {
   $('acct').classList.remove('hide');
   ACC.me().then((m) => { if (m) signedIn(m); else acShow('acWelkom'); }).catch(() => acShow('acWelkom'));
+  // nog niemand? dan is "eerste account maken" de grote knop en is er niets om in te loggen
+  ACC.first().then((f) => { if (!f) return; $('acToLogin').classList.add('hide'); $('acToNew').classList.remove('ghost'); $('acToNew').textContent = 'MAAK HET EERSTE ACCOUNT'; $('acWelkomTip').textContent = 'Er is nog niemand. Het eerste account heeft geen code nodig en wordt beheerder.'; }).catch(() => {});
   const busy = (b, on, txt) => { b.disabled = on; b.textContent = txt; };
   $('acToLogin').addEventListener('click', () => { acShow('acLogin'); $('liErr').textContent = ''; });
   $('acToNew').addEventListener('click', async () => {
@@ -204,7 +213,7 @@ if (ACCOUNT) {
     const b = $('liGo'), naam = $('liName').value, pw = $('liPw').value; $('liErr').textContent = '';
     if (!cleanName(naam) || !pw) { $('liErr').textContent = 'Vul je naam en wachtwoord in.'; return; }
     busy(b, true, 'EVEN WACHTEN…');
-    try { signedIn(await ACC.logIn(naam, pw)); $('liPw').value = ''; } catch (e) { $('liErr').textContent = e.message; }
+    try { signedIn(await ACC.logIn(naam, pw)); $('liPw').value = ''; } catch (e) { $('liErr').textContent = e.message + (/klopt niet/.test(e.message) ? ' Nog geen account? Ga terug en kies "Ik heb een uitnodiging".' : ''); }
     busy(b, false, 'INLOGGEN');
   };
   $('liGo').addEventListener('click', login); $('liPw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
