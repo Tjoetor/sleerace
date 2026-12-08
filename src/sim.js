@@ -60,6 +60,7 @@ function launch(r, inp, dt, T) {
   if (b > 0) { r.boost = b; r.ev.push('rocket'); }
 }
 export function stepRacer(r, inp, dt, W, T, S = NOSET) {
+  if (r.tune) T = r.tune;   // onderdelen uit de winkel: eigen waarden voor deze slee (zie shop.js)
   r.ev.length = 0;
   if (!inp.auto) launch(r, inp, dt, T);
   // Lawine: komt een speler de lawinezone binnen, dan vertrekt er een sneeuwmuur achter hem (r.av = waar ze is). Wie ingehaald wordt, is bedolven.
@@ -411,7 +412,7 @@ export function pickItem(rank, n, x = Math.random()) {
 }
 // sneeuwstorm: iedereen die voor de gooier rijdt en op dit toestel gesimuleerd wordt, krijgt hem (een ster beschermt)
 export function stormAhead(R, prog, T, owner) {
-  for (const r of R.racers) if (!r.remote && r.id !== owner && r.prog > prog && !r.finished && r.mode !== 'grid' && !(r.star > 0)) r.storm = T.stormTime;
+  for (const r of R.racers) if (!r.remote && r.id !== owner && r.prog > prog && !r.finished && r.mode !== 'grid' && !(r.star > 0)) r.storm = T.stormTime * (r.stormMul || 1);
 }
 const JACKETS = [0x2f7de1, 0x23b26d, 0x8e44ad, 0xff8a1f, 0x16a3a3, 0xe91e8c, 0x7f8c8d, 0x1b2a41, 0xb5651d, 0x4caf50, 0x3f51b5, 0xc0392b];
 const HATS = [0xffffff, 0xffc928, 0x16181d, 0xe5352b, 0x39c6f0, 0xff8a1f];
@@ -575,7 +576,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       if (aPush !== bPush) {
         const pu = aPush ? a : b, vi = aPush ? b : a, dir = aPush ? -sgn : sgn;
         // online beslist elk toestel alleen over zijn eigen slee: wie geduwd wordt, voelt het op zijn eigen scherm
-        if (!vi.remote) { vi.vd = dir * T.pushPower; vi.shove = T.pushTime; vi.ev.push('pushed'); }
+        if (!vi.remote) { vi.vd = dir * T.pushPower * (vi.pushMul || 1); vi.shove = T.pushTime; vi.ev.push('pushed'); }
         if (!pu.remote) { pu.vd = -dir * 2; pu.pushCd = 0.7; pu.ev.push('push'); }
       } else { if (!a.remote) a.vd += p * 2; if (!b.remote) b.vd -= p * 2; }
       // van achteren: je rijdt niet door iemand heen

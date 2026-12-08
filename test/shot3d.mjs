@@ -11,7 +11,7 @@ export function serve3d() {
   return createServer((q, s) => {
     const p = q.url.split('?')[0], f = root + (p === '/' ? '/index.html' : p);
     if (!existsSync(f) || p.includes('..')) { s.statusCode = 404; return s.end('niet gevonden'); }
-    s.setHeader('content-type', f.endsWith('.html') ? 'text/html; charset=utf-8' : 'model/gltf-binary'); s.end(readFileSync(f));
+    s.setHeader('content-type', f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.webp') ? 'image/webp' : 'model/gltf-binary'); s.end(readFileSync(f));
   }).listen(0);
 }
 if (process.argv[1].endsWith('shot3d.mjs')) {

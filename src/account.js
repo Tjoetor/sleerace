@@ -4,6 +4,7 @@
 // ?account=nep: alles blijft op dit toestel (localStorage), om de schermen te testen zonder Supabase.
 import { sb } from './sb.js';
 import { cleanLook } from './look.js';
+import { cleanShop } from './shop.js';
 const NEPDOMEIN = 'spelers.sleerace.invalid';
 export const cleanName = (n) => n.normalize('NFC').trim().replace(/\s+/g, ' ');
 const mail = (naam) => 'u' + [...new TextEncoder().encode(cleanName(naam).toLowerCase())].map((b) => b.toString(16).padStart(2, '0')).join('') + '@' + NEPDOMEIN;
@@ -26,7 +27,7 @@ function real() {
   const me = async () => {
     const { data } = await c.auth.getSession(); const u = data.session && data.session.user; if (!u) return null;
     const { data: s } = await c.from('spelers').select('naam,beheerder').eq('id', u.id).maybeSingle();
-    return { id: u.id, naam: (s && s.naam) || (u.user_metadata && u.user_metadata.naam) || 'Speler', beheerder: !!(s && s.beheerder), look: cleanLook(u.user_metadata && u.user_metadata.look) };
+    return { id: u.id, naam: (s && s.naam) || (u.user_metadata && u.user_metadata.naam) || 'Speler', beheerder: !!(s && s.beheerder), look: cleanLook(u.user_metadata && u.user_metadata.look), winkel: cleanShop(u.user_metadata && u.user_metadata.winkel) };
   };
   const rpc = async (f, a) => { const { data, error } = await c.rpc(f, a); if (error) throw new Error(nl(error)); return data; };
   return {
@@ -46,6 +47,9 @@ function real() {
     invite: () => rpc('nieuwe_uitnodiging'),
     setPassword: (naam, pw) => rpc('zet_wachtwoord', { p_naam: cleanName(naam), p_wachtwoord: pw }),
     async saveLook(look) { const { error } = await c.auth.updateUser({ data: { look } }); if (error) throw new Error(nl(error)); },
+    async saveShop(winkel) { const { error } = await c.auth.updateUser({ data: { winkel } }); if (error) throw new Error(nl(error)); },
+    // vers van de server: een ander toestel met hetzelfde account kan intussen punten verdiend hebben
+    async loadShop() { const { data, error } = await c.auth.getUser(); if (error || !data.user) return null; return cleanShop(data.user.user_metadata && data.user.user_metadata.winkel); },
   };
 }
 
@@ -55,7 +59,7 @@ function fake() {
   const put = (k, v) => localStorage.setItem('nep.' + k, JSON.stringify(v));
   const wait = () => new Promise((r) => setTimeout(r, 150));
   const find = (naam) => get('spelers', []).find((s) => s.naam.toLowerCase() === cleanName(naam).toLowerCase());
-  const meNow = () => { const s = find(get('sessie', '') || '\u0000'); return s ? { id: s.naam, naam: s.naam, beheerder: s.beheerder, look: cleanLook(s.look) } : null; };
+  const meNow = () => { const s = find(get('sessie', '') || '\u0000'); return s ? { id: s.naam, naam: s.naam, beheerder: s.beheerder, look: cleanLook(s.look), winkel: cleanShop(s.winkel) } : null; };
   return {
     me: async () => meNow(),
     first: async () => get('spelers', []).length === 0,
@@ -73,6 +77,8 @@ function fake() {
     async logIn(naam, pw) { await wait(); const s = find(naam); if (!s || s.pw !== pw) throw new Error(nl('invalid login credentials')); put('sessie', s.naam); return meNow(); },
     logOut: async () => put('sessie', ''),
     async invite() { const m = meNow(); if (!m) throw new Error('niet ingelogd'); const c = 'SNEEUW-' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); const codes = get('codes', {}); codes[c] = { van: m.naam }; put('codes', codes); return c; },
+    async loadShop() { const m = meNow(); return m ? m.winkel : null; },
+    async saveShop(winkel) { const sp = get('spelers', []), m = meNow(), s = m && sp.find((x) => x.naam === m.naam); if (!s) throw new Error('niet ingelogd'); s.winkel = winkel; put('spelers', sp); },
     async saveLook(look) { const sp = get('spelers', []), m = meNow(), s = m && sp.find((x) => x.naam === m.naam); if (!s) throw new Error('niet ingelogd'); s.look = look; put('spelers', sp); },
     async setPassword(naam, pw) { const sp = get('spelers', []), s = sp.find((x) => x.naam.toLowerCase() === cleanName(naam).toLowerCase()); if (!s) throw new Error('speler niet gevonden'); s.pw = pw; put('spelers', sp); },
   };

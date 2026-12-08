@@ -5,6 +5,7 @@ import { joinRoom } from './net.js';
 import { createAccounts, nameOk, cleanName } from './account.js';
 import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook } from './look.js';
 import { createPreview } from './preview.js';
+import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, newest, owns, buy, wear, gear, gearTune, racePoints } from './shop.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView } from './view.js';
 import { createInput } from './input.js';
@@ -68,20 +69,69 @@ const snd = createSound();
 for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { capture: true, passive: true });
 let state = 'menu', countT = 0, endT = 0, acc = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
 
+// ---- winkel (8 dec 2026): punten verdienen en onderdelen kopen voor slee, boots en hoofd (regels en onderdelen: shop.js).
+// De toestand staat op dit toestel (per speler) en bij je account; de kopie die het meest verdiende, telt. Zonder account: alleen op dit toestel.
+const COIN = '<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#ffc928"/><g stroke="#16202e" stroke-width="3" stroke-linecap="round"><path d="M20 7v26M8.7 13.5l22.6 13M8.7 26.5l22.6-13"/></g></svg>';
+let shop = emptyShop(), shopCat = 'slee', nTricks = 0, nSlides = 0, shopSaving = null, shopDirty = false;
+const shopKey = () => 'sleerace.winkel.' + (me ? me.id : 'gast');
+function shopApply() {   // wat je draagt, werkt alleen op je eigen slee
+  const g = gear(shop); player.tune = gearTune(T, g.mul); player.pushMul = g.push; player.stormMul = g.storm;
+  $('ptsTxt').textContent = shop.p; $('shPts').textContent = shop.p;
+}
+function shopLoad() {   // bij het openen en na inloggen
+  let loc = null; try { loc = JSON.parse(localStorage.getItem(shopKey())); } catch (e) { /* geen opslag */ }
+  shop = cleanShop(loc); if (me && me.winkel) shop = newest(shop, cleanShop(me.winkel));
+  shopApply();
+  const who = me; if (who && ACC) ACC.loadShop().then((w) => { if (w && me === who && newest(shop, w) === w) { shop = w; shopApply(); if (!$('shopPop').classList.contains('hide')) shopDraw(); } }).catch(() => {});
+}
+async function shopSave() {
+  try { localStorage.setItem(shopKey(), JSON.stringify(shop)); } catch (e) { /* geen opslag */ }
+  if (!me || !ACC) return;
+  shopDirty = true; if (shopSaving) return;   // één tegelijk; wat intussen verandert, gaat erna mee
+  while (shopDirty) { shopDirty = false; shopSaving = ACC.saveShop(shop); try { await shopSaving; me.winkel = cleanShop(shop); } catch (e) { /* geen internet: het staat op dit toestel en gaat de volgende keer mee */ } }
+  shopSaving = null;
+}
+function earn(n) { shop.p += n; shop.t += n; shopApply(); shopSave(); }
+function shopDraw() {
+  const base = location.pathname.includes('/grijs/') ? '../assets/winkel/' : 'assets/winkel/';
+  $('shTabs').innerHTML = CATS.map((c) => `<button data-c="${c}" class="${c === shopCat ? 'on' : ''}">${CAT_LABEL[c]}</button>`).join('');
+  $('shGrid').innerHTML = ITEMS.filter((i) => i.cat === shopCat).map((i) => {
+    const on = shop.a[i.cat] === i.id, has = owns(shop, i.id), short = i.prijs - shop.p;
+    const btn = on ? '<button class="act" disabled>IN GEBRUIK</button>' : has ? `<button class="ghost" data-wear="${i.id}">GEBRUIK</button>`
+      : short <= 0 ? `<button data-buy="${i.id}">${COIN}${i.prijs}</button>` : `<button class="lock" disabled>${COIN}${i.prijs} · nog ${short}</button>`;
+    const pm = i.plus ? `<div class="pm"><i>+</i>${i.plus}</div><div class="pm min"><i>−</i>${i.min}</div>` : `<div class="pm info">${i.info}</div>`;
+    return `<div class="shCard${on ? ' on' : ''}"><div class="pic"><img src="${base}${i.id}.webp" alt=""></div><b>${i.naam}</b>${pm}${btn}</div>`;
+  }).join('');
+}
+function shopOpen(on) { $('shopPop').classList.toggle('hide', !on); if (on) { $('shMsg').textContent = 'Elk onderdeel heeft een plus en een min. Je draagt er één per soort.'; shopDraw(); } }
+$('shopBtn').addEventListener('click', () => shopOpen(true)); $('shopClose').addEventListener('click', () => shopOpen(false));
+$('shTabs').addEventListener('click', (e) => { const c = e.target.dataset && e.target.dataset.c; if (c) { shopCat = c; shopDraw(); } });
+$('shGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const id = b.dataset.buy || b.dataset.wear; if (!id) return;
+  if (b.dataset.buy && b.dataset.sure !== '1') {   // kopen vraagt een tweede tik: een kind tikt snel mis
+    for (const x of $('shGrid').querySelectorAll('[data-sure]')) { x.dataset.sure = ''; x.innerHTML = COIN + item(x.dataset.buy).prijs; }
+    b.dataset.sure = '1'; b.textContent = 'ZEKER? TIK NOG EENS'; b.style.fontSize = '1em'; $('shMsg').textContent = item(id).naam + ' kopen voor ' + item(id).prijs + ' punten?'; return;
+  }
+  if (b.dataset.buy ? buy(shop, id) : wear(shop, id)) { $('shMsg').textContent = item(id).naam + (b.dataset.buy ? ' gekocht en in gebruik!' : ' in gebruik.'); shopApply(); shopSave(); shopDraw(); }
+});
+$('endShop').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); shopOpen(true); });
+
 function start() {
   if (ONLINE) setBots(raceHost === net.id ? Math.max(0, FIELD - 1 - remotes.size) : bots.some((b) => !b.remote) ? 0 : bots.length, raceHost === net.id);
   gridRace(R);
   // online: de computer-sleeën van de starter staan in rijen van drie net achter en net voor de mensen
   if (ONLINE) bots.forEach((b, k) => { if (b.remote) return; const row = Math.floor(k / 3), n = Math.floor(row / 2) + 1; b.s = W.sStart + (row % 2 ? 5 : -5) * n; b.d = [0, -4, 4][k % 3]; b.prog = b.s; b.delay = 0.1 * n; });
-  if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; } view.resetCamera(); usedShort = false; raceT = 0;
+  if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; } view.resetCamera(); usedShort = false; raceT = 0; nTricks = 0; nSlides = 0;
   state = 'count'; countT = 3; acc = 0;
   teach(true);   // remmen was voor de kids niet duidelijk: toon het bij elke start, tijdens het aftellen; bij GO is het weg
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
 function teach(on) { if (STAGE < 2) return; $('tip').classList.toggle('hide', !on); $('tip').parentElement.classList.toggle('teach', on); }
 function finish() {
+  const pts = auto ? null : racePoints(place, nTricks, nSlides);   // de stuurautomaat (tests, demo) verdient niets
+  if (pts) earn(pts.total);
   if (ONLINE) {   // online: na de race gewoon terug naar het startscherm, met je uitslag erbij
-    $('lastTxt').textContent = `Vorige race: ${place}e van ${R.racers.length} in ${fmtTime(player.time)}`;
+    $('lastTxt').textContent = `Vorige race: ${place}e van ${R.racers.length} in ${fmtTime(player.time)}` + (pts ? ` · +${pts.total} punten` : '');
     $('banner').classList.remove('show'); $('startScr').classList.remove('hide'); state = 'menu';
     if (hostSince) { hostSince = 0; net.rename(); }
     lobbyUi(); return;
@@ -92,6 +142,7 @@ function finish() {
   if (STAGE >= 2) bits.push(`langste powerslide ${player.bestSlide.toFixed(1).replace('.', ',')} s`);
   bits.push(usedShort ? 'via de shortcut' : 'via de veilige route');
   $('resInfo').textContent = bits.join(' · ');
+  $('resPts').innerHTML = pts ? pts.rows.map(([t, n]) => `<div><span>${t}</span><b>+${n}</b></div>`).join('') + `<div class="tot"><span>Samen</span><b>${COIN}+${pts.total}</b></div>` : '';
   $('banner').classList.remove('show');
   $('endScr').classList.remove('hide');
 }
@@ -243,7 +294,7 @@ const ACCOUNT = Q.has('account') || !navigator.webdriver, ACC = ACCOUNT ? create
 const acctOpen = () => !$('acct').classList.contains('hide');
 function acShow(id) { $('acct').classList.remove('hide'); for (const s of ['acWelkom', 'acLogin', 'acNew', 'acMaak', 'acDraai']) $(s).classList.toggle('hide', s !== id); layout(); }
 function signedIn(m) {
-  me = m; $('meName').textContent = m.naam; $('meChip').classList.remove('hide');
+  me = m; shopLoad(); $('meName').textContent = m.naam; $('meChip').classList.remove('hide');
   if (m.look) {
     player.look = m.look; view.setLook(player);
     const sv = $('meChip').querySelector('svg'), ps = sv.querySelectorAll('path'), cs = sv.querySelectorAll('circle');   // het poppetje in je naamknop in jouw kleuren
@@ -254,6 +305,7 @@ function signedIn(m) {
   if (stage.clientHeight > stage.clientWidth * 1.05) acShow('acDraai'); else $('acct').classList.add('hide');
   layout();
 }
+shopLoad();
 if (ACCOUNT) {
   $('acct').classList.remove('hide');
   ACC.me().then((m) => { if (m) signedIn(m); else acShow('acWelkom'); }).catch(() => acShow('acWelkom'));
@@ -335,7 +387,7 @@ if (ACCOUNT) {
     if ($('meAdmin').classList.contains('hide')) { $('meAdmin').classList.remove('hide'); return; }
     try { await ACC.setPassword($('admName').value, $('admPw').value); $('admMsg').textContent = 'Klaar: ' + cleanName($('admName').value) + ' kan inloggen met het nieuwe wachtwoord.'; $('admPw').value = ''; } catch (e) { $('admMsg').textContent = e.message; }
   });
-  $('meOut').addEventListener('click', async () => { await ACC.logOut(); me = null; pop(false); $('meChip').classList.add('hide'); if (ONLINE) $('nameIn').classList.remove('hide'); acShow('acWelkom'); });
+  $('meOut').addEventListener('click', async () => { await ACC.logOut(); me = null; shopLoad(); pop(false); $('meChip').classList.add('hide'); if (ONLINE) $('nameIn').classList.remove('hide'); acShow('acWelkom'); });
 }
 
 // De app op het beginscherm herlaadt nooit vanzelf: wie na 10 minuten terugkomt en niet midden in een race zit, begint vers op het startscherm
@@ -456,11 +508,11 @@ function tick(dt) {
       else if (ev === 'back') { usedShort = false; hud.banner('OPNIEUW KIEZEN!', 1.6, 'crash'); view.resetCamera(); }
       else if (ev === 'jump') hud.banner('SPRONG!', 0.7, 'go');
       else if (ev === 'crest') hud.banner('LOS!', 0.6, 'go');
-      else if (ev === 'boost') hud.banner('BOOST!', 0.7, 'go');
+      else if (ev === 'boost') { nSlides++; hud.banner('BOOST!', 0.7, 'go'); }
       else if (ev === 'brakeEmpty') hud.banner('REM LEEG!', 1.1, 'crash');
       else if (ev === 'rocket') hud.banner('RAKETSTART!', 0.9, 'go');
       else if (ev === 'early') hud.banner('TE VROEG!', 0.9, 'crash');
-      else if (ev === 'pad' || ev === 'trickland') hud.banner('BOOST!', 0.7, 'go');
+      else if (ev === 'pad' || ev === 'trickland') { if (ev === 'trickland') nTricks++; hud.banner('BOOST!', 0.7, 'go'); }
       else if (ev === 'gate') hud.banner('POORTJE!', 0.5, 'go');
       else if (ev === 'snow') hud.banner('DIEPE SNEEUW!', 1.0, 'crash');
       else if (ev === 'draft') hud.banner('SLIPSTREAM!', 0.8, 'go');
