@@ -1,9 +1,7 @@
 // Netwerklaag, los van het spel: een kamer, wie er is, en berichten naar de anderen.
 // Nu via Supabase Realtime (Broadcast + Presence). ?lokaal=1 gebruikt BroadcastChannel tussen tabbladen, om te testen;
 // met &vertraging=150 komen de berichten 150 ms later aan.
-// De sleutel hieronder is de publieke sleutel: die mag in de pagina staan.
-import { createClient } from '@supabase/supabase-js';
-const URL_ = 'https://hicnqyecrcozvwjbxuxh.supabase.co', KEY = 'sb_publishable_2YyO0LGAc-EH65MDMuBLVw_KbngHG_h';
+import { sb as client } from './sb.js';
 
 export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen over jou zien; on = { peers(lijst), msg(event, data, van), status(tekst) }
   const id = Math.random().toString(36).slice(2, 10), since = Date.now();
@@ -22,7 +20,7 @@ export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen o
     on.status('verbonden (lokale test)');
     return { id, send: (e, d) => bc.postMessage({ e, d, f: id }), rename: hello };
   }
-  const sb = createClient(URL_, KEY, { realtime: { params: { eventsPerSecond: 30 } } });
+  const sb = client();
   const ch = sb.channel('sleerace-' + room, { config: { broadcast: { self: false }, presence: { key: id } } });
   let ready = false;
   ch.on('broadcast', { event: 'm' }, ({ payload: m }) => on.msg(m.e, m.d, m.f));

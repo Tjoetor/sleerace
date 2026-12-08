@@ -2,6 +2,7 @@ import { buildWorld, TRACKS, TRACK_IDS } from './track.js';
 import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, stormAhead, KEYS } from './sim.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
+import { createAccounts, nameOk, cleanName } from './account.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView } from './view.js';
 import { createInput } from './input.js';
@@ -33,6 +34,7 @@ view.setBoxes(R.boxes);
 gridRace(R);
 const hud = createHud(W, R);
 
+let me = null;   // ingelogde speler { id, naam, beheerder } (zie accounts hieronder)
 const STEP = 1 / 120, F = {};
 const STEPNAME = ['', 'a · baan en besturing', 'b · + remmeter en powerslide', 'c · + tegenstanders en klassement', 'd · + items', 'f · + afgrond, brug en duwen'];
 $('tag').textContent = 'Grijs prototype · stap ' + STEPNAME[STAGE];
@@ -121,7 +123,7 @@ function lobbyUi() {
 if (ONLINE) {
   const nameIn = $('nameIn');
   try { nameIn.value = localStorage.getItem('sleerace.naam') || ''; } catch (e) { /* geen opslag */ }
-  const myName = () => nameIn.value.trim().slice(0, 12) || 'Speler';
+  const myName = () => (me && me.naam) || nameIn.value.trim().slice(0, 12) || 'Speler';
   $('lobby').classList.remove('hide'); $('startScr').classList.add('online');
   // solo spelen kan vanuit de lobby; de kamer wordt onthouden zodat je met één tik terug bent
   try { localStorage.setItem('sleerace.kamer', ROOM); } catch (e) { /* geen opslag */ }
@@ -168,6 +170,76 @@ if (ONLINE) {
   $('online').addEventListener('click', () => { location.search = '?k=' + (room || (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase()); });
 }
 
+// ---- accounts (8 dec 2026): eerst inloggen (staand), daarna het liggende startscherm. Je naam staat linksboven; tik erop om uit te nodigen of uit te loggen.
+// Automatische tests (navigator.webdriver) slaan dit over, behalve met ?account=1 of ?account=nep (nep = alles lokaal, zonder Supabase).
+const ACCOUNT = Q.has('account') || !navigator.webdriver, ACC = ACCOUNT ? createAccounts(Q.get('account') === 'nep') : null;
+const acctOpen = () => !$('acct').classList.contains('hide');
+function acShow(id) { $('acct').classList.remove('hide'); for (const s of ['acWelkom', 'acLogin', 'acNew', 'acDraai']) $(s).classList.toggle('hide', s !== id); layout(); }
+function signedIn(m) {
+  me = m; $('meName').textContent = m.naam; $('meChip').classList.remove('hide');
+  if (ONLINE) { $('nameIn').value = m.naam; $('nameIn').classList.add('hide'); if (net) net.rename(); }
+  $('drHi').textContent = 'Welkom, ' + m.naam + '!';
+  if (stage.clientHeight > stage.clientWidth * 1.05) acShow('acDraai'); else $('acct').classList.add('hide');
+  layout();
+}
+if (ACCOUNT) {
+  $('acct').classList.remove('hide');
+  ACC.me().then((m) => { if (m) signedIn(m); else acShow('acWelkom'); }).catch(() => acShow('acWelkom'));
+  const busy = (b, on, txt) => { b.disabled = on; b.textContent = txt; };
+  $('acToLogin').addEventListener('click', () => { acShow('acLogin'); $('liErr').textContent = ''; });
+  $('acToNew').addEventListener('click', async () => {
+    acShow('acNew'); $('nwErr').textContent = '';
+    // de allereerste speler (de beheerder) heeft geen code nodig
+    let first = false; try { first = await ACC.first(); } catch (e) { /* dan gewoon met code */ }
+    for (const id of ['nwCode', 'nwCodeL']) $(id).classList.toggle('hide', first);
+    $('nwTitle').textContent = first ? 'Eerste account (beheerder)' : 'Nieuw account';
+  });
+  for (const b of document.querySelectorAll('.acBack')) b.addEventListener('click', () => acShow('acWelkom'));
+  // code ingetypt: toon wie je uitnodigt
+  $('nwCode').addEventListener('change', async () => {
+    const c = $('nwCode').value.trim(); $('nwWho').classList.add('hide'); if (!c) return;
+    try { const n = await ACC.inviter(c); if (n) { $('nwFrom').textContent = n; $('nwWho').classList.remove('hide'); $('nwErr').textContent = ''; } else $('nwErr').textContent = 'Die code werkt niet (meer). Kijk ze na of vraag een nieuwe.'; } catch (e) { $('nwErr').textContent = e.message; }
+  });
+  const login = async () => {
+    const b = $('liGo'), naam = $('liName').value, pw = $('liPw').value; $('liErr').textContent = '';
+    if (!cleanName(naam) || !pw) { $('liErr').textContent = 'Vul je naam en wachtwoord in.'; return; }
+    busy(b, true, 'EVEN WACHTEN…');
+    try { signedIn(await ACC.logIn(naam, pw)); $('liPw').value = ''; } catch (e) { $('liErr').textContent = e.message; }
+    busy(b, false, 'INLOGGEN');
+  };
+  $('liGo').addEventListener('click', login); $('liPw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+  $('nwGo').addEventListener('click', async () => {
+    const b = $('nwGo'), code = $('nwCode').value, naam = $('nwName').value, pw = $('nwPw').value, err = $('nwErr'); err.textContent = '';
+    const needCode = !$('nwCode').classList.contains('hide');
+    if (needCode && !code.trim()) { err.textContent = 'Vul de uitnodigingscode in.'; return; }
+    if (!nameOk(naam)) { err.textContent = 'Kies een naam van 2 tot 12 letters of cijfers.'; return; }
+    if (pw.length < 6) { err.textContent = 'Kies een wachtwoord van minstens 6 tekens.'; return; }
+    busy(b, true, 'EVEN WACHTEN…');
+    try {
+      if (needCode && !(await ACC.inviter(code))) throw new Error('Die code werkt niet (meer). Kijk ze na of vraag een nieuwe.');
+      if (!(await ACC.nameFree(naam))) throw new Error('Die naam is al bezet. Kies een andere.');
+      signedIn(await ACC.signUp(code, naam, pw)); $('nwPw').value = '';
+    } catch (e) { err.textContent = e.message; }
+    busy(b, false, 'MAAK MIJN ACCOUNT');
+  });
+  // jouw naam linksboven: uitnodigen, beheer, uitloggen
+  const pop = (on) => $('mePop').classList.toggle('hide', !on);
+  $('meChip').addEventListener('click', () => {
+    $('meTitle').textContent = me.naam; $('meInv').classList.add('hide'); $('meInvite').classList.remove('hide');
+    $('meAdmin').classList.add('hide'); $('meAdmBtn').classList.toggle('hide', !me.beheerder); $('admMsg').textContent = ''; pop(true);
+  });
+  $('meOk').addEventListener('click', () => pop(false));
+  $('meInvite').addEventListener('click', async () => {
+    $('meInv').classList.remove('hide'); $('meCode').textContent = '…';
+    try { $('meCode').textContent = await ACC.invite(); $('meInvite').classList.add('hide'); } catch (e) { $('meCode').textContent = ''; $('meInv').querySelector('p').textContent = e.message; }
+  });
+  $('meAdmBtn').addEventListener('click', async () => {
+    if ($('meAdmin').classList.contains('hide')) { $('meAdmin').classList.remove('hide'); return; }
+    try { await ACC.setPassword($('admName').value, $('admPw').value); $('admMsg').textContent = 'Klaar: ' + cleanName($('admName').value) + ' kan inloggen met het nieuwe wachtwoord.'; $('admPw').value = ''; } catch (e) { $('admMsg').textContent = e.message; }
+  });
+  $('meOut').addEventListener('click', async () => { await ACC.logOut(); me = null; pop(false); $('meChip').classList.add('hide'); if (ONLINE) $('nameIn').classList.remove('hide'); acShow('acWelkom'); });
+}
+
 const ITEM_USE = { bal: 'GOOI!', bal3: 'GOOI!', thermos: 'TURBO!', schild: 'SCHILD AAN!', ijs: 'IJSPLEK GELEGD!', ster: 'STER!', storm: 'SNEEUWSTORM LOS!', lawine: 'LAWINE LOS!' };
 const ITEM_GOT = { bal: 'SNEEUWBAL!', bal3: 'SNEEUWBAL x3!', thermos: 'THERMOS!', schild: 'SCHILD!', ijs: 'IJSPLEK!', ster: 'STER!', storm: 'SNEEUWSTORM!', lawine: 'LAWINE!' };
 let stormWas = false, incWas = false;
@@ -181,7 +253,9 @@ function layout() {
   stage.style.fontSize = Math.min(w * 0.0125, h * 0.025) + 'px';
   view.resize(w, h); hud.layout();
   paused = h > w * 1.05;
-  $('rotate').classList.toggle('hide', !paused);
+  const ac = acctOpen();
+  if (ac && !paused && !$('acDraai').classList.contains('hide')) $('acct').classList.add('hide');   // ingelogd en gedraaid: naar het startscherm
+  $('rotate').classList.toggle('hide', !paused || ac);
 }
 window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 250));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);   // iOS: balken van Safari verschijnen of verdwijnen
