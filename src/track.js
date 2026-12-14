@@ -483,6 +483,105 @@ const DORP = [
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
 ];
 
+// ---------------------------------------------------------------------------
+// Blauwe Boostbaan (14 dec): lang en snel, bijna alles blauw. Hier draait alles om boost: lange golvende bochten waarin je een powerslide
+// kan volhouden (laden), boostplaten en poortjes op elke uitgang, een boostrij van drie platen en twee middelgrote schansen.
+// Op blauw laadt de rem snel op, dus remmen kost weinig; wie wint, is wie de meeste boost pakt.
+// ---------------------------------------------------------------------------
+const BOOST = [
+  { len: 60, c: 'blue', mark: 'start' },
+  { len: 80, turn: 25, c: 'blue', items: [40] },
+  { len: 40, c: 'blue', pads: [[20, 0]] },
+  // 1. Golven: drie lange kombochten, om en om. Slide door de bocht, de plaat op de uitgang geeft er nog boost bij.
+  { len: 130, turn: -70, c: 'blue', bank: 0.2, warn: [[4, 0, 'SLIDEN = BOOST']] },
+  { len: 30, c: 'blue', pads: [[14, -3]] },
+  { len: 140, turn: 85, c: 'blue', bank: 0.2, items: [70] },
+  { len: 30, c: 'blue', pads: [[14, 3]] },
+  { len: 130, turn: -75, c: 'blue', bank: 0.2 },
+  { len: 80, turn: 35, c: 'blue', gates: [[14, -2.5], [38, 2.5], [62, -2.5]] },
+  // 2. Eerste schans: plaat op de aanloop, dan een rood stuk naar beneden
+  { len: 40, c: 'red', items: [20] },
+  { len: 36, c: 'red', slope: 0, pads: [[10, 0]], jump: 30 },
+  { len: 70, c: 'red', slope: 0.55 },
+  { len: 120, turn: 70, c: 'red', bank: 0.3, items: [60] },
+  { len: 120, turn: -100, c: 'red', bank: 0.3 },
+  { len: 70, turn: 30, c: 'blue', pads: [[20, -3], [46, 3]] },
+  { len: 60, c: 'red', items: [30] },
+  // 3. Splitsing: veilige lus of de zwarte shortcut door de diepe sneeuw (alleen snel als je boost hebt)
+  ...forkLoop(),
+  // 4. De boostrij: drie platen op een rij, wie ze alle drie pakt, vliegt de slinger in
+  { len: 100, c: 'blue', pads: [[20, 0], [48, 0], [76, 0]], warn: [[2, 0, 'BOOSTRIJ!']] },
+  { len: 130, turn: 60, c: 'blue', bank: 0.2, items: [65] },
+  { len: 140, turn: -95, c: 'blue', bank: 0.2 },
+  { len: 30, c: 'blue', pads: [[14, -3]] },
+  { len: 130, turn: 85, c: 'blue', bank: 0.2, items: [65] },
+  { len: 90, turn: -50, c: 'blue', gates: [[14, 2.5], [38, -2.5], [62, 2.5]] },
+  // 5. Tweede schans, over een spleet: zonder boost haal je het niet
+  { len: 70, c: 'red', pads: [[20, 0]], jump: 50, gap: 12, warn: [[4, 0, 'SPLEET: BOOST!']] },
+  { len: 60, c: 'red', items: [40] },
+  { len: 120, turn: -70, c: 'red', bank: 0.3 },
+  { len: 120, turn: 90, c: 'red', bank: 0.3, items: [60] },
+  // 6. Laatste golf en de eindsprint met poortjes
+  { len: 110, turn: -45, c: 'blue', bank: 0.2, pads: [[90, 0]] },
+  { len: 100, turn: 25, c: 'blue', gates: [[14, -2.5], [38, 2.5], [62, -2.5], [86, 2.5]] },
+  { len: 60, c: 'blue', items: [30] },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
+// ---------------------------------------------------------------------------
+// Zwarte Muur (14 dec): bijna alles zwart en steil. Na elke muur (100–130%) komt een haarspeldbocht met de afgrond aan de buitenkant:
+// wie daar te snel aankomt, vliegt eruit. De rem raakt leeg en laadt op zwart traag op: wie op elke muur remt, heeft niets meer
+// voor de laatste bocht. Alleen op de korte blauwe stukjes laadt hij snel bij.
+// ---------------------------------------------------------------------------
+const MUUR = [
+  { len: 60, c: 'blue', mark: 'start' },
+  { len: 70, turn: -45, c: 'red', items: [35] },
+  // 1. De eerste muur en een haarspeld naar rechts
+  { len: 36, c: 'black', slope: 0, warn: [[2, 0, 'DE MUUR!']] },
+  { len: 120, c: 'black', slope: 1.2 },
+  { len: 40, c: 'black', slope: 0.4, warn: [[4, 0, 'REMMEN!']] },
+  { len: 60, turn: 100, c: 'black', slope: 0.15, cliff: 'L' },               // haarspeld: afgrond aan de buitenkant
+  { len: 50, c: 'blue', slope: 0.1, items: [25] },                            // even op adem: op blauw laadt de rem snel op
+  // 2. Tweede muur en haarspeld naar links
+  { len: 36, c: 'black', slope: 0 },
+  { len: 90, c: 'black', slope: 1.1 },
+  { len: 40, c: 'black', slope: 0.4 },
+  { len: 60, turn: -100, c: 'black', slope: 0.15, cliff: 'R', items: [50] },
+  // 3. De graat: smal, afgrond aan beide kanten, steil
+  { len: 50, c: 'black', slope: 0.6 },
+  { len: 160, turn: 80, c: 'black', slope: 0.6, hw: 5, cliff: 'LR' },
+  { len: 60, c: 'black', slope: 0.5, items: [30] },
+  // 4. Derde muur, en een kombocht als haarspeld: hier mag je erin zonder remmen
+  { len: 36, c: 'black', slope: 0 },
+  { len: 100, c: 'black', slope: 1.2 },
+  { len: 30, c: 'black', slope: 0.4 },
+  { len: 80, turn: -85, c: 'black', slope: 0.2, bank: 0.4, items: [40] },
+  { len: 60, turn: 50, c: 'red' },
+  { len: 20, c: 'red' },
+  // 5. Splitsing
+  ...forkLoop(),
+  { len: 100, turn: -50, c: 'blue', slope: 0.15, items: [50] },              // blauw: de rem even opladen voor de dubbele haarspeld
+  // 6. Vierde muur met een dubbele haarspeld: de rem moet twee keer
+  { len: 36, c: 'black', slope: 0 },
+  { len: 110, c: 'black', slope: 1.25 },
+  { len: 40, c: 'black', slope: 0.4, warn: [[4, 0, 'DUBBELE HAARSPELD']] },
+  { len: 55, turn: 100, c: 'black', slope: 0.15, cliff: 'L' },
+  { len: 40, c: 'blue', slope: 0.15 },
+  { len: 60, turn: -100, c: 'black', slope: 0.15, cliff: 'R', items: [50] },
+  { len: 50, c: 'blue', slope: 0.1 },
+  // 7. Rotswand: afgrond rechts, steile bocht
+  { len: 120, turn: 85, c: 'black', slope: 0.7, cliff: 'L' },
+  { len: 60, c: 'black', slope: 0.6, items: [30] },
+  // 8. De Zwarte Muur: de langste en steilste val van het spel (200 m op 130%), en onderaan nog één haarspeld voor de finish
+  { len: 36, c: 'black', slope: 0, warn: [[2, 0, 'DE ZWARTE MUUR']] },
+  { len: 200, c: 'black', slope: 1.3 },
+  { len: 50, c: 'black', slope: 0.35 },
+  { len: 60, turn: -95, c: 'black', slope: 0.15, cliff: 'R', items: [40] },
+  { len: 70, c: 'red', items: [40] },
+  { len: 40, c: 'blue' },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
 // Elke piste: de baan (segmenten) plus hoe de shortcut eruitziet. buildWorld(id) bouwt er één; de rest van het spel leest alleen W.
@@ -531,6 +630,16 @@ Object.assign(TRACKS, {
   dorp: {
     name: 'Dorpsafdaling', btn: 'Dorp', sub: 'straatjes, trappen en over de daken', hook: 'door het dorp, over het plein',
     course: DORP,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  boost: {
+    name: 'Blauwe Boostbaan', btn: 'Boost', sub: 'lange golven, boostplaten en poortjes', hook: 'lang en snel: boost is alles',
+    course: BOOST,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  muur: {
+    name: 'Zwarte Muur', btn: 'Muur', sub: 'steile muren en haarspeldbochten', hook: 'steil: zuinig met je rem',
+    course: MUUR,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
 });

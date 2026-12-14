@@ -454,7 +454,7 @@ layout();
 
 // ---- moeilijkheid per speler (startscherm) en verborgen tuning-paneel (drie keer tikken linksboven)
 // ---- pistekeuze op het startscherm: een kaartje per piste met een kaartje van de baan (van links naar rechts), vergrendelde pistes erachter
-const SOON = [['Blauwe Boostbaan', 'lang en snel: boost is alles', ['#2f7de1']], ['Zwarte Muur', 'steil: zuinig met je rem', ['#16181d']]];
+const SOON = [];   // vergrendelde pistes ('Binnenkort'): [naam, haakje, [kleuren]]. Blauwe Boostbaan en Zwarte Muur zijn er sinds 14 dec.
 function miniMap(Wd) {
   const P = Wd.main, ang = Math.atan2(P.x[P.n - 1] - P.x[0], P.z[P.n - 1] - P.z[0]), ca = Math.cos(ang), sa = Math.sin(ang);
   const u = (i) => P.x[i] * sa + P.z[i] * ca, v = (i) => P.x[i] * ca - P.z[i] * sa;   // u langs de baan (start links), v zijwaarts
