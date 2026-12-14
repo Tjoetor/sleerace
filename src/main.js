@@ -499,6 +499,7 @@ if (STAGE >= 5) {
   seg(host, 'Stuurhulp', [['Uit', false], ['Aan', true]], () => S.assist, (v) => { S.assist = v; });
   seg(host, 'Tegenstanders', [['Traag', 0], ['Normaal', 1], ['Snel', 2]], () => S.ai, (v) => { S.ai = v; });
   seg(host, 'Rem laadt op', [['Normaal', false], ['2x sneller', true]], () => S.fastRegen, (v) => { S.fastRegen = v; });
+  seg(host, 'Muziek', [['Uit', false], ['Aan', true]], () => snd.music.isOn(), (v) => snd.music.setOn(v));
 
   const list = $('tuneList'), rows = [];
   for (const [k, label, min, max, step] of FIELDS) {
@@ -596,6 +597,7 @@ function frame(t) {
   hud.update(R, state === 'race' && !auto ? feet : { l: player.footL, r: player.footR }, F, stop ? 0 : dt);
   view.render(R, stop ? 0 : dt);
   snd.frame(player, state === 'race' && !stop);
+  snd.music.update(state, player.rank, player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

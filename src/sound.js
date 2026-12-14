@@ -25,6 +25,8 @@ import v_slip from './stemmen/slip.mp3';
 import v_trickland from './stemmen/trickland.mp3';
 const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, buried: v_buried, crash: v_crash, fall: v_fall, finish: v_finish, hit: v_hit, item: v_item, jump: v_jump, push: v_push, pushed: v_pushed, raak: v_raak, slip: v_slip, trickland: v_trickland };
 
+import { createMusic } from './music.js';
+
 const KEY = 'sleerace.geluid';
 
 export function buildSounds(ctx, out) {
@@ -154,6 +156,7 @@ const SILENT = (() => { const n = 800, b = new Uint8Array(44 + n), v = new DataV
 export function createSound() {
   let silentTag = null, ctx = null, master = null, S = null, on = true, loops = null, lastEv = {};
   try { on = localStorage.getItem(KEY) !== 'uit'; } catch (e) { /* geen opslag */ }
+  const music = createMusic(); music.setSfx(on);   // muziek (music.js): zwijgt ook als het geluid uit staat, en heeft een eigen aan/uit
   const Ctx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
 
   function unlock() {
@@ -165,6 +168,7 @@ export function createSound() {
       master = ctx.createGain(); master.gain.value = on ? 0.8 : 0;
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;   // veel geluiden tegelijk mogen niet kraken
       master.connect(comp).connect(ctx.destination);
+      music.attach(ctx, comp);
       S = buildSounds(ctx, master);
       loadVoices();
       // doorlopende lagen: elk een ruisbron door een filter, met een eigen volume dat frame() bijstelt
@@ -184,6 +188,7 @@ export function createSound() {
     const fn = S.SHOTS[name]; if (!fn) return;
     const t = ctx.currentTime; if (lastEv[name] != null && t - lastEv[name] < 0.06) return;
     lastEv[name] = t; fn(t + 0.005);
+    if (BIG[name]) music.duck(0.45, 0.7);   // de muziek even zachter bij een klap
     voice(name, t);
   }
 
@@ -197,7 +202,7 @@ export function createSound() {
     const gap = GAP[name] || 0.8; if (lastVoice[name] != null && t - lastVoice[name] < gap) return;
     lastVoice[name] = t;
     const buf = SAMPLES[SAMPLE_OF[name] || name];
-    if (buf) { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = 0.75; src.connect(g).connect(master); src.start(t + 0.03); talkUntil = t + buf.duration; return; }
+    if (buf) { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = 0.75; src.connect(g).connect(master); src.start(t + 0.03); talkUntil = t + buf.duration; music.duck(0.55, buf.duration); return; }
     talkUntil = t + 0.7; fn(t + 0.04);
   }
 
@@ -227,7 +232,7 @@ export function createSound() {
     set(loops.rumble.g.gain, gap < 60 ? 0.12 + 0.5 * Math.max(0, 1 - gap / 30) : 0);
   }
 
-  function setOn(v) { on = !!v; try { localStorage.setItem(KEY, on ? 'aan' : 'uit'); } catch (e) { /* geen opslag */ } if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.03); if (on) unlock(); }
+  function setOn(v) { on = !!v; music.setSfx(on); try { localStorage.setItem(KEY, on ? 'aan' : 'uit'); } catch (e) { /* geen opslag */ } if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.03); if (on) unlock(); }
   // voor test/geluid.mjs: één kort geluid uitrekenen zonder het af te spelen, en de volumes van de doorlopende lagen
   async function probe(name) {
     const rate = 44100, off = new OfflineAudioContext(1, rate * 2.6, rate), g = off.createGain(); g.connect(off.destination);
@@ -237,5 +242,5 @@ export function createSound() {
   }
   const names = () => { const off = new OfflineAudioContext(1, 4410, 44100); return Object.keys(buildSounds(off, off.destination).SHOTS); };
   const levels = () => (loops ? Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])) : null);
-  return { voices: () => Object.keys(SAMPLES), unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
+  return { music, voices: () => Object.keys(SAMPLES), unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
 }
