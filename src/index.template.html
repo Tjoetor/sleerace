@@ -299,7 +299,7 @@
       <h3 id="meTitle">Jij</h3>
       <div id="meInv"><p>Nodig een vriend uit. Hij of zij maakt dan zelf een account met deze code:</p><div id="meCode">…</div><p>De code werkt 14 dagen, voor één account.</p></div>
       <div id="meAdmin" class="hide"><p>Beheer: nieuw wachtwoord voor een speler</p><input id="admName" placeholder="Naam" autocomplete="off"><input id="admPw" placeholder="Nieuw wachtwoord" autocomplete="off"><p id="admMsg"></p></div>
-      <div class="btns"><button id="meLook" class="ghost">MIJN SLEEËR</button><button id="meInvite">UITNODIGEN</button><button id="meAdmBtn" class="ghost hide">WACHTWOORD ZETTEN</button><button id="meOut" class="ghost">UITLOGGEN</button><button id="meOk">KLAAR</button></div>
+      <p id="meGuest" class="hide">Je speelt als gast. Je punten en je sleeër blijven op dit toestel. Met een account heb je ze overal.</p><div class="btns"><button id="meLook" class="ghost">MIJN SLEEËR</button><button id="meInvite">UITNODIGEN</button><button id="meAcct" class="hide">ACCOUNT</button><button id="meRename" class="ghost hide">ANDERE NAAM</button><button id="meAdmBtn" class="ghost hide">WACHTWOORD ZETTEN</button><button id="meOut" class="ghost">UITLOGGEN</button><button id="meOk">KLAAR</button></div>
     </div></div>
     <div class="pop hide" id="roomPop"><div class="card panel">
       <h3>Kies een kamer</h3>
@@ -343,8 +343,13 @@
 </div>
   <div id="acct" class="hide">
     <div class="ac" id="acWelkom"><div class="grow"></div><h1>SLEERACE</h1><p class="sm">Race met je vrienden de berg af.</p><div class="grow"></div>
-      <button id="acToLogin">INLOGGEN</button><button id="acToNew" class="ghost">IK HEB EEN UITNODIGING</button>
-      <p class="sm" id="acWelkomTip">Nog geen account? Kies "Ik heb een uitnodiging". Een account maken kan alleen met een code van iemand die al speelt.</p></div>
+      <p class="sm" id="acInvTip"></p>
+      <label for="gsName">Jouw naam</label><input id="gsName" maxlength="12" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="bv. Lotte">
+      <p class="err" id="gsErr"></p><button id="gsGo">SPEEL MEE</button>
+      <p class="sm">Meteen spelen, zonder account. Je punten blijven op dit toestel.</p>
+      <div class="grow"></div>
+      <button id="acToLogin" class="ghost">INLOGGEN MET ACCOUNT</button><button id="acToNew" class="link">Ik heb een uitnodigingscode</button>
+      <p class="sm" id="acWelkomTip">Met een account bewaar je je punten en je sleeër op al je toestellen.</p></div>
     <div class="ac hide" id="acLogin"><h3>Inloggen</h3>
       <label for="liName">Jouw spelersnaam</label><input id="liName" maxlength="12" autocomplete="username" autocapitalize="words" spellcheck="false">
       <label for="liPw">Wachtwoord</label><input id="liPw" type="password" autocomplete="current-password">

@@ -19,11 +19,12 @@ if (STAGE >= 5) loadStored();
 // en uit de adresbalk gehaald; "Online spelen" brengt je er dan met één tik heen. Sprongen binnen het spel gaan via nav() en houden ?k.
 const nav = (q) => { try { sessionStorage.setItem('sleerace.nav', '1'); } catch (e) { /* geen opslag */ } location.search = q; };
 const Q = new URLSearchParams(location.search);
+let LINKROOM = '';   // kamer uit een gedeelde link die net geopend werd (koude start): een gast gaat er meteen heen
 { let inApp = false; try { inApp = !!sessionStorage.getItem('sleerace.nav'); sessionStorage.removeItem('sleerace.nav'); } catch (e) { /* geen opslag */ }
   const k0 = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
   if (k0 && !inApp && !Q.has('lokaal') && !navigator.webdriver) {
     try { localStorage.setItem('sleerace.kamer', k0); } catch (e) { /* geen opslag */ }
-    Q.delete('k'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : ''));
+    LINKROOM = k0; Q.delete('k'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : ''));
   } }
 const ROOM = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16), ONLINE = !!ROOM;
 // Piste: ?p=duwgraat, anders de laatst gekozen. Een andere piste kiezen laadt de pagina opnieuw (het 3D-landschap wordt rond de baan gebouwd).
@@ -191,7 +192,7 @@ if (ONLINE) {
   // solo spelen kan vanuit de lobby; de kamer wordt onthouden zodat je met één tik terug bent
   try { localStorage.setItem('sleerace.kamer', ROOM); } catch (e) { /* geen opslag */ }
   $('solo').classList.remove('hide'); $('solo').addEventListener('click', () => { nav(''); });
-  net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince, piste: PISTE, look: me && me.look }), Q.has('lokaal'), {
+  net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince, piste: PISTE, look: me ? me.look : player.look && !Array.isArray(player.look) ? player.look : null }), Q.has('lokaal'), {
     status: (s) => { $('netTxt').textContent = s; },
     peers: (list) => {
       peersNow = list;
@@ -294,23 +295,48 @@ const ACCOUNT = Q.has('account') || !navigator.webdriver, ACC = ACCOUNT ? create
 const acctOpen = () => !$('acct').classList.contains('hide');
 function acShow(id) { $('acct').classList.remove('hide'); for (const s of ['acWelkom', 'acLogin', 'acNew', 'acMaak', 'acDraai']) $(s).classList.toggle('hide', s !== id); layout(); }
 function signedIn(m) {
-  me = m; shopLoad(); $('meName').textContent = m.naam; $('meChip').classList.remove('hide');
+  me = m; guest = false; lsSet('sleerace.gast', null); shopLoad(); $('meName').textContent = m.naam; $('meChip').classList.remove('hide');
   if (m.look) {
-    player.look = m.look; view.setLook(player);
-    const sv = $('meChip').querySelector('svg'), ps = sv.querySelectorAll('path'), cs = sv.querySelectorAll('circle');   // het poppetje in je naamknop in jouw kleuren
-    ps[0].setAttribute('fill', m.look.jas); ps[1].setAttribute('fill', m.look.muts); cs[1].setAttribute('fill', m.look.huid); cs[2].setAttribute('fill', m.look.muts);
+    player.look = m.look; view.setLook(player); chipLook(m.look);
   }
   if (ONLINE) { $('nameIn').value = m.naam; $('nameIn').classList.add('hide'); if (net) net.rename(); }
   $('drHi').textContent = 'Welkom, ' + m.naam + '!';
+  if (LINKROOM && !ONLINE) { const c = LINKROOM; LINKROOM = ''; goRoom(c); return; }   // net een gedeelde link geopend: meteen de kamer in
+  if (stage.clientHeight > stage.clientWidth * 1.05) acShow('acDraai'); else $('acct').classList.add('hide');
+  layout();
+}
+// ---- gast (14 dec 2026): meteen spelen met alleen een naam, zonder account. Een vriend die een gedeelde link opent,
+// tikt zijn naam en staat in de kamer. Punten en uiterlijk blijven op dit toestel (sleerace.winkel.gast, sleerace.look).
+const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const lsSet = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* geen opslag */ } };
+let guest = false;
+function chipLook(lk) {
+  const sv = $('meChip').querySelector('svg'), ps = sv.querySelectorAll('path'), cs = sv.querySelectorAll('circle');   // het poppetje in je naamknop in jouw kleuren
+  ps[0].setAttribute('fill', lk.jas); ps[1].setAttribute('fill', lk.muts); cs[1].setAttribute('fill', lk.huid); cs[2].setAttribute('fill', lk.muts);
+}
+function asGuest(naam) {
+  guest = true; me = null; lsSet('sleerace.gast', '1'); lsSet('sleerace.naam', cleanName(naam));
+  $('meName').textContent = cleanName(naam); $('meChip').classList.remove('hide');
+  let lk = null; try { lk = cleanLook(JSON.parse(lsGet('sleerace.look') || 'null')); } catch (e) { /* oud */ }
+  if (lk) { player.look = lk; view.setLook(player); chipLook(lk); }
+  if (ONLINE) { $('nameIn').value = cleanName(naam); if (net) net.rename(); }
+  shopLoad();
+  $('drHi').textContent = 'Welkom, ' + cleanName(naam) + '!';
+  if (LINKROOM && !ONLINE) { const c = LINKROOM; LINKROOM = ''; goRoom(c); return; }   // uitgenodigd via een link: meteen de kamer in
   if (stage.clientHeight > stage.clientWidth * 1.05) acShow('acDraai'); else $('acct').classList.add('hide');
   layout();
 }
 shopLoad();
 if (ACCOUNT) {
   $('acct').classList.remove('hide');
-  ACC.me().then((m) => { if (m) signedIn(m); else acShow('acWelkom'); }).catch(() => acShow('acWelkom'));
+  if (LINKROOM) $('acInvTip').textContent = 'Je bent uitgenodigd om mee te racen! Tik je naam en speel mee.';
+  $('gsName').value = lsGet('sleerace.naam');
+  const gsGo = () => { const n = $('gsName').value; if (!nameOk(n)) { $('gsErr').textContent = 'Kies een naam van 2 tot 12 letters of cijfers.'; return; } $('gsErr').textContent = ''; $('gsName').blur(); asGuest(n); };
+  $('gsGo').addEventListener('click', gsGo); $('gsName').addEventListener('keydown', (e) => { if (e.key === 'Enter') gsGo(); });
+  const wasGuest = lsGet('sleerace.gast') && nameOk(lsGet('sleerace.naam'));
+  ACC.me().then((m) => { if (m) signedIn(m); else if (wasGuest) asGuest(lsGet('sleerace.naam')); else acShow('acWelkom'); }).catch(() => { if (wasGuest) asGuest(lsGet('sleerace.naam')); else acShow('acWelkom'); });
   // nog niemand? dan is "eerste account maken" de grote knop en is er niets om in te loggen
-  ACC.first().then((f) => { if (!f) return; $('acToLogin').classList.add('hide'); $('acToNew').classList.remove('ghost'); $('acToNew').textContent = 'MAAK HET EERSTE ACCOUNT'; $('acWelkomTip').textContent = 'Er is nog niemand. Het eerste account heeft geen code nodig en wordt beheerder.'; }).catch(() => {});
+  ACC.first().then((f) => { if (!f) return; $('acToLogin').classList.add('hide'); $('acToNew').textContent = 'Maak het eerste account (beheerder)'; $('acWelkomTip').textContent = 'Er is nog niemand. Het eerste account heeft geen code nodig en wordt beheerder.'; }).catch(() => {});
   const busy = (b, on, txt) => { b.disabled = on; b.textContent = txt; };
   $('acToLogin').addEventListener('click', () => { acShow('acLogin'); $('liErr').textContent = ''; });
   $('acToNew').addEventListener('click', async () => {
@@ -357,7 +383,8 @@ if (ACCOUNT) {
     if (prev) prev.set(mkLook);
   };
   function openMaker(isNew) {
-    mkNew = isNew; mkLook = { ...(me.look || (isNew ? randomLook() : LOOK0)) }; mkPart = 'jas'; $('mkErr').textContent = '';
+    const cur = me ? me.look : player.look && !Array.isArray(player.look) ? player.look : null;
+    mkNew = isNew; mkLook = { ...(cur || (isNew ? randomLook() : LOOK0)) }; mkPart = 'jas'; $('mkErr').textContent = '';
     $('mePop').classList.add('hide'); acShow('acMaak');
     if (!prev) prev = createPreview($('mkCv'));
     prev.start(); mkDraw();
@@ -367,7 +394,10 @@ if (ACCOUNT) {
   $('mkRnd').addEventListener('click', () => { mkLook = randomLook(); mkDraw(); });
   $('mkOk').addEventListener('click', async () => {
     const b = $('mkOk'); b.disabled = true; b.textContent = 'BEWAREN…'; $('mkErr').textContent = '';
-    try { await ACC.saveLook(mkLook); me.look = cleanLook(mkLook); prev.stop(); signedIn(me); }
+    try {
+      if (guest) { lsSet('sleerace.look', JSON.stringify(mkLook)); prev.stop(); asGuest(lsGet('sleerace.naam')); if (ONLINE && net) net.rename(); }
+      else { await ACC.saveLook(mkLook); me.look = cleanLook(mkLook); prev.stop(); signedIn(me); }
+    }
     catch (e) { $('mkErr').textContent = e.message; }
     b.disabled = false; b.textContent = 'KLAAR';
   });
@@ -375,9 +405,12 @@ if (ACCOUNT) {
   // jouw naam linksboven: uitnodigen, beheer, uitloggen
   const pop = (on) => $('mePop').classList.toggle('hide', !on);
   $('meChip').addEventListener('click', () => {
-    $('meTitle').textContent = me.naam; $('meInv').classList.add('hide'); $('meInvite').classList.remove('hide');
-    $('meAdmin').classList.add('hide'); $('meAdmBtn').classList.toggle('hide', !me.beheerder); $('admMsg').textContent = ''; pop(true);
+    $('meTitle').textContent = me ? me.naam : lsGet('sleerace.naam'); $('meInv').classList.add('hide'); $('meInvite').classList.toggle('hide', !me);
+    $('meGuest').classList.toggle('hide', !!me); $('meAcct').classList.toggle('hide', !!me); $('meRename').classList.toggle('hide', !!me); $('meOut').classList.toggle('hide', !me);
+    $('meAdmin').classList.add('hide'); $('meAdmBtn').classList.toggle('hide', !(me && me.beheerder)); $('admMsg').textContent = ''; pop(true);
   });
+  $('meAcct').addEventListener('click', () => { pop(false); acShow('acWelkom'); });
+  $('meRename').addEventListener('click', () => { pop(false); ask('Jouw naam', 'bv. Lotte', lsGet('sleerace.naam'), false, (n) => { if (nameOk(n)) asGuest(n); }); });
   $('meOk').addEventListener('click', () => pop(false));
   $('meInvite').addEventListener('click', async () => {
     $('meInv').classList.remove('hide'); $('meCode').textContent = '…';
