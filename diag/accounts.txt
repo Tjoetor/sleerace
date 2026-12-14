@@ -1,3 +1,8 @@
 settings: {"disable_signup":false,"mailer_autoconfirm":true,"email":true}
-is_eerste: true null
+is_eerste: false null
+signUp met foute code: {"msg":"Database error saving new user","status":500}
+wie_nodigt als gast: {"d":null,"e":null}
+naam_vrij als gast: {"d":true,"e":null}
+spelers lezen als gast: {"n":null,"e":"permission denied for table spelers"}
+tijd: 2026-12-14T16:40:28.905Z
 login onbekend: {"msg":"Invalid login credentials","code":"invalid_credentials"}
