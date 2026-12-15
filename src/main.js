@@ -47,7 +47,7 @@ if (CUP && BK.expected(CUP) !== PISTE) goPiste(BK.expected(CUP));
 const W = buildWorld(PISTE);
 const view = createView($('c'), W);
 const feet = createInput(stage);
-const R = createRace(W, ONLINE ? 0 : 11);
+const R = createRace(W, ONLINE || W.free ? 0 : 11);   // free ride: geen tegenstanders, alleen jij (en online je familie)
 const player = R.player;
 for (const r of R.racers) view.addRider(r);
 view.setBoxes(R.boxes);

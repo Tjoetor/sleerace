@@ -54,7 +54,7 @@ export class Path {
 function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
   const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [];
-  const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [];
+  const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [], stars = [];
   let s = 0;
   for (const g of segs) {
     if (g.mark) marks[g.mark] = s;
@@ -78,6 +78,7 @@ function build(segs, start) {
     for (const o of g.items || []) items.push(s + o);
     for (const [o, d] of g.pads || []) pads.push({ s: s + o, d });
     for (const [o, d] of g.gates || []) gates.push({ s: s + o, d });
+    for (const [o, d] of g.stars || []) stars.push({ s: s + o, d });
     for (const [o, d, text] of g.warn || []) signs.push({ s: s + o, d, text });
     s += n * DS;
   }
@@ -99,7 +100,7 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses };
+  return { path: p, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses };
 }
 
 // ---------------------------------------------------------------------------
@@ -583,6 +584,24 @@ const MUUR = [
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
 ];
 
+// ---------------------------------------------------------------------------
+// Free ride (16 dec, Andy: "1 free ride wereld waarin je gewoon los kan gaan"): geen piste maar één brede poederkom van 4 km, zonder tegenstanders
+// en zonder klok die telt. De kom is 50 tot 90 m breed, golft (W.relief), heeft sneeuwlippen om van te springen, losse sparren om omheen te
+// sturen en slierten sterren die een mooie lijn aanwijzen. Steile stukken en vlakke stukken wisselen af: spannend en ontspannend.
+// De splitsing met de shortcut (die elke wereld nodig heeft) ligt voorbij de finish, waar niemand komt.
+// ---------------------------------------------------------------------------
+const fr = (len, turn, slope, hw, x = {}) => ({ len, turn, c: slope > 0.36 ? 'black' : slope > 0.24 ? 'red' : 'blue', slope, hw, ...x });
+const VRIJ = [
+  { len: 60, c: 'blue', hw: 16, slope: 0.12, mark: 'start' },
+  fr(140, 14, 0.2, 30), fr(260, -34, 0.27, 42), fr(180, 22, 0.16, 46), fr(240, 40, 0.34, 38),
+  fr(160, -18, 0.42, 30), fr(220, -36, 0.22, 44), fr(200, 28, 0.14, 46), fr(260, 30, 0.3, 40),
+  fr(180, -42, 0.38, 32), fr(240, -20, 0.2, 44), fr(220, 36, 0.26, 44), fr(160, 12, 0.44, 30),
+  fr(260, -30, 0.24, 42), fr(220, 34, 0.18, 46), fr(240, -26, 0.32, 38), fr(200, 20, 0.22, 42),
+  fr(180, -12, 0.3, 36), fr(160, 8, 0.14, 30), fr(120, 0, 0.06, 22),
+  { len: 110, c: 'blue', hw: 16, slope: 0.01, mark: 'finish' },
+  { len: 40, c: 'blue', slope: 0 }, ...forkLoop({ slope: 0 }), { len: 30, c: 'blue', slope: 0 },
+];
+
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
 // Elke piste: de baan (segmenten) plus hoe de shortcut eruitziet. buildWorld(id) bouwt er één; de rest van het spel leest alleen W.
@@ -644,11 +663,18 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
 });
+Object.assign(TRACKS, {
+  vrij: {
+    name: t('Free ride'), btn: t('Free ride'), sub: t('één open poederkom, geen piste, geen klok'), hook: t('gewoon losgaan in de poeder'), free: true,
+    course: VRIJ,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
+  },
+});
 export const TRACK_IDS = Object.keys(TRACKS);
 
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
-  const { path: main, marks, jumps, trees, items, pads, gates, signs, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
 
   // Linkerrand van de hoofdpiste rond de splitsing (trechter open, daarna smal langs het eiland)
@@ -698,6 +724,24 @@ export function buildWorld(id = 'flachau') {
   for (const b of bullies) obstacles.push({ path: 0, s: b.s, d: 0, r: 1.7, mover: { amp: b.amp, period: b.period, phase: b.phase } });
   for (const [s, d] of SC.trees) obstacles.push({ path: 1, s, d, r: 0.7 });
   const mouth = {}; sh.at(8, mouth);
+  // free ride: de kom vullen met sparren, sneeuwlippen, sterren en een paar boostplaten. Vast patroon (zelfde wereld voor iedereen, ook online).
+  const lips = [], free = !!TR.free;
+  if (free) {
+    let seed = 20261216; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, F = {};
+    const end = marks.finish - 60;
+    for (let s = 150; s < end; s += 16 + rnd() * 22) { main.at(s, F); const d = (rnd() * 2 - 1) * (F.wr - 6), n = rnd() < 0.3 ? 2 : 1; for (let k = 0; k < n; k++) obstacles.push({ path: 0, s: s + k * (3 + rnd() * 3), d: clamp(d + k * (rnd() < 0.5 ? -4 : 4), F.wl + 4, F.wr - 4), r: 0.7 }); }
+    for (let s = 230; s < end; s += 120 + rnd() * 110) { main.at(s, F); lips.push({ s: Math.round(s / DS) * DS, d: (rnd() * 2 - 1) * (F.wr - 12), ls: 8 + Math.round(rnd() * 2) * 2, ld: 6 + rnd() * 4, h: 1.2 + rnd() * 0.7 }); }
+    // sterren: slierten van 9 die slingeren; elke derde sliert loopt over een sneeuwlip
+    let k = 0;
+    for (let s = 120; s < end - 60; s += 95 + rnd() * 70, k++) {
+      main.at(s, F); const lip = k % 3 === 2 && lips.find((l) => l.s > s && l.s < s + 140), amp = 5 + rnd() * 7, d0 = lip ? lip.d : (rnd() * 2 - 1) * (F.wr - 14), s0 = lip ? lip.s - 40 : s, ph = rnd() * 6.28;
+      for (let i = 0; i < 9; i++) stars.push({ s: s0 + i * 7, d: lip ? d0 : clamp(d0 + Math.sin(ph + i * 0.55) * amp, F.wl + 5, F.wr - 5), line: k, up: lip ? 2.6 * Math.max(0, 1 - Math.abs(i - 6.6) / 2.6) : 0 });   // boven een lip hangen de sterren in de boog van je sprong
+    }
+    for (let s = 420; s < end; s += 520 + rnd() * 200) { main.at(s, F); pads.push({ s, d: (rnd() * 2 - 1) * (F.wr - 14) }); }
+    // geen boom op een lip, een ster of een plaat, en geen boom vlak na een lip (daar land je)
+    const near = (o, q, ds, dd) => q.s - o.s < ds[1] && q.s - o.s > ds[0] && Math.abs(o.d - q.d) < dd;
+    for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; if (lips.some((l) => near(l, o, [-10, 45], 9)) || stars.some((q) => near(q, o, [-6, 6], 3.2)) || pads.some((q) => near(q, o, [-8, 14], 4))) obstacles.splice(i, 1); }
+  }
 
   return {
     main, short: sh, paths: [main, sh],
@@ -713,7 +757,8 @@ export function buildWorld(id = 'flachau') {
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
-    night: !!TR.night,
+    night: !!TR.night, free, lips,
+    stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0 })),
     avalanches: [avZone(zones, TR.lawine)].filter(Boolean),
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: 1.5 })),
     obstacles,
@@ -740,15 +785,25 @@ function avZone(zones, all) { const a = zones.filter((z) => z.kind === 'lawine')
 export const MOG = { h: 0.6, ls: 3.6, ld: 1.55, step: 9 };
 const lerpArr = (A, f) => { const i = Math.min(A.length - 2, Math.max(0, Math.floor(f))), t = f - i; return A[i] + (A[i + 1] - A[i]) * t; };
 // zit (s) in een stuk waar de piste een eigen vorm heeft (bobbels of een trap)?
-export function shapedAt(W, path, s) { return (W.moguls || []).some((z) => z.path === path && s > z.s0 && s < z.s1 + 4) || (W.stairs || []).some((z) => z.path === path && s > z.s0 - 1 && s < z.s1 + 1); }
+export function shapedAt(W, path, s) { return (W.free && path === 0 && s < W.sFinish) || (W.moguls || []).some((z) => z.path === path && s > z.s0 && s < z.s1 + 4) || (W.stairs || []).some((z) => z.path === path && s > z.s0 - 1 && s < z.s1 + 1); }
 const cbump = (x) => (Math.abs(x) >= 1 ? 0 : Math.cos(x * Math.PI / 2) ** 2);
 function mogulZone(P, s0, s1) {
   const bumps = [], F = {}; let row = 0;
   for (let s = s0 + MOG.step; s < s1; s += MOG.step, row++) { P.at(s, F); const w = F.wr - F.wl; for (let k = 0; k < 5; k++) bumps.push({ s, d: F.wl + (k + 0.5 + (row % 2 ? 0.22 : -0.22)) * w / 5 }); }
   return { path: 0, s0, s1, step: MOG.step, bumps };
 }
+// Free ride: de kom golft zacht (lange deining, geen sprong) en heeft hier en daar een sneeuwlip (kort en steil: daar kom je los).
+// Aan de rand en bij start en finish loopt alles uit naar vlak. Hoogte boven de baanlijn, altijd >= 0.
+export function reliefH(W, s, d) {
+  const P = W.main, i = clamp(Math.round(s / DS), 0, P.n - 1), wr = P.wr[i], wl = P.wl[i];
+  const fade = ss((Math.min(d - wl, wr - d)) / 9) * ss((s - 70) / 60) * ss((W.sFinish - 30 - s) / 80);
+  if (fade <= 0) return 0;
+  let h = 0.55 * (1 + Math.sin(s / 19 + Math.sin(d / 13) * 1.6)) + 0.4 * (1 + Math.sin(s / 41 - d / 23 + 1.7)) + 0.3 * (1 + Math.sin(d / 9.5 + s / 67));
+  for (const l of W.lips) { const u = (s - l.s) / l.ls; if (u <= -1 || u >= 0.45) continue; const v = (d - l.d) / l.ld; if (v <= -1 || v >= 1) continue; h += l.h * (u < 0 ? (1 + u) * (1 + u) : cbump(u / 0.45)) * cbump(v); }   // hol oplopen (je blijft aan de grond tot op de rand), dan kort afbreken: een schansje van sneeuw
+  return h * fade;
+}
 export function mogulH(W, path, s, d) {
-  let h = 0;
+  let h = W.free && path === 0 ? reliefH(W, s, d) : 0;
   // trap: elke trede is vlak (in de wereld), de piste eronder daalt. Hoogte boven de piste = hoe ver de piste al gezakt is sinds de rand van de trede.
   for (const z of W.stairs || []) {
     if (z.path !== path || s < z.s0 || s >= z.s1) continue;

@@ -305,14 +305,17 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       if (!r.air && ramp === 0 && shapedAt(W, r.path, r.s)) {   // ook een trap (Dorpsafdaling): van trede naar trede
         const mg = mogulH(W, r.path, r.s, r.d), ball = r.h + (r.vg || 0) * dt - 0.5 * T.grav * dt * dt;
         if ((r.vg || 0) > 0.8 && mg < ball - 0.004 && r.h > 0.05) {
-          r.air = true; r.vh = Math.min(r.vg, 2.2 + r.v * 0.05); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.ev.push('hop');
-        } else { r.vg = (mg - r.h) / dt; ramp = mg; }
+          // free ride: een sneeuwlip is een echte schans (hoger, en je mag er een trick op doen); de deining en de bobbels blijven kleine hopjes
+          const lip = W.free && r.vg > 3.2;
+          r.air = true; r.vh = lip ? Math.min(r.vg * 0.9, 3.5 + r.v * 0.17) : Math.min(r.vg, 2.2 + r.v * 0.05); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = lip ? 0 : 9; r.ev.push(lip ? 'jump' : 'hop');
+          if (lip) { r.trick = false; r.spin = 0; if (r.trickArm) { r.trick = true; r.ev.push('trick'); } r.trickArm = false; }
+        } else { r.vg = (mg - r.h) / dt; ramp = mg; if (W.free) { if (tap && r.vg > 2) r.trickArm = true; else if (r.vg < 0.5) r.trickArm = false; } }
       } else r.vg = 0;
       if (!r.air) {
         if (ramp >= r.h) r.h = Math.min(ramp, r.h + 12 * dt);   // gewoon oprijden is hooguit ±5 m/s omhoog; van opzij de schans op gaat in een fractie van een seconde
         else if (r.h - ramp > 0.3) { r.air = true; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 9; }  // van de zijkant van de schans gereden: je valt eraf
         else r.h = ramp;
-        if (ramp > 0.05) { if (tap) r.trickArm = true; } else r.trickArm = false;
+        if (W.free) { /* trickArm: zie de sneeuwlip hierboven */ } else if (ramp > 0.05) { if (tap) r.trickArm = true; } else r.trickArm = false;
       }
     }
 
@@ -327,6 +330,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       else if (open && !r.air && r.inv <= 0) startCrash(r, 'afgrond', dir);
       else if (open) { r.d = clamp(r.d, F.wl, F.wr); if (!r.air) r.vd = 0; }
       else if ((r.d = clamp(r.d, lo, hi)), r.air || r.inv > 0) { r.vd = 0; }
+      else if (W.free) { r.v -= Math.min(r.v * 0.6, 14) * dt; r.vd = -dir * 2.5; if (!r.edgeT || r.time - r.edgeT > 1.5) { r.edgeT = r.time; r.ev.push('snow'); } }   // free ride: geen wand maar diepe sneeuw langs de bosrand, die je afremt en terugduwt
       else if (tun) { if ((cave || goot) && Math.abs(r.vd) > 2 && r.v > 8) { r.v *= cave ? 0.85 : 0.9; r.ev.push('bump'); } else if (cave || goot) r.v -= 6 * dt; r.vd = -dir * 3; }   // grot: tegen de ijswand botsen kost snelheid (anders kan je de hele grot blind doorrijden)   // ijskoker: je rijdt tegen de ronde wand op en glijdt terug, zonder crash
       else if ((dir < 0 ? F.eL : F.eR) === 2) { if (Math.abs(r.vd) > 3 && r.v > 6) { r.v *= 0.8; r.ev.push('bump'); } r.vd = -dir * 1.5; }   // brugleuning: je botst terug en verliest wat snelheid, maar crasht niet (Duwgraat: drie bruggen van één slee breed)
       else if (r.v * 3.6 > T.crashSpeed && !(help > 0 && Math.abs(r.vd) < 2.5)) startCrash(r, 'wand', dir);
@@ -425,6 +429,7 @@ export function createRace(W, nAI = 11) {
     for (let i = 0; i < nAI; i++) R.racers.push(makeBot(i, i + 1));
   }
   // itemrijen: vijf blokken naast elkaar waar de piste breed is (12 m of meer), anders drie
+  R.stars = (W.stars || []).map((q, i) => ({ ...q, i, got: false })); R.starN = 0; R.lineN = {};
   if (STAGE >= 4) for (const { path, s } of W.itemRows) { const f = {}; W.paths[path].at(s, f); const w = f.wr - f.wl; for (const k of w >= 12 ? [-0.76, -0.38, 0, 0.38, 0.76] : [-0.6, 0, 0.6]) R.boxes.push({ path, s, d: (f.wl + f.wr) / 2 + k * w / 2, cd: 0 }); }
   return R;
 }
@@ -473,6 +478,7 @@ export function gridRace(R) {
     r.delay = sl.row * 0.15;
   });
   R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) b.cd = 0;
+  for (const q of R.stars) q.got = false; R.starN = 0; R.lineN = {}; R.player.stars = 0;
   rank(R); R.lastRank = R.player.rank; R.gain = 0; R.gainT = 0;
 }
 // ---- online: een sneeuwbal die op een ander toestel gegooid is (door die speler of door een computer-slee van de starter).
@@ -541,6 +547,16 @@ export function stepRace(R, inp, dt, T, S, t) {
     if (r.ai) continue;
     stepRacer(r, inp || autopilot(r, W, T, {}), dt, W, T, S);
     if (r.ev.includes('finish')) r.finishT = t;
+    // sterren (free ride): elk toestel raapt zijn eigen sterren. Een ster geeft een scheutje boost; een hele sliert van 9 een volle boost.
+    if (r.isPlayer && R.stars.length && r.mode === 'race' && r.path === 0) {
+      const reach = 1.5 + r.v * dt;
+      for (const q of R.stars) {
+        if (q.got || Math.abs(q.s - r.s) > reach || Math.abs(q.d - r.d) > 1.9 || Math.abs(r.h - mogulH(W, 0, q.s, q.d) - q.up) > 2.8) continue;
+        q.got = true; R.starN++; r.stars = R.starN; r.boost = Math.min(1, r.boost + T.starBoost); r.ev.push('star'); R.lastStar = q.i;
+        const n = R.lineN[q.line] = (R.lineN[q.line] || 0) + 1;
+        if (n === 9) { r.boost = 1; r.ev.push('starline'); }
+      }
+    }
   }
   // Het veld van de mensen die nog rijden: van de laatste (lo) tot de eerste (hi). Solo is dat één punt: de speler.
   let lo = Infinity, hi = -Infinity;

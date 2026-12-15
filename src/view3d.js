@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lookMaterial, lookMaterial2, pairLook, sledMaterial, lookKey, DEFAULT as LOOK0 } from './look.js';
 import { bakeAll, REF as KREF } from './kid2.js';
-import { DS, bankY, bankYi } from './track.js';
+import { DS, bankY, bankYi, reliefH } from './track.js';
 import { buildProps, makeFlame, tickFlame, makeSparks, tickSparks } from './props.js';
 import { T } from './tune.js';
 
@@ -99,6 +99,7 @@ export function createView(canvas, W) {
   // profiel naast de piste: wal met sneeuwrand, of afgrond
   function profile(e, edge, x, z) {
     if (edge) return -62 * ss(0, 26, e) - e * 0.25;
+    if (W.free) return 0.7 * ss(0, 9, e) + 0.11 * Math.min(e, 70) + (vnoise(x / 4.3, z / 4.3) - 0.5) * 0.7 * ss(1, 6, e);   // free ride: geen wal, de kom loopt glooiend op naar het bos
     return 1.15 * ss(0, 1.7, e) - 0.45 * ss(1.7, 7, e) + 0.05 * Math.min(e, 60) + (vnoise(x / 3.1, z / 3.1) - 0.5) * 0.5 * ss(0.5, 3, e);
   }
 
@@ -346,6 +347,21 @@ export function createView(canvas, W) {
     const rings = [];
     for (let i = 0; i < P.n; i++) { if (Math.abs(P.wlP[i] - P.wl[i]) > 0.01 || Math.abs(P.wrP[i] - P.wr[i]) > 0.01) rings.push([i, P.wlP[i], P.wrP[i]]); rings.push([i, P.wl[i], P.wr[i]]); }
     const s = {};
+    // Free ride: geen gewalste piste maar één brede poederkom. Dicht raster (om de 2 m) dat de deining en de sneeuwlippen van de baan volgt (reliefH,
+    // dezelfde hoogte als waar de slee op rijdt), in poedersneeuw: lichter op de ruggen, blauwer in de kommen.
+    if (W.free && pi === 0) {
+      const KP = 47, pos = [], col = [], uv = [], idx = [];
+      rings.forEach(([i, wl, wr]) => {
+        for (let k = 0; k < KP; k++) {
+          const d = wl + (wr - wl) * k / (KP - 1), h = reliefH(W, i * DS, d), v = pt(P, i, d, h); pos.push(v[0], v[1], v[2]); uv.push(v[0] / 17, v[2] / 17);
+          const lo = ss(0.3, 0.7, fbm(v[0] / 40, v[2] / 40, 2)), hi = ss(0.2, 2.4, h);
+          tmpC.copy(COL.snowLo).lerp(COL.snow, 0.35 + 0.4 * lo + 0.25 * hi); col.push(tmpC.r, tmpC.g, tmpC.b);
+        }
+      });
+      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, snowMat); m.receiveShadow = true; splitMesh(m, (x, z) => bandOf(z), 'piste');
+    } else
     // piste, met aan elke rand een gekleurde band in de pistekleur (geel = open afgrond), zoals in de grijze versie
     {
       const pos = [], col = [], uv = [], idx = [], IN = [0, 0.1, 0.2, 0.72, 0.84], KP = IN.length * 2 + 1;
@@ -588,14 +604,15 @@ export function createView(canvas, W) {
       if (pick > forestMask(px, pz) * 0.9 + 0.05) continue;
       far.push([px, s.h - 0.3, pz, sc, rot, tone]);
     }
-    const pisteTrees = [];
+    const pisteTrees = [], freeTrees = [];
     const inCave = (o) => (W.tunnels || []).some((z) => z.cave && z.path === o.path && o.s > z.s0 && o.s < z.s1);
-    for (const o of W.obstacles) { if (o.mover || inCave(o)) continue; const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; pisteTrees.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
+    for (const o of W.obstacles) { if (o.mover || inCave(o)) continue; const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; if (W.free && o.path === 0) { const q = hash2(Math.round(x * 7), Math.round(z * 7)); freeTrees.push([x, F0.y + reliefH(W, o.s, o.d) - 0.35, z, 0.55 + q * 0.55, q * 6.283, 0.86 + q * 0.2]); continue; } pisteTrees.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
     const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     const fill = (im, t, i) => { Qn.setFromAxisAngle(YA, t[4]); Sc.set(t[3], t[3] * (0.9 + (i % 7) * 0.04), t[3]); M.compose(V.set(t[0], t[1], t[2]), Qn, Sc); im.setMatrixAt(i, M); im.setColorAt(i, c.setRGB(t[5], t[5], Math.min(1, t[5] * 1.03))); };
     const hb = instancedBands(heroGeo, treeMat, near, (t) => t[2], fill, true, 'bomen dichtbij'), ib = instancedBands(impostorGeo, impostorMat, near, (t) => t[2], fill, false, 'bomen ver');
     for (const [k, m] of hb) treeLod.push([k, m, ib.get(k)]);     // dezelfde bomen in twee versies: dichtbij de echte, verderop het plaatje
     instancedBands(impostorGeo, impostorMat, far, (t) => t[2], fill, false, 'bomen ver');
+    if (freeTrees.length) { const hb2 = instancedBands(heroGeo, treeMat, freeTrees, (t) => t[2], fill, true, 'bomen dichtbij'), ib2 = instancedBands(impostorGeo, impostorMat, freeTrees, (t) => t[2], fill, false, 'bomen ver'); for (const [k, m] of hb2) treeLod.push([k, m, ib2.get(k)]); }
     if (pisteTrees.length) { const im = new THREE.InstancedMesh(pisteTreeGeo, treeMat, pisteTrees.length); pisteTrees.forEach((t, i) => fill(im, t, i)); im.castShadow = true; im.frustumCulled = false; scene.add(im); }   // bomen op de piste: altijd de echte boom
   }
   // ijspilaar in de grot: van vloer tot plafond, in plaats van een boom
@@ -615,7 +632,7 @@ export function createView(canvas, W) {
   // ---------- pistepaaltjes ----------
   {
     const list = [];
-    W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 6) for (const side of [0, 1]) { if (apronW[pi][i * 2 + side] < 1.2 || (side ? P.eR[i] : P.eL[i]) !== 0 || gapAt(pi, i)) continue; const v = pt(P, i, side ? P.wr[i] + 0.9 : P.wl[i] - 0.9); list.push({ p: v, y: P.y[i] + 0.75, th: P.th[i], c: BAND[P.col[i]] }); } });
+    W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 6) for (const side of [0, 1]) { if (apronW[pi][i * 2 + side] < 1.2 || (side ? P.eR[i] : P.eL[i]) !== 0 || gapAt(pi, i) || (W.free && pi === 0 && i * DS < W.sFinish - 110)) continue; const v = pt(P, i, side ? P.wr[i] + 0.9 : P.wl[i] - 0.9); list.push({ p: v, y: P.y[i] + 0.75, th: P.th[i], c: BAND[P.col[i]] }); } });
     const poleG = new THREE.CylinderGeometry(0.05, 0.06, 2.3, 5); poleG.translate(0, 1.15, 0);
     const discG = new THREE.CylinderGeometry(0.3, 0.3, 0.05, 10); discG.rotateX(Math.PI / 2); discG.translate(0, 2.25, 0);
     const pMat = new THREE.MeshLambertMaterial(), M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
@@ -780,7 +797,7 @@ export function createView(canvas, W) {
   // ---- boostplaten, poortjes en diepe sneeuw (eenvoudige vormen, in beide tekenlagen gelijk)
   const strip = (P, s, d, w, len, h, hex) => {
     P.at(s, F); const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), lam(hex));
-    m.position.set(F.x + Math.cos(F.th) * d, F.y + h / 2, F.z + Math.sin(F.th) * d);
+    m.position.set(F.x + Math.cos(F.th) * d, F.y + h / 2 + (W.free && P === W.main ? reliefH(W, s, d) + 0.12 : 0), F.z + Math.sin(F.th) * d);
     m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); scene.add(m); return m;
   };
   for (const p of W.pads || []) {   // boostplaat: blauwe strook met drie witte pijlstrepen
@@ -1216,6 +1233,53 @@ export function createView(canvas, W) {
     boxMesh.frustumCulled = false; boxMesh.castShadow = true; scene.add(boxMesh);
     for (const b of list) { W.paths[b.path].at(b.s, F); b.w = [F.x + Math.cos(F.th) * b.d, F.y + 1.45, F.z + Math.sin(F.th) * b.d]; b.th = F.th; const sp = new THREE.Sprite(glowMat); sp.scale.setScalar(3.6); sp.position.set(b.w[0], b.w[1], b.w[2]); scene.add(sp); glows.push(sp); }
   }
+  // ---------- sterren (free ride): gouden sterren die draaien en gloeien; raap je er één, dan spat ze uiteen in gouden vonken ----------
+  let starMesh = null, starGlow = null, starList = null, starK = null, starSeen = null;
+  const sparks = [];   // gouden vonken: { p, v, life }
+  function setStars(list) {
+    starList = list; if (!list.length) return;
+    const sh = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.3 : 0.7; sh[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 2, curveSegments: 1 }); g.translate(0, 0, -0.08);
+    starMesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffd23a, emissive: 0xffa010, emissiveIntensity: 1.1, roughness: 0.25, metalness: 0.55 }), list.length);
+    starMesh.frustumCulled = false; scene.add(starMesh);
+    const N = list.length, NS = 90, aPos = new Float32Array((N + NS) * 3); starK = new Float32Array(N + NS); starSeen = new Uint8Array(N);
+    list.forEach((q, i) => { W.paths[q.path].at(q.s, F); q.w = [F.x + Math.cos(F.th) * q.d, F.y + reliefH(W, q.s, q.d) + 1.15 + (q.up || 0), F.z + Math.sin(F.th) * q.d]; q.th = F.th; aPos.set(q.w, i * 3); starK[i] = 1; });
+    for (let k = 0; k < NS; k++) sparks.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 });
+    const gg = new THREE.InstancedBufferGeometry(); gg.instanceCount = N + NS;
+    gg.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0.5, 0.5, 0], 3)); gg.setIndex([0, 1, 2, 1, 3, 2]);
+    gg.setAttribute('aPos', new THREE.InstancedBufferAttribute(aPos, 3).setUsage(THREE.DynamicDrawUsage)); gg.setAttribute('aK', new THREE.InstancedBufferAttribute(starK, 1).setUsage(THREE.DynamicDrawUsage));
+    starGlow = new THREE.Mesh(gg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } },
+      vertexShader: `attribute vec3 aPos; attribute float aK; uniform float uT; varying vec2 vUv; varying float vK;
+        void main(){ vec4 mv = viewMatrix * vec4(aPos, 1.0); float pulse = 1.0 + 0.12 * sin(uT * 5.0 + aPos.x * 0.7 + aPos.z * 0.5); mv.xy += position.xy * abs(aK) * (aK < 0.0 ? 1.0 : 3.4 * pulse); vUv = position.xy; vK = aK;
+          gl_Position = aK == 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv; }`,
+      fragmentShader: `varying vec2 vUv; varying float vK;
+        void main(){ float r = length(vUv) * 2.0, a = vK < 0.0 ? smoothstep(1.0, 0.0, r) : pow(max(0.0, 1.0 - r), 2.2) * 0.75 + max(0.0, 1.0 - 14.0 * abs(vUv.x)) * max(0.0, 1.0 - r) * 0.25 + max(0.0, 1.0 - 14.0 * abs(vUv.y)) * max(0.0, 1.0 - r) * 0.25;
+          gl_FragColor = vec4(vec3(1.0, 0.72, 0.22) * a * (vK < 0.0 ? 2.2 : 1.0), a);
+          #include <colorspace_fragment>
+        }` }));
+    starGlow.frustumCulled = false; starGlow.renderOrder = 3; scene.add(starGlow);
+  }
+  function starFx(dt, player) {
+    if (!starMesh) return;
+    spin += starList && !boxMesh ? dt * 2 : 0;
+    const N = starList.length, a = starGlow.geometry.attributes, cz = camera.position.z;
+    for (let i = 0; i < N; i++) {
+      const q = starList[i];
+      if (q.got && !starSeen[i]) {   // net opgeraapt: vonken
+        starSeen[i] = 1; let n = 0;
+        for (const p of sparks) { if (p.life > 0) continue; p.life = 0.45 + Math.random() * 0.35; p.p.set(q.w[0], q.w[1], q.w[2]); const an = Math.random() * 6.283, up = Math.random(); p.v.set(Math.cos(an) * 4 * (1 - up * 0.5), 2 + up * 5, Math.sin(an) * 4 * (1 - up * 0.5)); if (player) { W.paths[player.path].at(player.s, F); p.v.x += -Math.sin(F.th) * player.v * 0.6; p.v.z += -Math.cos(F.th) * player.v * 0.6; } if (++n >= 10) break; }
+      } else if (!q.got && starSeen[i]) starSeen[i] = 0;
+      const on = !q.got && Math.abs(q.w[2] - cz) < 420;
+      starK[i] = on ? 1 : 0;
+      S.setScalar(on ? 1 : 0.0001); Q.setFromAxisAngle(YAX, spin * 1.4 + i * 0.7 - q.th); M.compose(V.set(q.w[0], q.w[1] + Math.sin(spin * 1.5 + i) * 0.12, q.w[2]), Q, S); starMesh.setMatrixAt(i, M);
+    }
+    sparks.forEach((p, k) => {
+      const o = N + k;
+      if (p.life > 0) { p.life -= dt; p.v.y -= 9 * dt; p.p.addScaledVector(p.v, dt); a.aPos.array[o * 3] = p.p.x; a.aPos.array[o * 3 + 1] = p.p.y; a.aPos.array[o * 3 + 2] = p.p.z; starK[o] = -Math.max(0.001, Math.min(0.5, p.life * 1.2)); }
+      else starK[o] = 0;
+    });
+    a.aPos.needsUpdate = true; a.aK.needsUpdate = true; starMesh.instanceMatrix.needsUpdate = true; starGlow.material.uniforms.uT.value = spin;
+  }
   const ballMat = lam(0xf4f8ff), ballPool = [];
   for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 2), ballMat); m.visible = false; m.castShadow = true; scene.add(m); ballPool.push(m); }
 
@@ -1337,6 +1401,8 @@ export function createView(canvas, W) {
       });
       boxMesh.instanceMatrix.needsUpdate = true;
     }
+    if (R.stars && R.stars.length && !starList) setStars(R.stars);
+    starFx(dt, player);
     const snowballs = R.balls.filter((b) => !b.kind);   // ijsplekken en lawines tekent props.js
     ballPool.forEach((m, i) => {
       const b = snowballs[i]; m.visible = !!b; if (!b) return;
