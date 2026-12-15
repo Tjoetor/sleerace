@@ -309,13 +309,13 @@ if (ONLINE) {
   $('roomOther').addEventListener('click', () => roomPop(true));
   // de lobbylink delen (iPhone: deelmenu; anders kopiëren)
   $('share').addEventListener('click', async () => {
-    const url = location.origin + location.pathname + '?k=' + ROOM, b = $('share');
+    const url = (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://tjoetor.github.io/sleerace/') + '?k=' + ROOM, b = $('share');   // in de app (Capacitor) is de pagina capacitor://localhost: deel dan de weblink
     try { if (navigator.share) { await navigator.share({ title: 'Sleerace', text: 'Race mee in mijn kamer!', url }); return; } await navigator.clipboard.writeText(url); b.textContent = 'GEKOPIEERD!'; }
     catch (e) { if (e && e.name === 'AbortError') return; b.textContent = url; }
     setTimeout(() => { b.textContent = 'DEEL LINK'; }, 2500);
   });
   nameIn.addEventListener('change', () => { try { localStorage.setItem('sleerace.naam', nameIn.value); } catch (e) { /* geen opslag */ } net.rename(); });
-} else if (window.self === window.top && /^https?:$/.test(location.protocol)) {
+} else if (window.self === window.top && /^(https?|capacitor):$/.test(location.protocol)) {
   $('online').classList.remove('hide');
   $('online').addEventListener('click', () => roomPop(true));
 }

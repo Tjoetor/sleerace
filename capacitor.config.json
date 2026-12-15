@@ -1,0 +1,7 @@
+{
+  "appId": "be.tjoetor.sleerace",
+  "appName": "Sleerace",
+  "webDir": "docs",
+  "ios": { "contentInset": "never", "backgroundColor": "#0d4fb8", "preferredContentMode": "mobile", "scrollEnabled": false },
+  "server": { "iosScheme": "capacitor" }
+}

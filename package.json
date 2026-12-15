@@ -1,18 +1,25 @@
 {
   "name": "sleerace",
   "version": "1.0.0",
-  "description": "",
+  "description": "Sleerace: sleerace-spel voor gezinnen (web + iOS-app via Capacitor)",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build3d.mjs && node build.mjs 5",
+    "app": "node build3d.mjs && npx -y node@24 node_modules/.bin/cap sync ios",
+    "test": "node test/sim.test.mjs flachau"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "@supabase/supabase-js": "^2.119.2",
     "esbuild": "^0.28.2",
     "three": "^0.187.0"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
 }
