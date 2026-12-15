@@ -17,7 +17,7 @@ const feet = () => page.evaluate(() => ({ ...window.__game.feet, state: window._
 const b = await page.locator('#go').boundingBox();
 await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 await page.waitForTimeout(200); console.log('na tik op START   ', JSON.stringify(await feet()));
-await page.waitForTimeout(3300); console.log('na aftellen       ', JSON.stringify(await feet()));
+await page.waitForFunction(() => window.__game.state === 'race', null, { timeout: 120000 }).catch(() => {}); console.log('na aftellen       ', JSON.stringify(await feet()));
 await touch('touchStart', [[120, 640, 1]]); await page.waitForTimeout(100); console.log('linkerduim        ', JSON.stringify(await feet()));
 await touch('touchStart', [[120, 640, 1], [1060, 640, 2]]); await page.waitForTimeout(100); console.log('beide duimen      ', JSON.stringify(await feet()));
 await touch('touchEnd', [[1060, 640, 2]]); await page.waitForTimeout(100); console.log('links losgelaten  ', JSON.stringify(await feet()));
