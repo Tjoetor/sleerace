@@ -639,7 +639,7 @@ export function createView(canvas, W) {
 
   // ---------- licht: de zon staat vast; de schaduwkaart schuift mee met de speler ----------
   // zon schuin voor je (links), 26 graden hoog: tegenlicht, lange schaduwen naar je toe, glinsterende sneeuw, warm goudgeel zonlicht tegen koel blauwe schaduw (de hemel vult de schaduw blauw)
-  const SUN_AZ = Number(QS.get('zaz') || -0.9), SUN_EL = Number(QS.get('zel') || 0.45);   // ?zaz=&zel= om andere zonnestanden te proberen
+  const SUN_AZ = Number(QS.get('zaz') || -1.78), SUN_EL = Number(QS.get('zel') || 0.55);   // ?zaz=&zel= om andere zonnestanden te proberen
   sunDir.set(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
   const hemi = new THREE.HemisphereLight(0x96bfff, 0xdde7f5, 1.05); scene.add(hemi);
   const HEMI_C = hemi.color.clone(), HEMI_I = hemi.intensity, CAVE_HEMI = new THREE.Color(0xc4e2ff);   // in de grot: lichter ijsblauw schijnsel
