@@ -53,7 +53,7 @@ view.setBoxes(R.boxes);
 gridRace(R);
 const hud = createHud(W, R);
 
-let me = null;   // ingelogde speler { id, naam, beheerder } (zie accounts hieronder)
+let me = null, newRec = false, recWas = 0;   // ingelogde speler { id, naam, beheerder } (zie accounts hieronder)
 const STEP = 1 / 120, F = {};
 const STEPNAME = ['', 'a · baan en besturing', 'b · + remmeter en powerslide', 'c · + tegenstanders en klassement', 'd · + items', 'f · + afgrond, brug en duwen'];
 $('tag').textContent = 'Grijs prototype · stap ' + STEPNAME[STAGE];
@@ -153,7 +153,7 @@ function cupFinish(pts) {
     else head = c.naam + ': ' + (pos + 1) + 'e';
   }
   $('resPlace').textContent = head;
-  $('resTime').classList.add('hide');
+  $('resTime').classList.add('hide'); $('resRec').textContent = newRec ? 'NIEUW RECORD OP ' + W.name.toUpperCase() + '!' : ''; $('resRec').classList.toggle('new', newRec);
   $('resInfo').textContent = (last ? 'Eindstand na 4 races' : `Stand na race ${CUP.i} van 4`) + ' · jouw tijd ' + fmtTime(player.time);
   const show = st.slice(0, 6); if (myPos >= 6) show.push(st[myPos]);
   const lastPts = Object.fromEntries(CUP.last.map(([id, , p]) => [id, p]));
@@ -169,6 +169,22 @@ $('cupNext').addEventListener('click', () => {
   $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); cupUi();
 });
 
+// ---- pauze (15 dec 2026): knop rechtsboven tijdens de race. Solo staat alles stil; online loopt de race door.
+let held = false, pbWas = false;
+function pauseOpen(on) {
+  if (on && state !== 'race' && state !== 'count') return;
+  held = on && !ONLINE; $('pausePop').classList.toggle('hide', !on);
+  $('psAgain').classList.toggle('hide', ONLINE); $('psNote').textContent = ONLINE ? 'Online loopt de race gewoon door.' : CUP ? BK.cup(CUP.cup).naam + ' · race ' + (CUP.i + 1) + ' van 4' : W.name;
+}
+$('pauseBtn').addEventListener('click', () => pauseOpen(true));
+$('psGo').addEventListener('click', () => pauseOpen(false));
+$('psAgain').addEventListener('click', () => { pauseOpen(false); start(); });
+$('psStop').addEventListener('click', () => {
+  pauseOpen(false); $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; teach(false);
+  if (ONLINE) { if (hostSince) { hostSince = 0; net.rename(); } lobbyUi(); } else { gridRace(R); view.resetCamera(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && !ONLINE && (state === 'race' || state === 'count')) pauseOpen(true); });   // app naar de achtergrond: pauze
+
 function start() {
   if (ONLINE) setBots(raceHost === net.id ? Math.max(0, FIELD - 1 - remotes.size) : bots.some((b) => !b.remote) ? 0 : bots.length, raceHost === net.id);
   gridRace(R);
@@ -180,9 +196,17 @@ function start() {
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
 function teach(on) { if (STAGE < 2) return; $('tip').classList.toggle('hide', !on); $('tip').parentElement.classList.toggle('teach', on); }
+// persoonlijke records per piste (alleen solo, alleen zelf gereden): sleerace.records = { piste: seconden }
+const records = () => { try { return JSON.parse(localStorage.getItem('sleerace.records')) || {}; } catch (e) { return {}; } };
 function finish() {
   const pts = auto ? null : racePoints(place, nTricks, nSlides);   // de stuurautomaat (tests, demo) verdient niets
   if (pts) earn(pts.total);
+  newRec = false;
+  if (!ONLINE && !auto && player.finished && player.time > 0) {
+    const rc = records(), old = rc[PISTE];
+    if (!old || player.time < old) { newRec = true; rc[PISTE] = +player.time.toFixed(2); try { localStorage.setItem('sleerace.records', JSON.stringify(rc)); } catch (e) { /* geen opslag */ } }
+    recWas = old || 0;
+  }
   if (CUP) return cupFinish(pts);
   if (ONLINE) {   // online: na de race gewoon terug naar het startscherm, met je uitslag erbij
     $('lastTxt').textContent = `Vorige race: ${place}e van ${R.racers.length} in ${fmtTime(player.time)}` + (pts ? ` · +${pts.total} punten` : '');
@@ -192,6 +216,8 @@ function finish() {
   }
   $('resPlace').textContent = STAGE >= 3 ? `${place}e van ${R.racers.length}` : 'FINISH!';
   $('resTime').textContent = fmtTime(player.time);
+  $('resRec').textContent = newRec ? (recWas ? 'NIEUW RECORD! (was ' + fmtTime(recWas) + ')' : 'EERSTE RECORD OP DEZE PISTE!') : records()[PISTE] ? 'Record: ' + fmtTime(records()[PISTE]) : '';
+  $('resRec').classList.toggle('new', newRec);
   const bits = [`${player.crashes} ${player.crashes === 1 ? 'crash' : 'crashes'}` + (player.falls ? ` (${player.falls}x de afgrond in)` : ''), `top ${Math.round(player.topV * 3.6)} km/u`];
   if (STAGE >= 2) bits.push(`langste powerslide ${player.bestSlide.toFixed(1).replace('.', ',')} s`);
   bits.push(usedShort ? 'via de shortcut' : 'via de veilige route');
@@ -524,10 +550,10 @@ function pisteCards(kies) {
   const host = $('pistes'), LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" fill="#fff"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   const squiggle = '<svg class="mm" viewBox="0 0 170 74"><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#8a97a6" stroke-width="5" stroke-linecap="round"/></svg>';
   const HEX = ['#2f7de1', '#e5352b', '#16181d'];
-  let html = '';
+  let html = ''; const REC = records();
   for (const id of TRACK_IDS) {
     const Wd = id === PISTE ? W : buildWorld(id), cols = [...new Set(Wd.main.col)].sort();
-    html += `<button class="pk${id === PISTE ? ' sel' : ''}" data-id="${id}">${miniMap(Wd)}<div class="lv">${cols.map((c) => `<i style="background:${HEX[c]}"></i>`).join('')}</div><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`;
+    html += `<button class="pk${id === PISTE ? ' sel' : ''}" data-id="${id}">${miniMap(Wd)}<div class="lv">${cols.map((c) => `<i style="background:${HEX[c]}"></i>`).join('')}</div>${REC[id] ? `<span class="rec">${fmtTime(REC[id])}</span>` : ''}<div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`;
   }
   for (const [name, hook, cols] of SOON) html += `<button class="pk lock" disabled>${squiggle}<div class="lv">${cols.map((c) => `<i style="background:${c}"></i>`).join('')}</div><span class="lk">${LOCK}</span><div class="pt"><b>${name}</b><small>Binnenkort: ${hook}</small></div></button>`;
   host.innerHTML = html;
@@ -639,7 +665,8 @@ function tick(dt) {
 
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-  const stop = paused || tuneOpen;
+  const stop = paused || tuneOpen || held;
+  { const pb = (state === 'race' || state === 'count') && !auto; if (pb !== pbWas) { pbWas = pb; $('pauseBtn').classList.toggle('hide', !pb); } }
   if (!stop) tick(dt);
   if (net && (sendAcc += dt) >= 1 / 12) {   // 12x per seconde je eigen slee; de starter stuurt zijn computer-sleeën mee in hetzelfde bericht
     sendAcc = 0;

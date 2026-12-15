@@ -1,0 +1,33 @@
+// Pauze en records: pauzeknop tijdens de race zet alles stil (solo), VERDER gaat door, STOPPEN gaat naar het startscherm; na de finish een record.
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+const require = createRequire('/opt/npm-tools/node_modules/');
+const { chromium } = require('playwright');
+import { serve3d } from './shot3d.mjs';
+const out = process.argv[2] || '/tmp/pauze'; mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+await page.addInitScript(() => localStorage.setItem('sleerace.uitleg', '1'));
+const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+const srv = serve3d(); const base = `http://localhost:${srv.address().port}/`;
+const ok = (c, m) => { console.log((c ? 'ok   ' : 'FOUT ') + m); if (!c) process.exitCode = 1; };
+await page.goto(base + '?kw=0&p=duwgraat'); await page.waitForFunction(() => window.__game && window.__game.view.quality().modellen !== 'laden', null, { timeout: 120000 });
+ok(!(await page.isVisible('#pauseBtn')), 'startscherm: geen pauzeknop');
+await page.click('#go'); await page.waitForFunction(() => window.__game.state === 'race', null, { timeout: 60000 });
+ok(await page.isVisible('#pauseBtn'), 'race: pauzeknop zichtbaar');
+await page.click('#pauseBtn'); await page.waitForTimeout(200);
+const t1 = await page.evaluate(() => window.__game.player.time); await page.waitForTimeout(1500); const t2 = await page.evaluate(() => window.__game.player.time);
+ok(await page.isVisible('#pausePop') && t1 === t2, 'pauze: alles staat stil');
+await page.screenshot({ path: out + '/1-pauze.png' });
+await page.click('#psGo'); await page.waitForTimeout(1500); const t3 = await page.evaluate(() => window.__game.player.time);
+ok(t3 > t2, 'VERDER: de race loopt weer');
+await page.click('#pauseBtn'); await page.click('#psStop'); await page.waitForTimeout(300);
+ok(await page.isVisible('#startScr') && (await page.evaluate(() => window.__game.state)) === 'menu', 'STOPPEN: terug naar het startscherm');
+// record: rijden met de automaat, de laatste meters zelf (records tellen alleen zonder automaat)
+await page.evaluate(() => { const g = window.__game; g.setAuto(true); g.start(); for (let i = 0; i < 60000 && g.state !== 'end'; i++) g.tick(1 / 120); g.setAuto(false); for (let i = 0; i < 400; i++) g.tick(1 / 120); });
+await page.waitForSelector('#endScr:not(.hide)'); ok(/RECORD/.test(await page.textContent('#resRec')), 'eerste record: ' + await page.textContent('#resRec'));
+await page.screenshot({ path: out + '/2-record.png' });
+await page.click('#menu'); await page.waitForTimeout(300);
+ok(await page.evaluate(() => !!JSON.parse(localStorage.getItem('sleerace.records')).duwgraat), 'record bewaard');
+ok(errs.length === 0, 'geen paginafouten ' + errs.join(' | '));
+await browser.close(); srv.close();
