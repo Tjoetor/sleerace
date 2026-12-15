@@ -1,0 +1,10 @@
+import { createRequire } from 'node:module'; import http from 'node:http'; import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import { build } from 'esbuild';
+mkdirSync('/tmp/icoon3d', { recursive: true }); await build({ entryPoints: ['tools3d/icoon.js'], bundle: true, format: 'esm', outfile: '/tmp/icoon3d/r.bundle.js', logLevel: 'error' });
+const require = createRequire('/opt/npm-tools/node_modules/'); const { chromium } = require('playwright');
+const srv = http.createServer((q, s) => { try { if (q.url.split('?')[0] === '/') { s.setHeader('content-type', 'text/html'); s.end('<body style=margin:0><script type=module src=/r.bundle.js></script>'); } else if (q.url.startsWith('/assets/')) s.end(readFileSync('docs' + q.url)); else { s.setHeader('content-type', 'text/javascript'); s.end(readFileSync('/tmp/icoon3d' + q.url)); } } catch (e) { s.statusCode = 404; s.end(); } }).listen(0);
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
+await p.goto('http://localhost:' + srv.address().port + '/?ry=' + (process.argv[2] ?? -1.2)); await p.waitForFunction('window.OUT', null, { timeout: 90000 });
+const out = await p.evaluate('window.OUT'), w = (f, k) => writeFileSync(f, Buffer.from(out[k].split(',')[1], 'base64'));
+w('docs/icon-1024.png', 'i1024'); w('docs/icon-512.png', 'i512'); w('docs/apple-touch-icon.png', 'i180'); w('docs/favicon.png', 'i64');
+console.log('iconen klaar'); await b.close(); srv.close();
