@@ -5,6 +5,7 @@ import { joinRoom } from './net.js';
 import { createAccounts, nameOk, cleanName } from './account.js';
 import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook } from './look.js';
 import { createPreview } from './preview.js';
+import * as BK from './beker.js';
 import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, newest, owns, buy, wear, gear, gearTune, racePoints } from './shop.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView } from './view.js';
@@ -38,6 +39,10 @@ function goPiste(id, keepHost) {
   if (keepHost) try { sessionStorage.setItem('sleerace.host', '1'); } catch (e) { /* geen opslag */ }
   const q = new URLSearchParams(location.search); q.set('p', id); nav('?' + q.toString());
 }
+// kampioenschap: de lopende beker bepaalt de piste (solo). Staat de verkeerde piste open, dan meteen naar de juiste.
+let CUP = ONLINE ? null : BK.current();
+if (CUP && CUP.i >= 4) { BK.stop(); CUP = null; }
+if (CUP && BK.expected(CUP) !== PISTE) goPiste(BK.expected(CUP));
 const W = buildWorld(PISTE);
 const view = createView($('c'), W);
 const feet = createInput(stage);
@@ -117,6 +122,53 @@ $('shGrid').addEventListener('click', (e) => {
 });
 $('endShop').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); shopOpen(true); });
 
+// ---- kampioenschap: kiezen, balk op het startscherm, stand na elke race
+const racerName = (id) => (String(id) === String(player.id) ? (me ? me.naam : lsGetN('sleerace.naam') || 'Jij') : BK.BOT_NAMES[(Number(id) - 1) % BK.BOT_NAMES.length] || 'Slee');
+function lsGetN(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+const MEDAL = (pos, big) => { const c = ['#ffc928', '#cfd8e3', '#d98a4e'][pos]; return `<svg class="medal${big ? ' big' : ''}" viewBox="0 0 40 48" aria-hidden="true"><path d="M10 0h8l4 14-6 4zM30 0h-8l-4 14 6 4z" fill="#e5352b"/><circle cx="20" cy="30" r="15" fill="${c}" stroke="#16202e" stroke-width="2.5"/><text x="20" y="36" text-anchor="middle" font-size="16" font-weight="900" fill="#16202e">${pos + 1}</text></svg>`; };
+function cupUi() {
+  const on = !!CUP && !ONLINE;
+  $('pistes').classList.toggle('hide', on); $('cupBar').classList.toggle('hide', !on); $('cupBtn').classList.toggle('hide', ONLINE || on);
+  if (!on) return;
+  const c = BK.cup(CUP.cup);
+  $('cupBar').innerHTML = `<b style="--k:${c.kleur}">${c.naam}</b><span>Race ${CUP.i + 1} van 4 · ${W.name}</span><div class="cupDots">${c.pistes.map((p, k) => `<i class="${k < CUP.i ? 'd' : k === CUP.i ? 'n' : ''}">${TRACKS[p] ? TRACKS[p].btn : p}</i>`).join('')}</div>` +
+    (CUP.i > 0 ? `<small>Jij staat ${BK.standings(CUP).findIndex(([id]) => id === String(player.id)) + 1}e met ${CUP.pts[player.id] || 0} punten</small>` : '<small>4 races. Na elke race punten: de meeste punten wint de beker.</small>') + '<button id="cupStop" class="link">stoppen met de beker</button>';
+  $('cupStop').addEventListener('click', () => { BK.stop(); CUP = null; cupUi(); });
+}
+function cupPop(on) {
+  $('cupPop').classList.toggle('hide', !on); if (!on) return;
+  const b = BK.best();
+  $('cups').innerHTML = BK.CUPS.map((c) => `<button class="cupCard" data-c="${c.id}" style="--k:${c.kleur}"><div class="cupTop">${b[c.id] != null ? MEDAL(b[c.id]) : '<span class="cupNone"></span>'}<div><b>${c.naam}</b><small>${c.sub}</small></div></div><ol>${c.pistes.map((p) => `<li>${TRACKS[p] ? TRACKS[p].name : p}</li>`).join('')}</ol></button>`).join('');
+}
+$('cupBtn').addEventListener('click', () => cupPop(true)); $('cupClose').addEventListener('click', () => cupPop(false));
+$('cups').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; CUP = BK.begin(b.dataset.c); cupPop(false); if (BK.expected(CUP) !== PISTE) goPiste(BK.expected(CUP)); else cupUi(); });
+function cupFinish(pts) {
+  const order = (R.order || R.racers).map((r) => String(r.id));
+  CUP = BK.scoreRace(CUP, order);
+  const st = BK.standings(CUP), meId = String(player.id), myPos = st.findIndex(([id]) => id === meId), last = CUP.i >= 4;
+  let head = `${place}e in de race`, extra = '';
+  if (last) {
+    const pos = BK.finishCup(CUP, meId), c = BK.cup(CUP.cup);
+    if (pos >= 0 && pos < 3) { earn(BK.TROPHY_BONUS[pos]); head = c.naam + ': ' + BK.TROPHY[pos] + '!'; extra = `<div class="cupWin">${MEDAL(pos, true)}<span>+${BK.TROPHY_BONUS[pos]} punten voor je beker</span></div>`; snd.ev('finish'); }
+    else head = c.naam + ': ' + (pos + 1) + 'e';
+  }
+  $('resPlace').textContent = head;
+  $('resTime').classList.add('hide');
+  $('resInfo').textContent = (last ? 'Eindstand na 4 races' : `Stand na race ${CUP.i} van 4`) + ' · jouw tijd ' + fmtTime(player.time);
+  const show = st.slice(0, 6); if (myPos >= 6) show.push(st[myPos]);
+  const lastPts = Object.fromEntries(CUP.last.map(([id, , p]) => [id, p]));
+  $('resPts').innerHTML = extra + '<div class="cupTab">' + show.map(([id, n]) => `<div class="${id === meId ? 'me' : ''}"><span>${st.findIndex(([x]) => x === id) + 1}. ${racerName(id)}</span><em>+${lastPts[id] || 0}</em><b>${n}</b></div>`).join('') + '</div>' +
+    (pts ? `<p class="cupShop">${COIN}+${pts.total} winkelpunten</p>` : '');
+  $('again').classList.add('hide'); $('menu').classList.add('hide'); $('cupNext').classList.remove('hide');
+  $('cupNext').textContent = last ? 'KLAAR' : 'VOLGENDE RACE';
+  $('banner').classList.remove('show'); $('endScr').classList.remove('hide');
+}
+$('cupNext').addEventListener('click', () => {
+  if (CUP && CUP.i < 4) { goPiste(BK.expected(CUP)); if (BK.expected(CUP) === PISTE) { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); cupUi(); } return; }
+  BK.stop(); CUP = null; $('cupNext').classList.add('hide'); $('resTime').classList.remove('hide'); $('again').classList.remove('hide'); $('menu').classList.remove('hide');
+  $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); cupUi();
+});
+
 function start() {
   if (ONLINE) setBots(raceHost === net.id ? Math.max(0, FIELD - 1 - remotes.size) : bots.some((b) => !b.remote) ? 0 : bots.length, raceHost === net.id);
   gridRace(R);
@@ -131,6 +183,7 @@ function teach(on) { if (STAGE < 2) return; $('tip').classList.toggle('hide', !o
 function finish() {
   const pts = auto ? null : racePoints(place, nTricks, nSlides);   // de stuurautomaat (tests, demo) verdient niets
   if (pts) earn(pts.total);
+  if (CUP) return cupFinish(pts);
   if (ONLINE) {   // online: na de race gewoon terug naar het startscherm, met je uitslag erbij
     $('lastTxt').textContent = `Vorige race: ${place}e van ${R.racers.length} in ${fmtTime(player.time)}` + (pts ? ` · +${pts.total} punten` : '');
     $('banner').classList.remove('show'); $('startScr').classList.remove('hide'); state = 'menu';
@@ -598,9 +651,10 @@ function frame(t) {
   view.render(R, stop ? 0 : dt);
   snd.frame(player, state === 'race' && !stop);
   snd.music.update(state, player.rank, player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)
-  requestAnimationFrame(frame);
+  cupUi();
+requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire, snd };
+window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire, snd, get cup() { return CUP; }, finish };

@@ -145,6 +145,22 @@
   .shCard button { margin:auto 0 0; width:100%; font-size:1.3em; padding:.45em .3em; display:flex; align-items:center; justify-content:center; gap:.4em; white-space:nowrap; }
   .shCard button.act { background:#23b26d; color:#fff; box-shadow:none; } .shCard button.lock { background:rgba(255,255,255,.1); color:#9fb0c4; box-shadow:none; border-color:rgba(255,255,255,.3); }
   #shMsg { margin:.7em 0 0; text-align:center; font-size:1.15em; }
+  #cupBar { display:flex; flex-direction:column; align-items:center; gap:.35em; padding:.8em 1.6em; border-radius:1.2em; background:rgba(18,28,44,.82); border:.14em solid rgba(255,255,255,.35); text-align:center; max-width:40em; margin:0 auto; }
+  #cupBar b { font-size:2.2em; font-weight:900; color:#fff; text-shadow:0 .06em 0 var(--k); letter-spacing:.02em; } #cupBar span { font-size:1.3em; font-weight:800; }
+  #cupBar small { font-size:1.05em; font-weight:700; opacity:.85; } #cupBar .link { background:none; border:0; box-shadow:none; color:#fff; opacity:.7; text-decoration:underline; font-size:.95em; padding:.2em; margin:0; }
+  .cupDots { display:flex; gap:.5em; } .cupDots i { font-style:normal; font-size:.95em; font-weight:800; padding:.25em .7em; border-radius:1em; background:rgba(255,255,255,.12); opacity:.7; }
+  .cupDots i.d { background:#23b26d; opacity:1; } .cupDots i.n { background:var(--yellow); color:#16202e; opacity:1; }
+  #cupPop .card { width:min(60em, 94vw); max-height:94%; overflow-y:auto; padding:1em 1.6em 1.2em; } .cupHint { margin:.2em 0 .8em; font-weight:700; opacity:.85; }
+  .cups { display:grid; grid-template-columns:repeat(3, 1fr); gap:.9em; }
+  .cupCard { margin:0; padding:.8em 1em; font-size:1em; text-align:left; color:#fff; background:rgba(255,255,255,.08); border:.18em solid var(--k); border-radius:1em; box-shadow:0 .25em 0 var(--k); }
+  .cupTop { display:flex; gap:.6em; align-items:center; } .cupTop b { display:block; font-size:1.5em; font-weight:900; } .cupTop small { font-size:.95em; font-weight:700; opacity:.75; }
+  .cupCard ol { margin:.6em 0 0 1.2em; padding:0; font-weight:700; font-size:1em; line-height:1.45; opacity:.9; }
+  .medal { width:2.6em; height:3.1em; flex:none; } .medal.big { width:4.5em; height:5.4em; } .cupNone { width:2.6em; height:2.6em; border-radius:50%; border:.15em dashed rgba(255,255,255,.4); flex:none; }
+  .cupWin { display:flex; align-items:center; justify-content:center; gap:.8em; color:var(--yellow); font-weight:900; margin-bottom:.4em; }
+  #resPts .cupTab { display:block; border:0; padding:0; } #resPts .cupWin { border:0; justify-content:center; }
+  .cupTab div { display:flex; gap:.6em; padding:.18em .3em; border-bottom:1px solid rgba(255,255,255,.15); } .cupTab span { flex:1; } .cupTab em { font-style:normal; opacity:.65; width:3em; text-align:right; }
+  .cupTab b { width:2.5em; text-align:right; color:var(--yellow); } .cupTab .me { background:rgba(255,201,40,.18); border-radius:.4em; }
+  .cupShop { display:flex; align-items:center; justify-content:center; gap:.3em; margin:.5em 0 0; font-weight:800; opacity:.9; } .cupShop .coin { width:1.2em; height:1.2em; }
   #resPts { width:24em; max-width:100%; margin:.6em auto 0; font-size:1.3em; font-weight:800; text-align:left; }
   #resPts div { display:flex; justify-content:space-between; padding:.22em 0; border-bottom:1px solid rgba(255,255,255,.15); } #resPts div b { color:var(--yellow); font-weight:900; }
   #resPts div.tot { border:0; font-size:1.3em; font-weight:900; align-items:center; } #resPts div.tot b { display:flex; align-items:center; gap:.3em; }
@@ -281,10 +297,10 @@
       <div class="s-icons"><button id="helpBtn" class="ico" aria-label="Zo speel je">?</button><button id="setBtn" class="ico" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="snd" class="ico" aria-label="Geluid"></button></div>
     </div>
     <div class="s-mid">
-      <div class="pistes" id="pistes"></div><small id="sub" class="hide"></small>
+      <div class="pistes" id="pistes"></div><div id="cupBar" class="hide"></div><small id="sub" class="hide"></small>
       <div id="lobby" class="hide ui"><p id="lastTxt"></p><p id="roomTxt"></p><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p><div class="room"><div class="rname"><b id="roomName"></b><small id="roomCode"></small></div><button id="favAdd" class="ghost">BEWAAR</button><button id="roomOther" class="ghost">ANDERE KAMER</button><button id="share">DEEL LINK</button></div></div>
     </div>
-    <div class="s-bottom"><button id="online" class="ghost hide">ONLINE SPELEN</button><button id="go">START</button><button id="solo" class="ghost hide">SOLO</button></div>
+    <div class="s-bottom"><button id="cupBtn" class="ghost">KAMPIOENSCHAP</button><button id="online" class="ghost hide">ONLINE SPELEN</button><button id="go">START</button><button id="solo" class="ghost hide">SOLO</button></div>
     <div class="pop hide" id="helpPop"><div class="card panel">
       <h3>Zo speel je</h3>
       <div class="how">
@@ -300,6 +316,11 @@
       <div id="meInv"><p>Nodig een vriend uit. Hij of zij maakt dan zelf een account met deze code:</p><div id="meCode">…</div><p>De code werkt 14 dagen, voor één account.</p></div>
       <div id="meAdmin" class="hide"><p>Beheer: nieuw wachtwoord voor een speler</p><input id="admName" placeholder="Naam" autocomplete="off"><input id="admPw" placeholder="Nieuw wachtwoord" autocomplete="off"><p id="admMsg"></p></div>
       <p id="meGuest" class="hide">Je speelt als gast. Je punten en je sleeër blijven op dit toestel. Met een account heb je ze overal.</p><div class="btns"><button id="meLook" class="ghost">MIJN SLEEËR</button><button id="meInvite">UITNODIGEN</button><button id="meAcct" class="hide">ACCOUNT</button><button id="meRename" class="ghost hide">ANDERE NAAM</button><button id="meAdmBtn" class="ghost hide">WACHTWOORD ZETTEN</button><button id="meOut" class="ghost">UITLOGGEN</button><button id="meOk">KLAAR</button></div>
+    </div></div>
+    <div class="pop hide" id="cupPop"><div class="card panel">
+      <h3>Kampioenschap</h3><p class="cupHint">Kies een beker: 4 races na elkaar, punten na elke race. Win goud, zilver of brons.</p>
+      <div class="cups" id="cups"></div>
+      <div class="btns" style="justify-content:center"><button id="cupClose" class="ghost">TERUG</button></div>
     </div></div>
     <div class="pop hide" id="roomPop"><div class="card panel">
       <h3>Kies een kamer</h3>
@@ -326,7 +347,7 @@
       <div class="big" id="resTime">0:00.0</div>
       <p id="resInfo"></p>
       <div id="resPts"></div>
-      <div class="btns" style="justify-content:center"><button id="menu" class="ghost">INSTELLEN</button><button id="endShop" class="ghost">WINKEL</button><button id="again">OPNIEUW</button></div>
+      <div class="btns" style="justify-content:center"><button id="menu" class="ghost">INSTELLEN</button><button id="endShop" class="ghost">WINKEL</button><button id="again">OPNIEUW</button><button id="cupNext" class="hide">VOLGENDE RACE</button></div>
     </div>
   </div>
   <div class="screen hide ui" id="tune">

@@ -1,0 +1,44 @@
+// Kampioenschap (15 dec 2026): een beker = 4 races na elkaar tegen dezelfde 11 computer-sleeën. Na elke race punten volgens je plaats;
+// na de vierde race wint wie de meeste punten heeft. Goud, zilver of brons wordt per beker bewaard en geeft extra winkelpunten.
+// De stand staat in localStorage (sleerace.beker), want een andere piste kiezen laadt de pagina opnieuw.
+export const CUPS = [
+  { id: 'sneeuw', naam: 'Sneeuwbeker', sub: 'om te leren', kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp'] },
+  { id: 'ijs', naam: 'IJsbeker', sub: 'grotten, nacht en vliegen', kleur: '#8fd8ff', pistes: ['ijsgrot', 'lawine', 'nacht', 'vlieg'] },
+  { id: 'zwart', naam: 'Zwarte Beker', sub: 'voor de durvers', kleur: '#c9d3df', pistes: ['duwgraat', 'vlieg', 'nacht', 'muur'] },
+];
+export const RACE_PTS = [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+export const BOT_NAMES = ['Lotte', 'Finn', 'Mila', 'Noah', 'Zoë', 'Lars', 'Emma', 'Bram', 'Sofie', 'Jules', 'Nina', 'Rik', 'Fien', 'Stan'];
+export const TROPHY = ['GOUD', 'ZILVER', 'BRONS'], TROPHY_BONUS = [60, 40, 25];
+const KEY = 'sleerace.beker', BEST = 'sleerace.bekers';
+const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* geen opslag */ } };
+
+export const cup = (id) => CUPS.find((c) => c.id === id) || null;
+// lopende beker: { cup, i (race die nu komt, 0..3), pts {id: punten}, done (laatste afgewerkte race), last [[id, plaats, punten]...] }
+export function current() {
+  const s = get(KEY); if (!s || !cup(s.cup) || !(s.i >= 0) || s.i > 4) return null;
+  return { cup: s.cup, i: s.i | 0, pts: s.pts && typeof s.pts === 'object' ? s.pts : {}, done: s.done ?? -1, last: Array.isArray(s.last) ? s.last : [] };
+}
+export const begin = (id) => { const s = { cup: id, i: 0, pts: {}, done: -1, last: [] }; put(KEY, s); return s; };
+export const stop = () => put(KEY, null);
+export const save = (s) => put(KEY, s);
+export const expected = (s) => (s && s.i < 4 ? cup(s.cup).pistes[s.i] : null);
+export const best = () => get(BEST) || {};   // { cupId: 0 (goud) | 1 | 2 }
+
+// order = alle sleeën in volgorde van aankomst (wie nog niet binnen is: volgens hoe ver hij is). Geeft de nieuwe stand terug.
+export function scoreRace(s, order) {
+  if (s.done === s.i) return s;   // al geteld (bv. dubbel finish-event)
+  s.last = order.map((r, k) => { const p = RACE_PTS[k] ?? 0; s.pts[r] = (s.pts[r] || 0) + p; return [r, k + 1, p]; });
+  s.done = s.i; s.i++; save(s); return s;
+}
+// stand: [[id, punten]] van hoog naar laag; bij gelijke punten telt de laatste race
+export function standings(s) {
+  const lastPos = Object.fromEntries(s.last.map(([id, k]) => [id, k]));
+  return Object.entries(s.pts).sort((a, b) => b[1] - a[1] || (lastPos[a[0]] || 99) - (lastPos[b[0]] || 99));
+}
+// na de vierde race: je plaats in de beker (0 = eerste) en de bewaarde beste prestatie
+export function finishCup(s, meId) {
+  const pos = standings(s).findIndex(([id]) => id === meId);
+  const b = best(); if (pos >= 0 && pos < 3 && (b[s.cup] == null || pos < b[s.cup])) { b[s.cup] = pos; put(BEST, b); }
+  return pos;
+}
