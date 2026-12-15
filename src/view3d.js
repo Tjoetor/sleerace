@@ -78,6 +78,8 @@ export function createView(canvas, W) {
 
   const riverZ = (x) => Z_END - 880 + Math.sin(x / 900 + 1) * 230 + Math.sin(x / 370) * 90;
   // grote vorm: onze bergflank, het dal dwars voor ons, de bergketen aan de overkant
+  // 16 dec: in de gouden-uur-look staan de verre bergen in het panorama van de lucht; de grove bergen aan de overkant worden dan lage heuvels (FARK)
+  const FARK = new URLSearchParams(location.search).get('look') === 'oud' ? 1 : 0.1;
   function macro(x, z) {
     const u = x - tab(smX, z), au = Math.abs(u);
     let h = tab(smY, z);
@@ -88,9 +90,9 @@ export function createView(canvas, W) {
     h += side * face * (ridged(x / 1100 + 3.1, z / 1100 + 7.7) * 520 - 40 + ss(600, 2600, au) * 260);
     // dalbodem en overkant
     const opp = ss(-3700 + ZSH, -8200 + ZSH, z);
-    h += opp * (180 + ridged(x / 2600 + 1.3, z / 2600 + 4.2) * 2500) + ss(-3300 + ZSH, -4700 + ZSH, z) * fbm(x / 420, z / 420) * 150;
+    h += opp * (FARK * 180 + ridged(x / 2600 + 1.3, z / 2600 + 4.2) * 2500 * FARK) + ss(-3300 + ZSH, -4700 + ZSH, z) * fbm(x / 420, z / 420) * 150;
     // het dal zelf sluit links en rechts in de verte met bergen
-    h += ss(4200, 8500, au) * (1 - opp) * (ridged(x / 2300 - 2.2, z / 2300 + 1.1) * 1800) * (1 - face);
+    h += ss(4200, 8500, au) * (1 - opp) * (ridged(x / 2300 - 2.2, z / 2300 + 1.1) * 1800 * FARK) * (1 - face);
     return h;
   }
 
@@ -135,7 +137,7 @@ export function createView(canvas, W) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   const GOUD = QS.get('look') !== 'oud';   // 16 dec: gouden-uur-look (lage zon, perzik-lila lucht, geschilderde bergen). ?look=oud toont de oude middaglucht.
-  const HAZE = new THREE.Color(GOUD ? 0xd9cdf0 : 0xd8e6f3), CAVE_FOG = new THREE.Color(0x0f3a5e);
+  const HAZE = new THREE.Color(GOUD ? 0xdcd3e2 : 0xd8e6f3), CAVE_FOG = new THREE.Color(0x0f3a5e);
   let caveK = 0, caveWas = false;
   scene.fog = new THREE.FogExp2(HAZE, GOUD ? 0.00024 : 0.00019);
   const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 26000);
@@ -354,7 +356,8 @@ export function createView(canvas, W) {
         [...IN].reverse().forEach((e, k) => cols.push([wr - e * f, k === 1 || k === 2 ? (P.eR[i] === 1 ? WARN : BAND[P.col[i]]) : -1]));
         for (const [d, hex] of cols) {
           const v = pt(P, i, d, 0.0); pos.push(v[0], v[1], v[2]); uv.push(d / 16, i * DS / 32);
-          if (hex < 0) { const sh = 0.94 + 0.06 * vnoise(v[0] / 11, v[2] / 11); col.push(sh, sh, sh); } else { bandC.setHex(hex); col.push(bandC.r, bandC.g, bandC.b); }
+          const sh = 0.94 + 0.06 * vnoise(v[0] / 11, v[2] / 11);
+          if (hex < 0) col.push(sh, sh, sh); else { bandC.setHex(hex); const k = !GOUD ? 1 : hex === WARN ? 0.75 : 0.3; col.push(lerp(sh, bandC.r, k), lerp(sh, bandC.g, k), lerp(sh, bandC.b, k)); }   // gouden-uur-look: de kleurband is een zweem in de sneeuw, geen geverfde streep
         }
       });
       for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { if (gapAt(pi, rings[r][0])) continue; const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); }
@@ -644,25 +647,34 @@ export function createView(canvas, W) {
   {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(24000, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { sunDir: { value: sunDir }, cHor: { value: GOUD ? new THREE.Color(0xffc9ae) : HAZE }, cMid: { value: new THREE.Color(GOUD ? 0xaab4f2 : 0x5ea2ea) }, cZen: { value: new THREE.Color(GOUD ? 0x3c63d8 : 0x0e3f9e) }, uWarm: { value: 1 },
-        tPano: { value: null }, uPano: { value: 0 }, uPanoTint: { value: new THREE.Color(0xffffff) }, cMist: { value: HAZE } },
+      uniforms: { sunDir: { value: sunDir }, cHor: { value: GOUD ? new THREE.Color(0xffc49a) : HAZE }, cMid: { value: new THREE.Color(GOUD ? 0x8fb0f0 : 0x5ea2ea) }, cZen: { value: new THREE.Color(GOUD ? 0x2f58c4 : 0x0e3f9e) }, uWarm: { value: 1 },
+        tPano: { value: null }, uPano: { value: 0 }, uPanoTint: { value: new THREE.Color(0xffffff) }, cMist: { value: HAZE }, tNoise: { value: null }, uCloud: { value: GOUD && !W.night ? 1 : 0 } },
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec3 vDir; uniform vec3 sunDir, cHor, cMid, cZen, uPanoTint, cMist; uniform float uWarm, uPano; uniform sampler2D tPano;
+      fragmentShader: `varying vec3 vDir; uniform vec3 sunDir, cHor, cMid, cZen, uPanoTint, cMist; uniform float uWarm, uPano, uCloud; uniform sampler2D tPano, tNoise;
+        float cl(vec2 p) { return texture2D(tNoise, p).r * 0.55 + texture2D(tNoise, p * 2.17 + 0.37).r * 0.3 + texture2D(tNoise, p * 4.9 + 0.11).r * 0.15; }
         void main(){ vec3 d = normalize(vDir); float h = d.y;
           // heldere nevel aan de horizon, diep blauw naar boven; aan de kant van de zon een warme gloed laag bij de horizon
-          vec3 c = mix(cHor, cMid, smoothstep(-0.02, 0.16, h)); c = mix(c, cZen, smoothstep(0.08, 0.62, h));
+          vec3 c = mix(cHor, cMid, smoothstep(-0.02, 0.2, h)); c = mix(c, cZen, smoothstep(0.1, 0.7, h));
           float sd = max(dot(d, sunDir), 0.0), az = max(dot(normalize(vec2(d.x, d.z) + 1e-5), normalize(vec2(sunDir.x, sunDir.z) + 1e-5)), 0.0);
-          c = mix(c, vec3(1.0, 0.9, 0.76), uWarm * pow(az, 3.0) * (1.0 - smoothstep(0.0, 0.3, h)) * 0.35);
-          c += vec3(1.0, 0.86, 0.62) * (pow(sd, 5.0) * 0.26 + pow(sd, 40.0) * 0.45) * mix(0.5, 1.0, uWarm) + vec3(1.0, 0.97, 0.9) * pow(sd, 1500.0) * 6.0;
-          // geschilderd bergpanorama rond de horizon (4x gespiegeld rondom, dus zonder naad); bovenaan vloeit het over in de lucht, onderaan in de nevel
+          c = mix(c, vec3(1.0, 0.74, 0.44), uWarm * pow(az, 2.5) * (1.0 - smoothstep(0.0, 0.34, h)) * 0.7);
+          vec3 glow = vec3(1.0, 0.8, 0.52) * (pow(sd, 6.0) * 0.4 + pow(sd, 48.0) * 0.7) * mix(0.5, 1.0, uWarm);
+          c += glow + vec3(1.0, 0.96, 0.86) * smoothstep(0.99925, 0.99965, sd) * 9.0;
+          // wolken (16 dec): een laag sluiers hoog in de lucht, oranje waar de zon erdoor schijnt, lila in de schaduw
+          if (uCloud > 0.0 && h > 0.015) {
+            vec2 q = d.xz / (h + 0.16) * 0.11; float n = cl(q + 0.3) * 0.75 + cl(q * 0.37 + 0.71) * 0.45;
+            float cov = smoothstep(0.56, 0.86, n) * smoothstep(0.015, 0.14, h) * (1.0 - smoothstep(0.5, 0.95, h)) * uCloud;
+            vec3 lit = mix(vec3(0.74, 0.66, 0.86), vec3(1.0, 0.66, 0.4), clamp(pow(sd, 1.6) * 1.5 + pow(az, 3.0) * 0.35, 0.0, 1.0)) + vec3(1.0, 0.86, 0.6) * pow(sd, 10.0) * 0.6;
+            c = mix(c, lit, cov * 0.85);
+          }
+          // bergpanorama rond de horizon (4x gespiegeld rondom, dus zonder naad). Het beeld heeft een uitgesneden lucht: de zon en de wolken staan erachter.
           if (uPano > 0.0) {
             float el = asin(clamp(h, -1.0, 1.0)), v = (el + 0.168) / 0.672;
             if (v < 1.0) {
               float u = atan(d.z, d.x) / 6.2831853 * 4.0; u = abs(fract(u * 0.5) * 2.0 - 1.0);
-              vec3 pc = texture2D(tPano, vec2(u, clamp(v, 0.02, 0.995))).rgb; pc = pow(pc, vec3(2.2)) * uPanoTint;
-              pc = mix(cMist * uPanoTint, pc, smoothstep(0.06, 0.26, v));
-              c = mix(c, pc, uPano * (1.0 - smoothstep(0.72, 1.0, v)));
-              c += vec3(1.0, 0.86, 0.62) * pow(sd, 6.0) * 0.18 * uWarm * uPano;
+              vec4 px = texture2D(tPano, vec2(u, clamp(v, 0.02, 0.995))); vec3 pc = pow(px.rgb, vec3(2.2)) * uPanoTint;
+              pc *= mix(vec3(0.86, 0.9, 1.06), vec3(1.2, 1.0, 0.8), pow(az, 1.5) * uWarm);             // tegen de zon in warmer, ervan weg koeler
+              pc = mix(cMist * uPanoTint, pc, smoothstep(0.05, 0.3, v));
+              c = mix(c, pc, uPano * px.a) + glow * 0.45 * px.a * uPano;
             }
           }
           gl_FragColor = vec4(c, 1.0);
@@ -671,6 +683,8 @@ export function createView(canvas, W) {
         }`,
     }));
     sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); skyRef = sky;
+    { const nt = canvasTex(256, 256, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, n = tileNoise(x / w, y / h, 5) * 0.6 + tileNoise(x / w, y / h, 11) * 0.4; img.data[o] = img.data[o + 1] = img.data[o + 2] = n * 255; img.data[o + 3] = 255; } g.putImageData(img, 0, 0); }, { srgb: false });
+      nt.wrapS = nt.wrapT = THREE.RepeatWrapping; sky.material.uniforms.tNoise.value = nt; }
     if (GOUD) new THREE.TextureLoader().load('assets/art/pano.webp', (tx) => { tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; sky.material.uniforms.tPano.value = tx; sky.material.uniforms.uPano.value = 1; });
   }
   const sky = skyRef;
@@ -683,11 +697,11 @@ export function createView(canvas, W) {
 
   // ---------- licht: de zon staat vast; de schaduwkaart schuift mee met de speler ----------
   // zon schuin voor je (links), 26 graden hoog: tegenlicht, lange schaduwen naar je toe, glinsterende sneeuw, warm goudgeel zonlicht tegen koel blauwe schaduw (de hemel vult de schaduw blauw)
-  const SUN_AZ = Number(QS.get('zaz') || -1.78), SUN_EL = Number(QS.get('zel') || (GOUD ? 0.34 : 0.55));   // ?zaz=&zel= om andere zonnestanden te proberen
+  const SUN_AZ = Number(QS.get('zaz') || (GOUD ? -0.62 : -1.78)), SUN_EL = Number(QS.get('zel') || (GOUD ? 0.25 : 0.55));   // ?zaz=&zel= om andere zonnestanden te proberen
   sunDir.set(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
-  const hemi = new THREE.HemisphereLight(GOUD ? 0xa6bfff : 0x96bfff, GOUD ? 0xf1e6ea : 0xdde7f5, GOUD ? 1.5 : 1.05); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(GOUD ? 0x86a8ff : 0x96bfff, GOUD ? 0xe9e4ee : 0xdde7f5, GOUD ? 1.5 : 1.05); scene.add(hemi);
   const HEMI_C = hemi.color.clone(), HEMI_I = hemi.intensity, CAVE_HEMI = new THREE.Color(0xc4e2ff);   // in de grot: lichter ijsblauw schijnsel
-  const sun = new THREE.DirectionalLight(GOUD ? 0xffc894 : 0xffe4bd, GOUD ? 4.0 : 4.0); const SUN_I = sun.intensity;
+  const sun = new THREE.DirectionalLight(GOUD ? 0xffc988 : 0xffe4bd, GOUD ? 7.6 : 4.0); const SUN_I = sun.intensity;
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 72, bottom: -72, near: 20, far: 620 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.35; sun.shadow.radius = 2.5;
@@ -1140,7 +1154,7 @@ export function createView(canvas, W) {
     // Aan een kam (de piste wordt plots steiler) blijft de blik even achter: je kijkt eerst het dal in en kantelt dan pas mee. Wordt het vlakker, dan volgt de camera vlug.
     cam.sl += (at.sl - cam.sl) * (1 - Math.exp(-(at.sl > cam.sl ? 1.8 : 3.5) * dt));
     const fx = Math.sin(cam.th), fz = -Math.cos(cam.th);
-    const back = 6.0, up = 2.6, ahead = 14;
+    const back = 5.0, up = 2.2, ahead = 14;
     // De camera hangt 'up' boven de sneeuw 6 m achter de slee. Aan een kam ligt de piste achter je hoger dan de slee: dan telt die hoogte, anders zakt de camera in de rand.
     P.at(Math.max(0, r.s - back), G);
     // Een klein sprongetje zie je doordat de slee in beeld omhoog komt (de camera gaat maar voor een derde mee). Bij een lange vlucht
