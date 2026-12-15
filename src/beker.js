@@ -1,14 +1,15 @@
 // Kampioenschap (15 dec 2026): een beker = 4 races na elkaar tegen dezelfde 11 computer-sleeën. Na elke race punten volgens je plaats;
 // na de vierde race wint wie de meeste punten heeft. Goud, zilver of brons wordt per beker bewaard en geeft extra winkelpunten.
 // De stand staat in localStorage (sleerace.beker), want een andere piste kiezen laadt de pagina opnieuw.
+import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 export const CUPS = [
-  { id: 'sneeuw', naam: 'Sneeuwbeker', sub: 'om te leren', kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp'] },
-  { id: 'ijs', naam: 'IJsbeker', sub: 'grotten, nacht en vliegen', kleur: '#8fd8ff', pistes: ['ijsgrot', 'lawine', 'nacht', 'vlieg'] },
-  { id: 'zwart', naam: 'Zwarte Beker', sub: 'voor de durvers', kleur: '#c9d3df', pistes: ['duwgraat', 'vlieg', 'nacht', 'muur'] },
+  { id: 'sneeuw', naam: t('Sneeuwbeker'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp'] },
+  { id: 'ijs', naam: t('IJsbeker'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'lawine', 'nacht', 'vlieg'] },
+  { id: 'zwart', naam: t('Zwarte Beker'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'vlieg', 'nacht', 'muur'] },
 ];
 export const RACE_PTS = [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0];
 export const BOT_NAMES = ['Lotte', 'Finn', 'Mila', 'Noah', 'Zoë', 'Lars', 'Emma', 'Bram', 'Sofie', 'Jules', 'Nina', 'Rik', 'Fien', 'Stan'];
-export const TROPHY = ['GOUD', 'ZILVER', 'BRONS'], TROPHY_BONUS = [60, 40, 25];
+export const TROPHY = [t('GOUD'), t('ZILVER'), t('BRONS')], TROPHY_BONUS = [60, 40, 25];
 const KEY = 'sleerace.beker', BEST = 'sleerace.bekers';
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* geen opslag */ } };

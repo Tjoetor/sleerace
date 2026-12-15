@@ -3,6 +3,7 @@
 // met &vertraging=150 komen de berichten 150 ms later aan.
 import { sb as client } from './sb.js';
 
+import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen over jou zien; on = { peers(lijst), msg(event, data, van), status(tekst) }
   const id = Math.random().toString(36).slice(2, 10), since = Date.now();
   const me = () => ({ id, since, ...meta() });
@@ -17,7 +18,7 @@ export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen o
     };
     bc.onmessage = (ev) => { if (lag) setTimeout(() => got(ev), lag); else got(ev); };
     hello(); setInterval(hello, 2000); addEventListener('pagehide', () => bc.postMessage({ e: '_bye', f: id }));
-    on.status('verbonden (lokale test)');
+    on.status(t('verbonden (lokale test)'));
     return { id, send: (e, d) => bc.postMessage({ e, d, f: id }), rename: hello };
   }
   const sb = client();
@@ -31,7 +32,7 @@ export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen o
   });
   ch.subscribe((s) => {
     ready = s === 'SUBSCRIBED';
-    on.status(ready ? 'verbonden' : s === 'CHANNEL_ERROR' ? 'geen verbinding' : s === 'TIMED_OUT' ? 'verbinding duurt te lang' : 'verbinden…');
+    on.status(ready ? t('verbonden') : s === 'CHANNEL_ERROR' ? t('geen verbinding') : s === 'TIMED_OUT' ? t('verbinding duurt te lang') : t('verbinden…'));
     if (ready) ch.track(me());
   });
   return { id, send: (e, d) => { if (ready) ch.send({ type: 'broadcast', event: 'm', payload: { e, d, f: id } }); }, rename: () => { if (ready) ch.track(me()); } };

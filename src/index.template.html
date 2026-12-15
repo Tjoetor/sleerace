@@ -242,22 +242,42 @@
   #setPop .card, #helpPop .card, #mePop .card { max-height:calc(100% - 1em); overflow-y:auto; touch-action:pan-y; }
 
   /* ---- accounts: aanmelden staand, met eigen maten (los van de HUD-schaal, die op liggend rekent) */
-  #acct { position:fixed; inset:0; z-index:50; font-size:16px; overflow-y:auto; background:linear-gradient(rgba(15,23,34,.6), rgba(15,23,34,.9)); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); pointer-events:auto; }
-  #acct .ac { box-sizing:border-box; min-height:100%; max-width:26em; margin:0 auto; padding:max(2.2em, env(safe-area-inset-top)) 1.6em max(1.8em, env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:.85em; }
-  #acct h1 { margin:0; font-size:2.9em; font-weight:900; text-align:center; letter-spacing:.03em; -webkit-text-stroke:.05em #16202e; paint-order:stroke fill; }
+  /* welkom (16 dec): schermvullende prent, titel, naam, spelen. Staand: titel boven in de lucht, invullen onderaan. Liggend: links naast de sleeër. */
+  #acct { position:fixed; inset:0; z-index:50; font-size:16px; overflow-y:auto; background:#2a2d5e; pointer-events:auto; }
+  #acct .art { position:fixed; inset:0; background:#6b63b5 center / cover no-repeat; }
+  #acct .art::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(32,26,80,.35), rgba(32,26,80,0) 30%, rgba(32,26,80,0) 52%, rgba(24,22,60,.72)); }
+  #acct.maak .art::after { background:rgba(26,24,64,.66); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+  #acct .ac { position:relative; box-sizing:border-box; min-height:100%; max-width:26em; margin:0 auto; padding:max(2.2em, env(safe-area-inset-top)) 1.6em max(1.8em, env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:.85em; }
+  #acWelkom.ac, #acDraai.ac { justify-content:space-between; }
+  #acct .logo { text-align:center; margin-top:4vh; }
+  #acct h1 { margin:0; font-size:3.4em; font-weight:900; letter-spacing:.06em; line-height:1; color:#fff; text-shadow:0 .04em 0 #e9a46b, 0 .1em .35em rgba(40,20,90,.45); }
+  #acct .tagline { margin:.5em 0 0; font-size:1.05em; font-weight:800; letter-spacing:.02em; text-shadow:0 .1em .4em rgba(40,20,90,.6); }
+  #acct .form { display:flex; flex-direction:column; gap:.7em; padding:1.1em; border-radius:1.3em; background:rgba(28,26,70,.5); -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); border:1px solid rgba(255,255,255,.28); }
+  #acct .inv { margin:0; text-align:center; font-weight:900; color:var(--yellow); }
   #acct h3 { margin:0; font-size:1.7em; font-weight:900; }
-  #acct label { font-size:.9em; font-weight:800; opacity:.9; margin-bottom:-.5em; }
-  #acct input { font:inherit; font-size:1.15em; font-weight:700; color:#16202e; background:#fff; border:0; border-radius:.7em; padding:.75em .85em; width:100%; box-sizing:border-box; }
+  #acct label { font-size:.95em; font-weight:800; opacity:.95; margin-bottom:-.35em; }
+  #acct input { font:inherit; font-size:1.2em; font-weight:800; color:#16202e; background:#fff; border:0; border-radius:.7em; padding:.7em .85em; width:100%; box-sizing:border-box; -webkit-user-select:text; user-select:text; }
   #acct button { font-size:1.25em; margin:0; padding:.8em 1em; width:100%; }
   #acct button.ghost { font-size:1.05em; }
-  #acct button.link { background:none; border:0; box-shadow:none; color:#fff; font-size:.95em; text-decoration:underline; padding:.4em; }
   #acct button[disabled] { opacity:.5; }
   #acct .sm { font-size:.85em; font-weight:600; opacity:.85; line-height:1.4; text-align:center; margin:0; }
-  #acct .err { color:#ffb4a8; font-weight:800; font-size:.95em; margin:0; min-height:1.2em; text-align:center; }
+  #acct .err { color:#ffd0c8; font-weight:800; font-size:.95em; margin:0; min-height:0; text-align:center; }
+  #acct .err:empty { display:none; }
   #acct .grow { flex:1; }
-  #acct .who { display:flex; gap:.8em; align-items:center; padding:.8em; border:.13em solid var(--yellow); border-radius:1em; background:rgba(18,28,44,.88); }
-  #acct .who b { font-size:1.2em; } #acct .who svg { width:3.4em; height:3.4em; flex:none; }
-  #acct .rot svg { display:block; margin:1em auto; width:10em; }
+  #acct .big { margin:0; text-align:center; font-size:1.3em; font-weight:900; }
+  .langSw { position:fixed; top:max(1em, env(safe-area-inset-top)); right:max(1em, env(safe-area-inset-right)); display:flex; gap:0; border-radius:2em; overflow:hidden; border:2px solid rgba(255,255,255,.8); z-index:2; }
+  #acct .langSw button { width:auto; min-height:38px; font-size:.95em; padding:.35em .9em; border-radius:0; background:rgba(20,20,60,.35); color:#fff; box-shadow:none; border:0; margin:0; }
+  #acct .langSw button.on { background:#fff; color:#2a2d5e; }
+  .phone svg { display:block; margin:0 auto; width:7.5em; }
+  .phone .ph { transform-origin:60px 54px; animation:phTurn 2.6s ease-in-out infinite; }
+  .phone .arr { animation:phArr 2.6s ease-in-out infinite; }
+  @keyframes phTurn { 0%, 25% { transform:rotate(0); } 55%, 85% { transform:rotate(-90deg); } 100% { transform:rotate(0); } }
+  @keyframes phArr { 0%, 20% { opacity:1; } 45%, 90% { opacity:0; } 100% { opacity:1; } }
+  @media (orientation: landscape) {
+    #acWelkom.ac, #acDraai.ac { max-width:none; margin:0; width:min(27em, 46vw); margin-left:max(2em, env(safe-area-inset-left)); justify-content:center; gap:1.2em; padding-top:max(1em, env(safe-area-inset-top)); padding-bottom:1em; font-size:min(16px, 3.9vh); }
+    #acct .logo { margin-top:0; text-align:left; }
+    #acct .art::after { background:linear-gradient(to right, rgba(32,26,80,.5), rgba(32,26,80,0) 55%); }
+  }
   .meChip { display:inline-flex; align-items:center; gap:.5em; margin-top:.5em; padding:.2em 1em .2em .2em; font-size:1.5em; font-weight:900; color:#fff; background:rgba(18,28,44,.88); border:.12em solid var(--yellow); border-radius:2em; box-shadow:none; }
   .meChip svg { width:1.9em; height:1.9em; } .meChip small { font-size:.65em; opacity:.75; font-weight:700; }
   #mePop .card { width:min(40em, 92vw); text-align:center; }
@@ -336,9 +356,7 @@
     </div></div>
     <div class="pop hide" id="mePop"><div class="card panel">
       <h3 id="meTitle">Jij</h3>
-      <div id="meInv"><p>Nodig een vriend uit. Hij of zij maakt dan zelf een account met deze code:</p><div id="meCode">…</div><p>De code werkt 14 dagen, voor één account.</p></div>
-      <p id="meDelMsg"></p><div id="meAdmin" class="hide"><p>Beheer: nieuw wachtwoord voor een speler</p><input id="admName" placeholder="Naam" autocomplete="off"><input id="admPw" placeholder="Nieuw wachtwoord" autocomplete="off"><p id="admMsg"></p></div>
-      <p id="meGuest" class="hide">Je speelt als gast. Je punten en je sleeër blijven op dit toestel. Met een account heb je ze overal.</p><div class="btns"><button id="meLook" class="ghost">MIJN SLEEËR</button><button id="meInvite">UITNODIGEN</button><button id="meAcct" class="hide">ACCOUNT</button><button id="meRename" class="ghost hide">ANDERE NAAM</button><button id="meAdmBtn" class="ghost hide">WACHTWOORD ZETTEN</button><button id="meOut" class="ghost">UITLOGGEN</button><button id="meDel" class="ghost danger">ACCOUNT VERWIJDEREN</button><button id="meOk">KLAAR</button></div>
+      <div class="btns"><button id="meLook" class="ghost">MIJN SLEEËR</button><button id="meRename" class="ghost">ANDERE NAAM</button><button id="meOk">KLAAR</button></div>
     </div></div>
     <div class="pop hide" id="cupPop"><div class="card panel">
       <h3>Kampioenschap</h3><p class="cupHint">Kies een beker: 4 races na elkaar, punten na elke race. Win goud, zilver of brons.</p>
@@ -382,39 +400,30 @@
       <div class="btns"><button id="tuneReset" class="ghost">STANDAARD</button><button id="tuneClose">SLUITEN</button></div>
     </div>
   </div>
-  <div class="screen solid hide" id="rotate">
-    <div class="card"><h2>↻</h2><p>Draai je toestel: de sleerace speel je liggend.</p></div>
-  </div>
 </div>
   <div id="acct" class="hide">
-    <div class="ac" id="acWelkom"><div class="grow"></div><h1>SLEERACE</h1><p class="sm">Race met je vrienden de berg af.</p><div class="grow"></div>
-      <p class="sm" id="acInvTip"></p>
-      <label for="gsName">Jouw naam</label><input id="gsName" maxlength="12" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="bv. Lotte">
-      <p class="err" id="gsErr"></p><button id="gsGo">SPEEL MEE</button>
-      <p class="sm">Meteen spelen, zonder account. Je punten blijven op dit toestel.</p>
-      <div class="grow"></div>
-      <button id="acToLogin" class="ghost">INLOGGEN MET ACCOUNT</button><button id="acToNew" class="link">Ik heb een uitnodigingscode</button>
-      <p class="sm" id="acWelkomTip">Met een account bewaar je je punten en je sleeër op al je toestellen.</p></div>
-    <div class="ac hide" id="acLogin"><h3>Inloggen</h3>
-      <label for="liName">Jouw spelersnaam</label><input id="liName" maxlength="12" autocomplete="username" autocapitalize="words" spellcheck="false">
-      <label for="liPw">Wachtwoord</label><input id="liPw" type="password" autocomplete="current-password">
-      <p class="err" id="liErr"></p><button id="liGo">INLOGGEN</button><div class="grow"></div>
-      <p class="sm">Wachtwoord vergeten? Vraag het aan de beheerder van Sleerace, die zet een nieuw wachtwoord.</p><button class="link acBack">terug</button></div>
-    <div class="ac hide" id="acNew">
-      <div class="who hide" id="nwWho"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="#cfe3f2"/><path d="M12 58c0-14 8-20 18-20s18 6 18 20z" fill="#e5352b"/><circle cx="30" cy="27" r="12" fill="#f2c9a5"/><path d="M17 25c0-9 6-14 13-14s13 5 13 14z" fill="#ffc928"/><circle cx="30" cy="10" r="3.5" fill="#ffc928"/><circle cx="26" cy="29" r="1.4" fill="#16202e"/><circle cx="34" cy="29" r="1.4" fill="#16202e"/></svg><div><b id="nwFrom"></b><p class="sm" style="text-align:left">nodigt je uit om mee te racen!</p></div></div>
-      <h3 id="nwTitle">Nieuw account</h3>
-      <label for="nwCode" id="nwCodeL">Uitnodigingscode</label><input id="nwCode" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="bv. SNEEUW-123456">
-      <label for="nwName">Kies een spelersnaam</label><input id="nwName" maxlength="12" autocomplete="username" autocapitalize="words" spellcheck="false">
-      <label for="nwPw">Kies een wachtwoord (minstens 6 tekens)</label><input id="nwPw" type="password" autocomplete="new-password">
-      <p class="err" id="nwErr"></p><button id="nwGo">MAAK MIJN ACCOUNT</button><div class="grow"></div>
-      <p class="sm">Geen e-mail nodig. Gebruik niet je echte achternaam.</p><button class="link acBack">terug</button></div>
+    <div class="art" id="acArt"></div>
+    <div class="ac hide" id="acWelkom">
+      <div class="langSw" role="group" aria-label="Taal / Language"><button data-lang="nl">NL</button><button data-lang="en">EN</button></div>
+      <div class="logo"><h1>SLEERACE</h1><p class="tagline">Race met je vrienden de berg af.</p></div>
+      <div class="form">
+        <p class="inv hide" id="acInvTip">Je bent uitgenodigd om mee te racen!</p>
+        <label for="gsName">Hoe heet je?</label><input id="gsName" maxlength="12" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="bv. Lotte">
+        <p class="err" id="gsErr"></p><button id="gsGo">SPEEL MEE</button>
+      </div>
+    </div>
     <div class="ac hide" id="acMaak"><div class="mkPrev"><canvas id="mkCv"></canvas></div><h3>Maak je sleeër</h3>
       <div id="mkTabs"></div><div id="mkSw"></div><div class="grow"></div>
       <div class="row"><button id="mkRnd" class="ghost">WILLEKEURIG</button><button id="mkOk">KLAAR</button></div>
       <p class="err" id="mkErr"></p><p class="sm">Je kunt dit later altijd aanpassen: tik op je naam op het startscherm.</p></div>
-    <div class="ac hide rot" id="acDraai"><div class="grow"></div><h3 style="text-align:center" id="drHi">Welkom!</h3>
-      <svg viewBox="0 0 200 160"><rect x="70" y="10" width="60" height="100" rx="10" fill="none" stroke="#fff" stroke-width="5" opacity=".45"/><rect x="50" y="100" width="100" height="56" rx="10" fill="none" stroke="#ffc928" stroke-width="6"/><path d="M150 40q35 25 15 60" fill="none" stroke="#ffc928" stroke-width="5" stroke-linecap="round"/><path d="M155 92l10 10 8-13" fill="none" stroke="#ffc928" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <h3 style="text-align:center">Draai je toestel</h3><p class="sm">Daarna zie je het startscherm met de pistes.</p><div class="grow"></div></div>
+    <div class="ac hide" id="acDraai">
+      <div class="logo"><h1>SLEERACE</h1><p class="tagline" id="drHi">Welkom!</p></div>
+      <div class="form">
+        <div class="phone" aria-hidden="true"><svg viewBox="0 0 120 120"><g class="ph"><rect x="38" y="14" width="44" height="80" rx="9" fill="rgba(255,255,255,.16)" stroke="#fff" stroke-width="5"/><circle cx="60" cy="84" r="3.5" fill="#fff"/></g><path class="arr" d="M96 40q16 22 2 48" fill="none" stroke="#ffc928" stroke-width="5" stroke-linecap="round"/><path class="arr" d="M90 84l8 7 7-10" fill="none" stroke="#ffc928" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <p class="big" id="drTxt">Draai je toestel om te racen</p>
+        <button id="drLook" class="ghost">MIJN SLEEËR</button>
+      </div>
+    </div>
   </div>
 <script>/*BUNDLE*/</script>
 </body>

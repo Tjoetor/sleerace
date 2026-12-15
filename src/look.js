@@ -2,8 +2,9 @@
 // Het model is één stuk met één beschilderde textuur (Meshy). De shader herkent de vlakken aan hun kleur (in sRGB, zoals geschilderd)
 // en aan de hoogte in het model (cm, voeten ±38, muts ±135): hoofd boven 97, benen onder 70, iris tussen 101 en 106 in het midden.
 import * as THREE from 'three';
+import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 export const PARTS = ['jas', 'muts', 'haar', 'huid', 'ogen', 'broek', 'sjaal', 'slee'];
-export const LABEL = { jas: 'Jas', muts: 'Muts', haar: 'Haar', huid: 'Huid', ogen: 'Ogen', broek: 'Broek', sjaal: 'Sjaal', slee: 'Slee' };
+export const LABEL = { jas: t('Jas'), muts: t('Muts'), haar: t('Haar'), huid: t('Huid'), ogen: t('Ogen'), broek: t('Broek'), sjaal: t('Sjaal'), slee: t('Slee') };
 export const PALETTE = {
   jas: ['#d8322a', '#2f7de1', '#e91e8c', '#23b26d', '#ff8a1f', '#8e44ad', '#ffc928', '#16181d'],
   muts: ['#e8b54a', '#e5352b', '#ffffff', '#16181d', '#2f7de1', '#e91e8c', '#23b26d', '#ff8a1f'],

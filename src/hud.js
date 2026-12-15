@@ -1,8 +1,9 @@
 import { DS } from './track.js';
 import { STAGE } from './tune.js';
+import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 const CSSCOL = ['var(--blue)', 'var(--red)', 'var(--black)'];
-const NAME = ['BLAUW', 'ROOD', 'ZWART'];
+const NAME = [t('BLAUW'), t('ROOD'), t('ZWART')];
 const ICON = {
   bal: '<svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="17" fill="#fff"/><circle cx="18" cy="19" r="5" fill="#e3eefb"/><circle cx="30" cy="31" r="3.5" fill="#e3eefb"/></svg>',
   bal3: '<svg viewBox="0 0 48 48"><circle cx="15" cy="31" r="11" fill="#fff"/><circle cx="33" cy="31" r="11" fill="#fff"/><circle cx="24" cy="16" r="11" fill="#fff"/><circle cx="20" cy="12" r="3" fill="#e3eefb"/><circle cx="11" cy="27" r="3" fill="#e3eefb"/><circle cx="29" cy="27" r="3" fill="#e3eefb"/></svg>',
@@ -74,7 +75,7 @@ export function createHud(W, R) {
   for (const id of ['spd', 'time', 'dist', 'piste', 'footL', 'footR', 'banner', 'hint', 'rank', 'rankOf', 'gain', 'pos', 'meters', 'remBar', 'remTxt', 'remLbl', 'boostBar', 'boostTxt', 'item', 'itemLbl']) el[id] = $(id);
   el.pos.classList.toggle('hide', STAGE < 3); el.meters.classList.toggle('hide', STAGE < 2); el.hint.classList.toggle('hide', STAGE >= 2); el.item.classList.toggle('hide', STAGE < 4);
   let bannerT = 0; const last = {};
-  const set = (k, node, v) => { if (last[k] !== v) { last[k] = v; node.textContent = v; } };
+  const set = (k, node, v) => { if (last[k] !== v) { last[k] = v; node.textContent = v; return true; } return false; };
   const pct = (v) => Math.round(v * 100);
   return {
     update(R, feet, P, dt) {
@@ -84,7 +85,7 @@ export function createHud(W, R) {
       { const on = r.av != null; if (last.av !== on) { last.av = on; document.getElementById('av').classList.toggle('hide', !on); } if (on) set('avM', document.getElementById('avM'), String(Math.max(0, Math.round(r.s - r.av)))); }
       // lawine dichtbij: het beeld sneeuwt dicht van onder en van opzij, en de meter wordt rood onder 12 m
       { const gap = r.av != null ? r.s - r.av : 99, fog = r.av != null ? Math.round(Math.min(1, Math.max(0, 1 - gap / 30)) * 0.85 * 20) / 20 : 0; if (last.fog !== fog) { last.fog = fog; const f = document.getElementById('avfog'); if (f) f.style.opacity = String(fog); } const close = gap < 12; if (last.avClose !== close) { last.avClose = close; document.getElementById('av').classList.toggle('close', close); } }
-      set('dist', el.dist, (Math.max(0, W.total - r.prog) / 1000).toFixed(1).replace('.', ',') + ' km');
+      set('dist', el.dist, dec(Math.max(0, W.total - r.prog) / 1000) + ' km');
       dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o);
       if (dots.size > R.racers.length) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.g.remove(); dots.delete(id); }
       if (last.col !== P.col) { last.col = P.col; el.piste.textContent = NAME[P.col]; el.piste.style.background = CSSCOL[P.col]; }
@@ -95,20 +96,20 @@ export function createHud(W, R) {
         const b = pct(r.brakeE), o = pct(r.boost);
         if (last.b !== b) { last.b = b; el.remBar.style.width = b + '%'; el.remTxt.textContent = b + '%'; }
         if (last.o !== o) { last.o = o; el.boostBar.style.width = o + '%'; el.boostTxt.textContent = o + '%'; }
-        if (last.lock !== r.brakeLock) { last.lock = r.brakeLock; el.meters.classList.toggle('lock', r.brakeLock); el.remLbl.textContent = r.brakeLock ? 'REM LEEG' : 'REM'; }
+        if (last.lock !== r.brakeLock) { last.lock = r.brakeLock; el.meters.classList.toggle('lock', r.brakeLock); el.remLbl.textContent = r.brakeLock ? t('REM LEEG') : t('REM'); }
         const st = r.sliding ? 'slide' : r.boosting ? 'boost' : '';
         if (last.st !== st) { last.st = st; el.meters.classList.toggle('slide', st === 'slide'); el.meters.classList.toggle('boost', st === 'boost'); }
       }
       if (STAGE >= 3) {
-        set('rank', el.rank, String(r.rank)); set('rankOf', el.rankOf, `van ${R.racers.length} sleeën`);
+        if (set('rank', el.rank, String(r.rank))) { const sp = el.rank.nextElementSibling; if (sp && sp.tagName === 'SUP') sp.textContent = ordSuf(r.rank); } set('rankOf', el.rankOf, t('van {0} sleeën', R.racers.length));
         const g = R.gainT > 0 ? R.gain : 0;
-        if (last.g !== g) { last.g = g; el.gain.classList.toggle('hide', g === 0); el.gain.classList.toggle('down', g < 0); el.gain.textContent = g > 0 ? `▲ ${g} ${g === 1 ? 'plaats' : 'plaatsen'}` : `▼ ${-g} ${g === -1 ? 'plaats' : 'plaatsen'}`; }
+        if (last.g !== g) { last.g = g; el.gain.classList.toggle('hide', g === 0); el.gain.classList.toggle('down', g < 0); el.gain.textContent = g > 0 ? t(g === 1 ? '▲ {0} plaats' : '▲ {0} plaatsen', g) : t(g === -1 ? '▼ {0} plaats' : '▼ {0} plaatsen', -g); }
       }
       const itemKey = r.item ? r.item + r.itemN : '';
       if (STAGE >= 4 && last.item !== itemKey) {
         last.item = itemKey; el.item.classList.toggle('empty', !r.item);
         el.item.firstElementChild.innerHTML = r.item ? ICON[r.item] : '';
-        el.itemLbl.textContent = r.item === 'bal' ? 'Sneeuwbal · tik om te gooien' : r.item === 'bal3' ? `Sneeuwbal x${r.itemN} · tik om te gooien` : r.item === 'schild' ? 'Sneeuwpop-schild · tik om aan te zetten' : r.item === 'thermos' ? 'Turbo-thermos · tik voor boost' : r.item === 'ijs' ? 'IJsplek · tik om achter je te leggen' : r.item === 'ster' ? 'Ster · tik: onkwetsbaar en sneller' : r.item === 'storm' ? 'Sneeuwstorm · tik: sneeuw voor wie voor je rijdt' : r.item === 'lawine' ? 'Lawine · tik: ze rolt naar de koploper' : '';
+        el.itemLbl.textContent = r.item === 'bal' ? t('Sneeuwbal · tik om te gooien') : r.item === 'bal3' ? t('Sneeuwbal x{0} · tik om te gooien', r.itemN) : r.item === 'schild' ? t('Sneeuwpop-schild · tik om aan te zetten') : r.item === 'thermos' ? t('Turbo-thermos · tik voor boost') : r.item === 'ijs' ? t('IJsplek · tik om achter je te leggen') : r.item === 'ster' ? t('Ster · tik: onkwetsbaar en sneller') : r.item === 'storm' ? t('Sneeuwstorm · tik: sneeuw voor wie voor je rijdt') : r.item === 'lawine' ? t('Lawine · tik: ze rolt naar de koploper') : '';
       }
       // sneeuwstorm: sneeuw over het scherm, het midden blijft half zichtbaar; de laatste halve seconde trekt hij weg
       { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); } } }

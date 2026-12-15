@@ -1,5 +1,6 @@
 // Parcours als spline: positie langs de baan (s) + zijwaartse offset (d).
 // Geen Three.js hier: dit draait ook in Node voor de simulatietest.
+import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 
 export const DS = 2;          // afstand tussen samples (m)
 export const HW = 7;          // halve pistebreedte (m)
@@ -143,7 +144,7 @@ const FLACHAU = [
   { len: 44, turn: 35, c: 'blue', items: [36] },
   // De kam: 36 m vlak, de piste houdt op aan een rand en je ziet alleen het dal. Daarachter de muur: 70 m op 90%, kaarsrecht,
   // zonder bocht. Achter de rand staat links een boom: het bord op de aanloop waarschuwt ervoor (hindernis achter de rand, uit de keuzelijst).
-  { len: 36, c: 'blue', slope: 0, pads: [[10, 3]], warn: [[2, 0, 'BOOM! RECHTS →']] },   // bord: achter de rand staat links een boom; de boostplaat ligt rechts
+  { len: 36, c: 'blue', slope: 0, pads: [[10, 3]], warn: [[2, 0, t('BOOM! RECHTS →')]] },   // bord: achter de rand staat links een boom; de boostplaat ligt rechts
   // 6. Zwart: tweede steile stuk, twee bochten waar je moet remmen
   { len: 70, c: 'black', slope: 0.9, trees: [[30, -3]] },
   { len: 90, turn: -70, c: 'black', cliff: 'R', zone: 'lawine', items: [76] }, // afgrond aan de buitenkant: te snel of geduwd = vallen. Vanaf hier zit de lawine achter je
@@ -203,7 +204,7 @@ const DUWGRAAT = [
   { len: 60, c: 'red', hw: 9 },
   { len: 80, turn: 60, c: 'red', hw: 9 },
   // 4. Eerste brug: één slee breed, met leuning. Wie er niet als eerste op is, moet wachten of valt ernaast
-  { len: 36, c: 'red', slope: 0.12, hw: 6, cliff: 'LR', warn: [[2, 0, 'BRUG: 1 SLEE!']] },
+  { len: 36, c: 'red', slope: 0.12, hw: 6, cliff: 'LR', warn: [[2, 0, t('BRUG: 1 SLEE!')]] },
   { len: 50, c: 'red', slope: 0.1, hw: 1.3, bridge: true },
   { len: 30, c: 'red', slope: 0.12, hw: 6, cliff: 'LR', items: [26] },
   // 5. Zigzag langs de rand: in elke bocht ligt de afgrond aan de buitenkant. Duwen = iemand eruit duwen
@@ -233,7 +234,7 @@ const DUWGRAAT = [
   // 10. Kom en derde brug
   { len: 60, c: 'red', hw: 9 },
   { len: 80, turn: -50, c: 'red', hw: 9, items: [40] },
-  { len: 30, c: 'red', slope: 0.12, hw: 6, cliff: 'LR', warn: [[2, 0, 'BRUG: 1 SLEE!']] },
+  { len: 30, c: 'red', slope: 0.12, hw: 6, cliff: 'LR', warn: [[2, 0, t('BRUG: 1 SLEE!')]] },
   { len: 44, c: 'red', slope: 0.1, hw: 1.3, bridge: true },
   { len: 40, c: 'red', hw: 6, cliff: 'LR' },
   // 11. Ravijnsprong en de laatste graat naar de finish
@@ -263,7 +264,7 @@ const IJSGROT = [
   { len: 100, turn: 25, c: 'red', cave: true, trees: [[20, -3], [46, 3.2], [72, -1.5]] },   // ijspilaren van vloer tot plafond: ertussendoor
   { len: 90, turn: 70, c: 'red', cliff: 'L', cave: true, items: [50] },         // ijsrand: in de bocht ligt de afgrond aan de buitenkant
   { len: 80, turn: -60, c: 'red', cliff: 'R', cave: true },
-  { len: 70, c: 'red', jump: 40, gap: 12, pads: [[18, 0]], cave: true, warn: [[2, 0, 'SPLEET! SPRINGEN']] },   // spleet in het ijs
+  { len: 70, c: 'red', jump: 40, gap: 12, pads: [[18, 0]], cave: true, warn: [[2, 0, t('SPLEET! SPRINGEN')]] },   // spleet in het ijs
   { len: 40, c: 'red', cave: true, items: [30] },
   { len: 70, turn: 30, c: 'red', hw: 4, cliff: 'LR', cave: true },             // ijsbrug over een kloof: geen leuning
   { len: 40, c: 'red', cave: true },
@@ -278,7 +279,7 @@ const IJSGROT = [
   { len: 40, c: 'blue', mark: 'forkB', items: [30], cave: true },
   { len: 80, turn: 40, c: 'blue', gates: [[14, -2.5], [38, 2.5], [62, -2.5]], cave: true },   // lichtpoortjes
   { len: 40, c: 'red', cave: true },
-  { len: 50, c: 'red', hw: 3.5, cliff: 'LR', cave: true, warn: [[2, 0, 'SMALLE IJSBRUG']] },   // tweede ijsbrug, nog smaller
+  { len: 50, c: 'red', hw: 3.5, cliff: 'LR', cave: true, warn: [[2, 0, t('SMALLE IJSBRUG')]] },   // tweede ijsbrug, nog smaller
   { len: 30, c: 'red', cave: true },
   { len: 200, turn: 300, c: 'red', bank: 0.4, cave: true, items: [100] },      // ijsspiraal: bijna een volle draai naar beneden
   { len: 50, c: 'red', cave: true },
@@ -303,7 +304,7 @@ const VLIEG = [
   { len: 70, c: 'black', slope: 0.9 },
   { len: 80, turn: -40, c: 'red', items: [40] },
   { len: 50, c: 'red' },
-  { len: 56, c: 'red', slope: 0, pads: [[18, 0]], jump: 46, big: true, warn: [[2, 0, 'REUZENSCHANS!']] },   // eerste reuzenschans
+  { len: 56, c: 'red', slope: 0, pads: [[18, 0]], jump: 46, big: true, warn: [[2, 0, t('REUZENSCHANS!')]] },   // eerste reuzenschans
   { len: 150, c: 'black', slope: 0.85, pads: [[95, -3.5], [118, 3.5]] },      // landing: stuur in de lucht naar een boostplaat
   { len: 80, turn: 60, c: 'red', items: [40] },
   { len: 60, turn: -40, c: 'red' },
@@ -321,12 +322,12 @@ const VLIEG = [
   { len: 60, turn: 50, c: 'red', hw: 8.5 },
   { len: 24, c: 'red', hw: 8.5 },
   { len: 40, c: 'blue', mark: 'forkB', items: [30] },
-  { len: 70, c: 'red', pads: [[20, 0]], jump: 56, gap: 40, big: true, warn: [[4, 0, 'KLOOF: VOLLE BOOST!']] },   // reuzenschans over een kloof van 40 m
+  { len: 70, c: 'red', pads: [[20, 0]], jump: 56, gap: 40, big: true, warn: [[4, 0, t('KLOOF: VOLLE BOOST!')]] },   // reuzenschans over een kloof van 40 m
   { len: 60, c: 'red', items: [40] },
   { len: 80, turn: 50, c: 'red' },
   { len: 60, turn: -30, c: 'red', items: [30] },
   { len: 40, c: 'blue' },
-  { len: 64, c: 'blue', slope: 0, pads: [[10, 0], [30, 0]], jump: 56, big: true, warn: [[2, 0, 'DE VLIEGSCHANS']] },   // de finale: over het dal
+  { len: 64, c: 'blue', slope: 0, pads: [[10, 0], [30, 0]], jump: 56, big: true, warn: [[2, 0, t('DE VLIEGSCHANS')]] },   // de finale: over het dal
   { len: 230, c: 'black', slope: 0.9, pads: [[150, -4], [175, 4], [200, 0]] },
   { len: 70, c: 'red', items: [30] },
   { len: 40, c: 'blue' },
@@ -340,10 +341,10 @@ const VLIEG = [
 // ---------------------------------------------------------------------------
 const LAWINE = [
   { len: 60, c: 'blue', mark: 'start' },
-  { len: 60, c: 'red', zone: 'lawine', warn: [[4, 0, 'LAWINE! RIJDEN!']] },
+  { len: 60, c: 'red', zone: 'lawine', warn: [[4, 0, t('LAWINE! RIJDEN!')]] },
   { len: 100, turn: 30, c: 'black', hw: 9, zone: 'lawine', items: [50], trees: [[70, -4]] },
   { len: 90, turn: -50, c: 'black', hw: 9, zone: 'lawine', trees: [[30, 3], [60, -2]] },
-  { len: 50, c: 'red', hw: 4.5, zone: 'lawine', warn: [[2, 0, 'SMALLE DOORGANG']] },   // tussen de rotsen: één of twee tegelijk
+  { len: 50, c: 'red', hw: 4.5, zone: 'lawine', warn: [[2, 0, t('SMALLE DOORGANG')]] },   // tussen de rotsen: één of twee tegelijk
   { len: 60, c: 'red', zone: 'lawine', items: [40] },
   { len: 36, c: 'red', slope: 0, zone: 'lawine' },
   { len: 70, c: 'black', slope: 1.0, zone: 'lawine' },                         // kam: vliegen, de lawine komt er gewoon achteraan
@@ -360,7 +361,7 @@ const LAWINE = [
   { len: 24, c: 'red', hw: 8.5, zone: 'lawine' },
   { len: 40, c: 'red', mark: 'forkB', items: [30], zone: 'lawine' },
   { len: 90, turn: 40, c: 'black', hw: 9, zone: 'lawine', trees: [[40, -3], [65, 3]] },
-  { len: 50, c: 'red', hw: 4.5, zone: 'lawine', warn: [[2, 0, 'SMALLE DOORGANG']] },
+  { len: 50, c: 'red', hw: 4.5, zone: 'lawine', warn: [[2, 0, t('SMALLE DOORGANG')]] },
   { len: 80, turn: -40, c: 'black', zone: 'lawine', items: [50] },
   { len: 100, turn: 30, c: 'red', hw: 9, zone: 'lawine', trees: [[50, -3]], items: [85] },
   { len: 90, turn: -60, c: 'black', cliff: 'L', zone: 'lawine' },            // afgrond aan de buitenkant: wie te wijd gaat, valt, en de lawine wacht niet
@@ -396,7 +397,7 @@ const BOB = [
   goot({ len: 40, c: 'black' }),
   goot({ len: 90, turn: 85, c: 'red', bank: 0.55 }),
   goot({ len: 60, c: 'black', slope: 0.6, items: [30] }),
-  goot({ len: 200, turn: -210, c: 'red', bank: 0.6, warn: [[2, 0, 'KREISEL!']] }),   // kreisel: een hoefijzerbocht met een muur als bodem (een volle spiraal zou boven zijn eigen uitgang liggen)
+  goot({ len: 200, turn: -210, c: 'red', bank: 0.6, warn: [[2, 0, t('KREISEL!')]] }),   // kreisel: een hoefijzerbocht met een muur als bodem (een volle spiraal zou boven zijn eigen uitgang liggen)
   goot({ len: 60, c: 'black', items: [30] }),
   goot({ len: 80, turn: 100, c: 'red', bank: 0.5 }),
   goot({ len: 40, c: 'red', pads: [[20, 0]] }),
@@ -406,7 +407,7 @@ const BOB = [
   goot({ len: 90, turn: -60, c: 'red', bank: 0.55 }),
   goot({ len: 50, c: 'black', slope: 0.6, items: [25] }),
   goot({ len: 60, c: 'red', pads: [[30, 0]] }),
-  goot({ len: 200, turn: 210, c: 'red', bank: 0.6, items: [100], warn: [[2, 0, 'KREISEL!']] }),   // tweede kreisel, de andere kant op
+  goot({ len: 200, turn: 210, c: 'red', bank: 0.6, items: [100], warn: [[2, 0, t('KREISEL!')]] }),   // tweede kreisel, de andere kant op
   goot({ len: 60, c: 'black' }),
   goot({ len: 80, turn: -80, c: 'red', bank: 0.5, items: [40] }),
   goot({ len: 70, turn: -60, c: 'red', bank: 0.45 }),
@@ -459,16 +460,16 @@ const DORP = [
   { len: 80, turn: -20, c: 'blue', items: [40] },
   { len: 70, c: 'red', hw: 5, dorp: true },                                   // het eerste straatje
   { len: 60, turn: 60, c: 'red', hw: 5, dorp: true, items: [30] },
-  { len: 40, c: 'red', slope: 0.5, hw: 5, dorp: true, trap: true, warn: [[0, 0, 'TRAP!']] },
+  { len: 40, c: 'red', slope: 0.5, hw: 5, dorp: true, trap: true, warn: [[0, 0, t('TRAP!')]] },
   { len: 60, c: 'red', hw: 6, dorp: true, brug: 30 },                         // onder de brug door
   { len: 80, turn: -70, c: 'red', hw: 5, dorp: true, items: [40] },
-  { len: 56, c: 'red', slope: 0, hw: 6, dorp: true, pads: [[18, 0]], jump: 46, big: true, gap: 30, warn: [[2, 0, 'OVER DE DAKEN!']] },
+  { len: 56, c: 'red', slope: 0, hw: 6, dorp: true, pads: [[18, 0]], jump: 46, big: true, gap: 30, warn: [[2, 0, t('OVER DE DAKEN!')]] },
   { len: 140, c: 'black', slope: 0.8, items: [100] },                         // landing onder het dorp
   { len: 80, turn: 50, c: 'red', items: [40] },
   { len: 60, c: 'red' },
   ...forkLoop(),
   { len: 60, c: 'red', hw: 5, dorp: true, items: [30] },                      // het tweede dorp
-  { len: 50, c: 'red', slope: 0.5, hw: 5, dorp: true, trap: true, warn: [[0, 0, 'TRAP!']] },
+  { len: 50, c: 'red', slope: 0.5, hw: 5, dorp: true, trap: true, warn: [[0, 0, t('TRAP!')]] },
   { len: 70, turn: 70, c: 'red', hw: 5, dorp: true, brug: 35 },
   { len: 60, c: 'red', hw: 6, dorp: true, trees: [[30, 0]] },                 // de boom op het dorpsplein
   { len: 80, turn: -60, c: 'red', hw: 5, dorp: true, items: [40] },
@@ -510,14 +511,14 @@ const BOOST = [
   // 3. Splitsing: veilige lus of de zwarte shortcut door de diepe sneeuw (alleen snel als je boost hebt)
   ...forkLoop(),
   // 4. De boostrij: drie platen op een rij, wie ze alle drie pakt, vliegt de slinger in
-  { len: 100, c: 'blue', pads: [[20, 0], [48, 0], [76, 0]], warn: [[2, 0, 'BOOSTRIJ!']] },
+  { len: 100, c: 'blue', pads: [[20, 0], [48, 0], [76, 0]], warn: [[2, 0, t('BOOSTRIJ!')]] },
   { len: 130, turn: 60, c: 'blue', bank: 0.2, items: [65] },
   { len: 140, turn: -95, c: 'blue', bank: 0.2 },
   { len: 30, c: 'blue', pads: [[14, -3]] },
   { len: 130, turn: 85, c: 'blue', bank: 0.2, items: [65] },
   { len: 90, turn: -50, c: 'blue', gates: [[14, 2.5], [38, -2.5], [62, 2.5]] },
   // 5. Tweede schans, over een spleet: zonder boost haal je het niet
-  { len: 70, c: 'red', pads: [[20, 0]], jump: 50, gap: 12, warn: [[4, 0, 'SPLEET: BOOST!']] },
+  { len: 70, c: 'red', pads: [[20, 0]], jump: 50, gap: 12, warn: [[4, 0, t('SPLEET: BOOST!')]] },
   { len: 60, c: 'red', items: [40] },
   { len: 120, turn: -70, c: 'red', bank: 0.3 },
   { len: 120, turn: 90, c: 'red', bank: 0.3, items: [60] },
@@ -537,9 +538,9 @@ const MUUR = [
   { len: 60, c: 'blue', mark: 'start' },
   { len: 70, turn: -45, c: 'red', items: [35] },
   // 1. De eerste muur en een haarspeld naar rechts
-  { len: 36, c: 'black', slope: 0, warn: [[2, 0, 'DE MUUR!']] },
+  { len: 36, c: 'black', slope: 0, warn: [[2, 0, t('DE MUUR!')]] },
   { len: 120, c: 'black', slope: 1.2 },
-  { len: 40, c: 'black', slope: 0.4, warn: [[4, 0, 'REMMEN!']] },
+  { len: 40, c: 'black', slope: 0.4, warn: [[4, 0, t('REMMEN!')]] },
   { len: 60, turn: 100, c: 'black', slope: 0.15, cliff: 'L' },               // haarspeld: afgrond aan de buitenkant
   { len: 50, c: 'blue', slope: 0.1, items: [25] },                            // even op adem: op blauw laadt de rem snel op
   // 2. Tweede muur en haarspeld naar links
@@ -564,7 +565,7 @@ const MUUR = [
   // 6. Vierde muur met een dubbele haarspeld: de rem moet twee keer
   { len: 36, c: 'black', slope: 0 },
   { len: 110, c: 'black', slope: 1.25 },
-  { len: 40, c: 'black', slope: 0.4, warn: [[4, 0, 'DUBBELE HAARSPELD']] },
+  { len: 40, c: 'black', slope: 0.4, warn: [[4, 0, t('DUBBELE HAARSPELD')]] },
   { len: 55, turn: 100, c: 'black', slope: 0.15, cliff: 'L' },
   { len: 40, c: 'blue', slope: 0.15 },
   { len: 60, turn: -100, c: 'black', slope: 0.15, cliff: 'R', items: [50] },
@@ -573,7 +574,7 @@ const MUUR = [
   { len: 120, turn: 85, c: 'black', slope: 0.7, cliff: 'L' },
   { len: 60, c: 'black', slope: 0.6, items: [30] },
   // 8. De Zwarte Muur: de langste en steilste val van het spel (200 m op 130%), en onderaan nog één haarspeld voor de finish
-  { len: 36, c: 'black', slope: 0, warn: [[2, 0, 'DE ZWARTE MUUR']] },
+  { len: 36, c: 'black', slope: 0, warn: [[2, 0, t('DE ZWARTE MUUR')]] },
   { len: 200, c: 'black', slope: 1.3 },
   { len: 50, c: 'black', slope: 0.35 },
   { len: 60, turn: -95, c: 'black', slope: 0.15, cliff: 'R', items: [40] },
@@ -591,54 +592,54 @@ const wig = (sgn) => [
 ];
 export const TRACKS = {
   flachau: {
-    name: 'Lawinepiste', btn: 'Lawinepiste', sub: 'Kemahdhöhe → Altenmarkt', hook: 'alles erin: lawine, kanon, schansen',
+    name: t('Lawinepiste'), btn: t('Lawinepiste'), sub: 'Kemahdhöhe → Altenmarkt', hook: t('alles erin: lawine, kanon, schansen'),
     course: FLACHAU,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   duwgraat: {
-    name: 'Rode Duwgraat', btn: 'Duwgraat', sub: 'graten, afgronden en smalle bruggen', hook: 'duw ze de afgrond in',
+    name: t('Rode Duwgraat'), btn: t('Duwgraat'), sub: t('graten, afgronden en smalle bruggen'), hook: t('duw ze de afgrond in'),
     course: DUWGRAAT,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)].map((g) => ({ ...g, cliff: 'LR' })), halfN: 2.2, trees: [], snow: [], item: null },   // smalle graat met slingers, geen diepe sneeuw (de brokken leken een muur)
   },
   ijsgrot: {
-    name: 'IJsgrot', btn: 'IJsgrot', sub: 'optakeling, duik en een grot van ijs', hook: 'rollercoaster-start, de hele race onder het ijs',
+    name: t('IJsgrot'), btn: t('IJsgrot'), sub: t('optakeling, duik en een grot van ijs'), hook: t('rollercoaster-start, de hele race onder het ijs'),
     course: IJSGROT,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 2.8, trees: [], snow: [], item: 150, cave: true },   // smalle zijgang, ook onder het ijs
   },
   vlieg: {
-    name: 'Vliegpiste', btn: 'Vliegpiste', sub: 'reuzenschansen, vliegen over het dal', hook: 'seconden lang vliegen',
+    name: t('Vliegpiste'), btn: t('Vliegpiste'), sub: t('reuzenschansen, vliegen over het dal'), hook: t('seconden lang vliegen'),
     course: VLIEG,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   lawine: {
-    name: 'Lawinevlucht', btn: 'Lawine', sub: 'de lawine zit iedereen op de hielen', hook: 'vluchten voor de lawine', lawine: true,
+    name: t('Lawinevlucht'), btn: t('Lawine'), sub: t('de lawine zit iedereen op de hielen'), hook: t('vluchten voor de lawine'), lawine: true,
     course: LAWINE,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
 };
 Object.assign(TRACKS, {
   bob: {
-    name: 'Bobsleebaan', btn: 'Bobslee', sub: 'een ijsgoot met muurhoge bochten', hook: 'je kan er niet af: puur snelheid en lijn',
+    name: t('Bobsleebaan'), btn: t('Bobslee'), sub: t('een ijsgoot met muurhoge bochten'), hook: t('je kan er niet af: puur snelheid en lijn'),
     course: BOB,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)].map((g) => ({ ...g, hw: 3 })), halfN: 2.8, trees: [], snow: [], item: 146, goot: true },   // smalle zijgoot
   },
   nacht: {
-    name: 'Nachtpiste', btn: 'Nacht', sub: 'in het donker, met koplamp en fakkels', hook: 'je ziet de bocht pas als je erin zit', night: true,
+    name: t('Nachtpiste'), btn: t('Nacht'), sub: t('in het donker, met koplamp en fakkels'), hook: t('je ziet de bocht pas als je erin zit'), night: true,
     course: NACHT,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   dorp: {
-    name: 'Dorpsafdaling', btn: 'Dorp', sub: 'straatjes, trappen en over de daken', hook: 'door het dorp, over het plein',
+    name: t('Dorpsafdaling'), btn: t('Dorp'), sub: t('straatjes, trappen en over de daken'), hook: t('door het dorp, over het plein'),
     course: DORP,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   boost: {
-    name: 'Blauwe Boostbaan', btn: 'Boost', sub: 'lange golven, boostplaten en poortjes', hook: 'lang en snel: boost is alles',
+    name: t('Blauwe Boostbaan'), btn: 'Boost', sub: t('lange golven, boostplaten en poortjes'), hook: t('lang en snel: boost is alles'),
     course: BOOST,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   muur: {
-    name: 'Zwarte Muur', btn: 'Muur', sub: 'steile muren en haarspeldbochten', hook: 'steil: zuinig met je rem',
+    name: t('Zwarte Muur'), btn: t('Muur'), sub: t('steile muren en haarspeldbochten'), hook: t('steil: zuinig met je rem'),
     course: MUUR,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
