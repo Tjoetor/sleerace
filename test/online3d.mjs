@@ -12,6 +12,7 @@ const url = `http://localhost:${srv.address().port}/?k=TEST&lokaal=1&kw=0&geenbe
 if (LAG) console.log(`met ${LAG} ms vertraging`);
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
 const ctx = await browser.newContext({ viewport: { width: 900, height: 560 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); } catch (e) {} });   // uitleg al gezien: het welkomvenster dekt anders de knoppen af
 // Een tabblad op de achtergrond krijgt geen animatieframes; in de test laten we beide tabbladen op een klok lopen.
 await ctx.addInitScript(() => {
   window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16);

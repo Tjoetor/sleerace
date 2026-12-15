@@ -9,6 +9,7 @@ const srv = serve3d();
 let fout = 0;
 for (const [w, h, big] of [[734, 300, 372], [667, 290, 355], [852, 393, 393], [1024, 768, 768], [1180, 820, 820]]) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true });
+  await page.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); } catch (e) {} });   // uitleg al gezien: het welkomvenster dekt anders de knoppen af
   await page.goto(`http://localhost:${srv.address().port}/?kw=2`); await page.waitForTimeout(7000);
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; }); await page.waitForTimeout(1200);
   const out = await page.evaluate(([w, big]) => {

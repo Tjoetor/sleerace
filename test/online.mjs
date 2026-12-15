@@ -14,6 +14,7 @@ const url = `http://localhost:${srv.address().port}/?k=` + (REAL ? 'TEST' + Math
 if (REAL) console.log('over het echte netwerk (Supabase)'); else if (LAG) console.log(`met ${LAG} ms vertraging`);
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', ...(REAL && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
 const ctx = await browser.newContext({ viewport: { width: 900, height: 560 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); } catch (e) {} });   // uitleg al gezien: het welkomvenster dekt anders de knoppen af
 // Een tabblad op de achtergrond krijgt geen animatieframes; in de test laten we beide tabbladen op een klok lopen.
 await ctx.addInitScript(() => {
   window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16);

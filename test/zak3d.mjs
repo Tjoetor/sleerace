@@ -7,6 +7,7 @@ const require = createRequire('/opt/npm-tools/node_modules/');
 const { chromium } = require('playwright');
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 600, height: 400 } });
+await page.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); } catch (e) {} });   // uitleg al gezien: het welkomvenster dekt anders de knoppen af
 page.on('pageerror', (e) => console.log('pageerror', e.message));
 const srv = serve3d(); await page.goto(`http://localhost:${srv.address().port}/?kw=0`); await page.waitForTimeout(8000);
 await page.evaluate(() => { window.requestAnimationFrame = () => 0; }); await page.waitForTimeout(1000);

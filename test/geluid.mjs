@@ -10,6 +10,7 @@ const html = readFileSync(new URL('../dist/index.html', import.meta.url));
 const srv = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(0);
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+await page.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); } catch (e) {} });   // uitleg al gezien: het welkomvenster dekt anders de knoppen af
 const errs = [], bad = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto(`http://localhost:${srv.address().port}/`);
 await page.waitForFunction(() => window.__game);
