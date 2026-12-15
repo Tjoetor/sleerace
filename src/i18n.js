@@ -229,6 +229,7 @@ const EN = {
  "Haar": "Hair",
  "Huid": "Skin",
  "Ogen": "Eyes",
+ "Bril": "Goggles",
  "Broek": "Pants",
  "Sjaal": "Scarf",
  "Slee": "Sled",

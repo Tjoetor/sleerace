@@ -4,14 +4,14 @@
 import * as THREE from 'three';
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 export const PARTS = ['jas', 'muts', 'haar', 'huid', 'ogen', 'broek', 'sjaal', 'slee'];
-export const LABEL = { jas: t('Jas'), muts: t('Muts'), haar: t('Haar'), huid: t('Huid'), ogen: t('Ogen'), broek: t('Broek'), sjaal: t('Sjaal'), slee: t('Slee') };
+export const LABEL = { jas: t('Jas'), muts: t('Muts'), haar: t('Haar'), huid: t('Huid'), ogen: t('Bril'), broek: t('Broek'), sjaal: t('Sjaal'), slee: t('Slee') };
 export const PALETTE = {
   jas: ['#d8322a', '#2f7de1', '#e91e8c', '#23b26d', '#ff8a1f', '#8e44ad', '#ffc928', '#16181d'],
   muts: ['#e8b54a', '#e5352b', '#ffffff', '#16181d', '#2f7de1', '#e91e8c', '#23b26d', '#ff8a1f'],
   haar: ['#5a3a22', '#f0d27a', '#1a1410', '#b4532a', '#8a6a4a', '#d9d9d9', '#e91e8c', '#2f7de1'],
   huid: ['#f6d7c3', '#f1c3a6', '#dca484', '#c99372', '#a66e4e', '#8d5a3c', '#6b4129', '#4a2c1c'],
-  ogen: ['#6b4226', '#2f7de1', '#3f9b5a', '#7a8794', '#9c7a3c', '#16181d', '#8e44ad', '#39c6f0'],
-  broek: ['#1c2740', '#16181d', '#3b3f46', '#5b2a86', '#a3262a', '#ffffff', '#2f7de1', '#23b26d'],
+  ogen: ['#ff7a3d', '#2f7de1', '#3f9b5a', '#c3ccd6', '#ffc928', '#16181d', '#8e44ad', '#e91e8c'],   // sinds 16 dec: het glas van de skibril
+  broek: ['#3b3f46', '#1c2740', '#16181d', '#5b2a86', '#a3262a', '#ffffff', '#2f7de1', '#23b26d'],
   sjaal: ['#3f7d4f', '#ffffff', '#ffc928', '#ff8a1f', '#2f7de1', '#e91e8c', '#e5352b', '#16181d'],
   slee: ['#c98a4b', '#7a4a28', '#e5352b', '#ffffff', '#2f7de1', '#16181d', '#23b26d', '#ffc928'],
 };
@@ -24,6 +24,35 @@ export function cleanLook(l) {
   return o;
 }
 export const lookKey = (l) => PARTS.map((k) => l[k]).join('');
+// de standaardkleuren van vóór 16 dec (oude model) tellen ook als "niet gekozen"
+const LEGACY = { ogen: '#6b4226', broek: '#1c2740' };
+export const isDefault = (l, k) => !l || l[k] === DEFAULT[k] || l[k] === LEGACY[k];
+
+// het oude kleurenpaar [jas, muts] van computer-sleeën en gasten als volledig uiterlijk; haar, huid, bril, broek en sjaal volgen vast uit het paar
+export function pairLook(pair) {
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0'), k = (pair[0] * 7 + pair[1] * 13) >>> 0, pick = (part, n, step) => PALETTE[part][Math.floor(k / step) % n];
+  return { jas: hex(pair[0]), muts: hex(pair[1]), haar: pick('haar', 5, 1), huid: pick('huid', 6, 5), ogen: pick('ogen', 8, 3), broek: pick('broek', 5, 11), sjaal: pick('sjaal', 8, 17), slee: DEFAULT.slee };
+}
+
+// Nieuw mannetje (16 dec 2026): de zones staan in een maskertextuur (zelfde uv als het model; rood = zone × 32:
+// 1 jas, 2 muts, 3 haar, 4 huid, 5 bril, 6 broek, 7 sjaal). Een gekozen kleur vervangt de kleur van de zone, de lichte en donkere plekken
+// van de geschilderde textuur (plooien, breisel, glans) blijven. Niet gekozen = de textuur zoals ze is. ref = hoe licht elke zone van zichzelf is.
+export const ZONES = ['jas', 'muts', 'haar', 'huid', 'ogen', 'broek', 'sjaal'];
+export function lookMaterial2(base, look, mask, ref) {
+  const m = base.clone(), lk = ZONES.map((k) => { const c = new THREE.Color(look[k]).convertLinearToSRGB(); return new THREE.Vector4(c.r, c.g, c.b, isDefault(look, k) ? 0 : 1); });
+  const u = { tMask: { value: mask }, uLk: { value: lk }, uRf: { value: ZONES.map((k) => ref[k] || 0.4) } };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = 'uniform sampler2D tMask; uniform vec4 uLk[7]; uniform float uRf[7];\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    { int ci = int(texture2D(tMask, vMapUv).r * 7.96875 + 0.5);
+      if (ci > 0 && ci < 8) { vec4 k = uLk[ci - 1];
+        if (k.a > 0.5) { vec3 t = pow(max(diffuseColor.rgb, 0.0), vec3(1.0 / 2.2)); float f = dot(t, vec3(0.3, 0.59, 0.11)) / uRf[ci - 1];
+          vec3 o = k.rgb * min(f, 1.25) + vec3(max(f - 1.25, 0.0) * 0.3);
+          diffuseColor.rgb = pow(clamp(o, 0.0, 1.0), vec3(2.2)); } } }`);
+  };
+  m.customProgramCacheKey = () => 'look3';
+  return m;
+}
 
 // scale/yoff: hoe de posities in de geometrie zich verhouden tot het model in cm (in het spel: meter, verschoven; zie view3d prepare)
 export function lookMaterial(base, look, scale = 1, yoff = 0) {

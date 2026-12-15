@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { lookMaterial, sledMaterial, lookKey, DEFAULT as LOOK0 } from './look.js';
+import { lookMaterial, lookMaterial2, pairLook, sledMaterial, lookKey, DEFAULT as LOOK0 } from './look.js';
+import { bakeAll, REF as KREF } from './kid2.js';
 import { DS, bankY, bankYi } from './track.js';
 import { buildProps, makeFlame, tickFlame, makeSparks, tickSparks } from './props.js';
 import { T } from './tune.js';
@@ -547,7 +548,7 @@ export function createView(canvas, W) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2).fill(0.05), 2)); g.setIndex(idx); g.computeVertexNormals();
     return g;
   }
-  const heroGeo = GOUD ? styTreeGeo(21) : heroTreeGeo(21), pisteTreeGeo = GOUD ? styTreeGeo(21, true) : heroTreeGeo(21, true);
+  const STY = QS.get('boom') === 'glad', heroGeo = STY ? styTreeGeo(21) : heroTreeGeo(21), pisteTreeGeo = STY ? styTreeGeo(21, true) : heroTreeGeo(21, true);   // Andy 16 dec: de echte bomen blijven (gladde boom alleen met ?boom=glad)
   // plaatje van de boom voor de verre bomen
   const impostorTex = (() => {
     const rt = new THREE.WebGLRenderTarget(256, 512, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
@@ -684,7 +685,7 @@ export function createView(canvas, W) {
   // zon schuin voor je (links), 26 graden hoog: tegenlicht, lange schaduwen naar je toe, glinsterende sneeuw, warm goudgeel zonlicht tegen koel blauwe schaduw (de hemel vult de schaduw blauw)
   const SUN_AZ = Number(QS.get('zaz') || -1.78), SUN_EL = Number(QS.get('zel') || (GOUD ? 0.34 : 0.55));   // ?zaz=&zel= om andere zonnestanden te proberen
   sunDir.set(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
-  const hemi = new THREE.HemisphereLight(GOUD ? 0xb9bdff : 0x96bfff, GOUD ? 0xf6e4ee : 0xdde7f5, GOUD ? 1.7 : 1.05); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(GOUD ? 0xa6bfff : 0x96bfff, GOUD ? 0xf1e6ea : 0xdde7f5, GOUD ? 1.5 : 1.05); scene.add(hemi);
   const HEMI_C = hemi.color.clone(), HEMI_I = hemi.intensity, CAVE_HEMI = new THREE.Color(0xc4e2ff);   // in de grot: lichter ijsblauw schijnsel
   const sun = new THREE.DirectionalLight(GOUD ? 0xffc894 : 0xffe4bd, GOUD ? 4.0 : 4.0); const SUN_I = sun.intensity;
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -881,6 +882,10 @@ export function createView(canvas, W) {
   // uiterlijk: een account-uiterlijk (object, zie look.js) of het oude kleurenpaar [jas, muts] van de computer-sleeën
   const lookMats = new Map();
   function kidMat(o, set) {
+    if (set.v2) {   // nieuw mannetje: kleurzones uit het masker; zonder keuze de textuur zoals ze is
+      const lk = o.lookObj || (o.tint ? pairLook(o.look) : null); if (!lk) return set.mat;
+      const key = set.mat.uuid + lookKey(lk); let m = lookMats.get(key); if (!m) { m = lookMaterial2(set.mat, lk, set.mask, KREF); lookMats.set(key, m); } return m;
+    }
     if (o.lookObj) { const key = set.mat.uuid + lookKey(o.lookObj); let m = lookMats.get(key); if (!m) { m = lookMaterial(set.mat, o.lookObj, 100, 10.2); lookMats.set(key, m); } return m; }
     return o.tint ? tintMat(set.mat, o.look) : set.mat;
   }
@@ -905,9 +910,12 @@ export function createView(canvas, W) {
     const mesh = (g, m, parent) => { const x = new THREE.Mesh(g, m); x.castShadow = true; x.receiveShadow = true; parent.add(x); return x; };
     for (const s of set.sled) { const x = mesh(s.g, woodMat(o, s.m), o.sled); x.userData.wood = s.m; }
     o.ropes = set.rope.map((s) => mesh(s.g, s.m, o.sled));
-    const mir = new THREE.Group(); mir.scale.x = -1; o.fig.add(mir);
-    const sit = mesh(set.sit, mat, o.fig), one = mesh(set.foot, mat, o.fig), both = mesh(set.both, mat, o.fig); mesh(set.foot, mat, mir);
-    o.pose = set.side < 0 ? { S: sit, L: one, R: mir, B: both } : { S: sit, L: mir, R: one, B: both };
+    if (set.v2) { o.pose = {}; for (const k of ['S', 'L', 'R', 'B']) o.pose[k] = mesh(set.pose[k], mat, o.fig); }
+    else {
+      const mir = new THREE.Group(); mir.scale.x = -1; o.fig.add(mir);
+      const sit = mesh(set.sit, mat, o.fig), one = mesh(set.foot, mat, o.fig), both = mesh(set.both, mat, o.fig); mesh(set.foot, mat, mir);
+      o.pose = set.side < 0 ? { S: sit, L: one, R: mir, B: both } : { S: sit, L: mir, R: one, B: both };
+    }
     for (const k in o.pose) o.pose[k].visible = k === 'S'; o.poseNow = 'S';
   }
   function buildFallback(o) { // als de modellen niet laden: de blokfiguur van de grijze versie, zodat het spel speelbaar blijft
@@ -917,10 +925,22 @@ export function createView(canvas, W) {
     box(0.5 * k, 0.6 * k, 0.36 * k, jacket, 0, 0.7 * k, 0.25 * k, o.fig); box(0.5 * k, 0.48 * k, 0.48 * k, 0xf0c9a0, 0, 1.28 * k, 0.22 * k, o.fig); box(0.56 * k, 0.2 * k, 0.54 * k, hat, 0, 1.6 * k, 0.22 * k, o.fig);
     box(0.19 * k, 0.19 * k, 0.72 * k, 0x34404f, -0.17 * k, 0.46 * k, -0.26 * k, o.fig); box(0.19 * k, 0.19 * k, 0.72 * k, 0x34404f, 0.17 * k, 0.46 * k, -0.26 * k, o.fig);
   }
+  // nieuw mannetje (16 dec): het model heeft een skelet; hier wordt het één keer in de vier houdingen gezet (kid2.js). De slee komt uit een eigen bestand.
+  function prepare2(kid, sled, mask) {
+    sled.scene.updateMatrixWorld(true); const out = { v2: true, sled: [], rope: [], mask };
+    sled.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); (/rope/i.test(o.material.name) ? out.rope : out.sled).push({ g, m: o.material }); });
+    const b = bakeAll(kid); if (b.mat.map) b.mat.map.anisotropy = MAXA; out.pose = b.geo; out.mat = b.mat; return out;
+  }
   const loader = new GLTFLoader(), load = (f) => loader.loadAsync('assets/' + f);
-  Promise.all(['kid_sled_hi.glb', 'kid_foot_hi.glb', 'kid_sled_lo.glb', 'kid_foot_lo.glb'].map(load)).then(([a, b, c, d]) => {
+  const modelFail = (e) => { console.warn('3D-modellen niet geladen, blokfiguren in de plaats:', e && e.message); MODEL.state = 'mislukt'; for (const o of riders.values()) buildFallback(o); };
+  const loadOld = () => Promise.all(['kid_sled_hi.glb', 'kid_foot_hi.glb', 'kid_sled_lo.glb', 'kid_foot_lo.glb'].map(load)).then(([a, b, c, d]) => {
     MODEL.hi = prepare(a, b); MODEL.lo = prepare(c, d); MODEL.state = 'klaar'; for (const o of riders.values()) buildModel(o);
-  }).catch((e) => { console.warn('3D-modellen niet geladen, blokfiguren in de plaats:', e && e.message); MODEL.state = 'mislukt'; for (const o of riders.values()) buildFallback(o); });
+  }).catch(modelFail);
+  if (QS.get('kind') === 'oud') loadOld();   // het mannetje van vóór 16 dec
+  else Promise.all([load('kid2_hi.glb'), load('kid2_lo.glb'), load('slee.glb'), new THREE.TextureLoader().loadAsync('assets/kid2_mask.png')]).then(([h, l, sl, mask]) => {
+    mask.flipY = false; mask.magFilter = mask.minFilter = THREE.NearestFilter; mask.generateMipmaps = false; mask.colorSpace = THREE.NoColorSpace; mask.needsUpdate = true;
+    MODEL.hi = prepare2(h, sl, mask); MODEL.lo = prepare2(l, sl, mask); MODEL.state = 'klaar'; for (const o of riders.values()) buildModel(o);
+  }).catch((e) => { console.warn('nieuw mannetje niet geladen, het oude in de plaats:', e && e.message); loadOld(); });
 
   const shadowGeo = new THREE.CircleGeometry(1.15, 16); shadowGeo.rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({ color: 0x24344d, transparent: true, opacity: 0.26, depthWrite: false });
