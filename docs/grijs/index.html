@@ -8,8 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sleerace">
 <title>Sleerace · grijs</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../favicon.png">
 <meta name="theme-color" content="#0d4fb8">
 <style>
   :root { --ink:#16202e; --blue:#2f7de1; --red:#e5352b; --black:#16181d; --orange:#ff8a1f; --ice:#39c6f0; --yellow:#ffc928; }
@@ -213,7 +213,7 @@
   #tips b { color:var(--yellow); font-size:1.6em; font-weight:900; letter-spacing:.04em; }
   #tips span { opacity:.9; }
   button.ico svg { width:1.1em; height:1.1em; display:block; }
-  #setPop .card { width:min(46em, 92vw); }
+  #setPop .card { width:min(56em, 94vw); }
   #setPop .seg span { flex:0 0 8em; text-align:left; }
   #startScr.online .s-mid { top:50%; } #startScr.online .pistes { display:none; }
   #lastTxt { font-size:1.4em !important; font-weight:900; color:var(--yellow); }
@@ -225,6 +225,15 @@
   .big { font-size:6.5em; font-weight:900; line-height:1.05; font-variant-numeric:tabular-nums; margin-top:.1em; }
   button { font:inherit; font-size:2em; font-weight:900; color:#16202e; background:var(--yellow); border:.14em solid #fff; border-radius:2em; padding:.45em 1.8em; margin-top:1em; box-shadow:0 .25em 0 #c9950d; pointer-events:auto; touch-action:manipulation; cursor:pointer; }
   button:active { transform:translateY(.15em); box-shadow:0 .1em 0 #c9950d; }
+  /* aanraakmaat (15 dec 2026): op een kleine iPhone maakt de schaal (1,25vw) knoppen te klein voor een kindervinger; elke knop minstens 44 pt */
+  #stage button:not(.ico):not(.del):not(.pk):not(.cupCard), #stage input:not([type=range]), #acct .ac > button, #acct .row button { min-height:44px; }
+  #stage button.link, #acct button.link { min-width:44px; }
+  /* pistes in de instellingen: tien knoppen passen niet op één rij, dus twee rijen van vijf; vensters scrollen als het scherm te laag is */
+  #setPop .seg:first-child { display:grid; grid-template-columns:8em repeat(5, minmax(0, 1fr)); } #setPop .seg:first-child span { grid-row:span 2; align-self:center; }
+  #setPop .seg:first-child button { font-size:.9em; padding:.3em .15em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  @media (max-height: 430px) { #setPop .card { padding:.5em 1.8em .7em; } #setPop h3 { font-size:1.8em; margin-bottom:.1em; min-height:44px; display:flex; align-items:center; justify-content:center; } #setPop .seg { margin-top:.25em; } 
+    #setPop .card { position:relative; } #setPop .btns { position:absolute; top:.5em; right:1.2em; } #setPop .btns button { margin:0; font-size:1.5em; } }
+  #setPop .card, #helpPop .card, #mePop .card { max-height:calc(100% - 1em); overflow-y:auto; touch-action:pan-y; }
 
   /* ---- accounts: aanmelden staand, met eigen maten (los van de HUD-schaal, die op liggend rekent) */
   #acct { position:fixed; inset:0; z-index:50; font-size:16px; overflow-y:auto; background:linear-gradient(rgba(15,23,34,.6), rgba(15,23,34,.9)); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); pointer-events:auto; }
