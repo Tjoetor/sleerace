@@ -62,5 +62,11 @@ await page.fill('#liPw', 'sneeuw'); await shot('2-inloggen'); await page.click('
 ok(true, 'inloggen met naam in kleine letters');
 await page.reload(); await page.waitForTimeout(800);
 ok(await vis('acDraai'), 'na herladen blijf je ingelogd');
+// account verwijderen: tweede tik nodig, daarna weg en terug op het welkomscherm
+await page.setViewportSize({ width: 696, height: 323 }); await page.waitForTimeout(500);
+await page.click('#meChip'); ok(await vis('meDel'), 'ACCOUNT VERWIJDEREN zichtbaar');
+await page.click('#meDel'); ok((await page.textContent('#meDel')).includes('ZEKER'), 'eerste tik vraagt bevestiging');
+await page.click('#meDel'); await page.waitForSelector('#acWelkom:not(.hide)');
+ok(await page.evaluate(() => !JSON.parse(localStorage.getItem('nep.spelers')).some((x) => x.naam === 'Lotte')), 'account Lotte verwijderd');
 ok(!errs.length, 'geen paginafouten ' + errs.join(' | '));
 await browser.close(); srv.close();

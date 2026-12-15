@@ -44,6 +44,11 @@ function real() {
     },
     async logIn(naam, pw) { const { error } = await c.auth.signInWithPassword({ email: mail(naam), password: pw }); if (error) throw new Error(nl(error)); return me(); },
     logOut: () => c.auth.signOut(),
+    async deleteMe() {
+      const { error } = await c.rpc('verwijder_mijn_account');
+      if (error) throw new Error(/function|does not exist|schema cache/i.test(error.message) ? 'Account verwijderen staat nog niet aan. Vraag het aan de beheerder van Sleerace.' : nl(error));
+      await c.auth.signOut();
+    },
     invite: () => rpc('nieuwe_uitnodiging'),
     setPassword: (naam, pw) => rpc('zet_wachtwoord', { p_naam: cleanName(naam), p_wachtwoord: pw }),
     async saveLook(look) { const { error } = await c.auth.updateUser({ data: { look } }); if (error) throw new Error(nl(error)); },
@@ -76,6 +81,7 @@ function fake() {
     },
     async logIn(naam, pw) { await wait(); const s = find(naam); if (!s || s.pw !== pw) throw new Error(nl('invalid login credentials')); put('sessie', s.naam); return meNow(); },
     logOut: async () => put('sessie', ''),
+    async deleteMe() { const m = meNow(); if (!m) throw new Error('niet ingelogd'); put('spelers', get('spelers', []).filter((x) => x.naam !== m.naam)); put('sessie', ''); },
     async invite() { const m = meNow(); if (!m) throw new Error('niet ingelogd'); const c = 'SNEEUW-' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); const codes = get('codes', {}); codes[c] = { van: m.naam }; put('codes', codes); return c; },
     async loadShop() { const m = meNow(); return m ? m.winkel : null; },
     async saveShop(winkel) { const sp = get('spelers', []), m = meNow(), s = m && sp.find((x) => x.naam === m.naam); if (!s) throw new Error('niet ingelogd'); s.winkel = winkel; put('spelers', sp); },

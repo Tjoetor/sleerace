@@ -485,7 +485,7 @@ if (ACCOUNT) {
   const pop = (on) => $('mePop').classList.toggle('hide', !on);
   $('meChip').addEventListener('click', () => {
     $('meTitle').textContent = me ? me.naam : lsGet('sleerace.naam'); $('meInv').classList.add('hide'); $('meInvite').classList.toggle('hide', !me);
-    $('meGuest').classList.toggle('hide', !!me); $('meAcct').classList.toggle('hide', !!me); $('meRename').classList.toggle('hide', !!me); $('meOut').classList.toggle('hide', !me);
+    $('meGuest').classList.toggle('hide', !!me); $('meAcct').classList.toggle('hide', !!me); $('meRename').classList.toggle('hide', !!me); $('meOut').classList.toggle('hide', !me); $('meDel').classList.toggle('hide', !me); $('meDel').dataset.sure = ''; $('meDel').textContent = 'ACCOUNT VERWIJDEREN'; $('meDelMsg').textContent = '';
     $('meAdmin').classList.add('hide'); $('meAdmBtn').classList.toggle('hide', !(me && me.beheerder)); $('admMsg').textContent = ''; pop(true);
   });
   $('meAcct').addEventListener('click', () => { pop(false); acShow('acWelkom'); });
@@ -498,6 +498,17 @@ if (ACCOUNT) {
   $('meAdmBtn').addEventListener('click', async () => {
     if ($('meAdmin').classList.contains('hide')) { $('meAdmin').classList.remove('hide'); return; }
     try { await ACC.setPassword($('admName').value, $('admPw').value); $('admMsg').textContent = 'Klaar: ' + cleanName($('admName').value) + ' kan inloggen met het nieuwe wachtwoord.'; $('admPw').value = ''; } catch (e) { $('admMsg').textContent = e.message; }
+  });
+  // account verwijderen (App Store-regel): eerst een tweede tik, dan is alles weg
+  $('meDel').addEventListener('click', async () => {
+    const b = $('meDel');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'ZEKER? TIK NOG EENS'; $('meDelMsg').textContent = 'Je account, je naam, je sleeër en je punten worden voorgoed gewist.'; return; }
+    b.disabled = true; b.textContent = 'EVEN WACHTEN…';
+    try {
+      await ACC.deleteMe(); try { localStorage.removeItem('sleerace.winkel.' + me.id); } catch (e) { /* geen opslag */ }
+      me = null; shopLoad(); pop(false); $('meChip').classList.add('hide'); if (ONLINE) $('nameIn').classList.remove('hide'); acShow('acWelkom'); $('acInvTip').textContent = 'Je account is verwijderd.';
+    } catch (e) { $('meDelMsg').textContent = e.message; }
+    b.disabled = false; b.dataset.sure = ''; b.textContent = 'ACCOUNT VERWIJDEREN';
   });
   $('meOut').addEventListener('click', async () => { await ACC.logOut(); me = null; shopLoad(); pop(false); $('meChip').classList.add('hide'); if (ONLINE) $('nameIn').classList.remove('hide'); acShow('acWelkom'); });
 }

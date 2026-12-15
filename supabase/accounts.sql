@@ -98,3 +98,14 @@ end $$;
 
 revoke execute on function public.nieuwe_uitnodiging() from anon;
 revoke execute on function public.zet_wachtwoord(text, text) from anon;
+
+-- Account verwijderen (15 dec 2026; de App Store eist dat een speler zijn account zelf kan verwijderen, in de app).
+-- Verwijdert de ingelogde speler helemaal: inlog, naam (spelers) en zijn uitnodigingen. Uiterlijk en punten staan in het account zelf en gaan mee.
+create or replace function public.verwijder_mijn_account() returns void
+language plpgsql volatile security definer set search_path = public, auth as $$
+begin
+  if auth.uid() is null then raise exception 'niet ingelogd'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke execute on function public.verwijder_mijn_account() from anon;
+grant execute on function public.verwijder_mijn_account() to authenticated;

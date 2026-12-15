@@ -166,6 +166,7 @@
   .cupShop { display:flex; align-items:center; justify-content:center; gap:.3em; margin:.5em 0 0; font-weight:800; opacity:.9; } .cupShop .coin { width:1.2em; height:1.2em; }
   .pauseBtn { position:absolute; left:calc(50% + 10em); top:1.3em; font-size:1em !important; width:3.6em !important; height:3.6em !important; min-width:44px; min-height:44px; pointer-events:auto; }
   .pauseBtn svg { width:1.7em; height:1.7em; }
+  button.danger { color:#ffb4a8; border-color:#ffb4a8; } #meDelMsg { color:#ffb4a8; font-weight:800; }
   #pausePop { z-index:40; } #pausePop .card { text-align:center; min-width:22em; } #pausePop h3 { font-size:2.4em; margin:.1em 0; } #psNote { font-weight:800; opacity:.85; margin:.2em 0 .8em; }
   #resRec { margin:.1em 0 0; font-weight:900; font-size:1.2em; opacity:.85; min-height:0; } #resRec.new { color:var(--yellow); opacity:1; font-size:1.5em; }
   .pk .rec { position:absolute; top:.5em; left:.5em; padding:.15em .5em; border-radius:.5em; background:rgba(18,28,44,.85); color:var(--yellow); font-size:.85em; font-weight:900; }
@@ -336,8 +337,8 @@
     <div class="pop hide" id="mePop"><div class="card panel">
       <h3 id="meTitle">Jij</h3>
       <div id="meInv"><p>Nodig een vriend uit. Hij of zij maakt dan zelf een account met deze code:</p><div id="meCode">…</div><p>De code werkt 14 dagen, voor één account.</p></div>
-      <div id="meAdmin" class="hide"><p>Beheer: nieuw wachtwoord voor een speler</p><input id="admName" placeholder="Naam" autocomplete="off"><input id="admPw" placeholder="Nieuw wachtwoord" autocomplete="off"><p id="admMsg"></p></div>
-      <p id="meGuest" class="hide">Je speelt als gast. Je punten en je sleeër blijven op dit toestel. Met een account heb je ze overal.</p><div class="btns"><button id="meLook" class="ghost">MIJN SLEEËR</button><button id="meInvite">UITNODIGEN</button><button id="meAcct" class="hide">ACCOUNT</button><button id="meRename" class="ghost hide">ANDERE NAAM</button><button id="meAdmBtn" class="ghost hide">WACHTWOORD ZETTEN</button><button id="meOut" class="ghost">UITLOGGEN</button><button id="meOk">KLAAR</button></div>
+      <p id="meDelMsg"></p><div id="meAdmin" class="hide"><p>Beheer: nieuw wachtwoord voor een speler</p><input id="admName" placeholder="Naam" autocomplete="off"><input id="admPw" placeholder="Nieuw wachtwoord" autocomplete="off"><p id="admMsg"></p></div>
+      <p id="meGuest" class="hide">Je speelt als gast. Je punten en je sleeër blijven op dit toestel. Met een account heb je ze overal.</p><div class="btns"><button id="meLook" class="ghost">MIJN SLEEËR</button><button id="meInvite">UITNODIGEN</button><button id="meAcct" class="hide">ACCOUNT</button><button id="meRename" class="ghost hide">ANDERE NAAM</button><button id="meAdmBtn" class="ghost hide">WACHTWOORD ZETTEN</button><button id="meOut" class="ghost">UITLOGGEN</button><button id="meDel" class="ghost danger">ACCOUNT VERWIJDEREN</button><button id="meOk">KLAAR</button></div>
     </div></div>
     <div class="pop hide" id="cupPop"><div class="card panel">
       <h3>Kampioenschap</h3><p class="cupHint">Kies een beker: 4 races na elkaar, punten na elke race. Win goud, zilver of brons.</p>
