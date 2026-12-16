@@ -20,7 +20,13 @@ const mirror = (pose) => pose.map(([b, ax, d]) => [b.startsWith('Left') ? 'Right
 const leg = (pose, side) => pose.filter(([b]) => b.startsWith(side) && /Leg|Foot/.test(b));
 const SIT = [...BODY, ...LEGS];
 const LEFT = [...BODY, ['Spine', 'z', -5], ...leg(LEGS, 'Right'), ...OUT];
-export const POSES = { S: SIT, L: LEFT, R: mirror(LEFT), B: [...BODY, ...OUT, ...mirror(OUT)] };
+// Crash (16 dec): het kind vliegt van de slee als een lappenpop. Geen bewegend skelet: vier vaste houdingen die elkaar snel afwisselen
+// terwijl het lijf tuimelt (ster, languit met de armen omhoog, en twee keer "één arm en één knie omhoog", links en rechts).
+const STAR = [['LeftArm', 'z', 78], ['RightArm', 'z', -78], ['LeftUpLeg', 'z', 32], ['RightUpLeg', 'z', -32], ['Head', 'x', -12]];
+const LONG = [['LeftArm', 'z', 128], ['RightArm', 'z', -128], ['LeftUpLeg', 'z', 7], ['RightUpLeg', 'z', -7]];
+const FLAIL = [['LeftArm', 'z', 115], ['RightArm', 'z', 22], ['RightArm', 'x', -40], ['LeftUpLeg', 'x', -75], ['LeftLeg', 'x', 85], ['RightUpLeg', 'x', 28], ['RightLeg', 'x', 45], ['Spine', 'z', 8]];
+export const CRASH = ['X', 'Z', 'Y', 'W'];   // in deze volgorde wisselen ze af
+export const POSES = { S: SIT, L: LEFT, R: mirror(LEFT), B: [...BODY, ...OUT, ...mirror(OUT)], X: STAR, Y: LONG, Z: FLAIL, W: mirror(FLAIL) };
 // hoe licht elke kleurzone van de textuur van zichzelf is (uit het zone-script, zie tools3d/kid2.mjs); nodig om een gekozen kleur even licht te maken
 export const REF = { jas: 0.228, muts: 0.615, haar: 0.237, huid: 0.559, ogen: 0.265, broek: 0.235, sjaal: 0.365 };
 // plaats in het frame van de slee (voorkant = -Z, zitvlak op ±0,27): draaien, schalen, verschuiven
@@ -60,7 +66,12 @@ export function bake(root, mesh) {
 export function bakeAll(gltf) {
   const root = gltf.scene; let mesh = null; root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
   const place = new THREE.Matrix4().compose(new THREE.Vector3(0, PLACE.y, PLACE.z), new THREE.Quaternion().setFromAxisAngle(AX.y, Math.PI), new THREE.Vector3(PLACE.scale, PLACE.scale, PLACE.scale));
-  const out = {};
-  for (const k in POSES) { applyPose(root, POSES[k]); const g = bake(root, mesh); g.applyMatrix4(place); out[k] = g; }
-  restPose(root); return { geo: out, mat: mesh.material };
+  const out = {}, hip = new THREE.Vector3(), inv = new THREE.Matrix4(); let hips = null, seat = null; root.traverse((o) => { if (o.isBone && o.name === 'Hips') hips = o; });
+  for (const k in POSES) {
+    applyPose(root, POSES[k]); const g = bake(root, mesh); g.applyMatrix4(place);
+    // waar het bekken zit in het frame van de slee; de crashhoudingen draaien rond hun bekken, niet rond de zitplaats
+    if (hips) { hips.getWorldPosition(hip).applyMatrix4(inv.copy(root.matrixWorld).invert()).applyMatrix4(place); if (k === 'S') seat = hip.clone(); if (CRASH.includes(k)) g.translate(-hip.x, -hip.y, -hip.z); }
+    out[k] = g;
+  }
+  restPose(root); return { geo: out, mat: mesh.material, seat: seat || new THREE.Vector3(0, 0.4, 0) };
 }

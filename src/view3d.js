@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lookMaterial, lookMaterial2, pairLook, sledMaterial, lookKey, DEFAULT as LOOK0 } from './look.js';
-import { bakeAll, REF as KREF } from './kid2.js';
+import { bakeAll, REF as KREF, CRASH } from './kid2.js';
 import { DS, bankY, bankYi, reliefH } from './track.js';
 import { buildProps, makeFlame, tickFlame, makeSparks, tickSparks } from './props.js';
 import { T } from './tune.js';
@@ -1080,7 +1080,7 @@ export function createView(canvas, W) {
     const mesh = (g, m, parent) => { const x = new THREE.Mesh(g, m); x.castShadow = true; x.receiveShadow = true; parent.add(x); return x; };
     for (const s of set.sled) { const x = mesh(s.g, woodMat(o, s.m), o.sled); x.userData.wood = s.m; }
     o.ropes = set.rope.map((s) => mesh(s.g, s.m, o.sled));
-    if (set.v2) { o.pose = {}; for (const k of ['S', 'L', 'R', 'B']) o.pose[k] = mesh(set.pose[k], mat, o.fig); }
+    if (set.v2) { o.pose = {}; for (const k in set.pose) o.pose[k] = mesh(set.pose[k], mat, o.fig); o.seat = set.seat; o.ragP = new THREE.Vector3(); o.ragBack = 0; }   // S, L, R, B en de vier crashhoudingen (kid2.js)
     else {
       const mir = new THREE.Group(); mir.scale.x = -1; o.fig.add(mir);
       const sit = mesh(set.sit, mat, o.fig), one = mesh(set.foot, mat, o.fig), both = mesh(set.both, mat, o.fig); mesh(set.foot, mat, mir);
@@ -1099,7 +1099,7 @@ export function createView(canvas, W) {
   function prepare2(kid, sled, mask) {
     sled.scene.updateMatrixWorld(true); const out = { v2: true, sled: [], rope: [], mask };
     sled.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); (/rope/i.test(o.material.name) ? out.rope : out.sled).push({ g, m: o.material }); });
-    const b = bakeAll(kid); if (b.mat.map) b.mat.map.anisotropy = MAXA; out.pose = b.geo; out.mat = b.mat; return out;
+    const b = bakeAll(kid); if (b.mat.map) b.mat.map.anisotropy = MAXA; out.pose = b.geo; out.mat = b.mat; out.seat = b.seat; return out;
   }
   const loader = new GLTFLoader(), load = (f) => loader.loadAsync('assets/' + f);
   // ---------- rotsen met sneeuwkap en chalets (16 dec) ----------
@@ -1394,7 +1394,12 @@ export function createView(canvas, W) {
     // voeten: de houding wisselt; sneeuw spuit op waar een voet sleept
     const down = [r.footL && !r.air, r.footR && !r.air];
     if (o.pose) {
-      const want = r.mode === 'crash' ? 'S' : (down[0] && down[1]) || r.braking ? 'B' : down[0] ? 'L' : down[1] ? 'R' : 'S';
+      // crash als lappenpop: in de lucht wisselen vier houdingen elkaar snel af (armen en benen zwaaien), in de sneeuw trappelen de benen
+      let want = (down[0] && down[1]) || r.braking ? 'B' : down[0] ? 'L' : down[1] ? 'R' : 'S';
+      if (r.mode === 'crash') {
+        const u = r.crashT / (r.crashDur || 2), fall = r.crashCause === 'afgrond' || r.crashCause === 'ravijn';
+        want = !o.pose.X ? 'S' : fall || u < 0.5 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : u < 0.84 ? LIEPOSE[Math.floor(r.crashT / 0.19) % 4] : 'S';
+      }
       if (want !== o.poseNow) { for (const key in o.pose) o.pose[key].visible = key === want; o.poseNow = want; }
       for (const m of o.ropes) m.visible = r.mode !== 'crash';
     }
@@ -1431,9 +1436,16 @@ export function createView(canvas, W) {
     }
     if (o.isPlayer && o.wasAir && !r.air && r.mode === 'race') camKick = Math.max(camKick, clamp(-o.vhAir * 0.035, 0.08, 0.4));   // landing: korte schok in het beeld
     if (o.isPlayer && r.mode === 'crash' && o.wasMode !== 'crash') camKick = 0.45;
+    if (r.mode === 'crash' && o.wasMode !== 'crash') { o.crashV = r.v; o.ragHit = 0; o.ragZ = 0; }
     if (near && o.wasAir && !r.air && r.mode === 'race') burst(x, y, z, 10 + clamp(-o.vhAir * 1.5, 0, 14), 2.5 + clamp(-o.vhAir * 0.2, 0, 3), 1.1, fwx * r.v * 0.4, fwz * r.v * 0.4);
     if (near && r.mode === 'crash' && r.crashCause !== 'afgrond' && r.crashCause !== 'ravijn') {   // crash: een grote wolk, en zolang het kind tuimelt blijft het stuiven
-      if (o.wasMode !== 'crash') burst(x + fwx * 1.5, y, z + fwz * 1.5, 18, 4.5, 1.6, fwx * (r.v * 0.6 + 2), fwz * (r.v * 0.6 + 2));
+      // lappenpop: een kleinere wolk die bij de slee blijft hangen, anders verdwijnt het vliegende kind in het wit
+      if (o.wasMode !== 'crash') { if (o.pose && o.pose.X) burst(x + fwx * 0.5, y, z + fwz * 0.5, 12, 3.4, 0.95, fwx * (r.v * 0.25 + 1), fwz * (r.v * 0.25 + 1)); else burst(x + fwx * 1.5, y, z + fwz * 1.5, 18, 4.5, 1.6, fwx * (r.v * 0.6 + 2), fwz * (r.v * 0.6 + 2)); }
+      else if (o.pose && o.pose.X) {   // lappenpop: een wolk bij elke stuiter, en stuiven zolang het kind door de sneeuw schuift
+        const u = r.crashT / (r.crashDur || 2), hit = u >= 0.5 ? 3 : u >= 0.41 ? 2 : u >= 0.26 ? 1 : 0, kx = x + fwx * o.ragZ, kz = z + fwz * o.ragZ;
+        if (hit > o.ragHit) { o.ragHit = hit; burst(kx, y, kz, [0, 11, 7, 5][hit], [0, 3.6, 2.8, 2.2][hit], [0, 1, 0.85, 0.75][hit], fwx * 3, fwz * 3); }
+        if (u > 0.5 && u < 0.8 && Math.random() < dtk * 26) spray(kx + rnd(0.5), y + 0.25, kz + rnd(0.5), fwx * 2 + rnd(1.2), 0.5 + Math.random() * 1.2, fwz * 2 + rnd(1.2), 1, 1);
+      }
       else if (r.crashT < 1.2 && Math.random() < dtk * 34) { const k = clamp(r.crashT / 1.5, 0, 1) * 1.7 * RS; spray(x + fwx * k + rnd(0.5), y + 0.3, z + fwz * k + rnd(0.5), fwx * r.v * 0.5 + rnd(1.5), 0.6 + Math.random() * 1.5, fwz * r.v * 0.5 + rnd(1.5), 1, 1.2); }
     }
     if (r.air) o.vhAir = Math.min(o.vhAir || 0, r.vh || 0); else o.vhAir = 0;
@@ -1442,13 +1454,43 @@ export function createView(canvas, W) {
     const f = o.fig;
     if (r.mode === 'crash' && (r.crashCause === 'afgrond' || r.crashCause === 'ravijn')) {
       o.root.position.y -= Math.min(70, r.crashT * r.crashT * 10); o.root.rotation.x += r.crashT * 2.2; o.root.rotation.z += r.crashDir * -r.crashT * 1.5;
-      f.position.set(0, 0.06, 0); f.rotation.set(0, 0, 0);
+      if (o.pose && o.pose.X) {   // het kind komt los van de slee en spartelt
+        const k = Math.min(1, r.crashT * 1.4);
+        f.position.set(o.seat.x + r.crashDir * 0.5 * k, 0.06 + o.seat.y + 1.1 * k, o.seat.z - 0.4 * k); f.rotation.set(-r.crashT * 3.1, 0, r.crashDir * r.crashT * 1.3);
+      } else { f.position.set(0, 0.06, 0); f.rotation.set(0, 0, 0); }
+    } else if (r.mode === 'crash' && o.pose && o.pose.X) {
+      // Lappenpop (16 dec): het kind vliegt over de voorkant van de slee, tuimelt, stuitert drie keer en blijft op zijn buik in de sneeuw liggen.
+      // De slee glijdt door tot bij het kind, dat er weer op springt. Alles hangt af van de tijd in de crash (u = 0..1): geen eigen natuurkunde,
+      // dus op elk toestel en online ziet het er hetzelfde uit. Maten in het frame van de slee (1 = 1,6 m in de wereld).
+      const u = clamp(r.crashT / (r.crashDur || 2), 0, 1), v0 = o.crashV || 15, seat = o.seat, LIE = 0.15;
+      const A = clamp(v0 * 0.14, 1.6, 3.4), H = clamp(v0 * 0.038, 0.6, 1.2), turns = v0 > 18 ? 2 : 1, side = r.crashDir * -0.5, flat = -(Math.PI / 2 + turns * Math.PI * 2);
+      if (u < 0.5) {
+        const fl = u / 0.5, e = Math.sin(fl * Math.PI / 2), arc = (a, b, h) => { const q = (u - a) / (b - a); return 4 * h * q * (1 - q); };
+        const up = u < 0.26 ? arc(0, 0.26, H) : u < 0.41 ? arc(0.26, 0.41, H * 0.35) : arc(0.41, 0.5, H * 0.12);
+        f.position.set(seat.x + side * e, lerp(0.06 + seat.y, LIE, fl) + up, seat.z - A * e);
+        f.rotation.set(flat * e, r.crashDir * 0.7 * Math.sin(fl * Math.PI), r.crashDir * 0.5 * Math.sin(fl * Math.PI * 2));
+        o.ragZ = A * e * RS;
+      } else if (u < 0.84) {   // op zijn buik, de slee komt aangegleden
+        const q = (u - 0.5) / 0.34, zz = lerp(A, 0.55, q);
+        f.position.set(seat.x + side * (1 - q * 0.6), LIE, seat.z - zz); f.rotation.set(-Math.PI / 2, 0, Math.sin(r.crashT * 13) * 0.08);
+        o.ragZ = zz * RS;
+      } else {   // terug op de slee: een sprongetje, in zithouding
+        const q = (u - 0.84) / 0.16, e = q * q * (3 - 2 * q);
+        f.position.set(side * 0.4 * (1 - e), lerp(LIE, 0.06, e) + 4 * 0.3 * q * (1 - q), -0.55 * (1 - e)); f.rotation.set(-0.5 * (1 - e), 0, 0);
+        o.ragZ = 0;
+      }
+      o.sled.rotation.y = Math.sin(r.crashT * 9) * 0.5 * (1 - Math.min(1, u * 2));
+      o.ragBack = u < 0.84 ? 1 : 0; if (o.ragBack) o.ragP.set(f.position.x - seat.x, f.position.y, f.position.z - seat.z);
     } else if (r.mode === 'crash') {
       const t = clamp(r.crashT / 1.5, 0, 1), back = clamp((r.crashT - 1.5) / 0.4, 0, 1);
       const hop = Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 1.9;
       f.position.set(r.crashDir * -1.3 * Math.sin(t * Math.PI / 2) * (1 - back), 0.06 + hop + 0.4 * Math.sin(t * Math.PI) * (1 - back), -1.7 * t * (1 - back));
       f.rotation.set(-t * Math.PI * 4 * (1 - back), 0, r.crashDir * t * Math.PI * 2 * (1 - back));
       o.sled.rotation.y = Math.sin(r.crashT * 9) * 0.5 * (1 - t);
+    } else if (o.ragBack > 0) {
+      // De crash is vroeger voorbij dan de animatie (een andere speler met een crashhelm: zijn toestel stuurt de duur niet mee): in een sprongetje terug op de slee.
+      o.ragBack = Math.max(0, o.ragBack - dt / 0.28); const q = 1 - o.ragBack, e = q * q * (3 - 2 * q);
+      f.position.set(o.ragP.x * (1 - e), lerp(o.ragP.y, 0.06, e) + 4 * 0.3 * q * (1 - q), o.ragP.z * (1 - e)); f.rotation.set(-0.5 * (1 - e), 0, 0); o.sled.rotation.y = 0;
     } else {
       f.position.set(0, 0.06, 0); f.rotation.set(r.braking ? 0.09 : 0, 0, 0); o.sled.rotation.y = 0;
     }
@@ -1457,6 +1499,7 @@ export function createView(canvas, W) {
     return { x, y: yb, z, th: F.th, sl: F.sl, rel };
   }
 
+  const LIEPOSE = ['Y', 'Z', 'Y', 'W'];   // languit in de sneeuw, om beurten een been omhoog
   // ---------- sleeën vlak voor de camera (tussen camera en speler) worden doorzichtig, zodat ze het beeld niet vullen ----------
   const CF = new THREE.Vector3(), CD = new THREE.Vector3();
   function ghostList(o) { // per slee eigen kopieën van de materialen; de gewone blijven gedeeld

@@ -103,6 +103,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.crashT += dt; r.time += dt;
     r.v += (T.crashSlide - r.v) * (1 - Math.exp(-2.5 * dt));
     const fall = r.crashCause === 'afgrond' || r.crashCause === 'ravijn', m = Math.min(2.2, (F.wr - F.wl) * 0.3);
+    r.crashDur = fall ? T.fallTime : T.crashTime;   // voor het beeld: hoe lang deze crash duurt (korter met de crashhelm)
     const tgt = clamp(r.d, F.wl + m, F.wr - m);
     if (r.crashCause === 'afgrond') r.d += r.crashDir * 2 * dt; else r.d += (tgt - r.d) * (1 - Math.exp(-3 * dt));
     adv();
