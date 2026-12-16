@@ -11,7 +11,7 @@ await page.addInitScript(() => localStorage.setItem('sleerace.uitleg', '1'));
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 const srv = serve3d(); const base = `http://localhost:${srv.address().port}/`;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FOUT ') + m); if (!c) process.exitCode = 1; };
-await page.goto(base + '?kw=0&p=duwgraat'); await page.waitForFunction(() => window.__game && window.__game.view.quality().modellen !== 'laden', null, { timeout: 120000 });
+await page.goto(base + '?kw=0&p=duwgraat&taal=nl'); await page.waitForFunction(() => window.__game && window.__game.view.quality().modellen !== 'laden', null, { timeout: 120000 });
 ok(!(await page.isVisible('#pauseBtn')), 'startscherm: geen pauzeknop');
 await page.click('#go'); await page.waitForFunction(() => window.__game.state === 'race', null, { timeout: 60000 });
 ok(await page.isVisible('#pauseBtn'), 'race: pauzeknop zichtbaar');

@@ -12,7 +12,7 @@ const srv = serve3d(); const base = `http://localhost:${srv.address().port}/`;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FOUT ') + m); if (!c) process.exitCode = 1; };
 const vis = (s) => page.isVisible(s);
 const ready = () => page.waitForFunction(() => window.__game && window.__game.view.quality().modellen !== 'laden', null, { timeout: 120000 });
-await page.goto(base + '?kw=0&p=boost'); await ready();
+await page.goto(base + '?kw=0&p=boost&taal=nl'); await ready();
 if (await vis('#helpPop')) await page.click('#helpOk');
 ok(await vis('#cupBtn'), 'knop KAMPIOENSCHAP op het startscherm');
 await page.click('#cupBtn'); await page.waitForTimeout(300); await page.screenshot({ path: out + '/1-kies.png' });

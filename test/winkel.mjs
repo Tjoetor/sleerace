@@ -8,7 +8,7 @@ const out = process.argv[2] || '/tmp/winkel'; mkdirSync(out, { recursive: true }
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext({ viewport: { width: 696, height: 323 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
-const srv = serve3d(), url = `http://localhost:${srv.address().port}/?kw=0`;
+const srv = serve3d(), url = `http://localhost:${srv.address().port}/?kw=0&taal=nl`;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FOUT ') + m); if (!c) process.exitCode = 1; };
 await page.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); } catch (e) { /* */ } });
 await page.goto(url); await page.waitForFunction(() => window.__game && window.__game.view.quality().modellen !== 'laden', null, { timeout: 120000 });
@@ -38,14 +38,14 @@ await page.click('[data-c="slee"]'); await page.click('[data-wear="slee0"]');
 ok(await page.evaluate(() => !window.__game.player.tune), 'terug naar de houten slee: geen effect meer');
 await page.reload(); await page.waitForFunction(() => window.__game);
 ok(await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('sleerace.winkel.gast')); return s.p === 53 && s.k.includes('slee1') && s.a.slee === 'slee0'; }), 'aankoop en keuze bewaard');
-// met een account (nep): de winkel hoort bij de speler, niet bij het toestel
+// tweede toestel met 500 punten en stuurboots (accounts staan uit sinds 16 dec: de winkel hoort bij het toestel)
 { const c2 = await browser.newContext({ viewport: { width: 696, height: 323 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p2 = await c2.newPage(); p2.on('pageerror', (e) => errs.push(e.message));
-  await p2.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); if (!localStorage.getItem('nep.spelers')) { localStorage.setItem('nep.spelers', JSON.stringify([{ naam: 'Andy', pw: 'geheim1', beheerder: true, winkel: { p: 500, t: 500, k: ['boot1'], a: { boots: 'boot1' } } }])); localStorage.setItem('nep.sessie', '"Andy"'); } } catch (e) { /* */ } });
-  await p2.goto(url + '&account=nep'); await p2.waitForFunction(() => window.__game && document.getElementById('ptsTxt').textContent === '500', null, { timeout: 120000 });
-  ok(await p2.evaluate(() => window.__game.player.tune.steerSpeed > window.__game.T.steerSpeed), 'account: 500 punten en de stuurboots van het account zijn actief');
+  await p2.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); if (!localStorage.getItem('sleerace.winkel.gast')) localStorage.setItem('sleerace.winkel.gast', JSON.stringify({ p: 500, t: 500, k: ['boot1'], a: { boots: 'boot1' } })); } catch (e) {} });
+  await p2.goto(url); await p2.waitForFunction(() => window.__game && document.getElementById('ptsTxt').textContent === '500', null, { timeout: 120000 });
+  ok(await p2.evaluate(() => window.__game.player.tune.steerSpeed > window.__game.T.steerSpeed), 'bewaard: 500 punten en de stuurboots zijn actief');
   await p2.click('#shopBtn'); await p2.click('[data-c="hoofd"]'); await p2.click('[data-buy="hoofd3"]'); await p2.click('[data-buy="hoofd3"]'); await p2.waitForTimeout(500);
-  ok(await p2.evaluate(() => { const w = JSON.parse(localStorage.getItem('nep.spelers'))[0].winkel; return w.p === 300 && w.k.includes('hoofd3') && w.a.hoofd === 'hoofd3'; }), 'account: skibril gekocht en bij het account bewaard');
+  ok(await p2.evaluate(() => { const w = JSON.parse(localStorage.getItem('sleerace.winkel.gast')); return w.p === 300 && w.k.includes('hoofd3') && w.a.hoofd === 'hoofd3'; }), 'skibril gekocht en bewaard');
   ok(await p2.evaluate(() => window.__game.player.stormMul === 0.5), 'skibril: sneeuwstorm duurt half zo lang');
-  await p2.screenshot({ path: out + '/8-account-hoofd.png' }); await c2.close(); }
+  await p2.screenshot({ path: out + '/8-hoofd.png' }); await c2.close(); }
 ok(errs.length === 0, 'geen fouten in de pagina' + (errs.length ? ': ' + errs.join(' | ') : ''));
 await browser.close(); srv.close();

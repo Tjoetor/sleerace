@@ -901,7 +901,7 @@ export function createView(canvas, W) {
     const baseMat = new THREE.MeshBasicMaterial({ map: baseTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const flowMat = new THREE.MeshBasicMaterial({ map: flowTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     const haloMat = new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0.42 });
+    const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0.6 });
     // een lap die de grond volgt: s0..s1 langs de baan, d0..d1 dwars; (u0..u1, v0..v1) = het stuk van de textuur
     const lap = (P, s0, s1, d0, d1, lift, mat, u1 = 1, v1 = 1, order = 1) => {
       const NS = Math.max(2, Math.ceil((s1 - s0) / 0.8)), NW = Math.max(2, Math.ceil((d1 - d0) / 0.8)), pos = [], uv = [], idx = [], rel = W.free && P === W.main;
