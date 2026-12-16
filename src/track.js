@@ -799,6 +799,9 @@ export function reliefH(W, s, d) {
   const fade = ss((Math.min(d - wl, wr - d)) / 9) * ss((s - 70) / 60) * ss((W.sFinish - 30 - s) / 80);
   if (fade <= 0) return 0;
   let h = 0.55 * (1 + Math.sin(s / 19 + Math.sin(d / 13) * 1.6)) + 0.4 * (1 + Math.sin(s / 41 - d / 23 + 1.7)) + 0.3 * (1 + Math.sin(d / 9.5 + s / 67));
+  // diepsneeuw (16 dec): duinen. Ruggen die met de helling mee kronkelen (dwars 19 m breed: daar valt het lage licht op) en ronde kussens.
+  // In de rijrichting blijft alles lang en flauw: je deint erover, je wordt er niet af gegooid.
+  h += 0.5 * (1 + Math.sin(d / 3.1 + 2.4 * Math.sin(s / 37) + 0.9 * Math.sin(d / 12 + s / 90))) + 0.32 * (1 + Math.sin(s / 9.5 + d / 6.3) * Math.sin(d / 5.2 - s / 26 + 0.8));
   for (const l of W.lips) { const u = (s - l.s) / l.ls; if (u <= -1 || u >= 0.45) continue; const v = (d - l.d) / l.ld; if (v <= -1 || v >= 1) continue; h += l.h * (u < 0 ? (1 + u) * (1 + u) : cbump(u / 0.45)) * cbump(v); }   // hol oplopen (je blijft aan de grond tot op de rand), dan kort afbreken: een schansje van sneeuw
   return h * fade;
 }
