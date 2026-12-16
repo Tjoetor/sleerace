@@ -158,7 +158,7 @@ const EN = {
  "Tik op een kamer om de naam te wijzigen. Rood kruisje = weghalen.": "Tap a room to rename it. Red cross = remove.",
  "Nieuwe naam": "New name",
  "Kamercode": "Room code",
- "bv. 9PJGJ72AKZ": "e.g. 9PJGJ72AKZ",
+ "bv. VANLAER": "e.g. VANLAER",
  "Weghalen": "Remove",
  "Kies een naam van 2 tot 12 letters of cijfers.": "Pick a name of 2 to 12 letters or numbers.",
  "GOOI!": "THROW!",

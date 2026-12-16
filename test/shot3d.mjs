@@ -9,8 +9,10 @@ const { chromium } = require('playwright');
 export function serve3d() {
   const root = process.cwd() + '/docs';
   return createServer((q, s) => {
-    const p = q.url.split('?')[0], f = root + (p === '/' ? '/index.html' : p);
-    if (!existsSync(f) || p.includes('..')) { s.statusCode = 404; return s.end('niet gevonden'); }
+    // zoals GitHub Pages: een map toont haar index.html, een onbekend adres toont 404.html (korte links zoals /vanlaer)
+    const p = q.url.split('?')[0]; let f = root + (p.endsWith('/') ? p + 'index.html' : p);
+    if (!p.includes('..') && !p.endsWith('/') && existsSync(f + '/index.html')) { s.statusCode = 301; s.setHeader('location', p + '/' + (q.url.includes('?') ? '?' + q.url.split('?')[1] : '')); return s.end(); }
+    if (!existsSync(f) || p.includes('..')) { s.statusCode = 404; if (!existsSync(root + '/404.html') || /\.[a-z0-9]+$/i.test(p)) return s.end('niet gevonden'); f = root + '/404.html'; }
     s.setHeader('content-type', f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.webp') ? 'image/webp' : 'model/gltf-binary'); s.end(readFileSync(f));
   }).listen(0);
 }

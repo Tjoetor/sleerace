@@ -4,6 +4,7 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { ALIAS } from './src/kamers.js';
 const swap = { name: 'view3d', setup(b) { b.onResolve({ filter: /^\.\/view\.js$/ }, (a) => ({ path: resolve(a.resolveDir, 'view3d.js') })); } };
 const r = await build({ define: { __STAGE__: '5' }, entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['safari15'], legalComments: 'none', loader: { '.mp3': 'base64' }, plugins: [swap] });
 // (16 dec) Het spel start twee beeldjes na het inlezen: zo staat het laadscherm (#splash) al op het scherm vóór de zware start van de 3D-motor.
@@ -12,4 +13,12 @@ const boot = `(()=>{let b=0;const go=()=>{if(b++)return;${r.outputFiles[0].text}
 const js = boot.replace(/<\/script/gi, '<\\/script');
 const html = readFileSync('src/index.template.html', 'utf8').replace('/*BUNDLE*/', () => js);
 writeFileSync('docs/index.html', html);
+// Korte links (src/kamers.js): docs/<NAAM>/index.html stuurt door naar de kamer met de echte code, en docs/404.html vangt andere schrijfwijzen
+// op (/vanlaer, /Vanlaer): GitHub Pages toont 404.html voor elk adres dat niet bestaat. Onbekende adressen gaan gewoon naar het spel.
+const kop = '<!doctype html>\n<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Sleerace">\n<title>Sleerace</title>\n';
+for (const [naam, code] of Object.entries(ALIAS)) {
+  mkdirSync(`docs/${naam}`, { recursive: true });
+  writeFileSync(`docs/${naam}/index.html`, `${kop}<script>(function(){var q=new URLSearchParams(location.search);q.set('k','${code}');location.replace('../?'+q+location.hash);})();</script>\n</head><body><a href="../?k=${code}">Naar Sleerace</a></body></html>\n`);
+}
+writeFileSync('docs/404.html', `${kop}<script>(function(){var A=${JSON.stringify(ALIAS)},s=location.pathname.split('/').filter(Boolean),n=(s[s.length-1]||'').toUpperCase().replace(/[^A-Z0-9]/g,''),base=/\\.github\\.io$/.test(location.hostname)&&s.length?'/'+s[0]+'/':'/';if(location.pathname===base)return;var q=new URLSearchParams(location.search);if(A[n])q.set('k',A[n]);var t=q.toString();location.replace(base+(t?'?'+t:'')+location.hash);})();</script>\n</head><body><a href="./">Naar Sleerace</a></body></html>\n`);
 console.log('3D docs/index.html', (html.length / 1024).toFixed(0), 'KB');

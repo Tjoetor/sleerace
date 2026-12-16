@@ -3,6 +3,7 @@ import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, 
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
+import { roomOf, aliasOf } from './kamers.js';
 import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey } from './look.js';
 import { createPreview } from './preview.js';
 import * as BK from './beker.js';
@@ -23,12 +24,12 @@ const nav = (q) => { try { sessionStorage.setItem('sleerace.nav', '1'); } catch 
 const Q = new URLSearchParams(location.search);
 let LINKROOM = '';   // kamer uit een gedeelde link die net geopend werd (koude start): een gast gaat er meteen heen
 { let inApp = false; try { inApp = !!sessionStorage.getItem('sleerace.nav'); sessionStorage.removeItem('sleerace.nav'); } catch (e) { /* geen opslag */ }
-  const k0 = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+  const k0 = roomOf((Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16));
   if (k0 && !inApp && !Q.has('lokaal') && !navigator.webdriver) {
     try { localStorage.setItem('sleerace.kamer', k0); } catch (e) { /* geen opslag */ }
     LINKROOM = k0; Q.delete('k'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : ''));
   } }
-const ROOM = (Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16), ONLINE = !!ROOM;
+const ROOM = roomOf((Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16)), ONLINE = !!ROOM;
 // Piste: ?p=duwgraat, anders de laatst gekozen. Een andere piste kiezen laadt de pagina opnieuw (het 3D-landschap wordt rond de baan gebouwd).
 // Online rijdt iedereen de piste van wie de race start: wie een andere heeft, laadt die automatisch.
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { /* geen opslag */ } return ''; };
@@ -322,13 +323,14 @@ if (ONLINE) {
   });
   lobbyUi();
   // De kamer staat in de lobby met haar naam (uit je favorieten) en code. Nog geen favoriet? Dan kan je ze hier bewaren met een naam.
-  const roomUi = () => { const f = favs().find((x) => x.code === ROOM); $('roomName').textContent = f ? f.naam : t('Kamer zonder naam'); $('roomCode').textContent = ROOM; $('favAdd').classList.toggle('hide', !!f); };
+  const roomUi = () => { const f = favs().find((x) => x.code === ROOM); $('roomName').textContent = f ? f.naam : t('Kamer zonder naam'); $('roomCode').textContent = aliasOf(ROOM) || ROOM; $('favAdd').classList.toggle('hide', !!f); };
   roomUi();
   $('favAdd').addEventListener('click', () => ask(t('Naam voor deze kamer'), t('bv. Met Viktor'), '', false, (n) => { setFavs([...favs().filter((x) => x.code !== ROOM), { naam: n, code: ROOM }]); roomUi(); }));
   $('roomOther').addEventListener('click', () => roomPop(true));
   // de lobbylink delen (iPhone: deelmenu; anders kopiëren)
   $('share').addEventListener('click', async () => {
-    const url = (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://tjoetor.github.io/sleerace/') + '?k=' + ROOM, b = $('share');   // in de app (Capacitor) is de pagina capacitor://localhost: deel dan de weblink
+    const root = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : 'https://tjoetor.github.io/sleerace/', kort = aliasOf(ROOM);
+    const url = kort ? root + kort : root + '?k=' + ROOM, b = $('share');   // kamer met een korte naam: de korte link (…/sleerace/VANLAER)   // in de app (Capacitor) is de pagina capacitor://localhost: deel dan de weblink
     try { if (navigator.share) { await navigator.share({ title: 'Sleerace', text: t('Race mee in mijn kamer!'), url }); return; } await navigator.clipboard.writeText(url); b.textContent = t('GEKOPIEERD!'); }
     catch (e) { if (e && e.name === 'AbortError') return; b.textContent = url; }
     setTimeout(() => { b.textContent = t('DEEL LINK'); }, 2500);
@@ -346,7 +348,7 @@ function favs() {
   return Array.isArray(l) ? l.filter((f) => f && f.code) : [{ naam: 'Gezin', code: '9PJGJ72AKZ' }];
 }
 function setFavs(l) { try { localStorage.setItem('sleerace.kamers', JSON.stringify(l)); } catch (e) { /* geen opslag */ } }
-const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+const cleanCode = (c) => roomOf(String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16));   // een korte naam (VANLAER) mag ook
 function goRoom(c) { c = cleanCode(c); if (!c || c === ROOM) { roomPop(false); return; } const q = new URLSearchParams(location.search); q.set('k', c); nav('?' + q.toString()); }
 let favEditing = false;
 function roomPop(on) {
@@ -356,13 +358,13 @@ function roomPop(on) {
   let last = ''; try { last = localStorage.getItem('sleerace.kamer') || ''; } catch (e) { /* geen opslag */ }
   if (!favEditing && last && last !== ROOM && !l.some((f) => f.code === last)) {
     const b = document.createElement('button'), n = document.createElement('b'), c = document.createElement('small'); b.className = 'fav last';
-    n.textContent = t('Laatste kamer'); c.textContent = last; b.append(n, c); b.addEventListener('click', () => goRoom(last)); box.append(b);
+    n.textContent = t('Laatste kamer'); c.textContent = aliasOf(last) || last; b.append(n, c); b.addEventListener('click', () => goRoom(last)); box.append(b);
   }
   $('favEdit').textContent = favEditing ? t('KLAAR') : t('AANPASSEN'); $('favEdit').classList.toggle('hide', !l.length);
   $('favHint').textContent = favEditing ? t('Tik op een kamer om de naam te wijzigen. Rood kruisje = weghalen.') : l.length ? t('Tik op een kamer om erheen te gaan.') : t('Nog geen kamers. Tik een code in of maak een nieuwe kamer.');
   l.forEach((f, i) => {
     const b = document.createElement('button'), n = document.createElement('b'), c = document.createElement('small');
-    b.className = 'fav' + (f.code === ROOM ? ' here' : '') + (favEditing ? ' edit' : ''); n.textContent = f.naam; c.textContent = f.code; b.append(n, c);
+    b.className = 'fav' + (f.code === ROOM ? ' here' : '') + (favEditing ? ' edit' : ''); n.textContent = f.naam; c.textContent = aliasOf(f.code) || f.code; b.append(n, c);
     if (favEditing) {   // aanpassen: tik op de kamer = nieuwe naam, rood kruisje = weghalen
       const x = document.createElement('span'); x.className = 'del'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', t('Weghalen')); x.innerHTML = '<svg viewBox="0 0 12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
       x.addEventListener('click', (e) => { e.stopPropagation(); setFavs(favs().filter((_, k) => k !== i)); roomPop(true); });
@@ -374,7 +376,7 @@ function roomPop(on) {
 }
 $('favEdit').addEventListener('click', () => { favEditing = !favEditing; roomPop(true); });
 $('roomClose').addEventListener('click', () => { favEditing = false; roomPop(false); });
-$('codeGo').addEventListener('click', () => ask(t('Kamercode'), t('bv. 9PJGJ72AKZ'), '', true, goRoom));
+$('codeGo').addEventListener('click', () => ask(t('Kamercode'), t('bv. VANLAER'), '', true, goRoom));
 // Tekst intikken (code, naam van een kamer) gebeurt in een balk bovenaan: het toetsenbord van de iPhone bedekt de onderste helft.
 let typDone = null;
 function ask(label, hint, val, code, done) {
