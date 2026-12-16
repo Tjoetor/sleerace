@@ -740,7 +740,7 @@ export function buildWorld(id = 'flachau') {
     for (let s = 420; s < end; s += 520 + rnd() * 200) { main.at(s, F); pads.push({ s, d: (rnd() * 2 - 1) * (F.wr - 14) }); }
     // geen boom op een lip, een ster of een plaat, en geen boom vlak na een lip (daar land je)
     const near = (o, q, ds, dd) => q.s - o.s < ds[1] && q.s - o.s > ds[0] && Math.abs(o.d - q.d) < dd;
-    for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; if (lips.some((l) => near(l, o, [-10, 45], 9)) || stars.some((q) => near(q, o, [-6, 6], 3.2)) || pads.some((q) => near(q, o, [-8, 14], 4))) obstacles.splice(i, 1); }
+    for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; if (lips.some((l) => near(l, o, [-10, 45], 9)) || stars.some((q) => near(q, o, [-6, 6], 3.2)) || pads.some((q) => near(q, o, [-10, 16], 5.5))) obstacles.splice(i, 1); }
   }
 
   return {
@@ -763,7 +763,7 @@ export function buildWorld(id = 'flachau') {
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: 1.5 })),
     obstacles,
     // boostplaat: eroverheen rijden geeft boost. De laatste ligt in de mond van de shortcut, vlak voor de diepe sneeuw, over de volle breedte: je kan ze niet missen.
-    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: 1.7, len: 6 })).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
+    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: free ? 3 : 1.7, len: free ? 8 : 6 })).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
     // poortje: ertussendoor rijden geeft een beetje boost
     gates: gates.map((g) => ({ path: 0, s: g.s, d: g.d, hw: 1.6 })),
     // diepe sneeuw (de shortcut is een ongeprepareerde zwarte piste): zonder boost zak je naar T.snowV. Door het eerste veld draagt de boostplaat je;

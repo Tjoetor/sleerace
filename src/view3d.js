@@ -835,6 +835,12 @@ export function createView(canvas, W) {
     return new THREE.MeshBasicMaterial({ map: t });
   }
   const woodD = lam(0x4a3626), orange = lam(0xff7a1a), snowL = lam(0xeef4fc);
+  const jumpTex = canvasTex(256, 128, (g, w, h) => {   // drie pijlen naar de lip toe (rechts in het plaatje = vooruit), wat verweerd zoals verf op sneeuw
+    g.clearRect(0, 0, w, h); g.lineJoin = 'miter';
+    for (let k = 0; k < 3; k++) { const x = 28 + k * 78; g.beginPath(); g.moveTo(x, 12); g.lineTo(x + 50, h / 2); g.lineTo(x, h - 12); g.lineWidth = 22; g.strokeStyle = `rgba(255,${112 + k * 14},26,${0.6 + k * 0.16})`; g.stroke(); }
+    g.globalCompositeOperation = 'destination-out'; let sd = 9; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.5})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 3, 1.5); }
+  });
   for (const j of W.jumps) { // schans: sneeuw met oranje zijkanten en een oranje rand op de lip
     const P = W.paths[j.path]; P.at(j.s, F);   // de schans ligt rond j.s, van j.s - len/2 tot de lip op j.s + len/2, net als in sim.js (stond een halve schans te vroeg)
     const jw = Math.min(j.hw, (F.wr - F.wl) / 2 - 0.3);   // een schans voor een ravijn is zo breed als de piste
@@ -842,7 +848,12 @@ export function createView(canvas, W) {
     const g = new THREE.ExtrudeGeometry(sh, { depth: jw * 2, bevelEnabled: false }); g.translate(-j.len / 2, 0, -jw);
     const m = new THREE.Mesh(g, [orange, snowL]); m.castShadow = true; m.receiveShadow = true;
     const lip = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, jw * 2), orange); lip.position.set(j.len / 2 - 0.22, j.h + 0.02, 0); lip.rotation.z = Math.atan(j.h / j.len); m.add(lip);
-    for (const k of [0.25, 0.5]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, jw * 2), orange); st.position.set(-j.len / 2 + j.len * k, j.h * k + 0.02, 0); st.rotation.z = Math.atan(j.h / j.len); m.add(st); }
+    { // pijlen in oranje sneeuwverf op de aanloop (16 dec): geen losse planken meer
+      const L = Math.hypot(j.len, j.h), tx = jumpTex.clone(); tx.needsUpdate = true; tx.repeat.set(1, Math.max(1, Math.round(jw * 2 / 3.6)));
+      const pg = new THREE.PlaneGeometry(L * 0.8, jw * 2 - 0.3); pg.rotateX(-Math.PI / 2);
+      const st = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      st.position.set(-L * 0.06, j.h / 2 + 0.03 - j.h * 0.06, 0); st.rotation.z = Math.atan(j.h / j.len); m.add(st);
+    }
     m.position.set(F.x + Math.cos(F.th) * j.d, F.y, F.z + Math.sin(F.th) * j.d);
     m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl);
     scene.add(m);
@@ -854,9 +865,67 @@ export function createView(canvas, W) {
     m.position.set(F.x + Math.cos(F.th) * d, F.y + h / 2 + (W.free && P === W.main ? reliefH(W, s, d) + 0.12 : 0), F.z + Math.sin(F.th) * d);
     m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); scene.add(m); return m;
   };
-  for (const p of W.pads || []) {   // boostplaat: blauwe strook met drie witte pijlstrepen
-    const P = W.paths[p.path]; strip(P, p.s, p.d, p.hw * 2, p.len, 0.06, 0x39c6f0);
-    for (const k of [-1.8, 0, 1.8]) strip(P, p.s + k, p.d, p.hw * 1.3, 0.45, 0.1, 0xffffff);
+  // boostplaat (16 dec, naar still 2): een plaat van blauw ijs met een gouden rand die op de sneeuw ligt en de grond volgt (ook de duinen van de
+  // free ride), met gouden pijlen die naar voren lopen en een warme gloed eromheen. Geen licht, geen schaduw: het kost het toestel bijna niets.
+  const padFlow = []; let padT = 0, flowTexRef = null;
+  {
+    const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    const baseTex = canvasTex(256, 448, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      rr(g, 18, 18, w - 36, h - 36, 30);
+      const ice = g.createLinearGradient(0, h, 0, 0); ice.addColorStop(0, '#12309c'); ice.addColorStop(0.45, '#1f6fe6'); ice.addColorStop(1, '#49c4ff'); g.fillStyle = ice; g.fill();
+      g.save(); g.clip();
+      let sd = 77; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+      for (let i = 0; i < 7; i++) { const x = rnd() * w, gr = g.createLinearGradient(x, 0, x + 60, 0); gr.addColorStop(0, 'rgba(160,225,255,0)'); gr.addColorStop(0.5, 'rgba(160,225,255,0.22)'); gr.addColorStop(1, 'rgba(160,225,255,0)'); g.fillStyle = gr; g.save(); g.transform(1, 0, -0.5, 1, 0, 0); g.fillRect(x - 40, 0, 60, h); g.restore(); }   // schuine lichtbanen in het ijs
+      for (let i = 0; i < 260; i++) { const a = rnd(); g.fillStyle = `rgba(235,250,255,${0.25 + a * 0.6})`; const r = a > 0.93 ? 2.2 : 1; g.fillRect(rnd() * w, rnd() * h, r, r); }   // ijskristallen
+      const mid = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, h * 0.55); mid.addColorStop(0, 'rgba(120,215,255,0.35)'); mid.addColorStop(1, 'rgba(120,215,255,0)'); g.fillStyle = mid; g.fillRect(0, 0, w, h);
+      g.restore();
+      const gold = g.createLinearGradient(0, 0, w, h); gold.addColorStop(0, '#fff3b0'); gold.addColorStop(0.35, '#ffc83a'); gold.addColorStop(0.7, '#ff9a1c'); gold.addColorStop(1, '#ffe07a');
+      rr(g, 18, 18, w - 36, h - 36, 30); g.shadowColor = 'rgba(255,170,30,0.9)'; g.shadowBlur = 16; g.lineWidth = 13; g.strokeStyle = gold; g.stroke(); g.shadowBlur = 0;
+      rr(g, 15, 15, w - 30, h - 30, 32); g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,252,225,0.9)'; g.stroke();
+    });
+    const flowTex = canvasTex(256, 128, (g, w, h) => {   // één pijl per tegel; de tegel herhaalt zich over de lengte en schuift naar voren
+      g.clearRect(0, 0, w, h); g.lineJoin = 'miter'; g.lineCap = 'butt';
+      const arrow = (dy) => { g.beginPath(); g.moveTo(26, 92 + dy); g.lineTo(128, 30 + dy); g.lineTo(230, 92 + dy); };
+      for (const dy of [0, h, -h]) {   // ook de buren, zodat de gloed over de naad van de tegel doorloopt
+        arrow(dy); g.shadowColor = 'rgba(255,150,20,0.95)'; g.shadowBlur = 14; g.lineWidth = 30; g.strokeStyle = '#ffab1f'; g.stroke(); g.shadowBlur = 0;
+        arrow(dy); g.lineWidth = 19; g.strokeStyle = '#ffd95a'; g.stroke();
+        arrow(dy - 4); g.lineWidth = 6; g.strokeStyle = 'rgba(255,253,230,0.95)'; g.stroke();
+      }
+    });
+    const haloTex = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 6, 64, 64, 64); gr.addColorStop(0, 'rgba(255,205,110,0.5)'); gr.addColorStop(0.45, 'rgba(255,170,70,0.2)'); gr.addColorStop(1, 'rgba(255,170,70,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+    const beamTex = canvasTex(64, 256, (g) => {   // lichtzuil (alleen free ride): zo zie je de plaat liggen in de brede kom
+      const up = g.createLinearGradient(0, 256, 0, 0); up.addColorStop(0, 'rgba(255,215,130,0.55)'); up.addColorStop(0.35, 'rgba(255,200,110,0.22)'); up.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = up; g.fillRect(0, 0, 64, 256);
+      const side = g.createLinearGradient(0, 0, 64, 0); side.addColorStop(0, 'rgba(0,0,0,1)'); side.addColorStop(0.5, 'rgba(0,0,0,0)'); side.addColorStop(1, 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = side; g.fillRect(0, 0, 64, 256);
+    });
+    const baseMat = new THREE.MeshBasicMaterial({ map: baseTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const flowMat = new THREE.MeshBasicMaterial({ map: flowTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const haloMat = new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0.42 });
+    // een lap die de grond volgt: s0..s1 langs de baan, d0..d1 dwars; (u0..u1, v0..v1) = het stuk van de textuur
+    const lap = (P, s0, s1, d0, d1, lift, mat, u1 = 1, v1 = 1, order = 1) => {
+      const NS = Math.max(2, Math.ceil((s1 - s0) / 0.8)), NW = Math.max(2, Math.ceil((d1 - d0) / 0.8)), pos = [], uv = [], idx = [], rel = W.free && P === W.main;
+      for (let i = 0; i <= NS; i++) {
+        const s = s0 + (s1 - s0) * i / NS; P.at(s, F); const cx = Math.cos(F.th), sx = Math.sin(F.th);
+        for (let j = 0; j <= NW; j++) { const d = d0 + (d1 - d0) * j / NW; pos.push(F.x + cx * d, F.y + bankY(F, d) + (rel ? reliefH(W, s, d) : 0) + lift, F.z + sx * d); uv.push(u1 * j / NW, v1 * i / NS); }
+      }
+      for (let i = 0; i < NS; i++) for (let j = 0; j < NW; j++) { const a = i * (NW + 1) + j, b = a + 1, c = a + NW + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+      const m = new THREE.Mesh(g, mat); m.renderOrder = order; scene.add(m); return m;
+    };
+    for (const p of W.pads || []) {
+      const P = W.paths[p.path], n = Math.max(1, Math.round(p.hw / 2.6)), lift = W.free && P === W.main ? 0.1 : 0.05, s0 = p.s - p.len / 2, s1 = p.s + p.len / 2;   // een brede plaat = platen naast elkaar
+      lap(P, s0 - 2.2, s1 + 2.2, p.d - p.hw - 2.2, p.d + p.hw + 2.2, lift * 0.6, haloMat, 1, 1, 1);
+      for (let k = 0; k < n; k++) {
+        const d0 = p.d - p.hw + 2 * p.hw * k / n, d1 = p.d - p.hw + 2 * p.hw * (k + 1) / n, w = d1 - d0;
+        lap(P, s0, s1, d0, d1, lift, baseMat, 1, 1, 2);
+        padFlow.push(lap(P, s0 + p.len * 0.075, s1 - p.len * 0.075, d0 + w * 0.13, d1 - w * 0.13, lift + 0.01, flowMat, 1, 3, 3)); flowTexRef = flowTex;
+      }
+      if (W.free && P === W.main) {   // lichtzuil: twee gekruiste vlakken
+        P.at(p.s, F); const y = F.y + reliefH(W, p.s, p.d), x = F.x + Math.cos(F.th) * p.d, z = F.z + Math.sin(F.th) * p.d;
+        for (const a of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(p.hw * 2, 15), beamMat); b.position.set(x, y + 7.5, z); b.rotation.y = -F.th + a; b.renderOrder = 4; scene.add(b); }
+      }
+    }
   }
   (W.gates || []).forEach((q, i) => {   // poortje: twee stokken met een vlagje, om en om rood en blauw
     const P = W.paths[q.path]; P.at(q.s, F); const hex = i % 2 ? 0x2f7de1 : 0xe5352b;
@@ -1464,7 +1533,23 @@ export function createView(canvas, W) {
   let boxMesh = null, boxes = null, glows = [], spin = 0;
   function setBoxes(list) {
     boxes = list; if (!list.length) return;
-    boxMesh = new THREE.InstancedMesh(flakeGeo(), new THREE.MeshStandardMaterial({ color: 0xbfeeff, emissive: 0x2aa9e8, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.1 }), list.length);
+    // itemblok (16 dec, naar still 2): een blok blauw ijs met een gouden rand en op elke kant een sneeuwvlok; het gloeit van binnenuit
+    const iceTex = canvasTex(256, 256, (g, w, h) => {
+      const bg = g.createLinearGradient(0, h, w, 0); bg.addColorStop(0, '#1746c4'); bg.addColorStop(0.55, '#2b8cf2'); bg.addColorStop(1, '#63d2ff'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      const mid = g.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, 150); mid.addColorStop(0, 'rgba(170,235,255,0.75)'); mid.addColorStop(1, 'rgba(170,235,255,0)'); g.fillStyle = mid; g.fillRect(0, 0, w, h);
+      let sd = 41; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+      for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(240,252,255,${0.2 + rnd() * 0.6})`; g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6); }
+      g.save(); g.translate(w / 2, h / 2); g.strokeStyle = '#ffffff'; g.lineCap = 'round'; g.shadowColor = 'rgba(255,255,255,0.9)'; g.shadowBlur = 10;
+      for (let a = 0; a < 6; a++) {
+        g.save(); g.rotate(a * Math.PI / 3); g.lineWidth = 11; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -80); g.stroke();
+        g.lineWidth = 8; for (const [r, l] of [[-36, 22], [-58, 16]]) { g.beginPath(); g.moveTo(0, r); g.lineTo(-l, r - l); g.moveTo(0, r); g.lineTo(l, r - l); g.stroke(); }
+        g.restore();
+      }
+      g.restore(); g.shadowBlur = 0;
+      const gold = g.createLinearGradient(0, 0, w, h); gold.addColorStop(0, '#fff3b0'); gold.addColorStop(0.4, '#ffc83a'); gold.addColorStop(0.75, '#ff9a1c'); gold.addColorStop(1, '#ffe07a');
+      g.lineWidth = 22; g.strokeStyle = gold; g.strokeRect(0, 0, w, h); g.lineWidth = 2; g.strokeStyle = 'rgba(255,253,230,0.85)'; g.strokeRect(13, 13, w - 26, h - 26);
+    });
+    boxMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), new THREE.MeshStandardMaterial({ map: iceTex, emissive: 0xffffff, emissiveMap: iceTex, emissiveIntensity: 0.6, roughness: 0.2, metalness: 0.05 }), list.length);
     boxMesh.frustumCulled = false; boxMesh.castShadow = true; scene.add(boxMesh);
     for (const b of list) { W.paths[b.path].at(b.s, F); b.w = [F.x + Math.cos(F.th) * b.d, F.y + 1.45, F.z + Math.sin(F.th) * b.d]; b.th = F.th; const sp = new THREE.Sprite(glowMat); sp.scale.setScalar(3.6); sp.position.set(b.w[0], b.w[1], b.w[2]); scene.add(sp); glows.push(sp); }
   }
@@ -1629,11 +1714,12 @@ export function createView(canvas, W) {
     sky.position.copy(camera.position);
     const cb = bandOf(camera.position.z);
     if (cb !== lastBand) { lastBand = cb; for (const [k, hero, imp] of treeLod) { const nearBand = Math.abs(k - cb) <= 1; hero.visible = nearBand; imp.visible = !nearBand; } }
+    if (padFlow.length) { padT = (padT + dt * 1.6) % 1; flowTexRef.offset.y = -padT; }
     if (boxMesh) {
       spin += dt * 2;
       boxes.forEach((b, i) => {
         const sc = b.cd > 0.3 ? 0.0001 : b.cd > 0 ? 1 - b.cd / 0.3 * 0.999 : 1;   // groeit zichtbaar terug in de laatste 0,3 s
-        S.setScalar(sc * 1.05); Q.setFromAxisAngle(YAX, spin + i - b.th); M.compose(V.set(b.w[0], b.w[1], b.w[2]), Q, S); boxMesh.setMatrixAt(i, M);
+        S.setScalar(sc * 1.05); Q.setFromAxisAngle(YAX, spin * 0.6 + i - b.th); M.compose(V.set(b.w[0], b.w[1] + Math.sin(spin * 1.2 + i * 1.7) * 0.1, b.w[2]), Q, S); boxMesh.setMatrixAt(i, M);   // het blok draait traag en deint
         glows[i].visible = sc > 0.5 && Math.abs(b.w[2] - camera.position.z) < 320;
       });
       boxMesh.instanceMatrix.needsUpdate = true;
