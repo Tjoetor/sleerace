@@ -43,7 +43,7 @@
   .fin #piste { margin-top:.6em; font-size:1.1em; }
   /* kaartje van de afdaling: start boven, finish onder, een bolletje per slee */
   .map { position:absolute; left:1.6em; border-radius:1.1em; background:rgba(18,28,44,.42); border:.14em solid rgba(255,255,255,.75); }
-  .map svg { display:block; filter:drop-shadow(0 .12em .2em rgba(10,20,40,.45)); }
+  .map svg { display:block; }   /* geen schaduwfilter: het kaartje verandert tijdens de race en dan moet Safari de filter telkens opnieuw rekenen */
   .map text { font-weight:900; fill:#fff; text-anchor:middle; font-family:inherit; }
 
   .right { position:absolute; right:2em; top:1.2em; text-align:right; font-weight:900; line-height:1; }
@@ -186,7 +186,7 @@
   #startScr.online h2 { font-size:2.6em; }
 
   /* startscherm zoals bij mobiele racegames: titel, piste en een grote START; uitleg (?) en instellingen (tandwiel) in een eigen venster */
-  #stage:has(#startScr:not(.hide)) .hud { opacity:0; }
+  #stage.inMenu .hud { opacity:0; }   /* inMenu zet main.js zolang het startscherm open is (was :has(), dat Safari bij elke wijziging in het spelbeeld opnieuw moest nakijken) */
   #startScr { display:block; padding:0; background:linear-gradient(rgba(15,23,34,.55), rgba(15,23,34,.15) 40%, rgba(15,23,34,.6)); }
   .s-top { position:absolute; left:2em; right:2em; top:1.4em; display:flex; justify-content:space-between; align-items:flex-start; }
   .s-title { text-align:left; }
@@ -337,11 +337,11 @@
   button.ghost, .seg button { color:#fff; background:linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.1)); border-color:rgba(255,255,255,.85); box-shadow:0 .2em 0 rgba(14,8,48,.55), inset 0 .08em 0 rgba(255,255,255,.4); }
   button.ghost:active, .seg button:active { box-shadow:0 .06em 0 rgba(14,8,48,.55); }
   .seg button.sel { color:#0b2a4a; background:linear-gradient(#c9f5ff, #53caff); border-color:#fff; box-shadow:0 .2em 0 var(--iceEdge), inset 0 .1em 0 rgba(255,255,255,.8); }
-  button.ico { background:linear-gradient(rgba(255,255,255,.32), rgba(255,255,255,.12)); border:.07em solid rgba(255,255,255,.9); box-shadow:0 .1em 0 rgba(14,8,48,.55), inset 0 .05em 0 rgba(255,255,255,.4); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+  button.ico { background:linear-gradient(rgba(255,255,255,.32), rgba(255,255,255,.12)); border:.07em solid rgba(255,255,255,.9); box-shadow:0 .1em 0 rgba(14,8,48,.55), inset 0 .05em 0 rgba(255,255,255,.4); }   /* geen wazig glas: de pauzeknop staat boven het lopende spelbeeld en dat kost op iPhone elk beeld een extra doorgang (haperen, 16 dec) */
   .how div { background:linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.08)); border:1px solid rgba(255,255,255,.3); }
   /* startscherm */
   #startScr::before { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(to bottom, rgba(40,28,98,.78), rgba(40,28,98,.1) 36%, rgba(40,28,98,0) 58%, rgba(22,16,58,.78)); }
-  #stage:has(#startScr:not(.hide)) #c { filter:blur(.45em) saturate(1.15); transform:scale(1.04); }
+  #stage.inMenu #c { filter:blur(.45em) saturate(1.15); transform:scale(1.04); }
   .s-title h2 { -webkit-text-stroke:0; letter-spacing:.05em; text-shadow:0 .045em 0 #e9a46b, 0 .1em .3em rgba(40,20,90,.6); }
   .s-title { display:flex; flex-wrap:wrap; align-items:center; column-gap:.9em; } .s-title h2 { flex:0 0 100%; } .meChip { margin-top:.45em; }
   .meChip { gap:.45em; padding:.18em .85em .18em .18em; font-size:1.55em; color:#fff; background:linear-gradient(rgba(96,76,178,.95), rgba(40,31,104,.96)); border:.1em solid rgba(255,255,255,.9); box-shadow:0 .18em 0 rgba(14,8,48,.6), inset 0 .08em 0 rgba(255,255,255,.35); }

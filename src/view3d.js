@@ -1307,16 +1307,16 @@ export function createView(canvas, W) {
     return { m, head };
   }
   const FT = {};
+  function trailMake(o) {   // het lint van één slee; vooraf gemaakt (warm), anders maakt het spel er twaalf net na de start en dat hapert
+    const g = new THREE.BufferGeometry(), pos = new Float32Array(TN * TK * 3), nor = new Float32Array(TN * TK * 3), uv = new Float32Array(TN * TK * 2), age = new Float32Array(TN * TK).fill(-1e6), idx = [];
+    for (let i = 0; i < TN; i++) for (let k = 0; k < TK; k++) { uv[(i * TK + k) * 2] = (TPROF[k][0] + 1) / 2; uv[(i * TK + k) * 2 + 1] = i * 0.37; }
+    for (let i = 0; i < TN - 1; i++) for (let k = 0; k < TK - 1; k++) { const a = i * TK + k, b = a + TK; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aAge', new THREE.BufferAttribute(age, 1).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);
+    const tm = trailMaterial(), m = new THREE.Mesh(g, tm.m); m.frustumCulled = false; m.renderOrder = 1; m.receiveShadow = true; scene.add(m);
+    return (o.trail = { m, g, head: tm.head, n: 0, lx: 1e9, lz: 1e9, gap: true });
+  }
   function trailStep(o, r, x, y, z, fwx, fwz) {
-    let tr = o.trail;
-    if (!tr) {
-      const g = new THREE.BufferGeometry(), pos = new Float32Array(TN * TK * 3), nor = new Float32Array(TN * TK * 3), uv = new Float32Array(TN * TK * 2), age = new Float32Array(TN * TK).fill(-1e6), idx = [];
-      for (let i = 0; i < TN; i++) for (let k = 0; k < TK; k++) { uv[(i * TK + k) * 2] = (TPROF[k][0] + 1) / 2; uv[(i * TK + k) * 2 + 1] = i * 0.37; }
-      for (let i = 0; i < TN - 1; i++) for (let k = 0; k < TK - 1; k++) { const a = i * TK + k, b = a + TK; idx.push(a, a + 1, b, a + 1, b + 1, b); }
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aAge', new THREE.BufferAttribute(age, 1).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);
-      const tm = trailMaterial(), m = new THREE.Mesh(g, tm.m); m.frustumCulled = false; m.renderOrder = 1; m.receiveShadow = true; scene.add(m);
-      tr = o.trail = { m, g, head: tm.head, n: 0, lx: 1e9, lz: 1e9, gap: true };
-    }
+    const tr = o.trail || trailMake(o);
     const on = r.mode === 'race' && !r.air && r.v > 2 && !r.inCave;
     if (!on) { tr.gap = true; return; }
     const dx = x - tr.lx, dz = z - tr.lz, d2 = dx * dx + dz * dz;
@@ -1522,18 +1522,21 @@ export function createView(canvas, W) {
   }
 
   // ---------- kwaliteit: past zich aan het toestel aan (minder scherp, dan schaduwen uit) ----------
-  let level = QS.has('kw') ? clamp(Number(QS.get('kw')) | 0, 0, 2) : 2, vw = 2, vh = 2, ft = 16, lastT = 0, cool = 4;
+  let level = QS.has('kw') ? clamp(Number(QS.get('kw')) | 0, 0, 2) : 2, vw = 2, vh = 2, ft = 16, lastT = 0, cool = 4, slow = 0, shadowClear = false;
   const levelFixed = QS.has('kw');
   function applyLevel() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, [1, 1.25, 1.5][level])); renderer.setSize(vw, vh, false);
-    shadowsOn = level > 0; sun.castShadow = shadowsOn;
+    // Schaduwen uit = de schaduwkaart één keer leeg tekenen en daarna niet meer bijwerken. De zon zelf blijft een schaduwlamp: zet je die uit,
+    // dan moet elk materiaal een nieuwe shader krijgen, midden in de race (seconden haperen op een toestel dat al moeite had).
+    shadowsOn = level > 0; renderer.shadowMap.autoUpdate = shadowsOn;
+    if (!shadowsOn) { shadowClear = true; renderer.shadowMap.needsUpdate = true; }
     puffMul = [0.5, 0.75, 1][level];   // minder poederwolkjes op een trager toestel
     const ms = level === 2 ? 2048 : 1024;
     if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   }
   function resize(w, h) { vw = w; vh = h; applyLevel(); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   let fpsEl = null;
-  if (QS.has('fps')) { fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99;font:700 12px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(fpsEl); }
+  if (QS.has('fps')) { fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99;font:700 12px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(fpsEl); Object.assign(fpsEl, { worst: 0, hik: 0, hikAll: 0, shownWorst: 0, shownHik: 0, t0: 0 }); }
 
   // ---------- power-ups (sneeuwvlokken) en sneeuwballen ----------
   function flakeGeo() {
@@ -1698,19 +1701,57 @@ export function createView(canvas, W) {
   const noDraw = QS.has('geenbeeld');   // alleen voor de automatische test met twee tabbladen: software-render is te traag om in echte tijd te tekenen
   const props = buildProps(THREE, scene, W, (hex) => lam(hex), nearCut);   // ijskoker, bobbels, pistenbully, kanon, lawine
   // witte strepen aan de randen van het beeld: een laag boven het spel, alleen transform en doorzichtigheid veranderen (goedkoop op de iPad)
-  const fxEl = (() => {
-    const d = document.createElement('div');
-    d.style.cssText = 'position:absolute;left:-25%;top:-25%;width:150%;height:150%;pointer-events:none;opacity:0;' +
-      'background:repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.9) 0deg .7deg, transparent .7deg 6deg);' +
-      '-webkit-mask-image:radial-gradient(circle at 50% 50%, transparent 30%, #000 58%);mask-image:radial-gradient(circle at 50% 50%, transparent 30%, #000 58%)';
-    const host = canvas.parentElement; if (host) host.insertBefore(d, canvas.nextSibling);
-    return d;
-  })();
-  let fxWas = -1;
+  // Snelheidsstrepen (7 dec; 16 dec in het 3D-beeld zelf getekend). Vroeger was dit een schermgroot vlak bovenop het spelbeeld dat elk beeld
+  // draaide: op iPhone moet Safari zo'n laag telkens opnieuw over het spel leggen, en dat hapert. Nu is het één doorzichtige rechthoek in WebGL.
+  const spdMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false,
+    uniforms: { uK: { value: 0 }, uRot: { value: 0 }, uAsp: { value: 2 } },
+    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `varying vec2 vP; uniform float uK, uRot, uAsp;
+      void main() { vec2 p = vec2(vP.x * uAsp, vP.y); float dh = sqrt(uAsp * uAsp + 1.0), r = length(p);
+        float a = (atan(p.y, p.x) + uRot) / 0.10471976, f = fract(a), w = fwidth(a) * 0.75;   // 60 strepen, elk 0,7 van 6 graden breed
+        float ln = smoothstep(0.0, w, f) * (1.0 - smoothstep(0.1167, 0.1167 + w, f));
+        gl_FragColor = vec4(1.0, 1.0, 1.0, uK * 0.9 * ln * smoothstep(0.45 * dh, 0.87 * dh, r)); }` }));
+  spdMesh.frustumCulled = false; spdMesh.renderOrder = 9999; spdMesh.visible = false; scene.add(spdMesh);
   function speedFx(k) {
-    const o = Math.round(clamp(k, 0, 1) * 0.4 * 100) / 100;
-    if (o !== fxWas) { fxEl.style.opacity = o; fxWas = o; }
-    if (o > 0) fxEl.style.transform = 'rotate(' + (Math.random() * 7).toFixed(1) + 'deg)';
+    const o = Math.round(clamp(k, 0, 1) * 0.4 * 100) / 100, u = spdMesh.material.uniforms;
+    spdMesh.visible = o > 0; if (!spdMesh.visible) return;
+    u.uK.value = o; u.uRot.value = Math.random() * 0.122; u.uAsp.value = camera.aspect;
+  }
+  // ---------- shaders vooraf klaarzetten (16 dec) ----------
+  // Een shader wordt pas gemaakt bij het eerste beeld waarin iets te zien is: de eerste sneeuwpluim, het eerste schild, de eerste doorzichtige slee,
+  // de eerste snelheidsstrepen... Op een iPhone duurt dat telkens tot een tiende seconde: het spel hapert bij alles wat voor het eerst gebeurt.
+  // warm() tekent één keer alles wat bestaat, ook wat nog verborgen is, zodat alles klaar is voor de start. Het beeld zelf zie je niet:
+  // in hetzelfde beeld komt het gewone beeld er meteen overheen.
+  // Schaduwen: three tekent bijna alles met één gedeeld dieptemateriaal en past daar per voorwerp de kant (voor, achter, dubbel) op aan. Welke
+  // shader dan gekozen wordt, hangt af van wat er net vóór getekend is: zo dook er midden in de race toch nog een nieuwe op. Daarom krijgt elk
+  // voorwerp hier een vast dieptemateriaal volgens zijn eigen soort; dan liggen alle shaders vast en maakt warm() ze allemaal vooraf.
+  const depthMats = new Map(), SHADOW_SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+  function depthFor(o) {
+    const m = o.material; if (!o.isMesh || !o.castShadow || !m || Array.isArray(m) || (o.customDepthMaterial && !o.userData.dk)) return;
+    if (m.alphaToCoverage || (m.displacementMap && m.displacementScale !== 0) || ((m.map || m.alphaMap) && m.alphaTest > 0)) { if (o.userData.dk) { o.customDepthMaterial = undefined; o.userData.dk = ''; } return; }   // uitgeknipte blaadjes: daar houdt three zelf een kopie per materiaal bij
+    const k = 'd' + (m.shadowSide !== null ? m.shadowSide : SHADOW_SIDE[m.side]) + (m.map ? 'm' : '') + (m.alphaMap ? 'a' : '') + (m.alphaTest > 0 ? 't' : '');
+    if (o.userData.dk === k) return;
+    let d = depthMats.get(k); if (!d) depthMats.set(k, d = new THREE.MeshDepthMaterial());
+    o.customDepthMaterial = d; o.userData.dk = k;
+  }
+  let warmDue = false, warmN = 0, warmMs = 0;
+  function warm() {
+    warmDue = false; const t0 = performance.now(), n0 = renderer.info.programs.length, hid = [], cull = [], swap = [];
+    for (const o of riders.values()) if (!o.trail && o.isPlayer) trailMake(o);
+    scene.traverse((o) => { depthFor(o); if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
+    try {
+      renderer.render(scene, camera);
+      // tweede keer: alleen de sleeën, met hun doorzichtige materialen (een slee vlak voor de camera)
+      const off = []; for (const c of scene.children) if (!c.isLight && c.visible) { off.push(c); c.visible = false; }
+      for (const o of riders.values()) { o.root.visible = true; for (const [m, , g] of ghostList(o)) { swap.push([m, m.material]); m.material = g; } }
+      renderer.render(scene, camera);
+      for (const c of off) c.visible = true;
+    } catch (e) { console.warn('warm:', e && e.message); }
+    for (const [m, orig] of swap) m.material = orig;
+    for (const o of hid) o.visible = false; for (const o of cull) o.frustumCulled = true;
+    warmN = renderer.info.programs.length - n0; warmMs = performance.now() - t0;
+    lastT = 0;   // dit ene lange beeld telt niet mee in de meting
   }
   function render(R, dt) {
     props.update(R, dt);
@@ -1771,16 +1812,24 @@ export function createView(canvas, W) {
     camera.getWorldDirection(SUNV); const face = clamp((SUNV.dot(sunDir) - 0.55) / 0.4, 0, 1);
     glare.material.opacity = (W.night ? 0.35 : 0.6 + face * 0.4) * (1 - caveK); glare.visible = caveK < 0.98;
     const vk = face * face * (1 - caveK) * (W.night ? 0 : 1); veil.visible = vk > 0.01; veil.material.uniforms.uK.value = vk;
-    if (!noDraw) renderer.render(scene, camera);
+    if (shadowClear) { sun.position.y += 1e5; sun.target.position.y += 1e5; }   // schaduwkaart leeg: de zon kijkt één beeld naar een plek waar niets staat
+    if (!noDraw) { if (warmDue) warm(); renderer.render(scene, camera); }
+    if (shadowClear && !noDraw) { shadowClear = false; sun.position.y -= 1e5; sun.target.position.y -= 1e5; }
     // meten hoe vlot het loopt; blijft het te traag, dan een stap lager in kwaliteit
     const now = performance.now();
     if (lastT && dt > 0) {
       const d = Math.min(100, now - lastT); ft += (d - ft) * 0.05; cool -= d / 1000;
-      if (!levelFixed && cool <= 0 && ft > 23 && level > 0) { level--; applyLevel(); cool = 4; ft = 16; }
+      slow += ((d > 21 ? 1 : 0) - slow) * 0.02;   // welk deel van de beelden te traag is; één hik (een shader, opruimen van geheugen) telt als één beeld
+      if (fpsEl) { if (d > fpsEl.worst) fpsEl.worst = d; if (d > ft * 1.6 + 2) { fpsEl.hik++; fpsEl.hikAll++; } }
+      if (!levelFixed && cool <= 0 && ft > 23 && slow > 0.4 && level > 0) { level--; applyLevel(); cool = 4; ft = 16; slow = 0; }
     }
     lastT = now;
-    if (fpsEl && (fpsEl.n = (fpsEl.n || 0) + 1) % 20 === 0) fpsEl.textContent = `${Math.round(1000 / ft)} beelden/s · kwaliteit ${level} · ${Math.round(renderer.info.render.triangles / 1000)}k driehoeken · ${renderer.info.render.calls} opdrachten`;
+    // ?fps: gemiddeld tempo, het traagste beeld van de laatste 2 seconden en hoe vaak een beeld bleef hangen (hik = meer dan 1,6x zo lang als gewoon)
+    if (fpsEl && (fpsEl.n = (fpsEl.n || 0) + 1) % 20 === 0) {
+      if (now - fpsEl.t0 > 2000) { fpsEl.shownWorst = fpsEl.worst; fpsEl.shownHik = fpsEl.hik; fpsEl.worst = 0; fpsEl.hik = 0; fpsEl.t0 = now; }
+      fpsEl.textContent = `${Math.round(1000 / ft)} beelden/s · traagste ${Math.round(fpsEl.shownWorst)} ms · hik ${fpsEl.shownHik} (samen ${fpsEl.hikAll}) · kw ${level} · ${Math.round(renderer.info.render.triangles / 1000)}k · ${renderer.info.render.calls} opdr · ${renderer.info.programs.length} shaders`;
+    }
   }
 
-  return { three: THREE /* voor test/zak3d.mjs */, addRider, removeRider, setLook, setBoxes, render, resize, resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { three: THREE /* voor test/zak3d.mjs */, addRider, removeRider, setLook, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

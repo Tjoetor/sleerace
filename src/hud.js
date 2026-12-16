@@ -78,7 +78,7 @@ export function createHud(W, R) {
   const starEl = $('stars'), starN = $('starN');
   if (starEl) starEl.classList.toggle('hide', !W.free);
   if (W.free) { $('piste').classList.add('hide'); document.getElementById('stage').classList.add('vrij'); }
-  let bannerT = 0; const last = {};
+  let bannerT = 0, mapT = 0; const last = {};
   const set = (k, node, v) => { if (last[k] !== v) { last[k] = v; node.textContent = v; return true; } return false; };
   const pct = (v) => Math.round(v * 100);
   return {
@@ -91,7 +91,8 @@ export function createHud(W, R) {
       // lawine dichtbij: het beeld sneeuwt dicht van onder en van opzij, en de meter wordt rood onder 12 m
       { const gap = r.av != null ? r.s - r.av : 99, fog = r.av != null ? Math.round(Math.min(1, Math.max(0, 1 - gap / 30)) * 0.85 * 20) / 20 : 0; if (last.fog !== fog) { last.fog = fog; const f = document.getElementById('avfog'); if (f) f.style.opacity = String(fog); } const close = gap < 12; if (last.avClose !== close) { last.avClose = close; document.getElementById('av').classList.toggle('close', close); } }
       set('dist', el.dist, dec(Math.max(0, W.total - r.prog) / 1000) + ' km');
-      dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o);
+      // het kaartje 10x per seconde bijwerken is genoeg: elk beeld 12 bolletjes verplaatsen laat Safari het hele kaartje telkens opnieuw tekenen
+      if ((mapT -= dt) <= 0 || dots.size !== R.racers.length) { mapT = 0.1; dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o); }
       if (dots.size > R.racers.length) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.g.remove(); dots.delete(id); }
       if (last.col !== P.col) { last.col = P.col; el.piste.textContent = NAME[P.col]; el.piste.style.background = CSSCOL[P.col]; }
       el.footL.classList.toggle('on', feet.l); el.footR.classList.toggle('on', feet.r);

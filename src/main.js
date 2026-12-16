@@ -89,7 +89,7 @@ $('tips').innerHTML = [['CRASH', t('te snel tegen een boom of de wand'), 1], [t(
 const snd = createSound();
 // een browser laat pas geluid toe na een aanraking of toets
 for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { capture: true, passive: true });
-let state = 'menu', countT = 0, endT = 0, acc = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
+let state = 'menu', countT = 0, endT = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
 
 // ---- winkel (8 dec 2026): punten verdienen en onderdelen kopen voor slee, boots en hoofd (regels en onderdelen: shop.js).
 // De toestand staat op dit toestel (per speler) en bij je account; de kopie die het meest verdiende, telt. Zonder account: alleen op dit toestel.
@@ -207,7 +207,8 @@ function start() {
   // online: de computer-sleeën van de starter staan in rijen van drie net achter en net voor de mensen
   if (ONLINE) bots.forEach((b, k) => { if (b.remote) return; const row = Math.floor(k / 3), n = Math.floor(row / 2) + 1; b.s = W.sStart + (row % 2 ? 5 : -5) * n; b.d = [0, -4, 4][k % 3]; b.prog = b.s; b.delay = 0.1 * n; });
   if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; } view.resetCamera(); usedShort = false; raceT = 0; nTricks = 0; nSlides = 0;
-  state = 'count'; countT = 3; acc = 0;
+  state = 'count'; countT = 3;
+  view.warm();   // tijdens het aftellen alle shaders klaarzetten: wat tijdens de race voor het eerst in beeld komt, hapert dan niet meer
   teach(true);   // remmen was voor de kids niet duidelijk: toon het bij elke start, tijdens het aftellen; bij GO is het weg
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
@@ -598,10 +599,12 @@ function tick(dt) {
   }
   if (state === 'end' && endT > 0) { endT -= dt; if (endT <= 0) finish(); }
   if (state !== 'count' && !$('tip').classList.contains('hide')) teach(false);   // de remuitleg staat er alleen tijdens het aftellen
-  acc += dt;
-  while (acc >= STEP) {
-    acc -= STEP; raceT += STEP;
-    stepRace(R, auto ? null : feet, STEP, T, S, raceT);
+  // (16 dec) Elk beeld rekent precies zijn eigen tijd door, in gelijke stukjes van hoogstens 1/120 s. Vroeger bleef de rest staan voor het
+  // volgende beeld: dan kreeg je beurtelings 1, 2 of 3 stappen per beeld en schokte het landschap (haperen), ook op een snel toestel.
+  const nStep = dt > 1e-6 ? Math.max(1, Math.ceil(dt / STEP - 0.02)) : 0, hStep = nStep ? dt / nStep : 0;
+  for (let iStep = 0; iStep < nStep; iStep++) {
+    raceT += hStep;
+    stepRace(R, auto ? null : feet, hStep, T, S, raceT);
     for (const ev of player.ev) {
       snd.ev(ev);
       if (ev === 'crash') hud.banner(t('CRASH!'), 1.2, 'crash');
@@ -655,9 +658,26 @@ function tick(dt) {
   stormWas = stormOn; incWas = inc;
 }
 
+// het startscherm open of dicht: als klasse op #stage, voor de opmaak (HUD weg, spelbeeld wazig)
+{ const ss = $('startScr'), st = $('stage'), sync = () => st.classList.toggle('inMenu', !ss.classList.contains('hide')); new MutationObserver(sync).observe(ss, { attributes: true, attributeFilter: ['class'] }); sync(); }
 let splashN = 0;
+// Schermtempo (16 dec): Safari geeft de tijd van een beeld afgerond op hele milliseconden (16, 17, 17, 16 ...). Het scherm zelf toont de beelden
+// wel netjes om de 1/60 s (of 1/120, 1/30). We schatten dat tempo uit de mediaan van de laatste beelden en rekenen met precies dat tempo
+// (of 2x, 3x als er een beeld overgeslagen is): zo schuift het landschap elk beeld even ver op.
+const PACE = { buf: new Float64Array(31), n: 0, i: 0, hz: 0, sorted: new Float64Array(31) };
+function pace(raw) {
+  if (raw > 0.003 && raw < 0.05) { PACE.buf[PACE.i] = raw; PACE.i = (PACE.i + 1) % 31; if (PACE.n < 31) PACE.n++; }
+  if (PACE.n >= 15 && PACE.i % 8 === 0) {
+    const a = PACE.sorted; a.set(PACE.buf); const live = a.subarray(0, PACE.n); live.sort(); let med = live[PACE.n >> 1];
+    for (const c of [1 / 120, 1 / 90, 1 / 60, 1 / 30]) if (Math.abs(med - c) < c * 0.06) med = c;
+    PACE.hz = med;
+  }
+  if (!PACE.hz || raw <= 0) return raw;
+  const k = Math.round(raw / PACE.hz);
+  return k >= 1 && k <= 3 && Math.abs(raw - k * PACE.hz) < PACE.hz * 0.4 ? k * PACE.hz : raw;
+}
 function frame(t) {
-  const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+  const dt = pace(Math.min(0.05, (t - last) / 1000 || 0)); last = t;
   const stop = paused || tuneOpen || held;
   { const pb = (state === 'race' || state === 'count') && !auto; if (pb !== pbWas) { pbWas = pb; $('pauseBtn').classList.toggle('hide', !pb); } }
   if (!stop) tick(dt);
@@ -669,6 +689,7 @@ function frame(t) {
   W.paths[player.path].at(player.s, F);
   hud.update(R, state === 'race' && !auto ? feet : { l: player.footL, r: player.footR }, F, stop ? 0 : dt);
   view.render(R, stop ? 0 : dt);
+  if (splashN === 0 && view.quality().modellen !== 'laden') view.warm();   // onder het laadscherm: alle shaders vooraf
   if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
   snd.frame(player, state === 'race' && !stop);
   snd.music.update(state, player.rank, player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)
