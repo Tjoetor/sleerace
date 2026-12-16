@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 import { serve3d } from './shot3d.mjs';
 const srv = serve3d();   // de 3D-proef: docs met de modellen als losse bestanden
 const LAG = Number(process.argv[2]) || 0;   // node test/online.mjs 150 = dezelfde test met 150 ms vertraging tussen de tabbladen
-const url = `http://localhost:${srv.address().port}/?k=TEST&lokaal=1&kw=0&geenbeeld=1` + (LAG ? '&vertraging=' + LAG : '');
+const url = `http://localhost:${srv.address().port}/?k=TEST&lokaal=1&kw=0&geenbeeld=1&taal=nl` + (LAG ? '&vertraging=' + LAG : '');
 if (LAG) console.log(`met ${LAG} ms vertraging`);
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
 const ctx = await browser.newContext({ viewport: { width: 900, height: 560 } });

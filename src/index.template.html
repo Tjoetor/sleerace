@@ -122,9 +122,13 @@
   .foot.on { background:rgba(57,198,240,.85); border-color:#fff; box-shadow:0 0 0 .7em rgba(57,198,240,.3), 0 0 2.5em rgba(57,198,240,.7); transform:scale(.96); }
   .hint { position:absolute; left:50%; bottom:1.6em; transform:translateX(-50%); font-size:1.1em; font-weight:800; padding:.5em 1.1em; border-radius:2em; background:rgba(18,28,44,.45); white-space:nowrap; }
   .hint.on { background:var(--ice); color:#0c2533; }
-  .tip { position:absolute; left:50%; bottom:8.6em; transform:translateX(-50%); font-size:1.9em; font-weight:900; padding:.4em 1.1em; border-radius:2em; background:var(--ice); color:#0c2533; border:.14em solid #fff; white-space:nowrap; text-shadow:none; }
-  .hud.teach .foot { animation:teach .6s ease-in-out infinite alternate; }
-  @keyframes teach { from { box-shadow:0 0 0 0 rgba(57,198,240,0); } to { box-shadow:0 0 0 .9em rgba(57,198,240,.55), 0 0 2.5em rgba(57,198,240,.8); background:rgba(57,198,240,.6); } }
+  .tip { position:absolute; left:50%; bottom:3.4em; transform:translateX(-50%); font-size:1.7em; font-weight:900; padding:.4em 1.1em; border-radius:2em; background:var(--ice); color:#0c2533; border:.14em solid #fff; white-space:nowrap; text-shadow:none; }
+  .tip.ok { background:#9be89b; }
+  /* coach (coach.js): de knop die je moet gebruiken licht op en er loopt een ring uit. Alleen transform en opacity: dat kost het spelbeeld niets. */
+  .foot::after, .item::after { content:''; position:absolute; inset:-.35em; border-radius:inherit; border:.5em solid var(--ice); opacity:0; pointer-events:none; }
+  .hud.wijsL .foot.l, .hud.wijsR .foot.r { background:rgba(57,198,240,.6); border-color:#fff; }
+  .hud.wijsL .foot.l::after, .hud.wijsR .foot.r::after, .hud.wijsI .item::after { animation:wijs .75s ease-out infinite; }
+  @keyframes wijs { from { transform:scale(.92); opacity:1; } to { transform:scale(1.42); opacity:0; } }
   .tag { position:absolute; left:50%; bottom:.15em; transform:translateX(-50%); font-size:.72em; font-weight:700; opacity:.75; white-space:nowrap; }
 
   .banner { position:absolute; left:50%; top:30%; transform:translate(-50%,-50%) scale(.6); font-size:6em; font-weight:900; letter-spacing:.02em; opacity:0; transition:opacity .15s, transform .15s; -webkit-text-stroke:.06em #16202e; paint-order:stroke fill; white-space:nowrap; }
@@ -381,7 +385,11 @@
   #acct #mkMain button { width:auto; flex:1 0 auto; min-height:44px; font-size:1em; padding:.4em 1em; white-space:nowrap; color:#fff; background:linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.1)); border:.12em solid rgba(255,255,255,.85); box-shadow:0 .2em 0 rgba(14,8,48,.55), inset 0 .08em 0 rgba(255,255,255,.4); }
   #acct #mkMain button.on { color:#0b2a4a; background:linear-gradient(#c9f5ff, #53caff); border-color:#fff; box-shadow:0 .2em 0 var(--iceEdge), inset 0 .1em 0 rgba(255,255,255,.8); }
   #mkLookBox, #mkShopBox { display:flex; flex-direction:column; gap:.6em; min-height:0; }
-  #mkTabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } #mkTabs::-webkit-scrollbar { display:none; }
+  #mkTabs { flex:none; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } #mkTabs::-webkit-scrollbar { display:none; }
+  /* Laag scherm (iPhone liggend met de adresbalk van Safari): de rij met onderdelen werd platgedrukt onder de kleuren. De rij krimpt niet meer,
+     en de acht kleuren staan dan op één rij in plaats van twee. */
+  #mkSw { min-height:0; overflow-y:auto; scrollbar-width:none; } #mkSw::-webkit-scrollbar { display:none; }
+  @media (orientation: landscape) and (max-height: 360px) { #mkSw { grid-template-columns:repeat(8, 1fr); gap:.3em; padding:.4em; } }
   #acct #mkTabs button { flex:none; border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.14); }
   #acct #mkTabs button.on { background:linear-gradient(#ffeb96, #ffb41a); color:#3a1d05; border-color:#fff; }
   #mkSw { background:rgba(20,14,60,.5); border:1px solid rgba(255,255,255,.3); }
@@ -448,7 +456,7 @@
     <div class="foot l" id="footL"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M30 4H17v20c0 3-2 6-5 8l-5 4c-2 2-1 6 3 6h20c3 0 5-2 5-5V9c0-3-2-5-5-5z"/></svg><small>LINKERVOET</small></div></div>
     <div class="foot r" id="footR"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M18 4h13v20c0 3 2 6 5 8l5 4c2 2 1 6-3 6H18c-3 0-5-2-5-5V9c0-3 2-5 5-5z"/></svg><small>RECHTERVOET</small></div></div>
     <div class="hint shadow" id="hint">Beide voeten = remmen</div>
-    <div class="tip hide" id="tip">HOU BEIDE DUIMEN VAST · LOS OP GO!</div>
+    <div class="tip hide" id="tip"></div>
     <div class="meters panel" id="meters">
       <div class="m"><span id="remLbl">REM</span><div class="t"><i id="remBar" style="width:100%"></i></div><span id="remTxt">100%</span></div>
       <div class="m"><span>BOOST</span><div class="t"><i id="boostBar" style="width:0%"></i></div><span id="boostTxt">0%</span></div>

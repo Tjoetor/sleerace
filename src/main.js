@@ -12,6 +12,7 @@ import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js
 import { createView } from './view.js';
 import { createInput } from './input.js';
 import { createHud, fmtTime } from './hud.js';
+import { createCoach } from './coach.js';
 
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
@@ -33,7 +34,9 @@ const ROOM = roomOf((Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').s
 // Piste: ?p=duwgraat, anders de laatst gekozen. Een andere piste kiezen laadt de pagina opnieuw (het 3D-landschap wordt rond de baan gebouwd).
 // Online rijdt iedereen de piste van wie de race start: wie een andere heeft, laadt die automatisch.
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { /* geen opslag */ } return ''; };
-const PISTE = TRACKS[Q.get('p')] ? Q.get('p') : TRACKS[store('sleerace.piste')] ? store('sleerace.piste') : 'flachau';
+// Wie het spel voor het eerst opent en alleen speelt, begint op de Blauwe Boostbaan: breed, lange bochten, weinig dat je straft (advies game-developer-thread, 16 dec).
+const NIEUW = !store('sleerace.uitleg') && !store('sleerace.coach') && !store('sleerace.piste');
+const PISTE = TRACKS[Q.get('p')] ? Q.get('p') : TRACKS[store('sleerace.piste')] ? store('sleerace.piste') : NIEUW && !ONLINE ? 'boost' : 'flachau';
 store('sleerace.piste', PISTE);
 function goPiste(id, keepHost) {
   if (!TRACKS[id] || id === PISTE) return;
@@ -83,8 +86,10 @@ $('tips').innerHTML = [['CRASH', t('te snel tegen een boom of de wand'), 1], [t(
 { const pop = (id, on) => $(id).classList.toggle('hide', !on);
   $('helpBtn').addEventListener('click', () => pop('helpPop', true)); $('helpOk').addEventListener('click', () => pop('helpPop', false));
   $('setBtn').addEventListener('click', () => pop('setPop', true)); $('setOk').addEventListener('click', () => pop('setPop', false));
-  let seen = false; try { seen = !!localStorage.getItem('sleerace.uitleg'); localStorage.setItem('sleerace.uitleg', '1'); } catch (e) { /* geen opslag */ }
-  if (!seen) pop('helpPop', true); }
+  // Het uitlegvenster opende vroeger vanzelf bij het eerste bezoek (sleutel sleerace.uitleg): een kind leest dat niet. Nu leert de coach het
+  // tijdens de eerste races aan (coach.js); het venster blijft achter het vraagteken. Wie de sleutel nog heeft, speelde al vóór de coach.
+}
+const coach = createCoach({ tip: $('tip'), hud: $('tip').parentElement, t, T, ervaren: !!store('sleerace.uitleg') });
 
 const snd = createSound();
 // een browser laat pas geluid toe na een aanraking of toets
@@ -196,7 +201,7 @@ $('pauseBtn').addEventListener('click', () => pauseOpen(true));
 $('psGo').addEventListener('click', () => pauseOpen(false));
 $('psAgain').addEventListener('click', () => { pauseOpen(false); start(); });
 $('psStop').addEventListener('click', () => {
-  pauseOpen(false); $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; teach(false);
+  pauseOpen(false); $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; coach.stop();
   if (ONLINE) { if (hostSince) { hostSince = 0; net.rename(); } lobbyUi(); } else { gridRace(R); view.resetCamera(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !ONLINE && (state === 'race' || state === 'count')) pauseOpen(true); });   // app naar de achtergrond: pauze
@@ -209,10 +214,10 @@ function start() {
   if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; } view.resetCamera(); usedShort = false; raceT = 0; nTricks = 0; nSlides = 0;
   state = 'count'; countT = 3;
   view.warm();   // tijdens het aftellen alle shaders klaarzetten: wat tijdens de race voor het eerst in beeld komt, hapert dan niet meer
-  teach(true);   // remmen was voor de kids niet duidelijk: toon het bij elke start, tijdens het aftellen; bij GO is het weg
+  R.easy = !ONLINE && coach.first();   // de allereerste solorace: tegenstanders op traag, alleen die ene keer
+  coach.start();   // tips op het moment zelf (coach.js); tijdens het aftellen de raketstart
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
-function teach(on) { if (STAGE < 2) return; $('tip').classList.toggle('hide', !on); $('tip').parentElement.classList.toggle('teach', on); }
 // persoonlijke records per piste (alleen solo, alleen zelf gereden): sleerace.records = { piste: seconden }
 const records = () => { try { return JSON.parse(localStorage.getItem('sleerace.records')) || {}; } catch (e) { return {}; } };
 function finish() {
@@ -505,7 +510,7 @@ $('meChip').addEventListener('click', () => openMaker(false));
 const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
 const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
 let stormWas = false, incWas = false;
-function fire() { if (state === 'race' && player.item && player.mode === 'race') { hud.banner(ITEM_USE[player.item], 0.7, 'go'); snd.ev('use:' + player.item); useItem(R, player, T); } }
+function fire() { if (state === 'race' && player.item && player.mode === 'race') { hud.banner(ITEM_USE[player.item], 0.7, 'go'); snd.ev('use:' + player.item); useItem(R, player, T); coach.ev('use'); } }
 $('item').addEventListener('pointerdown', (e) => { e.preventDefault(); fire(); });
 window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); fire(); } });
 
@@ -594,11 +599,10 @@ function tick(dt) {
   if (state === 'count') {
     const before = Math.ceil(countT); countT -= dt;
     const now = Math.ceil(countT);
-    if (countT <= 0) { state = 'race'; goRace(R); teach(false); hud.banner('GO!', 0.8, 'go'); snd.ev('go'); }
+    if (countT <= 0) { state = 'race'; goRace(R); hud.banner('GO!', 0.8, 'go'); snd.ev('go'); }
     else if (now !== before || before === 3 && countT > 2.95) { hud.banner(String(now), 0.9, 'count'); snd.ev('count'); }
   }
   if (state === 'end' && endT > 0) { endT -= dt; if (endT <= 0) finish(); }
-  if (state !== 'count' && !$('tip').classList.contains('hide')) teach(false);   // de remuitleg staat er alleen tijdens het aftellen
   // (16 dec) Elk beeld rekent precies zijn eigen tijd door, in gelijke stukjes van hoogstens 1/120 s. Vroeger bleef de rest staan voor het
   // volgende beeld: dan kreeg je beurtelings 1, 2 of 3 stappen per beeld en schokte het landschap (haperen), ook op een snel toestel.
   const nStep = dt > 1e-6 ? Math.max(1, Math.ceil(dt / STEP - 0.02)) : 0, hStep = nStep ? dt / nStep : 0;
@@ -606,7 +610,7 @@ function tick(dt) {
     raceT += hStep;
     stepRace(R, auto ? null : feet, hStep, T, S, raceT);
     for (const ev of player.ev) {
-      snd.ev(ev);
+      snd.ev(ev); coach.ev(ev, player);
       if (ev === 'crash') hud.banner(t('CRASH!'), 1.2, 'crash');
       else if (ev === 'fall') hud.banner(t('DE AFGROND IN!'), 1.6, 'crash');
       else if (ev === 'pushed') hud.banner(t('GEDUWD!'), 0.8, 'crash');
@@ -688,6 +692,7 @@ function frame(t) {
   }
   W.paths[player.path].at(player.s, F);
   hud.update(R, state === 'race' && !auto ? feet : { l: player.footL, r: player.footR }, F, stop ? 0 : dt);
+  coach.frame(stop ? 0 : dt, { state, auto, p: player, feet, F, W });
   view.render(R, stop ? 0 : dt);
   if (splashN === 0 && view.quality().modellen !== 'laden') view.warm();   // onder het laadscherm: alle shaders vooraf
   if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
@@ -699,4 +704,4 @@ requestAnimationFrame(frame);
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire, snd, get cup() { return CUP; }, finish };
+window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire, snd, get cup() { return CUP; }, finish, coach };

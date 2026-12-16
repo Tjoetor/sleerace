@@ -131,6 +131,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (r.storm > 0) r.storm = Math.max(0, r.storm - dt);
     const L = !!inp.l, R = !!inp.r;
     const tap = !inp.auto && ((L && !r.footL) || (R && !r.footR));   // een voet die net neerkomt: op de schans is dat een trick
+    r.tapAgo = tap ? 0 : (r.tapAgo ?? 9) + dt;   // voor de trickles van de coach: een tik net vóór de schans telt dan ook
     r.footL = L; r.footR = R;
     // Twee duimen landen nooit in dezelfde fractie van een seconde. Zonder speling stuurt die ene voet je dan eerst opzij.
     // Komt de tweede voet binnen T.brakeGrace (remmen), of gaat hij binnen die tijd ook los (rem lossen), dan was sturen
@@ -291,7 +292,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       for (const j of W.jumps) {
         if (j.path !== r.path || Math.abs(r.d - j.d) >= j.hw) continue;
         const a0 = j.s - j.len / 2, lip = j.s + j.len / 2;
-        if (!r.air && s0 < lip && r.s >= lip && s0 > a0 - 3) { if (j.gap && r.ai) r.v = Math.max(r.v, 20); r.air = true; r.h = j.h; r.vh = j.up || clamp(r.v * T.jumpK, 3, 9); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.v += T.jumpBoost; r.ev.push('jump'); r.airT = 0; r.trick = false; r.spin = 0; if (r.trickArm || (r.ai && Math.random() < 0.3)) { r.trick = true; r.ev.push('trick'); } r.trickArm = false; }
+        if (!r.air && s0 < lip && r.s >= lip && s0 > a0 - 3) { if (j.gap && r.ai) r.v = Math.max(r.v, 20); r.air = true; r.h = j.h; r.vh = j.up || clamp(r.v * T.jumpK, 3, 9); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.v += T.jumpBoost; r.ev.push('jump'); r.airT = 0; r.trick = false; r.spin = 0; if (r.trickArm || (r.trickEasy && r.tapAgo < 0.9) || (r.ai && Math.random() < 0.3)) { r.trick = true; r.ev.push('trick'); } r.trickArm = false; }
         else if (!r.air && r.s < lip) ramp = Math.max(ramp, j.h * clamp((r.s + 0.8 - a0) / j.len, 0, 1));   // + 0,8 m: de hoogte onder de neus van de slee, zodat die nooit in de helling zakt
       }
       // Kam: valt de piste sneller onder je weg dan een slee kan vallen, dan kom je vanzelf los (het rollercoastergevoel). Hoe sneller over de rand,
@@ -571,7 +572,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     // Online met meerdere mensen worden die plekken uitgespreid van 60 m achter de laatste mens tot 140 m voor de eerste:
     // zo heeft iedereen iemand in de buurt, ook wie ver voorop of ver achterop rijdt.
     const e = live ? clamp((r.prog - (lo + r.ai.slot + (r.ai.slot + 60) / 200 * (hi - lo))) / 100, -1, 2) : 0;
-    const lv = AI_LEVEL[STAGE >= 5 ? S.ai : 1];
+    const lv = AI_LEVEL[R.easy ? 0 : STAGE >= 5 ? S.ai : 1];   // R.easy: de allereerste solorace van een nieuwe speler (main.js)
     r.spdMul = r.ai.base * lv.spd * (live ? 1 - T.rubber * (e > 0 ? e : e * 0.5) : 1);
     r.ai.nerve = r.ai.nerve0 * lv.nerve;
     stepRacer(r, autopilot(r, W, T, r.ai), dt, W, T, S);

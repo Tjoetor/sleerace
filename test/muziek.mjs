@@ -52,7 +52,7 @@ ok(!wrong.length, 'elke melodie is 8 maten met 8 akkoorden' + (wrong.length ? ':
 const info = () => page.evaluate(() => window.__game.snd.music.info());
 ok(await page.evaluate(() => [...document.querySelectorAll('#settings .seg span')].some((s) => s.textContent === 'Muziek')), 'de instellingen hebben een rij Muziek');
 ok((await info()).playing === null, 'voor de eerste aanraking speelt er nog niets');
-await page.click('#helpOk');   // eerste aanraking op het startscherm: de uitleg dicht (die opent de eerste keer vanzelf)
+await page.click('#helpBtn'); await page.click('#helpOk');   // eerste aanraking op het startscherm: de uitleg open en dicht (ze opent niet meer vanzelf: de coach leert het spel aan)
 await page.waitForFunction(() => window.__game.snd.music.info().playing === 'menu', null, { timeout: 5000 }).catch(() => {});
 ok((await info()).playing === 'menu', 'na de eerste aanraking speelt de menumuziek');
 await page.click('#go');
