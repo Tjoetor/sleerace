@@ -191,11 +191,11 @@ export function createView(canvas, W) {
   const snowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, normalMap: snowNormal, normalScale: new THREE.Vector2(0.55, 0.55) });
   const pisteMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, map: pisteMap, normalMap: pisteNormal, normalScale: new THREE.Vector2(0.09, 0.09) });
   const powderMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, normalMap: snowNormal, normalScale: new THREE.Vector2(0.2, 0.2) });   // free ride: verse poeder, glad en zacht (geen vlekken bij lage zon)
-  sparkle(snowMat, 9, GOUD ? { macro: 0.8, cav: 0.35 } : null); sparkle(pisteMat, 7, GOUD ? { macro: 0, cav: 0.55 } : null); sparkle(powderMat, 11, { macro: 0.8, cav: 0.35, dune: true });
+  sparkle(snowMat, 9, GOUD ? { macro: 0.8, cav: 0.35, dune: 0.6 } : null); sparkle(pisteMat, 7, GOUD ? { macro: 0, cav: 0.55 } : null); sparkle(powderMat, 11, { macro: 0.8, cav: 0.35, dune: 1 });
   if (GOUD) {
     const tl = new THREE.TextureLoader(), prep = (tx, rx, ry) => { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rx, ry); tx.anisotropy = MAXA; tx.colorSpace = THREE.NoColorSpace; return tx; };
-    tl.load('assets/art/sneeuw_n.webp', (tx) => { prep(tx, 4.25, 4.25); for (const m of [snowMat, powderMat]) { m.normalMap = tx; m.needsUpdate = true; } snowMat.normalScale.set(0.5, 0.5); powderMat.normalScale.set(1, 1); });   // 1 tegel = 4 m
-    if (W.free) tl.load('assets/art/duin_n.webp', (tx) => { prep(tx, 1, 1); DUNE.value = tx; });
+    tl.load('assets/art/sneeuw_n.webp', (tx) => { prep(tx, 4.25, 4.25); for (const m of [snowMat, powderMat]) { m.normalMap = tx; m.needsUpdate = true; } snowMat.normalScale.set(1, 1); powderMat.normalScale.set(1, 1); });   // 1 tegel = 4 m
+    tl.load('assets/art/duin_n.webp', (tx) => { prep(tx, 1, 1); DUNE.value = tx; });
     tl.load('assets/art/ribbel_n.webp', (tx) => { prep(tx, 8, 16); pisteMat.normalMap = tx; pisteMat.normalScale.set(0.8, 0.8); pisteMat.needsUpdate = true; });   // 1 tegel = 2 m, 16 ribbels
   }
   pisteNormal.repeat.set(32, 16);
@@ -222,7 +222,7 @@ export function createView(canvas, W) {
       { float hh = d1.a * 0.4 + d2.a * 0.6; diffuseColor.rgb *= mix(vec3(0.8, 0.87, 1.0), vec3(1.0, 0.99, 0.97), smoothstep(0.2, 0.75, hh)); }`);
   function sparkle(mat, amount, det = null) {
     mat.onBeforeCompile = (sh) => {
-      if (det && det.dune) { sh.uniforms.uDune = DUNE; sh.fragmentShader = 'uniform sampler2D uDune;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', DETAIL_DUNE.replace(/DUNE_K/g, '1.0')); }
+      if (det && det.dune) { sh.uniforms.uDune = DUNE; sh.fragmentShader = 'uniform sampler2D uDune;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', DETAIL_DUNE.replace(/DUNE_K/g, det.dune.toFixed(2))); }
       else if (det) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', DETAIL.replace(/DETAIL_MACRO/g, det.macro.toFixed(2)).replace(/DETAIL_CAV/g, det.cav.toFixed(2)));
       sh.uniforms.uGlL = GLINT.sun; sh.uniforms.uGlHead = GLINT.head; sh.uniforms.uGlK = GLINT.k;
       sh.vertexShader = 'varying vec3 vGW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -236,11 +236,12 @@ export function createView(canvas, W) {
           vec3 n = normalize(normal + (vec3(h2, h4, h3) * 2.0 - 1.0) * 1.3);
           float g = pow(max(dot(reflect(-V, n), L), 0.0), 50.0);
           float lit = smoothstep(0.08, 0.35, dot(reflectedLight.directDiffuse, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)), 0.05));
-          outgoingLight += mix(vec3(1.0, 0.95, 0.85), vec3(0.75, 0.92, 1.0), h4) * g * lit * smoothstep(rad, rad * 0.2, d) * smoothstep(70.0, 25.0, dist) * ${amount.toFixed(2)} * uGlK;
+          float keep = step(fract(h1 * 7.13 + h3 * 3.7), mix(1.0, 0.16, smoothstep(5.0, 26.0, dist)));
+          outgoingLight += mix(vec3(1.0, 0.95, 0.85), vec3(0.75, 0.92, 1.0), h4) * g * lit * keep * smoothstep(rad, rad * 0.2, d) * smoothstep(70.0, 25.0, dist) * ${amount.toFixed(2)} * uGlK;
         } }
       #include <opaque_fragment>`);
     };
-    mat.customProgramCacheKey = () => 'glinster' + amount + (det ? 'd' + det.macro + '_' + det.cav + (det.dune ? 'duin' : '') : '');
+    mat.customProgramCacheKey = () => 'glinster' + amount + (det ? 'd' + det.macro + '_' + det.cav + (det.dune ? 'duin' + det.dune : '') : '');
   }
   // verre hellingen: bos als vlekjes bomen in de sneeuw, in plaats van een egaal donker vlak
   const dapple = canvasTex(256, 256, (g, w, h) => {
@@ -671,11 +672,11 @@ export function createView(canvas, W) {
 
   // ---------- bevroren meer in het dal (free ride, 16 dec): het doel van de afdaling, zoals op het referentiebeeld ----------
   // Een groot vlak ijs op de dalbodem, lichtblauw met barsten en sneeuwvlekken; glad, zodat de lage zon er een gouden baan op legt.
-  const LAKE = { x: MAIN.x[MAIN.n - 1] - 150, z: Z_END - 830, rx: 1750, rz: 360 };
+  const LAKE = { x: MAIN.x[MAIN.n - 1] - 150, z: Z_END - 1040, rx: 1900, rz: 560 };
   if (W.free) {
     const iceTex = canvasTex(512, 512, (g, w, h) => {
-      g.fillStyle = '#a9cbe6'; g.fillRect(0, 0, w, h); const r = rng(12);
-      for (let i = 0; i < 40; i++) { const x = r() * w, y = r() * h, rad = 40 + r() * 120, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${r() < 0.5 ? '236,244,252' : '120,168,210'},${0.25 + r() * 0.3})`); gr.addColorStop(1, 'rgba(200,220,240,0)'); g.fillStyle = gr; for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) g.fillRect(x - rad + ox, y - rad + oy, rad * 2, rad * 2); }
+      g.fillStyle = '#3f86ad'; g.fillRect(0, 0, w, h); const r = rng(12);
+      for (let i = 0; i < 40; i++) { const x = r() * w, y = r() * h, rad = 40 + r() * 120, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${r() < 0.35 ? '225,238,250' : r() < 0.5 ? '40,96,140' : '96,160,200'},${0.25 + r() * 0.3})`); gr.addColorStop(1, 'rgba(120,170,205,0)'); g.fillStyle = gr; for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) g.fillRect(x - rad + ox, y - rad + oy, rad * 2, rad * 2); }
       g.lineCap = 'round';
       for (let i = 0; i < 26; i++) { let x = r() * w, y = r() * h, a = r() * 6.283; g.strokeStyle = `rgba(255,255,255,${0.35 + r() * 0.4})`; g.lineWidth = 0.8 + r() * 1.6; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * (14 + r() * 26); y += Math.sin(a) * (14 + r() * 26); g.lineTo(x, y); } g.stroke(); }
     });
@@ -684,9 +685,9 @@ export function createView(canvas, W) {
     const yL = Y_FLOOR + 2.6;
     RINGS.forEach((f, ri) => { for (let k = 0; k < NS; k++) { const a = k / NS * 6.2832, wob = ri < 2 ? 1 : 1 + 0.16 * Math.sin(a * 5 + 1.3) + 0.09 * Math.sin(a * 11 + 0.4) + 0.05 * Math.sin(a * 23), x = LAKE.x + Math.cos(a) * LAKE.rx * f * wob, z = LAKE.z + Math.sin(a) * LAKE.rz * f * wob;
       pos.push(x, yL + (ri === 4 ? -1.5 : 0), z); uv.push(x / 260, z / 260); const cc = ri >= 3 ? c1 : c0; col.push(cc.r, cc.g, cc.b); } });
-    for (let ri = 0; ri < RINGS.length - 1; ri++) for (let k = 0; k < NS; k++) { const a = ri * NS + k, b = ri * NS + (k + 1) % NS, c = a + NS, d = b + NS; idx.push(a, c, b, b, c, d); }
+    for (let ri = 0; ri < RINGS.length - 1; ri++) for (let k = 0; k < NS; k++) { const a = ri * NS + k, b = ri * NS + (k + 1) % NS, c = a + NS, d = b + NS; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const ice = new THREE.MeshStandardMaterial({ map: iceTex, vertexColors: true, roughness: 0.2, metalness: 0, emissive: 0x3a5f88, emissiveIntensity: 0.25 });
+    const ice = new THREE.MeshStandardMaterial({ map: iceTex, vertexColors: true, roughness: 0.16, metalness: 0, emissive: 0x1f5a86, emissiveIntensity: 0.3 });
     // de buitenste rand is sneeuw: daar verdwijnt het ijs onder de oever
     ice.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n { float sn = smoothstep(0.98, 0.91, vColor.g); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.97, 1.0), sn); roughnessFactor = mix(roughnessFactor, 0.95, sn); }'); };
     const m = new THREE.Mesh(g, ice); m.receiveShadow = false; m.userData.tag = 'meer'; scene.add(m);
@@ -1316,7 +1317,7 @@ export function createView(canvas, W) {
         if (!down[i]) return;
         const fx = x + cx * sd * 0.8 + sx * 0.5, fz = z + sx * sd * 0.8 - cx * 0.5, out = r.sliding ? (sd === -r.slideDir ? 1.6 : 0.5) : 1;
         if (Math.random() < dt * (r.sliding ? 160 : 60) * (W.free ? 0.35 : 1)) spray(fx, y + 0.15, fz, cx * sd * (1.5 + Math.random() * 2) * out + fwx * r.v * 0.25, 1.5 + Math.random() * 2.5, sx * sd * (1.5 + Math.random() * 2) * out + fwz * r.v * 0.25);
-        if (Math.random() < dtk * (14 + hard * 40 + r.v * 0.6)) spray(fx + rnd(0.3), y + 0.25, fz + rnd(0.3), cx * sd * (1 + Math.random() * 2.2) * out + fwx * r.v * 0.35, 0.8 + Math.random() * 1.6, sx * sd * (1 + Math.random() * 2.2) * out + fwz * r.v * 0.35, 1, (0.8 + hard * 0.9 + r.v * 0.012) * (W.free ? 0.6 : 1), W.free ? 0.5 : 1);
+        if (Math.random() < dtk * (14 + hard * 40 + r.v * 0.6)) spray(fx + rnd(0.3), y + 0.25, fz + rnd(0.3), cx * sd * (1 + Math.random() * 2.2) * out + fwx * r.v * 0.35, 0.8 + Math.random() * 1.6, sx * sd * (1 + Math.random() * 2.2) * out + fwz * r.v * 0.35, 1, (0.8 + hard * (GOUD ? 0.45 : 0.9) + r.v * 0.012) * (W.free ? 0.6 : 1), W.free ? 0.5 : GOUD ? 0.55 : 1);
       });
       if (W.free && r.path === 0 && r.v > 4) {   // diepsneeuw: de slee ploegt erdoor. Links en rechts stuift een lage waaier van korrels op, het meest aan de kant waar je naartoe schuift
         const sp = clamp(r.v / 22, 0.3, 1.6);

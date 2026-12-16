@@ -307,6 +307,15 @@
     #acMaak .grow, #acMaak .sm { display:none; }
     #acMaak h3 { font-size:1.4em; } #mkSw button { height:2.2em; } #mkSw { padding:.5em; gap:.45em; }
   }
+  /* 16 dec: rustiger beeld tijdens het rijden. De wereld moet te zien zijn: de voetknoppen zijn kleiner en doorzichtiger (je tikt nog altijd op de hele
+     linker- of rechterhelft van het scherm), de meters smaller, en in de free ride is er geen kaartje (er is geen piste om te volgen). */
+  .foot { width:8.4em; height:8.4em; bottom:1.3em; background:rgba(18,28,44,.16); border:.2em solid rgba(255,255,255,.5); }
+  .foot.l { left:1.6em; } .foot.r { right:1.6em; }
+  .foot svg { width:3.1em; height:3.1em; opacity:.92; } .foot small { font-size:.7em; opacity:.9; }
+  .meters { width:23em; padding:.5em .9em; gap:.35em; }
+  .meters.panel { background:rgba(18,28,44,.4); border-width:.12em; border-color:rgba(255,255,255,.6); }
+  .m { font-size:.82em; } .m .t { height:.85em; }
+  .stage.vrij .map, .vrij .map { display:none; }
 </style>
 </head>
 <body>
