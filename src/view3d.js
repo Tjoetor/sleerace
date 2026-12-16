@@ -1251,7 +1251,7 @@ export function createView(canvas, W) {
     put(x, y, z, false); tr.lx = x; tr.ly = y; tr.lz = z;
     // de naad van de kring: het stukje tussen het nieuwste en het oudste punt mag niet getekend worden
     const nxt = tr.n % TN; for (let k = 0; k < TK; k++) A.setX(nxt * TK + k, -1e6);
-    P.needsUpdate = true; N.needsUpdate = true; A.needsUpdate = true; tr.head.value = tr.n;
+    P.needsUpdate = true; N.needsUpdate = true; A.needsUpdate = true; tr.head.value = tr.n - 1;   // het nieuwste punt is nog onzichtbaar: zo is ook het stuk van het nieuwste naar het oudste punt (de naad van de kring) nooit te zien
   }
 
   // ---------- één slee in de wereld zetten ----------
