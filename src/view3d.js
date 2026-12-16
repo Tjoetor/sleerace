@@ -1106,8 +1106,8 @@ export function createView(canvas, W) {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const u = (x + 0.5) / w, v = (y + 0.5) / h; let a = 0, lit = 0;
       for (const [bx, by, br, bl] of dots) { const q = Math.hypot(u - bx, v - by) / br; if (q < 1) { const k = ss(1, 0.55, q); if (k > a) { a = k; lit = bl; } } }
-      const haze = 0.17 * ss(0.5, 0.05, Math.hypot(u - 0.5, v - 0.5));   // een waas van fijn stuifsel ertussen
-      const o = (y * W2 + x + w) * 4; img.data[o] = 255; img.data[o + 1] = (a > haze ? lit : 0.8) * 255; img.data[o + 2] = 0; img.data[o + 3] = Math.max(a, haze) * 255;
+      const rc = Math.hypot(u - 0.5, v - 0.5), haze = 0.07 * ss(0.5, 0.05, rc) + 0.5 * ss(0.3, 0.0, rc) * (0.55 + 0.45 * tileNoise(u, v, 9));   // een dichte witte kern (de massa sneeuw) die naar buiten uiteenvalt in korrels
+      const o = (y * W2 + x + w) * 4; img.data[o] = 255; img.data[o + 1] = (a > haze ? lit : clamp(1.05 - v * 0.55, 0, 1)) * 255; img.data[o + 2] = 0; img.data[o + 3] = Math.max(a, haze) * 255;
     }
     g.putImageData(img, 0, 0);
   }, { srgb: false });
@@ -1137,9 +1137,9 @@ export function createView(canvas, W) {
   let pi = 0, puffMul = 1;
   // kind: 0 = brokjes (klein, vallen terug), 1 = poederwolk (groeit, blijft hangen)
   // kind 2 = een handvol brokjes (diepsneeuw): vliegt uiteen en valt terug; al = dekking
-  function spray(x, y, z, vx, vy, vz, kind = 0, big = 1, al = 1) {
+  function spray(x, y, z, vx, vy, vz, kind = 0, big = 1, al = 1, lk = 1) {
     const p = parts[pi]; pKind[pi] = kind === 2 ? 1 + Math.random() * 0.999 : 0; pi = (pi + 1) % NP; p.p.set(x, y, z); p.v.set(vx, vy, vz);
-    if (kind === 2) { p.max = p.life = 0.24 + Math.random() * 0.26; p.s0 = 0.3 * big; p.s1 = (0.75 + Math.random() * 0.5) * big; p.a0 = al; p.drag = 1.2; p.grav = 9; }
+    if (kind === 2) { p.max = p.life = (0.24 + Math.random() * 0.26) * lk; p.s0 = 0.3 * big; p.s1 = (0.6 + Math.random() * 0.4) * big; p.a0 = al; p.drag = 1.2; p.grav = 9; }
     else if (kind) { p.max = p.life = (0.7 + Math.random() * 0.6) * (0.8 + big * 0.2); p.s0 = 0.35 * big; p.s1 = (1.5 + Math.random() * 1.4) * big; p.a0 = (0.8 + Math.random() * 0.2) * al; p.drag = 2.6; p.grav = -0.4; }
     else { p.max = p.life = 0.45 + Math.random() * 0.3; p.s0 = p.s1 = 0.1 + Math.random() * 0.09; p.a0 = 1; p.drag = 0.6; p.grav = 9; }
   }
@@ -1191,18 +1191,18 @@ export function createView(canvas, W) {
   // Een lint van TN stukjes dat in een kring wordt hergebruikt, met een echt profiel: links en rechts een opgeworpen randje sneeuw, ertussen de platgedrukte
   // bodem met de twee glijderlijnen. Het krijgt hetzelfde licht en dezelfde schaduwen als de sneeuw eromheen. In de free ride poeder is de geul breed en diep
   // (de slee ploegt erdoor), op de piste smal en ondiep.
-  const TN = 150, TW = W.free ? 0.62 : 0.5, TBERM = W.free ? 0.16 : 0.03, TPROF = [[-1, 0], [-0.8, 1], [-0.58, 0.08], [0.58, 0.08], [0.8, 1], [1, 0]], TK = TPROF.length;
+  const TN = 150, TW = W.free ? 0.66 : 0.5, TBERM = W.free ? 0.2 : 0.03, TPROF = [[-1, 0], [-0.9, 0.7], [-0.76, 1], [-0.62, 0.75], [-0.52, 0.08], [0.52, 0.08], [0.62, 0.75], [0.76, 1], [0.9, 0.7], [1, 0]], TK = TPROF.length;
   const trailTex = canvasTex(128, 128, (g, w, h) => {
     const im = g.createImageData(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const u = (x + 0.5) / w, v = (y + 0.5) / h, e = Math.abs(u - 0.5) * 2, n = tileNoise(u, v, 7), n2 = tileNoise(u, v, 17);
-      const floor = ss(0.62, 0.5, e), run = Math.max(0, 1 - Math.abs(e - 0.36) / 0.07), berm = 1 - floor;
+      const u = (x + 0.5) / w, v = (y + 0.5) / h, e = Math.abs(u - 0.5) * 2, n = tileNoise(u, v * 0.25, 22), n2 = tileNoise(u, v, 17);
+      const floor = ss(0.58, 0.5, e), run = Math.max(0, 1 - Math.abs(e - 0.36) / 0.07), berm = 1 - floor;
       // kleur: de bodem is samengedrukte sneeuw in de schaduw van de rand (blauwig), de glijderlijnen donkerder, de rand losse witte brokjes
-      const k = floor * (0.74 + 0.1 * n) + berm * (0.9 + 0.1 * n2) - run * 0.2, o = (y * w + x) * 4;
+      const k = floor * (0.8 + 0.12 * n) + berm * (0.84 + 0.16 * n2) - run * 0.2, o = (y * w + x) * 4;
       im.data[o] = 255 * clamp(k * (1 - 0.1 * floor), 0, 1); im.data[o + 1] = 255 * clamp(k * (1 - 0.04 * floor), 0, 1); im.data[o + 2] = 255 * clamp(k + floor * 0.08, 0, 1);
       // dekking: de buitenrand rafelt uit in brokjes, de bodem laat de sneeuw eronder nog wat door
-      const edge = ss(1.0, 0.82 - 0.2 * n2, e);
-      im.data[o + 3] = 255 * clamp(edge * (floor * (W.free ? 0.55 : 0.3) + berm * (W.free ? 0.96 : 0.45) + run * 0.35), 0, 1);
+      const edge = ss(1.0, 0.84 - 0.34 * tileNoise(u, v, 5), e);
+      im.data[o + 3] = 255 * clamp(edge * (floor * (W.free ? 0.42 : 0.3) + berm * (W.free ? 0.92 : 0.45) + run * 0.4), 0, 1);
     }
     g.putImageData(im, 0, 0);
   });
@@ -1214,6 +1214,7 @@ export function createView(canvas, W) {
       sh.vertexShader = 'attribute float aAge; uniform float uHead; varying float vTA;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n { float age = uHead - aAge; vTA = smoothstep(${TN - 2}.0, ${Math.round(TN * 0.45)}.0, age) * smoothstep(0.0, 1.5, age); }`);
       sh.fragmentShader = 'varying float vTA;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= vTA; if (diffuseColor.a < 0.004) discard;');
     };
+    m.color.copy(COL.snowLo).lerp(COL.snow, 0.75);   // dezelfde tint als de poeder eromheen
     m.customProgramCacheKey = () => 'spoor';
     return { m, head };
   }
@@ -1237,7 +1238,7 @@ export function createView(canvas, W) {
     const Pt = W.paths[r.path], rel = W.free && r.path === 0; Pt.at(r.s, FT);
     // elk punt van het profiel ligt op de sneeuw eronder (de kom golft, ook dwars), de randjes zijn brokkelig: elke stap iets anders
     const put = (px, py, pz, old) => { const i = tr.n % TN; for (let k = 0; k < TK; k++) {
-      const pr = TPROF[k], a = i * TK + k, w = pr[0] * TW * (Math.abs(pr[0]) > 0.9 ? 0.85 + Math.random() * 0.3 : 1), hh = pr[1] * TBERM * (pr[1] > 0.5 ? 0.6 + Math.random() * 0.8 : 1);
+      const pr = TPROF[k], a = i * TK + k, w = pr[0] * TW * (Math.abs(pr[0]) > 0.7 ? 0.82 + Math.random() * 0.36 : 1), hh = pr[1] * TBERM * (pr[1] > 0.5 ? 0.55 + Math.random() * 0.9 : 1);
       const gy = old ? py : FT.y + bankY(FT, r.d + w) + (rel ? reliefH(W, r.s, r.d + w) : 0);
       P.setXYZ(a, px + nx * w, gy + 0.03 + hh, pz + nz * w); A.setX(a, old ? -1e6 : tr.n); } tr.n++; };
     if (tr.gap || d2 > 36) { if (tr.lx < 1e8) put(tr.lx, tr.ly, tr.lz, true); put(x, y, z, true); tr.gap = false; }   // onzichtbare punten op het oude en het nieuwe eind: geen streep ertussen
@@ -1260,7 +1261,7 @@ export function createView(canvas, W) {
     o.yaw += (yawT - o.yaw) * k;
     o.lean += (clamp(-r.vd * 0.045, -0.35, 0.35) - o.lean) * k;
     // diepsneeuw: op de grond zakt de slee een handbreed in de poeder (de glijders verdwijnen erin)
-    o.sink = (o.sink || 0) + ((W.free && r.path === 0 && !r.air && r.mode === 'race' ? 0.12 : 0) - (o.sink || 0)) * k;
+    o.sink = (o.sink || 0) + ((W.free && r.path === 0 && !r.air && r.mode === 'race' ? 0.17 : 0) - (o.sink || 0)) * k;
     o.root.position.set(x, yb + r.h - o.sink, z);
     if (r.remote && !r.bot && r.name) {
       if (o.tagName !== r.name) nameTag(o, r.name);
@@ -1314,7 +1315,7 @@ export function createView(canvas, W) {
       [-1, 1].forEach((sd, i) => {
         if (!down[i]) return;
         const fx = x + cx * sd * 0.8 + sx * 0.5, fz = z + sx * sd * 0.8 - cx * 0.5, out = r.sliding ? (sd === -r.slideDir ? 1.6 : 0.5) : 1;
-        if (Math.random() < dt * (r.sliding ? 160 : 60)) spray(fx, y + 0.15, fz, cx * sd * (1.5 + Math.random() * 2) * out + fwx * r.v * 0.25, 1.5 + Math.random() * 2.5, sx * sd * (1.5 + Math.random() * 2) * out + fwz * r.v * 0.25);
+        if (Math.random() < dt * (r.sliding ? 160 : 60) * (W.free ? 0.35 : 1)) spray(fx, y + 0.15, fz, cx * sd * (1.5 + Math.random() * 2) * out + fwx * r.v * 0.25, 1.5 + Math.random() * 2.5, sx * sd * (1.5 + Math.random() * 2) * out + fwz * r.v * 0.25);
         if (Math.random() < dtk * (14 + hard * 40 + r.v * 0.6)) spray(fx + rnd(0.3), y + 0.25, fz + rnd(0.3), cx * sd * (1 + Math.random() * 2.2) * out + fwx * r.v * 0.35, 0.8 + Math.random() * 1.6, sx * sd * (1 + Math.random() * 2.2) * out + fwz * r.v * 0.35, 1, (0.8 + hard * 0.9 + r.v * 0.012) * (W.free ? 0.6 : 1), W.free ? 0.5 : 1);
       });
       if (W.free && r.path === 0 && r.v > 4) {   // diepsneeuw: de slee ploegt erdoor. Links en rechts stuift een lage waaier van korrels op, het meest aan de kant waar je naartoe schuift
@@ -1322,11 +1323,14 @@ export function createView(canvas, W) {
         for (const sd of [-1, 1]) {
           const push = clamp(sd * r.vd / 5, -0.6, 2), rate = dtk * (30 + r.v * 3) * (1 + Math.max(0, push)) * (r.sliding || r.braking ? 1.6 : 1);
           for (let n = Math.floor(rate) + (Math.random() < rate % 1 ? 1 : 0); n > 0; n--) {
-            const al = 0.45 - Math.random() * 0.95, out = (0.9 + Math.random() * 2.5) * (1 + Math.max(0, push) * 0.7) * (0.6 + sp * 0.5), fw = r.v * (0.76 + Math.random() * 0.17);
-            spray(x + cx * sd * 0.44 + fwx * al, y + 0.04 + Math.random() * 0.1, z + sx * sd * 0.44 + fwz * al, cx * sd * out + fwx * fw, (0.7 + Math.random() * 1.8) * (0.6 + sp * 0.5), sx * sd * out + fwz * fw, 2, 0.55 + sp * 0.3 + Math.random() * 0.25, 0.95);
+            // twee pluimen naast de slee: de korrels vliegen bijna even snel mee, een eindje opzij en omhoog, en vallen een meter verder terug
+            const al = 0.55 - Math.random() * 0.9, out = (0.7 + Math.random() * 2.0) * (1 + Math.max(0, push) * 0.9) * (0.6 + sp * 0.5), fw = r.v * (0.84 + Math.random() * 0.12);
+            spray(x + cx * sd * 0.46 + fwx * al, y + 0.03 + Math.random() * 0.08, z + sx * sd * 0.46 + fwz * al, cx * (sd * out + r.vd * 0.8) + fwx * fw, (0.9 + Math.random() * 1.6) * (0.75 + sp * 0.2), sx * (sd * out + r.vd * 0.8) + fwz * fw, 2, 0.62 + sp * 0.14 + Math.random() * 0.2, 1, 1.15);
           }
+          // schuim langs de glijder: waar de slee de sneeuw raakt kolkt het wit op (je ziet de glijder er niet meer in staan)
+          for (let n = Math.random() < dtk * 55 ? 2 : 0; n > 0; n--) { const al = 0.75 - Math.random() * 1.3; spray(x + cx * sd * (0.4 + Math.random() * 0.12) + fwx * al, y + 0.02 + Math.random() * 0.06, z + sx * sd * (0.4 + Math.random() * 0.12) + fwz * al, cx * (sd * (0.2 + Math.random() * 0.6) + r.vd) + fwx * r.v * 0.96, 0.25 + Math.random() * 0.5, sx * (sd * (0.2 + Math.random() * 0.6) + r.vd) + fwz * r.v * 0.96, 2, 0.42, 1, 0.5); }
           // fijn stuifsel dat laag in het spoor blijft hangen
-          if (Math.random() < dtk * (4 + r.v * 0.4)) spray(x + cx * sd * 0.5 - fwx * 0.7, y + 0.1, z + sx * sd * 0.5 - fwz * 0.7, cx * sd * (0.6 + Math.random() * 1.2) + fwx * r.v * 0.5, 0.2 + Math.random() * 0.6, sx * sd * (0.6 + Math.random() * 1.2) + fwz * r.v * 0.5, 1, 0.4 + sp * 0.2, 0.4);
+          if (Math.random() < dtk * (4 + r.v * 0.4)) spray(x + cx * sd * 0.5 - fwx * 0.9, y + 0.1, z + sx * sd * 0.5 - fwz * 0.9, cx * sd * (0.6 + Math.random() * 1.2) + fwx * r.v * 0.5, 0.2 + Math.random() * 0.5, sx * sd * (0.6 + Math.random() * 1.2) + fwz * r.v * 0.5, 1, 0.4 + sp * 0.2, 0.3);
         }
       }
       if (r.v > 16 && Math.random() < dtk * (r.v - 14) * 0.9) {   // pluim achter de slee
