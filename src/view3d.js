@@ -1051,8 +1051,10 @@ export function createView(canvas, W) {
     MODEL.hi = prepare2(h, sl, mask); MODEL.lo = prepare2(l, sl, mask); MODEL.state = 'klaar'; for (const o of riders.values()) buildModel(o);
   }).catch((e) => { console.warn('nieuw mannetje niet geladen, het oude in de plaats:', e && e.message); loadOld(); });
 
-  const shadowGeo = new THREE.CircleGeometry(1.15, 16); shadowGeo.rotateX(-Math.PI / 2);
-  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x24344d, transparent: true, opacity: 0.26, depthWrite: false });
+  // zachte vlek onder de slee voor toestellen zonder echte schaduwen: donker in het midden, uitlopend naar niets (geen harde schijf)
+  const shadowGeo = new THREE.CircleGeometry(1.5, 16); shadowGeo.rotateX(-Math.PI / 2);
+  const shadowTex = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x24344d, map: shadowTex, transparent: true, opacity: 0.4, depthWrite: false });
   const fxBox = (w, h, d, hex, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: hex })); m.position.set(x, y, z); m.visible = false; parent.add(m); return m; };
   function addRider(r) {
     const lookObj = r.look && !Array.isArray(r.look) ? r.look : null, look = lookObj ? [0xd8322a, 0xffc928] : r.look || [0xd8322a, 0xffc928];

@@ -95,8 +95,8 @@ for (const sz of SIZES) {
   const { ctx, page, errs } = await newPage(390, 664, true);
   await page.goto(base + '?kw=0&account=nep&k=TESTKAMER1'); await page.waitForSelector('#acWelkom:not(.hide)'); await page.waitForTimeout(300);
   await page.screenshot({ path: `${dir}/20-welkom.png` }); let r = await page.evaluate(check, '#acct'); for (const x of r) problems.push(`staand welkom: ${x}`); console.log('staand welkom: ' + (r.join('; ') || 'ok'));
-  await page.evaluate(() => { document.getElementById('acToLogin').classList.remove('hide'); }); await page.click('#acToLogin'); await page.waitForTimeout(200); await page.screenshot({ path: `${dir}/21-inloggen.png` }); r = await page.evaluate(check, '#acct'); for (const x of r) problems.push(`staand inloggen: ${x}`); console.log('staand inloggen: ' + (r.join('; ') || 'ok'));
-  await page.click('#acLogin .acBack'); await page.click('#acToNew'); await page.waitForTimeout(200); await page.screenshot({ path: `${dir}/22-nieuw.png` }); r = await page.evaluate(check, '#acct'); for (const x of r) problems.push(`staand nieuw: ${x}`); console.log('staand nieuw: ' + (r.join('; ') || 'ok'));
+  // (16 dec) inloggen en accounts zijn uit het spel: na de naam komt meteen de sleeër-maker
+  await page.fill('#gsName', 'Lotte'); await page.click('#gsGo'); await page.waitForSelector('#acMaak:not(.hide)'); await page.waitForTimeout(600); await page.screenshot({ path: `${dir}/21-sleeer.png` }); r = await page.evaluate(check, '#acct'); for (const x of r) problems.push(`staand sleeër: ${x}`); console.log('staand sleeër: ' + (r.join('; ') || 'ok'));
   if (errs.length) problems.push(`staand fouten: ${errs.join(' | ')}`);
   await ctx.close();
 }

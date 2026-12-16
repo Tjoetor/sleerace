@@ -533,7 +533,7 @@ if (STAGE >= 5) {
     if (ONLINE) { const h = starter(); if (h && h.id !== net.id) { $('roomTxt').textContent = t('{0} start de race en kiest de piste.', h.name); return; } goPiste(v, !!hostSince); }
     else goPiste(v);
   };
-  seg(host, t('Piste'), TRACK_IDS.map((id) => [TRACKS[id].btn, id]), () => PISTE, kies);
+  // de piste kies je met de kaarten op het startscherm (de rij knoppen in de instellingen paste met elf pistes niet meer)
   pisteCards(kies);
   seg(host, t('Stuurhulp'), [[t('Uit'), false], [t('Aan'), true]], () => S.assist, (v) => { S.assist = v; });
   seg(host, t('Tegenstanders'), [[t('Traag'), 0], [t('Normaal'), 1], [t('Snel'), 2]], () => S.ai, (v) => { S.ai = v; });
