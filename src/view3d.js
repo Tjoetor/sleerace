@@ -1194,7 +1194,7 @@ export function createView(canvas, W) {
   // Een lint van TN stukjes dat in een kring wordt hergebruikt, met een echt profiel: links en rechts een opgeworpen randje sneeuw, ertussen de platgedrukte
   // bodem met de twee glijderlijnen. Het krijgt hetzelfde licht en dezelfde schaduwen als de sneeuw eromheen. In de free ride poeder is de geul breed en diep
   // (de slee ploegt erdoor), op de piste smal en ondiep.
-  const TN = 150, TW = W.free ? 0.66 : 0.5, TBERM = W.free ? 0.2 : 0.03, TPROF = [[-1, 0], [-0.9, 0.7], [-0.76, 1], [-0.62, 0.75], [-0.52, 0.08], [0.52, 0.08], [0.62, 0.75], [0.76, 1], [0.9, 0.7], [1, 0]], TK = TPROF.length;
+  const TN = 150, TW = W.free ? 0.66 : 0.5, TBERM = W.free ? 0.15 : 0.03, TPROF = [[-1, 0], [-0.9, 0.7], [-0.76, 1], [-0.62, 0.75], [-0.52, 0.08], [0.52, 0.08], [0.62, 0.75], [0.76, 1], [0.9, 0.7], [1, 0]], TK = TPROF.length;
   const trailTex = canvasTex(128, 128, (g, w, h) => {
     const im = g.createImageData(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -1211,7 +1211,7 @@ export function createView(canvas, W) {
   });
   function trailMaterial() {
     const head = { value: 0 };
-    const m = new THREE.MeshStandardMaterial({ map: trailTex, transparent: true, depthWrite: false, flatShading: true, side: THREE.DoubleSide, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const m = new THREE.MeshStandardMaterial({ map: trailTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uHead = head;
       sh.vertexShader = 'attribute float aAge; uniform float uHead; varying float vTA;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n { float age = uHead - aAge; vTA = smoothstep(${TN - 2}.0, ${Math.round(TN * 0.45)}.0, age) * smoothstep(0.0, 1.5, age); }`);
@@ -1225,10 +1225,10 @@ export function createView(canvas, W) {
   function trailStep(o, r, x, y, z, fwx, fwz) {
     let tr = o.trail;
     if (!tr) {
-      const g = new THREE.BufferGeometry(), pos = new Float32Array(TN * TK * 3), uv = new Float32Array(TN * TK * 2), age = new Float32Array(TN * TK).fill(-1e6), idx = [];
+      const g = new THREE.BufferGeometry(), pos = new Float32Array(TN * TK * 3), nor = new Float32Array(TN * TK * 3), uv = new Float32Array(TN * TK * 2), age = new Float32Array(TN * TK).fill(-1e6), idx = [];
       for (let i = 0; i < TN; i++) for (let k = 0; k < TK; k++) { uv[(i * TK + k) * 2] = (TPROF[k][0] + 1) / 2; uv[(i * TK + k) * 2 + 1] = i * 0.37; }
       for (let i = 0; i < TN - 1; i++) for (let k = 0; k < TK - 1; k++) { const a = i * TK + k, b = a + TK; idx.push(a, a + 1, b, a + 1, b + 1, b); }
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aAge', new THREE.BufferAttribute(age, 1).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aAge', new THREE.BufferAttribute(age, 1).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);
       const tm = trailMaterial(), m = new THREE.Mesh(g, tm.m); m.frustumCulled = false; m.renderOrder = 1; m.receiveShadow = true; scene.add(m);
       tr = o.trail = { m, g, head: tm.head, n: 0, lx: 1e9, lz: 1e9, gap: true };
     }
@@ -1237,18 +1237,21 @@ export function createView(canvas, W) {
     const dx = x - tr.lx, dz = z - tr.lz, d2 = dx * dx + dz * dz;
     if (d2 < 0.49 && !tr.gap) return;
     // in de lucht geweest of verplaatst: het lint begint opnieuw (twee punten met leeftijd "oud" ertussen, zodat er geen streep door de lucht loopt)
-    const P = tr.g.attributes.position, A = tr.g.attributes.aAge, l = Math.hypot(fwx, fwz) || 1, nx = -fwz / l, nz = fwx / l;
+    const P = tr.g.attributes.position, N = tr.g.attributes.normal, A = tr.g.attributes.aAge, l = Math.hypot(fwx, fwz) || 1, nx = -fwz / l, nz = fwx / l;
     const Pt = W.paths[r.path], rel = W.free && r.path === 0; Pt.at(r.s, FT);
     // elk punt van het profiel ligt op de sneeuw eronder (de kom golft, ook dwars), de randjes zijn brokkelig: elke stap iets anders
     const put = (px, py, pz, old) => { const i = tr.n % TN; for (let k = 0; k < TK; k++) {
-      const pr = TPROF[k], a = i * TK + k, w = pr[0] * TW * (Math.abs(pr[0]) > 0.7 ? 0.82 + Math.random() * 0.36 : 1), hh = pr[1] * TBERM * (pr[1] > 0.5 ? 0.55 + Math.random() * 0.9 : 1);
+      const pr = TPROF[k], a = i * TK + k, w = pr[0] * TW * (Math.abs(pr[0]) > 0.7 ? 0.82 + Math.random() * 0.36 : 1), hh = pr[1] * TBERM * (pr[1] > 0.5 ? 0.7 + Math.random() * 0.6 : 1);
       const gy = old ? py : FT.y + bankY(FT, r.d + w) + (rel ? reliefH(W, r.s, r.d + w) : 0);
-      P.setXYZ(a, px + nx * w, gy + 0.03 + hh, pz + nz * w); A.setX(a, old ? -1e6 : tr.n); } tr.n++; };
+      P.setXYZ(a, px + nx * w, gy + 0.03 + hh, pz + nz * w); A.setX(a, old ? -1e6 : tr.n);
+      // ronde randjes: de normaal volgt de helling van het profiel (zacht licht-donker in plaats van harde vlakjes)
+      const p0 = TPROF[Math.max(0, k - 1)], p1 = TPROF[Math.min(TK - 1, k + 1)], sl = (p1[1] - p0[1]) * TBERM / ((p1[0] - p0[0]) * TW), il = 1 / Math.hypot(sl, 1);
+      N.setXYZ(a, -sl * nx * il, il, -sl * nz * il); } tr.n++; };
     if (tr.gap || d2 > 36) { if (tr.lx < 1e8) put(tr.lx, tr.ly, tr.lz, true); put(x, y, z, true); tr.gap = false; }   // onzichtbare punten op het oude en het nieuwe eind: geen streep ertussen
     put(x, y, z, false); tr.lx = x; tr.ly = y; tr.lz = z;
     // de naad van de kring: het stukje tussen het nieuwste en het oudste punt mag niet getekend worden
     const nxt = tr.n % TN; for (let k = 0; k < TK; k++) A.setX(nxt * TK + k, -1e6);
-    P.needsUpdate = true; A.needsUpdate = true; tr.head.value = tr.n;
+    P.needsUpdate = true; N.needsUpdate = true; A.needsUpdate = true; tr.head.value = tr.n;
   }
 
   // ---------- één slee in de wereld zetten ----------
