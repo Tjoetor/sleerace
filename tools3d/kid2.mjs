@@ -1,5 +1,5 @@
 // Maakt de spelmodellen van het mannetje uit het bronmodel met skelet (Higgsfield/Meshy, A-houding):
-//   kid2_hi.glb = voor de speler en de karaktermaker (alle driehoeken; kleur en plooien 1024, glans 512)
+//   kid2_hi.glb = voor de speler en de karaktermaker (alle driehoeken; kleur en plooien 2048, glans 512)
 //   kid2_lo.glb = voor de andere sleeën (uitgedund, alleen kleur 512)
 //   slee.glb    = de slee met touw, los van het oude kind (uit kid_sled_hi.glb)
 // Het skelet blijft erin: het spel zet het kind bij het laden zelf in de houdingen (src/kid2.js).
@@ -28,7 +28,7 @@ for (const [to, target] of [['kid2_hi.glb', 0], ['kid2_lo.glb', +loTris]]) {
   await doc.transform(weld());
   if (target) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: target / tris(doc), error: 0.01 }));
   await doc.transform(prune({ keepAttributes: false }));
-  const big = target ? 512 : 1024;
+  const big = target ? 512 : 2048;   // 16 dec: de speler van dichtbij (camera vlak achter het kind): volle scherpte van het bronmodel
   await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /baseColor|normal/, resize: [big, big], quality: 88 }),
     textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /metallicRoughness/, resize: [512, 512], quality: 80 }));
   await io.write(`${out}/${to}`, doc); done(to, doc);

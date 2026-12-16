@@ -48,6 +48,11 @@
   .right b { font-size:4.2em; font-variant-numeric:tabular-nums; } .right small { font-size:1.3em; font-weight:800; margin-left:.2em; }
   .right div { font-size:1.35em; font-weight:800; margin-top:.5em; font-variant-numeric:tabular-nums; }
   .left { position:absolute; left:2em; top:1.2em; font-weight:900; }
+  .stars { position:absolute; left:2em; top:1.2em; display:flex; align-items:center; gap:.45em; font-weight:900; line-height:1; }
+  .stars svg { width:3.6em; height:3.6em; filter:drop-shadow(0 .15em .5em rgba(255,170,30,.7)); }
+  .stars b { font-size:4.4em; letter-spacing:-.02em; color:#fff; }
+  .stars.tik svg { animation:starpop .28s ease-out; }
+  @keyframes starpop { 0% { transform:scale(1); } 40% { transform:scale(1.35) rotate(-12deg); } 100% { transform:scale(1); } }
   #piste { display:inline-block; padding:.35em .9em; border-radius:2em; border:.16em solid #fff; font-size:1.3em; letter-spacing:.06em; }
   .pos { line-height:.85; margin-bottom:.9em; }
   .pos b { font-size:6.2em; letter-spacing:-.03em; } .pos sup { font-size:2.2em; vertical-align:top; position:relative; top:.25em; margin-left:.05em; }
@@ -308,6 +313,7 @@
 <div id="stage">
   <canvas id="c"></canvas>
   <div class="hud">
+    <div class="stars shadow hide" id="stars"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l5.9 12.600 13.600 1.700-10 9.500 2.600 13.600L24 34.700 11.900 41.400l2.600-13.600-10-9.500 13.600-1.700z" fill="#ffd23a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg><b id="starN">0</b></div>
     <div class="left shadow"><div class="pos" id="pos"><b id="rank">7</b><sup>e</sup><span id="rankOf">van 13 sleeën</span><div class="gain hide" id="gain"></div></div><span id="piste">BLAUW</span></div>
     <div class="fin shadow" id="fin"><b id="dist">2,5 km</b><small>tot de finish</small></div>
     <div class="av hide" id="av">LAWINE <b id="avM">45</b> m</div>

@@ -73,7 +73,11 @@ export function createHud(W, R) {
   layout();
   const el = {};
   for (const id of ['spd', 'time', 'dist', 'piste', 'footL', 'footR', 'banner', 'hint', 'rank', 'rankOf', 'gain', 'pos', 'meters', 'remBar', 'remTxt', 'remLbl', 'boostBar', 'boostTxt', 'item', 'itemLbl']) el[id] = $(id);
-  el.pos.classList.toggle('hide', STAGE < 3); el.meters.classList.toggle('hide', STAGE < 2); el.hint.classList.toggle('hide', STAGE >= 2); el.item.classList.toggle('hide', STAGE < 4);
+  el.pos.classList.toggle('hide', STAGE < 3 || !!W.free); el.meters.classList.toggle('hide', STAGE < 2); el.hint.classList.toggle('hide', STAGE >= 2); el.item.classList.toggle('hide', STAGE < 4 || !!W.free);
+  // free ride: geen plaats, geen pistekleur, geen itemvak; wel een sterrenteller
+  const starEl = $('stars'), starN = $('starN');
+  if (starEl) starEl.classList.toggle('hide', !W.free);
+  if (W.free) { $('piste').classList.add('hide'); document.getElementById('stage').classList.add('vrij'); }
   let bannerT = 0; const last = {};
   const set = (k, node, v) => { if (last[k] !== v) { last[k] = v; node.textContent = v; return true; } return false; };
   const pct = (v) => Math.round(v * 100);
@@ -81,6 +85,7 @@ export function createHud(W, R) {
     update(R, feet, P, dt) {
       const r = R.player;
       set('spd', el.spd, String(Math.round(r.v * 3.6)));
+      if (W.free && starN && set('stars', starN, String(R.starN || 0))) { starEl.classList.remove('tik'); void starEl.offsetWidth; starEl.classList.add('tik'); }
       set('time', el.time, fmtTime(r.time));
       { const on = r.av != null; if (last.av !== on) { last.av = on; document.getElementById('av').classList.toggle('hide', !on); } if (on) set('avM', document.getElementById('avM'), String(Math.max(0, Math.round(r.s - r.av)))); }
       // lawine dichtbij: het beeld sneeuwt dicht van onder en van opzij, en de meter wordt rood onder 12 m
