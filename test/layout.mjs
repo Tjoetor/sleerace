@@ -62,8 +62,9 @@ for (const sz of SIZES) {
     await page.evaluate(() => { document.getElementById('pistes').scrollLeft = 0; });
     await page.click('#helpBtn'); await shot(page, '03-help', '#helpPop'); await page.click('#helpOk');
     await page.click('#setBtn'); await shot(page, '04-instellingen', '#setPop'); await page.click('#setOk');
-    await page.click('#shopBtn'); await page.waitForTimeout(500); await shot(page, '05-winkel', '#shopPop'); await page.click('#shopClose');
-    await page.click('#meChip'); await shot(page, '06-naam', '#mePop'); await page.click('#meOk');
+    // (16 dec) winkel en naam zitten in Mijn sleeër: de munt opent de winkel daar, je naam opent het uiterlijk
+    await page.click('#shopBtn'); await page.waitForTimeout(500); await shot(page, '05-winkel', '#acMaak'); await page.click('#mkOk');
+    await page.click('#meChip'); await page.waitForTimeout(500); await shot(page, '06-mijn-sleeer', '#acMaak'); await page.click('#mkOk');
     await page.click('#cupBtn'); await shot(page, '07-kampioenschap', '#cupPop');
     await page.click('[data-c="sneeuw"]'); await page.waitForTimeout(300); await shot(page, '08-bekerbalk', '#startScr');
     await page.evaluate(() => { const g = window.__game, p = g.player; g.setAuto(true); g.start(); g.tick(3.05); for (let i = 0; i < 120 * 25; i++) g.tick(1 / 120); });

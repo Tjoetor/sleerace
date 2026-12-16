@@ -10,7 +10,9 @@
 <title>Sleerace</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
-<meta name="theme-color" content="#0d4fb8">
+<meta name="theme-color" content="#2b2466">
+<link rel="preload" as="image" href="assets/art/start-l.webp" media="(orientation: landscape)">
+<link rel="preload" as="image" href="assets/art/start-p.webp" media="(orientation: portrait)">
 <style>
   :root { --ink:#16202e; --blue:#2f7de1; --red:#e5352b; --black:#16181d; --orange:#ff8a1f; --ice:#39c6f0; --yellow:#ffc928; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -324,9 +326,113 @@
   #resTime.txt { font-size:3.4em; line-height:1.15; }   /* free ride: hier staan je sterren in plaats van een tijd */
   .vrij #time { display:none; }   /* free ride: geen klok */
   #favAdd { min-width:44px; }
+  /* ================= MENU-STIJL (16 dec, Andy: "de rest van de graphics is nog te plat, dat moet funkier") =================
+     Alles buiten de race in de wereld van het welkomscherm: paars avondglas in plaats van vlak donkerblauw, dikke gouden knoppen
+     met een rand eronder, ijsblauwe keuzes, en overal echte beelden (3D-kop, winkelplaatjes, pistebeelden). */
+  :root { --goldEdge:#b9690a; --iceEdge:#1b7fc0; }
+  .panel:not(.meters), .pop .card, #lobby, #cupBar { background:linear-gradient(165deg, rgba(92,72,170,.93), rgba(44,35,112,.95) 55%, rgba(26,22,70,.97)); border:.13em solid rgba(255,255,255,.6); border-radius:1.5em; box-shadow:inset 0 .12em 0 rgba(255,255,255,.3), 0 .7em 2em rgba(14,8,48,.55); }
+  .pop { background:rgba(22,16,60,.6); -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px); }
+  button { color:#3a1d05; background:linear-gradient(#ffeb96, #ffc928 48%, #ffa90f); box-shadow:0 .25em 0 var(--goldEdge), 0 .5em .8em rgba(14,8,48,.35), inset 0 .1em 0 rgba(255,255,255,.8); }
+  button:active { transform:translateY(.15em); box-shadow:0 .1em 0 var(--goldEdge), inset 0 .1em 0 rgba(255,255,255,.8); }
+  button.ghost, .seg button { color:#fff; background:linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.1)); border-color:rgba(255,255,255,.85); box-shadow:0 .2em 0 rgba(14,8,48,.55), inset 0 .08em 0 rgba(255,255,255,.4); }
+  button.ghost:active, .seg button:active { box-shadow:0 .06em 0 rgba(14,8,48,.55); }
+  .seg button.sel { color:#0b2a4a; background:linear-gradient(#c9f5ff, #53caff); border-color:#fff; box-shadow:0 .2em 0 var(--iceEdge), inset 0 .1em 0 rgba(255,255,255,.8); }
+  button.ico { background:linear-gradient(rgba(255,255,255,.32), rgba(255,255,255,.12)); border:.07em solid rgba(255,255,255,.9); box-shadow:0 .1em 0 rgba(14,8,48,.55), inset 0 .05em 0 rgba(255,255,255,.4); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+  .how div { background:linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.08)); border:1px solid rgba(255,255,255,.3); }
+  /* startscherm */
+  #startScr::before { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(to bottom, rgba(40,28,98,.78), rgba(40,28,98,.1) 36%, rgba(40,28,98,0) 58%, rgba(22,16,58,.78)); }
+  #stage:has(#startScr:not(.hide)) #c { filter:blur(.45em) saturate(1.15); transform:scale(1.04); }
+  .s-title h2 { -webkit-text-stroke:0; letter-spacing:.05em; text-shadow:0 .045em 0 #e9a46b, 0 .1em .3em rgba(40,20,90,.6); }
+  .s-title { display:flex; flex-wrap:wrap; align-items:center; column-gap:.9em; } .s-title h2 { flex:0 0 100%; } .meChip { margin-top:.45em; }
+  .meChip { gap:.45em; padding:.18em .85em .18em .18em; font-size:1.55em; color:#fff; background:linear-gradient(rgba(96,76,178,.95), rgba(40,31,104,.96)); border:.1em solid rgba(255,255,255,.9); box-shadow:0 .18em 0 rgba(14,8,48,.6), inset 0 .08em 0 rgba(255,255,255,.35); }
+  .meChip:active { box-shadow:0 .05em 0 rgba(14,8,48,.6); }
+  .meChip .kop { width:2.5em; height:2.5em; flex:none; border-radius:50%; overflow:hidden; border:.1em solid #fff; background:radial-gradient(circle at 50% 30%, #ffe0b0, #f59a72 55%, #7a4fc0); box-shadow:0 .1em .3em rgba(14,8,48,.5); }
+  .meChip .kop img { width:100%; height:100%; object-fit:cover; display:block; } .meChip .kop img:not([src]) { visibility:hidden; }
+  .meChip .pen { width:.85em; height:.85em; opacity:.85; }
+  #shopBtn { padding-left:.3em; } #shopBtn .coin { width:2.2em; height:2.2em; filter:drop-shadow(0 .1em .15em rgba(14,8,48,.5)); }
+  /* pistekaarten: een echt beeld uit de piste, het lijntje van de baan klein erbovenop */
+  .pk { flex:0 0 17.5em; background:linear-gradient(170deg, #55429f, #2a2170 60%, #1d1850); border:.18em solid rgba(255,255,255,.75); border-radius:1.35em; box-shadow:0 .5em 1.3em rgba(14,8,48,.55), inset 0 .1em 0 rgba(255,255,255,.3); transition:transform .15s; }
+  .pk .th { display:block; position:relative; height:8.4em; background:#3a2f7c center / cover no-repeat; }
+  .pk .th::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(30,22,80,.32), rgba(30,22,80,0) 30%, rgba(30,22,80,0) 62%, rgba(36,28,96,.95)); }
+  .pk .th svg.mm { position:absolute; right:.35em; bottom:.3em; width:7.4em; height:3.2em; background:none; z-index:1; filter:drop-shadow(0 .1em .15em rgba(14,8,48,.7)); }
+  .pk .mm.art { height:8.4em; } .pk.vrij .mm.art::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(30,22,80,0) 62%, rgba(36,28,96,.95)); } .pk .mm.art { position:relative; }
+  .pk .pt { padding:.3em .85em .7em; } .pk .pt b { font-size:1.6em; text-shadow:0 .06em .12em rgba(14,8,48,.6); }
+  .pk .lv { top:.6em; left:.6em; padding:.3em .4em; border-radius:.6em; background:rgba(22,16,60,.6); z-index:1; }
+  .pk .rec { top:auto; bottom:.4em; left:.5em; z-index:1; background:rgba(22,16,60,.75); position:absolute; }
+  .pk.sel { border-color:#ffd84a; box-shadow:0 0 0 .18em #ffc928, 0 0 1.8em rgba(255,201,40,.65), 0 .5em 1.3em rgba(14,8,48,.55); transform:translateY(-.35em) scale(1.02); }
+  .pk.sel::after { background:linear-gradient(#ffeb96, #ffb41a); color:#3a1d05; border-radius:.6em; box-shadow:0 .12em 0 var(--goldEdge); z-index:2; }
+  .pk .nw { z-index:2; }
+  .pk.lock { background:linear-gradient(170deg, #3a316f, #1d1850); }
+  .cupCard { background:linear-gradient(170deg, #55429f, #2a2170 60%, #1d1850) !important; }
+  /* Mijn sleeër: voorbeeld links, rechts naam, uiterlijk en winkel */
+  #acct.maak .art::after { background:linear-gradient(120deg, rgba(60,40,130,.72), rgba(26,20,72,.86)); -webkit-backdrop-filter:blur(12px) saturate(1.2); backdrop-filter:blur(12px) saturate(1.2); }
+  #acMaak .mkPrev { background:radial-gradient(closest-side at 50% 58%, rgba(255,214,160,.55), rgba(255,170,150,.22) 55%, transparent 75%); }
+  #acMaak .mkPrev::after { content:""; position:absolute; left:14%; right:14%; bottom:6%; height:9%; border-radius:50%; background:radial-gradient(closest-side, rgba(20,12,60,.45), transparent); pointer-events:none; }
+  .mkPane { display:flex; flex-direction:column; gap:.6em; min-width:0; }
+  .mkTop { display:flex; align-items:center; gap:.7em; }
+  .mkNm { flex:1; display:flex; align-items:center; gap:.6em; margin:0 !important; padding:.2em .25em .2em .9em; border-radius:2em; background:rgba(20,14,60,.5); border:1px solid rgba(255,255,255,.45); }
+  .mkNm span { font-size:.85em; font-weight:800; opacity:.85; text-transform:uppercase; letter-spacing:.04em; }
+  #acct .mkNm input { flex:1; min-width:0; min-height:44px; padding:.35em .8em; border-radius:2em; font-size:1.15em; }
+  #acct .shPts { display:flex; align-items:center; gap:.35em; padding:.2em .9em .2em .25em; border:0; border-radius:2em; background:rgba(20,14,60,.5); box-shadow:inset 0 0 0 1px rgba(255,220,120,.8); font-size:1.35em; font-weight:900; font-variant-numeric:tabular-nums; } #acct .shPts .coin { width:1.7em; height:1.7em; }
+  #acMaak.nieuw #mkMain { display:none; }
+  #setPop .seg:first-child { display:flex; } #setPop .seg:first-child span { grid-row:auto; } #setPop .seg:first-child button { font-size:1em; padding:.5em .4em; }
+  #setPop .seg { margin-top:.55em; } @media (max-height: 430px) { #setPop .seg { margin-top:.42em; } }
+  #mkMain, #shTabs { display:flex; gap:.4em; } #shTabs { flex:3 0 auto; } #acct #mkMain > button { flex:1.25 0 auto; } #acct #shTabs button { flex:1 0 auto; } #mkMain { overflow-x:auto; scrollbar-width:none; padding-bottom:.25em; } #mkMain::-webkit-scrollbar { display:none; }
+  #acct #mkMain button { width:auto; flex:1 0 auto; min-height:44px; font-size:1em; padding:.4em 1em; white-space:nowrap; color:#fff; background:linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.1)); border:.12em solid rgba(255,255,255,.85); box-shadow:0 .2em 0 rgba(14,8,48,.55), inset 0 .08em 0 rgba(255,255,255,.4); }
+  #acct #mkMain button.on { color:#0b2a4a; background:linear-gradient(#c9f5ff, #53caff); border-color:#fff; box-shadow:0 .2em 0 var(--iceEdge), inset 0 .1em 0 rgba(255,255,255,.8); }
+  #mkLookBox, #mkShopBox { display:flex; flex-direction:column; gap:.6em; min-height:0; }
+  #mkTabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } #mkTabs::-webkit-scrollbar { display:none; }
+  #acct #mkTabs button { flex:none; border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.14); }
+  #acct #mkTabs button.on { background:linear-gradient(#ffeb96, #ffb41a); color:#3a1d05; border-color:#fff; }
+  #mkSw { background:rgba(20,14,60,.5); border:1px solid rgba(255,255,255,.3); }
+  #acct #mkSw button { min-height:44px; border:.18em solid rgba(255,255,255,.55); box-shadow:inset 0 .25em .3em rgba(255,255,255,.35), inset 0 -.3em .4em rgba(0,0,0,.18), 0 .15em 0 rgba(14,8,48,.5); }
+  #acct #mkSw button.on { border-color:#fff; box-shadow:0 0 0 .18em #ffc928, 0 0 1em rgba(255,201,40,.7), inset 0 .25em .3em rgba(255,255,255,.35); }
+  #acMaak.nieuw #shTabs, #acMaak.nieuw .shPts { display:none; }
+  /* winkel in Mijn sleeër: kaarten met de nieuwe plaatjes, je veegt opzij voor meer */
+  #acct .shGrid { display:flex; gap:.6em; overflow-x:auto; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:.15em .1em .35em; flex:1; min-height:0; } #acct .shGrid::-webkit-scrollbar { display:none; }
+  #acct .shCard { flex:0 0 10.4em; height:auto; min-height:0; align-self:stretch; scroll-snap-align:start; gap:.25em; padding:.5em .55em .55em; border:.12em solid rgba(255,255,255,.6); border-radius:1.1em; background:linear-gradient(170deg, rgba(98,78,184,.95), rgba(42,33,112,.96) 60%, rgba(29,24,80,.97)); box-shadow:inset 0 .1em 0 rgba(255,255,255,.3), 0 .3em .7em rgba(14,8,48,.4); }
+  #acct .shCard.on { border-color:#ffd84a; box-shadow:0 0 0 .12em #ffc928, 0 0 1.1em rgba(255,201,40,.6); }
+  #acct .shCard .pic { position:relative; flex:1 1 0; min-height:3.9em; height:auto; border-radius:.8em; background:radial-gradient(closest-side, rgba(255,214,160,.5), rgba(120,96,210,.25) 70%, transparent); overflow:visible; }
+  #acct .shCard .pic img { position:absolute; inset:-4% 0; width:100%; height:108%; object-fit:contain; filter:drop-shadow(0 .3em .35em rgba(14,8,48,.45)); }
+  #acct .shCard.nog .pic img { filter:drop-shadow(0 .3em .35em rgba(14,8,48,.45)) saturate(.85); }
+  #acct .shCard b { font-size:1.02em; line-height:1.1; } #acct .shCard .pm { font-size:.76em; gap:.4em; line-height:1.12; font-weight:700; } #acct .shCard .pm i { flex:0 0 1.25em; height:1.25em; font-size:.95em; }
+  #acct .shCard button { margin:.15em 0 0; min-height:44px; font-size:.9em; padding:.3em .2em; } #acct .shCard button .coin { width:1.35em; height:1.35em; }
+  #acct .shCard button.act { background:linear-gradient(#5fe0a0, #1fae6a); color:#fff; border-color:#fff; box-shadow:0 .2em 0 #127a48; opacity:1; }
+  #acct .shCard button.lock { background:rgba(20,14,60,.55); color:#c8c2ee; border-color:rgba(255,255,255,.35); box-shadow:none; opacity:1; }
+  #acct #shMsg { min-height:1.3em; }
+  @media (orientation: landscape) {
+    #acMaak.ac { display:grid; grid-template-columns:minmax(0, .82fr) minmax(0, 1.18fr); grid-template-rows:minmax(0, 1fr); column-gap:1.2em; align-content:stretch; height:100%; min-height:0; padding-left:max(1.2em, env(safe-area-inset-left)); padding-right:max(1.2em, env(safe-area-inset-right)); padding-top:max(.7em, env(safe-area-inset-top)); padding-bottom:max(.7em, env(safe-area-inset-bottom)); }
+    #acMaak .mkPrev { grid-row:1; height:auto; min-height:0; align-self:stretch; }
+    #acMaak .mkPane { grid-row:1; min-height:0; }
+    #acMaak .grow { display:block; flex:1; min-height:0; }
+    #acMaak #mkShopBox { flex:1 1 auto; } #acMaak #mkShopBox.hide { display:none; } #acMaak #mkShopBox:not(.hide) ~ .grow { display:none; }
+    #acct #shMsg { font-size:.8em; }
+  }
+  @media (orientation: portrait) { #acct .shCard { flex-basis:11em; } #acct .shCard .pic { flex-basis:6em; } }
+  /* iPad en andere hoge liggende schermen: kaarten groeien mee in plaats van lange smalle stroken of lege banden */
+  @media (orientation: landscape) and (max-aspect-ratio: 16/10) {
+    #acMaak #mkShopBox { flex:0 1 auto; } #acMaak #mkShopBox:not(.hide) ~ .grow { display:block; }
+    #acct .shGrid { flex:0 0 22em; } #acct .shCard { flex-basis:12.8em; }
+    .pk { flex-basis:21em; } .pk.vrij { flex-basis:22.5em; } .pk .th, .pk .mm.art { height:14em; } .pk .th svg.mm { width:9.5em; height:4.1em; }
+  }
+  .cupHint { margin-bottom:.6em; }
+  #lobby .room { border-top-color:rgba(255,255,255,.28); } #cupBar .chips i, #cupBar .chips span { box-shadow:none; }
+  /* laadscherm (16 dec): de startprent met een laadbalk in plaats van een zwart scherm tot de 3D-wereld klaar is */
+  #splash { position:fixed; inset:0; z-index:90; font-size:16px; background:linear-gradient(160deg,#4a3a8f,#2b2466 55%,#1c1848); display:flex; align-items:flex-end; justify-content:center; transition:opacity .6s ease; }
+  #splash .spArt { position:absolute; inset:0; background:url(assets/art/start-l.webp) center / cover no-repeat; }
+  @media (orientation: portrait) { #splash .spArt { background-image:url(assets/art/start-p.webp); } }
+  #splash .spArt::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(32,26,80,.2), rgba(32,26,80,0) 45%, rgba(24,22,60,.8)); }
+  #splash .spIn { position:relative; width:min(24em, 64vw); padding-bottom:max(1.6em, env(safe-area-inset-bottom)); text-align:center; }
+  #splash h1 { margin:0; font-size:min(3.4em, 13vh); font-weight:900; letter-spacing:.06em; line-height:1; color:#fff; text-shadow:0 .04em 0 #e9a46b, 0 .1em .35em rgba(40,20,90,.45); }
+  .spBar { height:.85em; margin-top:.8em; border-radius:1em; background:rgba(20,16,60,.55); border:2px solid rgba(255,255,255,.75); overflow:hidden; }
+  .spBar i { display:block; height:100%; width:8%; border-radius:1em; background:linear-gradient(90deg,#ffe27a,#ffab12); animation:spLoad 9s cubic-bezier(.1,.7,.2,1) forwards; }
+  @keyframes spLoad { to { width:92%; } }
+  #splash.done .spBar i { animation:none; width:100%; }
+  #splash.gone { opacity:0; pointer-events:none; }
 </style>
 </head>
 <body>
+<div id="splash"><div class="spArt"></div><div class="spIn"><h1>SLEERACE</h1><div class="spBar"><i></i></div></div></div>
 <div id="stage">
   <canvas id="c"></canvas>
   <div class="hud">
@@ -359,7 +465,7 @@
     </div></div>
   <div class="screen ui" id="startScr">
     <div class="s-top">
-      <div class="s-title shadow"><h2>SLEERACE</h2><button id="meChip" class="meChip hide"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="#cfe3f2"/><path d="M12 58c0-14 8-20 18-20s18 6 18 20z" fill="#e5352b"/><circle cx="30" cy="27" r="12" fill="#f2c9a5"/><path d="M17 25c0-9 6-14 13-14s13 5 13 14z" fill="#ffc928"/><circle cx="30" cy="10" r="3.5" fill="#ffc928"/><circle cx="26" cy="29" r="1.4" fill="#16202e"/><circle cx="34" cy="29" r="1.4" fill="#16202e"/></svg><span id="meName"></span><small>wissel</small></button> <button id="shopBtn" class="meChip"><svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#ffc928"/><g stroke="#16202e" stroke-width="3" stroke-linecap="round"><path d="M20 7v26M8.7 13.5l22.6 13M8.7 26.5l22.6-13"/></g></svg><span id="ptsTxt">0</span><small>winkel</small></button></div>
+      <div class="s-title shadow"><h2>SLEERACE</h2><button id="meChip" class="meChip hide"><span class="kop"><img id="meAv" alt=""></span><span id="meName"></span><svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></button> <button id="shopBtn" class="meChip"><svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="19" fill="#b9690a"/><circle cx="20" cy="19" r="18.500" fill="#ffc21f"/><path d="M4.500 16a15.500 15.500 0 0 1 31 0a15.500 12 0 0 0-31 0z" fill="#fff0a0" opacity=".85"/><circle cx="20" cy="19" r="13.600" fill="none" stroke="#fff3bd" stroke-width="1.300" opacity=".9"/><g stroke="#8a4a04" stroke-width="2.700" stroke-linecap="round"><path d="M20 9.500v19M11.800 14.300l16.400 9.400M11.800 23.700l16.400-9.400"/></g></svg><span id="ptsTxt">0</span><small>winkel</small></button></div>
       <div class="s-icons"><button id="helpBtn" class="ico" aria-label="Zo speel je">?</button><button id="setBtn" class="ico" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="snd" class="ico" aria-label="Geluid"></button></div>
     </div>
     <div class="s-mid">
@@ -377,10 +483,6 @@
       <ul id="tips"></ul>
       <div class="btns"><button id="helpOk">OK!</button></div>
     </div></div>
-    <div class="pop hide" id="mePop"><div class="card panel">
-      <h3 id="meTitle">Jij</h3>
-      <div class="btns"><button id="meLook" class="ghost">MIJN SLEEËR</button><button id="meRename" class="ghost">ANDERE NAAM</button><button id="meOk">KLAAR</button></div>
-    </div></div>
     <div class="pop hide" id="cupPop"><div class="card panel">
       <h3>Kampioenschap</h3><p class="cupHint">Kies een beker: 4 races na elkaar, punten na elke race. Win goud, zilver of brons.</p>
       <div class="cups" id="cups"></div>
@@ -391,12 +493,6 @@
       <div class="favs" id="favs"></div>
       <p class="sm" id="favHint"></p>
       <div class="btns"><button id="codeGo" class="ghost">CODE INTIKKEN</button><button id="newRoom" class="ghost">NIEUWE KAMER</button><button id="favEdit" class="ghost">AANPASSEN</button><button id="roomClose">SLUITEN</button></div>
-    </div></div>
-    <div class="pop hide" id="shopPop"><div class="card panel">
-      <div class="shTop"><h3>Winkel</h3><div class="shPts"><svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#ffc928"/><g stroke="#16202e" stroke-width="3" stroke-linecap="round"><path d="M20 7v26M8.7 13.5l22.6 13M8.7 26.5l22.6-13"/></g></svg><b id="shPts">0</b></div><button id="shopClose">KLAAR</button></div>
-      <div class="shTabs" id="shTabs"></div>
-      <div class="shGrid" id="shGrid"></div>
-      <p class="sm" id="shMsg">Elk onderdeel heeft een plus en een min. Je draagt er één per soort.</p>
     </div></div>
     <div class="pop hide" id="setPop"><div class="card panel">
       <h3>Instellingen</h3>
@@ -435,10 +531,16 @@
         <p class="err" id="gsErr"></p><button id="gsGo">SPEEL MEE</button>
       </div>
     </div>
-    <div class="ac hide" id="acMaak"><div class="mkPrev"><canvas id="mkCv"></canvas></div><h3>Maak je sleeër</h3>
-      <div id="mkTabs"></div><div id="mkSw"></div><div class="grow"></div>
-      <div class="row"><button id="mkRnd" class="ghost">WILLEKEURIG</button><button id="mkOk">KLAAR</button></div>
-      <p class="err" id="mkErr"></p><p class="sm">Je kunt dit later altijd aanpassen: tik op je naam op het startscherm.</p></div>
+    <div class="ac hide" id="acMaak"><div class="mkPrev"><canvas id="mkCv"></canvas></div>
+      <div class="mkPane">
+        <div class="mkTop"><label class="mkNm" for="mkName"><span>Naam</span><input id="mkName" maxlength="12" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="bv. Lotte"></label><div class="shPts"><svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="19" fill="#b9690a"/><circle cx="20" cy="19" r="18.500" fill="#ffc21f"/><path d="M4.500 16a15.500 15.500 0 0 1 31 0a15.500 12 0 0 0-31 0z" fill="#fff0a0" opacity=".85"/><circle cx="20" cy="19" r="13.600" fill="none" stroke="#fff3bd" stroke-width="1.300" opacity=".9"/><g stroke="#8a4a04" stroke-width="2.700" stroke-linecap="round"><path d="M20 9.500v19M11.800 14.300l16.400 9.400M11.800 23.700l16.400-9.400"/></g></svg><b id="shPts">0</b></div></div>
+        <div id="mkMain"><button data-m="look" class="on">UITERLIJK</button><span id="shTabs"></span></div>
+        <div id="mkLookBox"><div id="mkTabs"></div><div id="mkSw"></div></div>
+        <div id="mkShopBox" class="hide"><div class="shGrid" id="shGrid"></div><p class="sm" id="shMsg"></p></div>
+        <div class="grow"></div>
+        <p class="err" id="mkErr"></p>
+        <div class="row"><button id="mkRnd" class="ghost">WILLEKEURIG</button><button id="mkOk">KLAAR</button></div>
+      </div></div>
     <div class="ac hide" id="acDraai">
       <div class="logo"><h1>SLEERACE</h1><p class="tagline" id="drHi">Welkom!</p></div>
       <div class="form">

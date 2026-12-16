@@ -1,3 +1,5 @@
+// LET OP (16 dec 2026): docs/assets/winkel/*.webp zijn nu getekende beelden in de stijl van het spel (Higgsfield, bronbladen in project-files snoe/winkel/).
+// Dit script overschrijft ze met de oude eenvoudige 3D-plaatjes: alleen draaien als je dat echt wil.
 import { createRequire } from 'node:module'; import http from 'node:http'; import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import { build } from 'esbuild';
 mkdirSync('/tmp/winkel3d', { recursive: true }); await build({ entryPoints: ['tools3d/winkel.js'], bundle: true, format: 'esm', outfile: '/tmp/winkel3d/r.bundle.js', logLevel: 'error' });
 const require = createRequire('/opt/npm-tools/node_modules/'); const { chromium } = require('playwright');

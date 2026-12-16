@@ -24,12 +24,14 @@ export function createPreview(canvas) {
     const k = lookKey(look); let m = cache.get(k); if (!m) { m = lookMaterial2(kidBase, look, mask, REF); cache.set(k, m); } kid.material = m;
     for (const [o, b] of woods) o.material = look.slee === DEFAULT.slee ? b : sledMaterial(b, look.slee, /dark/i.test(b.name));
   }
+  function mk() { if (!r) { r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; } }
   function frame(t) {
     raf = requestAnimationFrame(frame); if (!kid || !r) return;
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     if (canvas.width !== Math.round(w * r.getPixelRatio())) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     if (!drag) ang += Math.min(0.05, (t - last) / 1000) * 0.5; last = t;
-    cam.position.set(center.x + Math.sin(ang) * R, center.y + R * 0.32, center.z + Math.cos(ang) * R); cam.lookAt(center); r.render(scene, cam);
+    const Rk = R * Math.max(1, 1.22 / cam.aspect);   // smal venster: verder weg, zodat de hele slee erop staat
+    cam.position.set(center.x + Math.sin(ang) * Rk, center.y + Rk * 0.3, center.z + Math.cos(ang) * Rk); cam.lookAt(center); r.render(scene, cam);
   }
   canvas.addEventListener('pointerdown', (e) => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => { if (drag === null) return; ang -= (e.clientX - drag) * 0.012; drag = e.clientX; });
@@ -38,8 +40,22 @@ export function createPreview(canvas) {
     ready,
     set(l) { look = l; apply(); },
     start() {
-      if (!r) { r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; }
+      mk();
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    },
+    // De kop van je sleeër als plaatje (voor je naamknop op het startscherm): zelfde model, zelfde licht, van schuin voor.
+    portrait(l, px = 200) {
+      if (!kid) return '';
+      try {
+        mk(); const keep = look; look = l; apply();
+        const box = new THREE.Box3().setFromObject(kid), h = box.max.y - box.min.y, c = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y - h * 0.3, (box.min.z + box.max.z) / 2);
+        const pc = new THREE.PerspectiveCamera(26, 1, 0.05, 20), a = Math.PI * 1.13, d = h * 1.55;
+        pc.position.set(c.x + Math.sin(a) * d, c.y + d * 0.1, c.z + Math.cos(a) * d); pc.lookAt(c);
+        r.setPixelRatio(1); r.setSize(px, px, false); r.render(scene, pc);
+        const url = canvas.toDataURL('image/webp', 0.9);
+        r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); canvas.width = 1;   // de volgende keer dat het voorbeeld loopt, zet het zijn eigen maat weer
+        look = keep; apply(); return url;
+      } catch (e) { return ''; }
     },
     stop() { cancelAnimationFrame(raf); raf = 0; },   // de renderer blijft bestaan (een tweede keer openen op hetzelfde canvas kan niet na forceContextLoss)
   };

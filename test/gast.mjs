@@ -29,8 +29,15 @@ ok(await vis('lobby'), 'lobby zichtbaar');
 ok((await page.inputValue('#nameIn')) === 'Viktor', 'naam in de lobby = Viktor');
 ok((await page.textContent('#meName')) === 'Viktor', 'naamknop = Viktor');
 await page.screenshot({ path: out + '/2-kamer.png' });
-await page.click('#meChip'); ok(await vis('meLook') && await vis('meRename') && !(await vis('meInvite')), 'naamknop: MIJN SLEEËR en ANDERE NAAM, geen UITNODIGEN (accounts zijn uit)');
-await page.screenshot({ path: out + '/3-gastpop.png' }); await page.click('#meOk');
+// (16 dec) je naam opent meteen Mijn sleeër: naam, uiterlijk en winkel op één scherm, geen tussenstap
+await page.click('#meChip'); await page.waitForTimeout(600);
+ok(await vis('acMaak') && (await page.inputValue('#mkName')) === 'Viktor', 'naamknop: meteen Mijn sleeër, met je naam in het veld');
+ok(await vis('shTabs') && await page.locator('#shTabs [data-c]').count() === 3, 'de winkel zit erin: slee, boots, hoofd');
+await page.screenshot({ path: out + '/3-mijn-sleeer.png' });
+await page.fill('#mkName', 'x'); await page.click('#mkOk'); ok((await page.textContent('#mkErr')).length > 0, 'te korte naam: foutmelding');
+await page.fill('#mkName', 'Vik'); await page.click('#mkOk'); await page.waitForTimeout(600);
+ok(!(await vis('acct')) && (await page.textContent('#meName')) === 'Vik' && (await page.inputValue('#nameIn')) === 'Vik', 'andere naam: knop en lobby tonen Vik');
+await page.click('#meChip'); await page.waitForTimeout(400); await page.fill('#mkName', 'Viktor'); await page.click('#mkOk'); await page.waitForTimeout(400);
 // opnieuw openen zonder link: meteen verder als gast
 await page.goto(base + '?kw=0&account=nep&taal=nl'); await page.waitForTimeout(1500);
 ok(!(await vis('acct')) && (await page.textContent('#meName')) === 'Viktor', 'opnieuw openen: meteen verder als gast');

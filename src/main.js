@@ -3,7 +3,7 @@ import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, 
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
-import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook } from './look.js';
+import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey } from './look.js';
 import { createPreview } from './preview.js';
 import * as BK from './beker.js';
 import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, newest, owns, buy, wear, gear, gearTune, racePoints } from './shop.js';
@@ -78,7 +78,7 @@ let state = 'menu', countT = 0, endT = 0, acc = 0, last = 0, raceT = 0, usedShor
 
 // ---- winkel (8 dec 2026): punten verdienen en onderdelen kopen voor slee, boots en hoofd (regels en onderdelen: shop.js).
 // De toestand staat op dit toestel (per speler) en bij je account; de kopie die het meest verdiende, telt. Zonder account: alleen op dit toestel.
-const COIN = '<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#ffc928"/><g stroke="#16202e" stroke-width="3" stroke-linecap="round"><path d="M20 7v26M8.7 13.5l22.6 13M8.7 26.5l22.6-13"/></g></svg>';
+const COIN = '<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="19" fill="#b9690a"/><circle cx="20" cy="19" r="18.500" fill="#ffc21f"/><path d="M4.500 16a15.500 15.500 0 0 1 31 0a15.500 12 0 0 0-31 0z" fill="#fff0a0" opacity=".85"/><circle cx="20" cy="19" r="13.600" fill="none" stroke="#fff3bd" stroke-width="1.300" opacity=".9"/><g stroke="#8a4a04" stroke-width="2.700" stroke-linecap="round"><path d="M20 9.500v19M11.800 14.300l16.400 9.400M11.800 23.700l16.400-9.400"/></g></svg>';
 let shop = emptyShop(), shopCat = 'slee', nTricks = 0, nSlides = 0, shopSaving = null, shopDirty = false;
 const shopKey = () => 'sleerace.winkel.' + (me ? me.id : 'gast');
 function shopApply() {   // wat je draagt, werkt alleen op je eigen slee
@@ -89,7 +89,7 @@ function shopLoad() {   // bij het openen en na inloggen
   let loc = null; try { loc = JSON.parse(localStorage.getItem(shopKey())); } catch (e) { /* geen opslag */ }
   shop = cleanShop(loc); if (me && me.winkel) shop = newest(shop, cleanShop(me.winkel));
   shopApply();
-  const who = me; if (who && ACC) ACC.loadShop().then((w) => { if (w && me === who && newest(shop, w) === w) { shop = w; shopApply(); if (!$('shopPop').classList.contains('hide')) shopDraw(); } }).catch(() => {});
+  const who = me; if (who && ACC) ACC.loadShop().then((w) => { if (w && me === who && newest(shop, w) === w) { shop = w; shopApply(); if (acMode === 'maak') shopDraw(); } }).catch(() => {});
 }
 async function shopSave() {
   try { localStorage.setItem(shopKey(), JSON.stringify(shop)); } catch (e) { /* geen opslag */ }
@@ -101,18 +101,18 @@ async function shopSave() {
 function earn(n) { shop.p += n; shop.t += n; shopApply(); shopSave(); }
 function shopDraw() {
   const base = location.pathname.includes('/grijs/') ? '../assets/winkel/' : 'assets/winkel/';
-  $('shTabs').innerHTML = CATS.map((c) => `<button data-c="${c}" class="${c === shopCat ? 'on' : ''}">${CAT_LABEL[c]}</button>`).join('');
+  $('shTabs').innerHTML = CATS.map((c) => `<button data-c="${c}" class="${mkMode === 'shop' && c === shopCat ? 'on' : ''}">${CAT_LABEL[c]}</button>`).join('');
   $('shGrid').innerHTML = ITEMS.filter((i) => i.cat === shopCat).map((i) => {
     const on = shop.a[i.cat] === i.id, has = owns(shop, i.id), short = i.prijs - shop.p;
     const btn = on ? `<button class="act" disabled>${t('IN GEBRUIK')}</button>` : has ? `<button class="ghost" data-wear="${i.id}">${t('GEBRUIK')}</button>`
       : short <= 0 ? `<button data-buy="${i.id}">${COIN}${i.prijs}</button>` : `<button class="lock" disabled>${COIN}${i.prijs} · ${t('nog {0}', short)}</button>`;
     const pm = i.plus ? `<div class="pm"><i>+</i>${i.plus}</div><div class="pm min"><i>−</i>${i.min}</div>` : `<div class="pm info">${i.info}</div>`;
-    return `<div class="shCard${on ? ' on' : ''}"><div class="pic"><img src="${base}${i.id}.webp" alt=""></div><b>${i.naam}</b>${pm}${btn}</div>`;
+    return `<div class="shCard${on ? ' on' : ''}${has ? '' : ' nog'}"><div class="pic"><img src="${base}${i.id}.webp" alt="" draggable="false"></div><b>${i.naam}</b>${pm}${btn}</div>`;
   }).join('');
 }
-function shopOpen(on) { $('shopPop').classList.toggle('hide', !on); if (on) { $('shMsg').textContent = t('Elk onderdeel heeft een plus en een min. Je draagt er één per soort.'); shopDraw(); } }
-$('shopBtn').addEventListener('click', () => shopOpen(true)); $('shopClose').addEventListener('click', () => shopOpen(false));
-$('shTabs').addEventListener('click', (e) => { const c = e.target.dataset && e.target.dataset.c; if (c) { shopCat = c; shopDraw(); } });
+// De winkel zit sinds 16 dec in Mijn sleeër (Andy: "In my sledder zou ook de shop moeten komen"): de puntenknop opent dat scherm op de winkel.
+function shopOpen() { openMaker(false, true); $('shMsg').textContent = t('Elk onderdeel heeft een plus en een min. Je draagt er één per soort.'); }
+$('shopBtn').addEventListener('click', () => shopOpen());
 $('shGrid').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const id = b.dataset.buy || b.dataset.wear; if (!id) return;
   if (b.dataset.buy && b.dataset.sure !== '1') {   // kopen vraagt een tweede tik: een kind tikt snel mis
@@ -121,7 +121,7 @@ $('shGrid').addEventListener('click', (e) => {
   }
   if (b.dataset.buy ? buy(shop, id) : wear(shop, id)) { $('shMsg').textContent = t(b.dataset.buy ? '{0} gekocht en in gebruik!' : '{0} in gebruik.', item(id).naam); shopApply(); shopSave(); shopDraw(); }
 });
-$('endShop').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); shopOpen(true); });
+$('endShop').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); shopOpen(); });
 
 // ---- kampioenschap: kiezen, balk op het startscherm, stand na elke race
 const racerName = (id) => (String(id) === String(player.id) ? (me ? me.naam : lsGetN('sleerace.naam') || 'Jij') : BK.BOT_NAMES[(Number(id) - 1) % BK.BOT_NAMES.length] || 'Slee');
@@ -404,15 +404,20 @@ function acRender() {
   if (mode) $('acArt').style.backgroundImage = `url(${ART}${p ? 'start-p' : 'start-l'}.webp)`;
   if (mode === 'draai') $('drTxt').textContent = state === 'race' || state === 'count' ? t('Draai je toestel om verder te racen') : t('Draai je toestel om te racen');
 }
+// De kop van je sleeër in je naamknop: een echt 3D-beeld van jouw mannetje (preview.js), bewaard per uiterlijk zodat het de volgende keer meteen klopt.
 function chipLook(lk) {
-  const sv = $('meChip').querySelector('svg'), ps = sv.querySelectorAll('path'), cs = sv.querySelectorAll('circle');   // het poppetje in je naamknop in jouw kleuren
-  ps[0].setAttribute('fill', lk.jas); ps[1].setAttribute('fill', lk.muts); cs[1].setAttribute('fill', lk.huid); cs[2].setAttribute('fill', lk.muts);
+  const key = 'sleerace.kop.' + lookKey(lk), img = $('meAv'), have = lsGet(key);
+  if (have) { img.src = have; return; }
+  setTimeout(() => {   // na het laden van het spel: het voorbeeld laadt hetzelfde model (komt uit de cache van de browser)
+    if (!prev) prev = createPreview($('mkCv'));
+    prev.ready.then(() => { const url = prev.portrait(lk); if (!url) return; img.src = url; for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('sleerace.kop.')) localStorage.removeItem(k); } lsSet(key, url); }).catch(() => {});
+  }, acMode ? 0 : 1800);
 }
 function asGuest(naam) {
   guest = true; me = null; lsSet('sleerace.gast', '1'); lsSet('sleerace.naam', cleanName(naam));
   $('meName').textContent = cleanName(naam); $('meChip').classList.remove('hide');
   let lk = null; try { lk = cleanLook(JSON.parse(lsGet('sleerace.look') || 'null')); } catch (e) { /* oud */ }
-  if (lk) { player.look = lk; view.setLook(player); chipLook(lk); }
+  if (lk) { player.look = lk; view.setLook(player); } chipLook(lk || LOOK0);
   if (ONLINE) { $('nameIn').value = cleanName(naam); if (net) net.rename(); }
   shopLoad();
   $('drHi').textContent = t('Hoi {0}!', cleanName(naam));
@@ -421,32 +426,39 @@ function asGuest(naam) {
 }
 shopLoad();
 // ---- karaktermaker: na je naam (eerste keer), en later via je naam > MIJN SLEEËR of op het draai-scherm
-let mkLook = null, mkPart = 'jas', prev = null;
+let mkLook = null, mkPart = 'jas', mkMode = 'look', prev = null;   // mkMode: 'look' (uiterlijk) of 'shop' (winkel, soort = shopCat)
 const mkDraw = () => {
+  const sh = mkMode === 'shop';
+  $('mkMain').querySelector('[data-m]').classList.toggle('on', !sh);
+  $('mkLookBox').classList.toggle('hide', sh); $('mkShopBox').classList.toggle('hide', !sh); $('mkRnd').classList.toggle('hide', sh);
   $('mkTabs').innerHTML = PARTS.map((k) => `<button data-k="${k}" class="${k === mkPart ? 'on' : ''}">${LABEL[k]}</button>`).join('');
   $('mkSw').innerHTML = PALETTE[mkPart].map((c) => `<button data-c="${c}" aria-label="${c}" class="${mkLook[mkPart] === c ? 'on' : ''}" style="background:${c}"></button>`).join('');
+  shopDraw();
   if (prev) prev.set(mkLook);
 };
-function openMaker(isNew) {
+// Mijn sleeër: uiterlijk, naam en winkel op één scherm. isNew = de eerste keer (meteen na je naam): dan nog geen winkel.
+function openMaker(isNew, toShop) {
   const cur = player.look && !Array.isArray(player.look) ? player.look : null;
-  mkLook = { ...(cur || (isNew ? randomLook() : LOOK0)) }; mkPart = 'jas'; $('mkErr').textContent = '';
-  $('mePop').classList.add('hide'); acMode = 'maak'; acRender();
+  mkLook = { ...(cur || (isNew ? randomLook() : LOOK0)) }; mkPart = 'jas'; mkMode = toShop && !isNew ? 'shop' : 'look'; $('mkErr').textContent = ''; $('shMsg').textContent = '';
+  $('mkName').value = lsGet('sleerace.naam'); $('acMaak').classList.toggle('nieuw', !!isNew);
+  acMode = 'maak'; acRender();
   if (!prev) prev = createPreview($('mkCv'));
   prev.start(); mkDraw();
 }
+$('mkMain').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) mkMode = 'look'; else if (b.dataset.c) { mkMode = 'shop'; shopCat = b.dataset.c; $('shMsg').textContent = ''; } mkDraw(); });
 $('mkTabs').addEventListener('click', (e) => { const b = e.target.closest('button'), k = b && b.dataset.k; if (k) { mkPart = k; mkDraw(); } });
 $('mkSw').addEventListener('click', (e) => { const b = e.target.closest('button'), c = b && b.dataset.c; if (c) { mkLook[mkPart] = c; mkDraw(); } });
 $('mkRnd').addEventListener('click', () => { mkLook = randomLook(); mkDraw(); });
 $('mkOk').addEventListener('click', () => {
+  const n = $('mkName').value; if (!nameOk(n)) { $('mkErr').textContent = t('Kies een naam van 2 tot 12 letters of cijfers.'); return; }
+  $('mkName').blur(); window.scrollTo(0, 0);
   lsSet('sleerace.look', JSON.stringify(mkLook)); if (prev) prev.stop();
-  asGuest(lsGet('sleerace.naam') || 'Speler'); if (ONLINE && net) net.rename();
+  asGuest(n); if (ONLINE && net) net.rename();
 });
-$('meLook').addEventListener('click', () => openMaker(false)); $('drLook').addEventListener('click', () => openMaker(false));
-// jouw naam linksboven: je sleeër of je naam aanpassen
-const pop = (on) => $('mePop').classList.toggle('hide', !on);
-$('meChip').addEventListener('click', () => { $('meTitle').textContent = lsGet('sleerace.naam'); pop(true); });
-$('meRename').addEventListener('click', () => { pop(false); ask(t('Jouw naam'), t('bv. Lotte'), lsGet('sleerace.naam'), false, (n) => { if (nameOk(n)) asGuest(n); }); });
-$('meOk').addEventListener('click', () => pop(false));
+$('mkName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('mkName').blur(); });
+$('drLook').addEventListener('click', () => openMaker(false));
+// jouw naam linksboven: meteen naar Mijn sleeër (geen tussenstap meer)
+$('meChip').addEventListener('click', () => openMaker(false));
 // welkom: de eerste keer naam intikken, daarna meteen je sleeër kiezen
 {
   for (const b of document.querySelectorAll('.langSw button')) { b.classList.toggle('on', b.dataset.lang === LANG); b.addEventListener('click', () => setLang(b.dataset.lang)); }
@@ -509,13 +521,13 @@ function pisteCards(kies) {
   const host = $('pistes'), LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" fill="#fff"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   const squiggle = '<svg class="mm" viewBox="0 0 170 74"><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#8a97a6" stroke-width="5" stroke-linecap="round"/></svg>';
   const HEX = ['#2f7de1', '#e5352b', '#16181d'];
-  let html = ''; const REC = records();
+  let html = ''; const REC = records(), TH = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/pistes/';   // echte beelden uit elke piste (16 dec; /home/user/work/thumbs.mjs)
   for (const id of [...TRACK_IDS.filter((i) => TRACKS[i].free), ...TRACK_IDS.filter((i) => !TRACKS[i].free)]) {
-    if (TRACKS[id].free) { html += `<button class="pk vrij${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="mm art"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`; continue; }
+    if (TRACKS[id].free) { html += `<button class="pk vrij${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`; continue; }
     const Wd = id === PISTE ? W : buildWorld(id), cols = [...new Set(Wd.main.col)].sort();
-    html += `<button class="pk${id === PISTE ? ' sel' : ''}" data-id="${id}">${miniMap(Wd)}<div class="lv">${cols.map((c) => `<i style="background:${HEX[c]}"></i>`).join('')}</div>${REC[id] ? `<span class="rec">${fmtTime(REC[id])}</span>` : ''}<div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`;
+    html += `<button class="pk${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)">${miniMap(Wd)}</span><div class="lv">${cols.map((c) => `<i style="background:${HEX[c]}"></i>`).join('')}</div>${REC[id] ? `<span class="rec">${fmtTime(REC[id])}</span>` : ''}<div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`;
   }
-  for (const [name, hook, cols] of SOON) html += `<button class="pk lock" disabled>${squiggle}<div class="lv">${cols.map((c) => `<i style="background:${c}"></i>`).join('')}</div><span class="lk">${LOCK}</span><div class="pt"><b>${name}</b><small>${t('Binnenkort: {0}', hook)}</small></div></button>`;
+  for (const [name, hook, cols] of SOON) html += `<button class="pk lock" disabled><span class="th">${squiggle}</span><div class="lv">${cols.map((c) => `<i style="background:${c}"></i>`).join('')}</div><span class="lk">${LOCK}</span><div class="pt"><b>${name}</b><small>${t('Binnenkort: {0}', hook)}</small></div></button>`;
   host.innerHTML = html;
   host.querySelectorAll('.pk[data-id]').forEach((b) => b.addEventListener('click', () => kies(b.dataset.id)));
   const sel = host.querySelector('.pk.sel'); if (sel) requestAnimationFrame(() => { host.scrollLeft = sel.offsetLeft - (host.clientWidth - sel.offsetWidth) / 2; });
@@ -625,6 +637,7 @@ function tick(dt) {
   stormWas = stormOn; incWas = inc;
 }
 
+let splashN = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
   const stop = paused || tuneOpen || held;
@@ -638,6 +651,7 @@ function frame(t) {
   W.paths[player.path].at(player.s, F);
   hud.update(R, state === 'race' && !auto ? feet : { l: player.footL, r: player.footR }, F, stop ? 0 : dt);
   view.render(R, stop ? 0 : dt);
+  if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
   snd.frame(player, state === 'race' && !stop);
   snd.music.update(state, player.rank, player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)
   cupUi();
