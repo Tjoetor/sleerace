@@ -535,8 +535,21 @@ export function createView(canvas, W) {
     g.fillStyle = '#fff'; g.fillRect(0, h - 60, 60, 60);        // effen hoekje voor stam en kern
   });
   boughTex.wrapS = boughTex.wrapT = THREE.ClampToEdgeWrapping;
+  // Wat tussen de camera en de slee komt (boomtak, valmat, rots) lost op in puntjes. De camera hangt 5 m achter de slee en vloog er
+  // anders dwars doorheen: dan vulde één boom het hele beeld (16 dec). Schaduwen blijven: enkel het gewone beeld knipt.
+  function nearCut(m) {
+    const prev = m.onBeforeCompile, base = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : prev ? prev.toString() : '';
+    m.onBeforeCompile = (sh, rr) => {
+      if (prev) prev(sh, rr);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      { float nd = vViewPosition.z; if (nd < 4.6) { float nk = smoothstep(3.6, 4.6, nd); if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= nk) discard; } }`);
+    };
+    m.customProgramCacheKey = () => base + '|dichtbij';
+    return m;
+  }
   const treeMat = new THREE.MeshLambertMaterial({ map: boughTex, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
   treeMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.05, 0.032), 0.82);'); };   // onderkant van een tak: donker, geen sneeuw
+  nearCut(treeMat);
   function heroTreeGeo(seed, trim = false) {   // trim: boom óp de piste, onderaan zonder takken (je rijdt eronderdoor tot tegen de valmat, zoals de slee het voelt)
     const r = rng(seed), pos = [], uv = [], col = [], idx = [];
     const V = (x, y, z, u, v, c) => { pos.push(x, y, z); uv.push(u, v); col.push(c, c, c); return pos.length / 3 - 1; };
@@ -654,9 +667,9 @@ export function createView(canvas, W) {
   }
   // valmat rond een boom op de piste (zoals op echte pistes)
   for (const [x, y, z, rad] of obstacleSpots) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.04, 1.5, 14), new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.7 }));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.04, 1.5, 14), nearCut(new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.7 })));
     m.position.set(x, y + 0.7, z); m.castShadow = true; m.receiveShadow = true; scene.add(m);
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.02, rad * 1.02, 0.22, 14), new THREE.MeshStandardMaterial({ color: 0xffe14d, roughness: 0.7 })); b.position.set(x, y + 1.05, z); scene.add(b);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.02, rad * 1.02, 0.22, 14), nearCut(new THREE.MeshStandardMaterial({ color: 0xffe14d, roughness: 0.7 }))); b.position.set(x, y + 1.05, z); scene.add(b);
   }
 
   // ---------- pistepaaltjes ----------
@@ -994,6 +1007,9 @@ export function createView(canvas, W) {
   // Speler = volledig model; de anderen een lichtere versie met eigen jas- en mutskleur.
   // Houdingen zijn gebakken: zitten, één voet uit (de andere kant is het spiegelbeeld), en beide voeten uit (twee gespiegelde helften).
   const RS = 1.6, riders = new Map(), MODEL = { state: 'laden', hi: null, lo: null }, tints = new Map();
+  const shieldMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+    vertexShader: 'varying float vF; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying float vF; void main() { float r = pow(vF, 2.4); gl_FragColor = vec4(mix(vec3(0.16, 0.66, 0.95), vec3(0.82, 0.97, 1.0), r), 0.06 + r * 0.8);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
   function tintMat(base, look) { // kleurt het rood van de jas en het geel van de muts om; gezicht en broek blijven
     const key = base.uuid + look[0] + '_' + look[1]; let m = tints.get(key); if (m) return m;
     m = base.clone(); const cj = new THREE.Color(look[0]), ch = new THREE.Color(look[1]);
@@ -1102,7 +1118,7 @@ export function createView(canvas, W) {
     const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V4 = new THREE.Vector3(), S4 = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0);
     const fill = (im, t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.set(t[3], t[3] * (0.85 + (i % 5) * 0.06), t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); };
     const first = (g) => { let m = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !m) m = o; }); const geo = m.geometry.clone().applyMatrix4(m.matrixWorld); if (m.material.map) m.material.map.anisotropy = MAXA; return [geo, m.material]; };
-    Promise.all(['rots1.glb', 'rots2.glb', 'rots3.glb'].map(load)).then((gs) => gs.forEach((g, i) => { if (!spots[i].length) return; const [geo, mat] = first(g); mat.roughness = 0.9; instancedBands(geo, mat, spots[i], (t) => t[2], fill, true, 'rotsen'); for (const im of scene.children) if (im.userData.tag === 'rotsen') im.receiveShadow = true; })).catch((e) => console.warn('rotsen niet geladen:', e && e.message));
+    Promise.all(['rots1.glb', 'rots2.glb', 'rots3.glb'].map(load)).then((gs) => gs.forEach((g, i) => { if (!spots[i].length) return; const [geo, mat] = first(g); mat.roughness = 0.9; nearCut(mat); instancedBands(geo, mat, spots[i], (t) => t[2], fill, true, 'rotsen'); for (const im of scene.children) if (im.userData.tag === 'rotsen') im.receiveShadow = true; })).catch((e) => console.warn('rotsen niet geladen:', e && e.message));
     // chalets: bij de finish (free ride: het doel aan het meer) en hier en daar naast de baan
     const ch = [];
     const putChalet = (sAt, side, off, size) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = side < 0 ? F0.wl - off : F0.wr + off, x = F0.x + Math.cos(F0.th) * d, z = F0.z + Math.sin(F0.th) * d; surface(x, z, s); if (s.cliff > 0.02 || inRavine(x, z, 14)) return; ch.push([x, s.h + size * 0.9, z, size, -F0.th + (side < 0 ? -Math.PI / 2 : Math.PI / 2)]); };
@@ -1132,7 +1148,7 @@ export function createView(canvas, W) {
     o.flame = makeFlame(THREE); o.flame.position.set(0, 0.26, 0.78); o.sled.add(o.flame);                                // boost: straalvlam (props.js)
     o.sparks = makeSparks(THREE); o.sled.add(o.sparks);                     // powerslide: kleur = hoe vol
     for (const fx of [o.flame, o.sparks]) fx.traverse((m) => { m.userData.fx = true; });   // eigen materialen: niet doorzichtig maken (fadeNear)
-    o.shield = new THREE.Mesh(new THREE.SphereGeometry(1.08, 16, 12), new THREE.MeshBasicMaterial({ color: 0x39c6f0, transparent: true, opacity: 0.3, depthWrite: false }));
+    o.shield = new THREE.Mesh(new THREE.SphereGeometry(1.08, 24, 16), shieldMat);   // 16 dec: een bel met een lichte rand (was een egale blauwe bol)
     o.shield.position.set(0, 0.72, 0.02); o.shield.visible = false;
     o.root.add(o.sled, o.fig, o.shield); o.root.scale.setScalar(RS);
     o.shadow = new THREE.Mesh(shadowGeo, shadowMat);
@@ -1474,7 +1490,9 @@ export function createView(canvas, W) {
     // Aan een kam (de piste wordt plots steiler) blijft de blik even achter: je kijkt eerst het dal in en kantelt dan pas mee. Wordt het vlakker, dan volgt de camera vlug.
     cam.sl += (at.sl - cam.sl) * (1 - Math.exp(-(at.sl > cam.sl ? 1.8 : 3.5) * dt));
     const fx = Math.sin(cam.th), fz = -Math.cos(cam.th);
-    const back = GOUD ? 3.05 : 5.0, up = GOUD ? 1.8 : 2.2, ahead = 14, lookY = GOUD ? -1.45 : 1.0;   // 16 dec: vlak achter het kind en schuin naar beneden kijkend, zoals op de stills: het kind groot in beeld, de horizon hoog, veel sneeuw en dal
+    // 16 dec nacht: vlak achter het kind (3 m). 16 dec middag, Andy: "het mannetje komt dichter bij het camerastandpunt, ik zou dat terug verder doen":
+    // terug op 5 m zoals vroeger, wel nog licht naar beneden kijkend (horizon hoog, veel sneeuw en dal zoals op de stills).
+    const back = GOUD ? 5.0 : 5.0, up = GOUD ? 2.35 : 2.2, ahead = 14, lookY = GOUD ? -0.35 : 1.0;
     // De camera hangt 'up' boven de sneeuw 6 m achter de slee. Aan een kam ligt de piste achter je hoger dan de slee: dan telt die hoogte, anders zakt de camera in de rand.
     P.at(Math.max(0, r.s - back), G);
     // Een klein sprongetje zie je doordat de slee in beeld omhoog komt (de camera gaat maar voor een derde mee). Bij een lange vlucht
@@ -1678,7 +1696,7 @@ export function createView(canvas, W) {
   // ---------- één beeld ----------
   let first = true, lastBand = 1e9;
   const noDraw = QS.has('geenbeeld');   // alleen voor de automatische test met twee tabbladen: software-render is te traag om in echte tijd te tekenen
-  const props = buildProps(THREE, scene, W, (hex) => lam(hex));   // ijskoker, bobbels, pistenbully, kanon, lawine
+  const props = buildProps(THREE, scene, W, (hex) => lam(hex), nearCut);   // ijskoker, bobbels, pistenbully, kanon, lawine
   // witte strepen aan de randen van het beeld: een laag boven het spel, alleen transform en doorzichtigheid veranderen (goedkoop op de iPad)
   const fxEl = (() => {
     const d = document.createElement('div');

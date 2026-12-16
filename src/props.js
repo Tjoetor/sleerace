@@ -52,7 +52,7 @@ export function tickSparks(g, dt, boost) {
   }
 }
 
-export function buildProps(THREE, scene, W, mat) {
+export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(materiaal): lost op vlak voor de camera (lawine en grote sneeuwbal vulden anders het beeld)
   const F = {};
   const at = (P, s, d, h = 0) => { P.at(s, F); return [F.x + Math.cos(F.th) * d, F.y + h + bankY(F, d), F.z + Math.sin(F.th) * d]; };
   const add = (m, shadow = true) => { m.userData.prop = true; m.castShadow = shadow; scene.add(m); return m; };
@@ -355,7 +355,7 @@ export function buildProps(THREE, scene, W, mat) {
   // ---- lawine: een rollende muur van sneeuwbrokken achter de speler
   const av = new THREE.Group(), lumps = [];
   {
-    const geo = new THREE.IcosahedronGeometry(1, 1), white = mat(0xf7fbff), grey = mat(0xdbe6f2);
+    const geo = new THREE.IcosahedronGeometry(1, 1), white = near(mat(0xf7fbff)), grey = near(mat(0xdbe6f2));
     for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(geo, i % 3 ? white : grey); m.userData.prop = true; av.add(m); lumps.push({ m, u: (i * 0.618) % 1, r: 1.6 + (i * 37 % 10) / 10 * 2.6, ph: i * 1.7, back: (i * 53 % 10) / 10 * 7 }); }
     av.visible = false; av.userData.prop = true; scene.add(av);
   }
@@ -394,8 +394,8 @@ export function buildProps(THREE, scene, W, mat) {
     rim.userData.prop = ice.userData.prop = true; g.add(rim, ice); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g);
   }
   for (let i = 0; i < 3; i++) {
-    const g = new THREE.Group(), core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 1), mat(0xf4f8ff)); core.userData.prop = true; core.castShadow = true; g.add(core);
-    for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 + (k % 3) * 0.2, 0), mat(k % 2 ? 0xffffff : 0xdfe9f4)); const a = k * 0.9; l.position.set(Math.cos(a) * 1.7, Math.sin(a * 1.7) * 1.2, Math.sin(a) * 1.7); l.userData.prop = true; g.add(l); }
+    const g = new THREE.Group(), core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 1), near(mat(0xf4f8ff))); core.userData.prop = true; core.castShadow = true; g.add(core);
+    for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 + (k % 3) * 0.2, 0), near(mat(k % 2 ? 0xffffff : 0xdfe9f4))); const a = k * 0.9; l.position.set(Math.cos(a) * 1.7, Math.sin(a * 1.7) * 1.2, Math.sin(a) * 1.7); l.userData.prop = true; g.add(l); }
     g.visible = false; g.userData.prop = true; scene.add(g); lawPool.push(g);
   }
   {
