@@ -200,7 +200,13 @@ function teach(on) { if (STAGE < 2) return; $('tip').classList.toggle('hide', !o
 // persoonlijke records per piste (alleen solo, alleen zelf gereden): sleerace.records = { piste: seconden }
 const records = () => { try { return JSON.parse(localStorage.getItem('sleerace.records')) || {}; } catch (e) { return {}; } };
 function finish() {
-  const pts = auto ? null : racePoints(place, nTricks, nSlides);   // de stuurautomaat (tests, demo) verdient niets
+  let pts = auto ? null : racePoints(place, nTricks, nSlides);   // de stuurautomaat (tests, demo) verdient niets
+  const nLines = W.free ? Object.values(R.lineN || {}).filter((n) => n >= 9).length : 0;   // hele slierten van 9 sterren
+  if (pts && W.free) {   // free ride: geen plaats, je verdient met sterren en slierten
+    const rows = [[t('Uitgereden'), 20]]; if (R.starN) rows.push([t(R.starN === 1 ? '{0} ster' : '{0} sterren', R.starN), R.starN]); if (nLines) rows.push([t(nLines === 1 ? '{0} hele sliert' : '{0} hele slierten', nLines), nLines * 5]);
+    if (nTricks > 0) rows.push([t(nTricks === 1 ? '{0} trick op de schans' : '{0} tricks op de schans', nTricks), Math.min(nTricks, 5) * 5]);
+    pts = { rows, total: rows.reduce((a, r) => a + r[1], 0) };
+  }
   if (pts) earn(pts.total);
   newRec = false;
   if (!ONLINE && !auto && player.finished && player.time > 0) {
@@ -209,6 +215,18 @@ function finish() {
     recWas = old || 0;
   }
   if (CUP) return cupFinish(pts);
+  if (W.free && !ONLINE) {   // free ride: het eindscherm telt je sterren; je record is je meeste sterren
+    const was = Number(store('sleerace.sterren')) || 0, best = !auto && R.starN > was;
+    if (best) store('sleerace.sterren', String(R.starN));
+    $('resPlace').textContent = t('FREE RIDE');
+    $('resTime').textContent = t('{0} van {1} sterren', R.starN, R.stars.length);
+    $('resRec').textContent = best ? (was ? t('NIEUW STERRENRECORD! (was {0})', was) : t('EERSTE STERRENRECORD!')) : was ? t('Record: {0} sterren', was) : '';
+    $('resRec').classList.toggle('new', best);
+    $('resInfo').textContent = [t('top {0} km/u', Math.round(player.topV * 3.6)), t(nLines === 1 ? '{0} hele sliert' : '{0} hele slierten', nLines), t(player.crashes === 1 ? '{0} crash' : '{0} crashes', player.crashes), fmtTime(player.time)].join(' · ');
+    $('resPts').innerHTML = pts ? pts.rows.map(([t, n]) => `<div><span>${t}</span><b>+${n}</b></div>`).join('') + `<div class="tot"><span>${t('Samen')}</span><b>${COIN}+${pts.total}</b></div>` : '';
+    $('resTime').classList.add('txt'); $('banner').classList.remove('show'); $('endScr').classList.remove('hide'); return;
+  }
+  $('resTime').classList.remove('txt');
   if (ONLINE) {   // online: na de race gewoon terug naar het startscherm, met je uitslag erbij
     $('lastTxt').textContent = t('Vorige race: {0} van {1} in {2}', ord(place), R.racers.length, fmtTime(player.time)) + (pts ? ' · ' + t('+{0} punten', pts.total) : '');
     $('banner').classList.remove('show'); $('startScr').classList.remove('hide'); state = 'menu';
@@ -492,7 +510,8 @@ function pisteCards(kies) {
   const squiggle = '<svg class="mm" viewBox="0 0 170 74"><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#8a97a6" stroke-width="5" stroke-linecap="round"/></svg>';
   const HEX = ['#2f7de1', '#e5352b', '#16181d'];
   let html = ''; const REC = records();
-  for (const id of TRACK_IDS) {
+  for (const id of [...TRACK_IDS.filter((i) => TRACKS[i].free), ...TRACK_IDS.filter((i) => !TRACKS[i].free)]) {
+    if (TRACKS[id].free) { html += `<button class="pk vrij${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="mm art"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`; continue; }
     const Wd = id === PISTE ? W : buildWorld(id), cols = [...new Set(Wd.main.col)].sort();
     html += `<button class="pk${id === PISTE ? ' sel' : ''}" data-id="${id}">${miniMap(Wd)}<div class="lv">${cols.map((c) => `<i style="background:${HEX[c]}"></i>`).join('')}</div>${REC[id] ? `<span class="rec">${fmtTime(REC[id])}</span>` : ''}<div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`;
   }
@@ -572,6 +591,7 @@ function tick(dt) {
       else if (ev === 'snow') hud.banner(t('DIEPE SNEEUW!'), 1.0, 'crash');
       else if (ev === 'draft') hud.banner(t('SLIPSTREAM!'), 0.8, 'go');
       else if (ev === 'trick') hud.banner(t('TRICK!'), 0.7, 'go');
+      else if (ev === 'starline') hud.banner(t('VOLLE BOOST!'), 0.9, 'go');
       else if (ev === 'cannon') hud.banner(t('KANON!'), 1.0, 'go');
       else if (ev === 'avalanche') hud.banner(t('LAWINE!'), 1.4, 'crash');
       else if (ev === 'avEnd') hud.banner(t('ONTSNAPT!'), 1.0, 'go');

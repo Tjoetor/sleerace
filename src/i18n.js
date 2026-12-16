@@ -2,6 +2,19 @@
 // t('tekst', a, b) geeft de tekst in de gekozen taal. De taal volgt het toestel (nl* = Nederlands, de rest Engels) of je keuze (sleerace.taal).
 // Vaste teksten in de pagina worden bij het laden vertaald (trDom); een andere taal kiezen laadt de pagina opnieuw.
 const EN = {
+ "FREE RIDE": "FREE RIDE",
+ "één open poederkom, geen piste, geen klok": "one open powder bowl, no piste, no clock",
+ "gewoon losgaan in de poeder": "just let loose in the powder",
+ "NIEUW": "NEW",
+ "VOLLE BOOST!": "FULL BOOST!",
+ "{0} ster": "{0} star",
+ "{0} sterren": "{0} stars",
+ "{0} hele sliert": "{0} full trail",
+ "{0} hele slierten": "{0} full trails",
+ "{0} van {1} sterren": "{0} of {1} stars",
+ "NIEUW STERRENRECORD! (was {0})": "NEW STAR RECORD! (was {0})",
+ "EERSTE STERRENRECORD!": "FIRST STAR RECORD!",
+ "Record: {0} sterren": "Record: {0} stars",
  "van 13 sleeën": "of 13 sleds",
  "BLAUW": "BLUE",
  "ROOD": "RED",

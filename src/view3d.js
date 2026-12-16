@@ -896,7 +896,7 @@ export function createView(canvas, W) {
       m.scale.set(k, k, 1); m.position.y = F.y + Math.max(3.8, y);
     }
   };
-  board(W.sA - 6, W.dB0, t('← SHORTCUT'), '#16181d', 9);
+  if (!W.free) board(W.sA - 6, W.dB0, t('← SHORTCUT'), '#16181d', 9);   // free ride: de splitsing ligt voorbij de finish, geen bord
   board(W.sA - 6, 1.5, t('VEILIG →'), '#e5352b', 9);
   for (const g of W.signs || []) board(g.s, g.d, g.text, '#ff8a1f', 11);   // waarschuwing voor een hindernis achter een blinde rand
   { // neus van het eiland: gele valmat

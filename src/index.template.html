@@ -316,6 +316,13 @@
   .meters.panel { background:rgba(18,28,44,.4); border-width:.12em; border-color:rgba(255,255,255,.6); }
   .m { font-size:.82em; } .m .t { height:.85em; }
   .stage.vrij .map, .vrij .map { display:none; }
+  /* free ride-kaart op het startscherm: het beeld van de poederkom in plaats van een pistekaartje */
+  .pk .mm.art { display:block; width:100%; height:7.4em; background:#b9cde0 url(assets/art/vrij-kaart.webp) center/cover; }
+  .pk.vrij { flex-basis:19em; border-color:rgba(255,220,150,.9); }
+  .pk .nw { position:absolute; top:.5em; left:.5em; padding:.15em .55em; border-radius:.5em; background:#ff8a1f; color:#fff; font-size:.85em; font-weight:900; letter-spacing:.05em; }
+  html[lang=en] .pk.sel::after { content:'SELECTED'; } html[lang=en] .fav.here::after { content:'YOU ARE HERE'; }
+  #resTime.txt { font-size:3.4em; line-height:1.15; }   /* free ride: hier staan je sterren in plaats van een tijd */
+  .vrij #time { display:none; }   /* free ride: geen klok */
 </style>
 </head>
 <body>
