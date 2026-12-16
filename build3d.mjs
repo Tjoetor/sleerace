@@ -6,7 +6,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ALIAS } from './src/kamers.js';
 const swap = { name: 'view3d', setup(b) { b.onResolve({ filter: /^\.\/view\.js$/ }, (a) => ({ path: resolve(a.resolveDir, 'view3d.js') })); } };
-const r = await build({ define: { __STAGE__: '5' }, entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['safari15'], legalComments: 'none', loader: { '.mp3': 'base64' }, plugins: [swap] });
+// (16 dec) createImageBitmap staat uit: de 3D-modellen laden hun plaatjes dan als gewone afbeelding. Op iPhone en iPad kwamen plaatjes die via
+// createImageBitmap geladen zijn soms zwart terug (krap geheugen, of na wisselen naar een andere app): zwarte mannetjes en sleeën.
+const r = await build({ define: { __STAGE__: '5', createImageBitmap: 'undefined' }, entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['safari15'], legalComments: 'none', loader: { '.mp3': 'base64' }, plugins: [swap] });
 // (16 dec) Het spel start twee beeldjes na het inlezen: zo staat het laadscherm (#splash) al op het scherm vóór de zware start van de 3D-motor.
 // Tests (navigator.webdriver) starten meteen; de wekker is de noodrem voor een tabblad dat op de achtergrond opent.
 const boot = `(()=>{let b=0;const go=()=>{if(b++)return;${r.outputFiles[0].text}};if(navigator.webdriver)go();else{requestAnimationFrame(()=>requestAnimationFrame(go));setTimeout(go,700);}})();`;

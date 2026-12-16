@@ -47,6 +47,20 @@ if (CUP && CUP.i >= 4) { BK.stop(); CUP = null; }
 if (CUP && BK.expected(CUP) !== PISTE) goPiste(BK.expected(CUP));
 const W = buildWorld(PISTE);
 const view = createView($('c'), W);
+// (16 dec) iPhone en iPad nemen het 3D-beeld soms af (krap geheugen, of je ging even naar een andere app). Het komt daarna terug, maar niet
+// altijd heel: plaatjes kunnen zwart blijven. Daarom herlaadt het spel zichzelf zodra het weer in beeld is; je blijft in dezelfde kamer.
+// Hoogstens één keer per 20 seconden, zodat een toestel dat het echt niet aankan niet blijft herladen.
+{ let weg = false;
+  const opnieuw = () => {
+    if (!weg || document.hidden) return;
+    let t0 = 0; try { t0 = Number(sessionStorage.getItem('sleerace.herlaad')) || 0; } catch (e) { /* geen opslag */ }
+    if (Date.now() - t0 < 20000) return;
+    try { sessionStorage.setItem('sleerace.herlaad', String(Date.now())); } catch (e) { /* geen opslag */ }
+    location.reload();
+  };
+  $('c').addEventListener('webglcontextlost', () => { weg = true; setTimeout(opnieuw, 600); });
+  $('c').addEventListener('webglcontextrestored', opnieuw);
+  document.addEventListener('visibilitychange', opnieuw); }
 const feet = createInput(stage);
 const R = createRace(W, ONLINE || W.free ? 0 : 11);   // free ride: geen tegenstanders, alleen jij (en online je familie)
 const player = R.player;
@@ -331,7 +345,9 @@ if (ONLINE) {
   $('share').addEventListener('click', async () => {
     const root = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : 'https://tjoetor.github.io/sleerace/', kort = aliasOf(ROOM);
     const url = kort ? root + kort : root + '?k=' + ROOM, b = $('share');   // kamer met een korte naam: de korte link (…/sleerace/VANLAER)   // in de app (Capacitor) is de pagina capacitor://localhost: deel dan de weblink
-    try { if (navigator.share) { await navigator.share({ title: 'Sleerace', text: t('Race mee in mijn kamer!'), url }); return; } await navigator.clipboard.writeText(url); b.textContent = t('GEKOPIEERD!'); }
+    // De link staat in de tekst zelf, niet in een apart url-veld: iPhone en iPad geven een url met ?k=... soms zonder dat stuk door
+    // aan WhatsApp of Berichten, en dan komt de vriend niet in de kamer uit. De spatie na de link: anders knipt Berichten soms het eind eraf.
+    try { if (navigator.share) { await navigator.share({ title: 'Sleerace', text: t('Race mee in mijn kamer!') + ' ' + url + ' ' }); return; } await navigator.clipboard.writeText(url); b.textContent = t('GEKOPIEERD!'); }
     catch (e) { if (e && e.name === 'AbortError') return; b.textContent = url; }
     setTimeout(() => { b.textContent = t('DEEL LINK'); }, 2500);
   });

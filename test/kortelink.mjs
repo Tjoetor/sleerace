@@ -25,9 +25,10 @@ for (const pad of ['/VANLAER', '/VANLAER/', '/vanlaer', '/Vanlaer/', '/?k=vanlae
 // 2. een onbekend adres gaat gewoon naar het spel, zonder kamer
 { const { ctx, page } = await fresh(); await page.goto(base + '/zomaariets?kw=0&taal=nl'); await page.waitForSelector('#acWelkom:not(.hide)', { timeout: 90000 });
   ok((await kamer(page)) === null && new URL(page.url()).pathname === '/', 'onbekend adres: het spel, geen kamer'); await ctx.close(); }
+// (16 dec) de gedeelde link zit in de tekst van het bericht, niet in een apart url-veld (zie main.js)
 // 3. via de korte link de kamer in: de lobby toont VANLAER, delen geeft de korte link; de oude link komt in dezelfde kamer
 { const { ctx, page } = await fresh();
-  await page.addInitScript(() => { window.__gedeeld = ''; navigator.share = async (d) => { window.__gedeeld = d.url; }; });
+  await page.addInitScript(() => { window.__gedeeld = ''; navigator.share = async (d) => { window.__gedeeld = String(d.text || '').trim().split(' ').pop(); window.__urlVeld = d.url || ''; }; });
   await page.goto(base + '/VANLAER?kw=0&taal=nl'); await page.waitForSelector('#acWelkom:not(.hide)', { timeout: 90000 });
   await page.fill('#gsName', 'Viktor'); await page.click('#gsGo'); await page.waitForSelector('#acMaak:not(.hide)', { timeout: 60000 }); await page.click('#mkOk', { timeout: 60000 });
   await page.waitForURL(new RegExp('k=' + CODE), { timeout: 60000 }); await page.waitForSelector('#lobby:not(.hide)', { state: 'attached', timeout: 60000 }); await page.waitForTimeout(1200);
