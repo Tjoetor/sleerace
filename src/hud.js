@@ -30,6 +30,7 @@ export function createHud(W, R) {
   const HEX = ['#2f7de1', '#e5352b', '#16181d'], MF = {};
   const line = (P, a, b) => { let d = ''; for (let i = a; i <= b; i++) d += (i === a ? 'M' : 'L') + (ox + rx(P.x[i], P.z[i]) * sx).toFixed(1) + ' ' + (oy + ry(P.x[i], P.z[i]) * sy).toFixed(1); return d; };
   const dots = new Map();   // één bolletje per slee; mensen groter, in de kleur van hun jas en met hun beginletter
+  let spDot = null, spOn = false;   // de spookrijder (spook.js): een ijsblauw stipje met een witte rand, apart van het veld
   function layout() {
     const stage = $('stage'); em = parseFloat(getComputedStyle(stage).fontSize) || 16;
     const hEm = stage.clientHeight / em, compact = stage.clientWidth >= stage.clientHeight * 2;   // laag scherm (iPhone): pistekleur verhuist naar het midden
@@ -49,7 +50,7 @@ export function createHud(W, R) {
     const fx = ox + rx(mn.x[mn.n - 1], mn.z[mn.n - 1]) * sx, fy = oy + ry(mn.x[mn.n - 1], mn.z[mn.n - 1]) * sy;
     mk('rect', { x: fx - 0.75 * em, y: fy - 0.2 * em, width: 1.5 * em, height: 0.75 * em, fill: '#fff', stroke: '#16202e', 'stroke-width': 1.5 }, gTrack);
     for (let k = 0; k < 6; k++) mk('rect', { x: fx + (-0.75 + (k % 3) * 0.5 + (k > 2 ? 0.25 : 0)) * em, y: fy + (-0.2 + (k > 2 ? 0.375 : 0)) * em, width: 0.25 * em, height: 0.375 * em, fill: '#16202e' }, gTrack);
-    gDots.textContent = ''; dots.clear();
+    gDots.textContent = ''; dots.clear(); spDot = null;
   }
   const pill0 = $('piste').parentElement;
   function dot(o) {
@@ -70,6 +71,15 @@ export function createHud(W, R) {
     d.g.setAttribute('transform', `translate(${(ox + rx(wx, wz) * sx).toFixed(1)},${(oy + ry(wx, wz) * sy).toFixed(1)})`);
   }
   const meG = () => { const d = dots.get(R.player.id); return d ? d.g : null; };
+  function ghostDot(g) {
+    const on = !!(g && g.on);
+    if (!on) { if (spOn) { spOn = false; if (spDot) spDot.setAttribute('display', 'none'); } return; }
+    if (!spDot) { spDot = mk('g', {}, null); mk('circle', { r: 0.46 * em, fill: '#7de8ff', stroke: '#fff', 'stroke-width': 0.16 * em }, spDot); gDots.insertBefore(spDot, meG()); spOn = false; }
+    if (!spOn) { spOn = true; spDot.removeAttribute('display'); }
+    const P = W.paths[g.path]; P.at(g.s, MF);
+    const wx = MF.x + Math.cos(MF.th) * g.d, wz = MF.z + Math.sin(MF.th) * g.d;
+    spDot.setAttribute('transform', `translate(${(ox + rx(wx, wz) * sx).toFixed(1)},${(oy + ry(wx, wz) * sy).toFixed(1)})`);
+  }
   layout();
   const el = {};
   for (const id of ['spd', 'time', 'dist', 'piste', 'footL', 'footR', 'banner', 'hint', 'rank', 'rankOf', 'gain', 'pos', 'meters', 'remBar', 'remTxt', 'remLbl', 'boostBar', 'boostTxt', 'item', 'itemLbl']) el[id] = $(id);
@@ -78,7 +88,7 @@ export function createHud(W, R) {
   const starEl = $('stars'), starN = $('starN');
   if (starEl) starEl.classList.toggle('hide', !W.free);
   if (W.free) { $('piste').classList.add('hide'); document.getElementById('stage').classList.add('vrij'); }
-  let bannerT = 0, mapT = 0; const last = {};
+  let bannerT = 0, mapT = 0, splitT = 0; const last = {}, spk = $('spk');
   const set = (k, node, v) => { if (last[k] !== v) { last[k] = v; node.textContent = v; return true; } return false; };
   const pct = (v) => Math.round(v * 100);
   return {
@@ -92,7 +102,7 @@ export function createHud(W, R) {
       { const gap = r.av != null ? r.s - r.av : 99, fog = r.av != null ? Math.round(Math.min(1, Math.max(0, 1 - gap / 30)) * 0.85 * 20) / 20 : 0; if (last.fog !== fog) { last.fog = fog; const f = document.getElementById('avfog'); if (f) f.style.opacity = String(fog); } const close = gap < 12; if (last.avClose !== close) { last.avClose = close; document.getElementById('av').classList.toggle('close', close); } }
       set('dist', el.dist, dec(Math.max(0, W.total - r.prog) / 1000) + ' km');
       // het kaartje 10x per seconde bijwerken is genoeg: elk beeld 12 bolletjes verplaatsen laat Safari het hele kaartje telkens opnieuw tekenen
-      if ((mapT -= dt) <= 0 || dots.size !== R.racers.length) { mapT = 0.1; dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o); }
+      if ((mapT -= dt) <= 0 || dots.size !== R.racers.length) { mapT = 0.1; dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o); ghostDot(R.ghost); }
       if (dots.size > R.racers.length) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.g.remove(); dots.delete(id); }
       if (last.col !== P.col) { last.col = P.col; el.piste.textContent = NAME[P.col]; el.piste.style.background = CSSCOL[P.col]; }
       el.footL.classList.toggle('on', feet.l); el.footR.classList.toggle('on', feet.r);
@@ -120,8 +130,12 @@ export function createHud(W, R) {
       // sneeuwstorm: sneeuw over het scherm, het midden blijft half zichtbaar; de laatste halve seconde trekt hij weg
       { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); } } }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) el.banner.classList.remove('show'); }
+      if (splitT > 0) { splitT -= dt; if (splitT <= 0 && spk) spk.classList.remove('on'); }
     },
     layout,
     banner(text, secs = 1.1, cls = '') { el.banner.textContent = text; el.banner.className = 'banner show ' + cls; bannerT = secs; },
+    // tussentijd tegen je spookrijder: een pilletje naast de klok, groen = jij bent sneller, rood = trager. Alleen de tekst en de klasse wisselen.
+    split(text, snel, secs = 3) { if (!spk) return; spk.textContent = text; spk.className = 'on' + (snel ? '' : ' traag'); splitT = secs; },
+    splitOff() { splitT = 0; if (spk) spk.classList.remove('on'); },
   };
 }

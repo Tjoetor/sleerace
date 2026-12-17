@@ -13,6 +13,7 @@ import { createView } from './view.js';
 import { createInput } from './input.js';
 import { createHud, fmtTime } from './hud.js';
 import { createCoach } from './coach.js';
+import { createSpook } from './spook.js';
 import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
 
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
@@ -69,6 +70,10 @@ const feet = createInput(stage);
 const R = createRace(W, ONLINE || W.free ? 0 : 11); R.net = ONLINE;   // free ride: geen tegenstanders, alleen jij (en online je familie)
 const player = R.player;
 for (const r of R.racers) view.addRider(r);
+// spookrijder: je beste rit op deze piste rijdt mee (alleen solo, niet in free ride). Hij zit niet in R.racers: het spel zelf kent hem niet.
+const spook = !ONLINE && !W.free ? createSpook(W) : null; if (spook) { R.ghost = spook.racer; spook.racer.name = t('SPOOK'); view.addRider(spook.racer); }
+let spookEnd = null, autoRace = false, autoZelf = false;   // autoZelf: alleen voor de testen (setAuto(true, true)): de automaat stuurt, maar de rit telt als een eigen rit
+const spookTxt = (d) => { const a = Math.round(Math.abs(d) * 10) / 10; return (a === 0 ? '' : d < 0 ? '−' : '+') + dec(a) + ' s'; };
 view.setBoxes(R.boxes);
 gridRace(R);
 const hud = createHud(W, R);
@@ -233,6 +238,7 @@ function start() {
   R.hard = !!CUP && !!BK.cup(CUP.cup).snel;   // Sterrenbeker: altijd tegen de snelste sleeën, wat je ook instelde
   coach.start();   // tips op het moment zelf (coach.js); tijdens het aftellen de raketstart
   goals.start(!auto && !W.free);
+  spookEnd = null; autoRace = auto; hud.splitOff(); if (spook) spook.start(!CUP && !auto && S.spook, !auto);   // in een beker rijdt hij niet mee, maar je rit telt wel
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
 // persoonlijke records per piste (alleen solo, alleen zelf gereden): sleerace.records = { piste: seconden }
@@ -285,8 +291,12 @@ function finish() {
   }
   $('resPlace').textContent = STAGE >= 3 ? t('{0} van {1}', ord(place), R.racers.length) : t('FINISH!');
   $('resTime').textContent = fmtTime(player.time);
-  $('resRec').textContent = newRec ? (recWas ? t('NIEUW RECORD! (was {0})', fmtTime(recWas)) : t('EERSTE RECORD OP DEZE PISTE!')) : records()[PISTE] ? t('Record: {0}', fmtTime(records()[PISTE])) : '';
-  $('resRec').classList.toggle('new', newRec);
+  let recTxt = newRec ? (recWas ? t('NIEUW RECORD! (was {0})', fmtTime(recWas)) : t('EERSTE RECORD OP DEZE PISTE!')) : records()[PISTE] ? t('Record: {0}', fmtTime(records()[PISTE])) : '';
+  const se = spookEnd, sa = se ? spookTxt(Math.abs(se.d)).replace('+', '') : '';
+  if (se && se.toonde) recTxt = se.versla ? (newRec ? t('NIEUW RECORD! Spook verslagen met {0}', sa) : t('SPOOK VERSLAGEN met {0}!', sa)) : recTxt + (recTxt ? ' · ' : '') + t('{0} achter je spook', sa);
+  else if (se && se.nieuw && S.spook) recTxt += (recTxt ? ' · ' : '') + t('Volgende keer rijdt je spook mee!');
+  $('resRec').textContent = recTxt;
+  $('resRec').classList.toggle('new', newRec || !!(se && se.versla));
   const bits = [t(player.crashes === 1 ? '{0} crash' : '{0} crashes', player.crashes) + (player.falls ? ' ' + t('({0}x de afgrond in)', player.falls) : ''), t('top {0} km/u', Math.round(player.topV * 3.6))];
   if (STAGE >= 2) bits.push(t('langste powerslide {0} s', dec(player.bestSlide)));
   bits.push(usedShort ? t('via de shortcut') : t('via de veilige route'));
@@ -745,6 +755,7 @@ if (STAGE >= 5) {
   pisteCards(kies); pisteRefresh = () => pisteCards(kies); sterUi();
   seg(host, t('Stuurhulp'), [[t('Uit'), false], [t('Aan'), true]], () => S.assist, (v) => { S.assist = v; });
   seg(host, t('Tegenstanders'), [[t('Traag'), 0], [t('Normaal'), 1], [t('Snel'), 2]], () => S.ai, (v) => { S.ai = v; });
+  seg(host, t('Spookrijder'), [[t('Uit'), false], [t('Aan'), true]], () => S.spook, (v) => { S.spook = v; });   // je beste rit rijdt mee in een solorace
   seg(host, t('Rem laadt op'), [[t('Normaal'), false], [t('2x sneller'), true]], () => S.fastRegen, (v) => { S.fastRegen = v; });
   seg(host, t('Muziek'), [[t('Uit'), false], [t('Aan'), true]], () => snd.music.isOn(), (v) => snd.music.setOn(v));
   seg(host, t('Taal'), [['Nederlands', 'nl'], ['English', 'en']], () => LANG, (v) => setLang(v));
@@ -781,6 +792,11 @@ function tick(dt) {
   for (let iStep = 0; iStep < nStep; iStep++) {
     raceT += hStep;
     stepRace(R, auto ? null : feet, hStep, T, S, raceT);
+    if (spook) {
+      if (auto && state === 'race' && !autoZelf) autoRace = true;   // reed de stuurautomaat een stuk mee, dan is het geen eigen rit
+      if (state === 'menu') { if (spook.racer.on) spook.stop(); }
+      else { spook.step(player); if (state === 'race') { const sd = spook.split(player); if (sd != null) hud.split(t('SPOOK {0}', spookTxt(sd)), sd <= 0); } }
+    }
     for (const ev of player.ev) {
       snd.ev(ev); coach.ev(ev, player); if (!auto) goals.ev(ev);
       if (ev === 'crash') hud.banner(t('CRASH!'), 1.2, 'crash');
@@ -815,7 +831,12 @@ function tick(dt) {
       else if (ev === 'hit') hud.banner(t('GERAAKT!'), 1.0, 'crash');
       else if (ev === 'slip') hud.banner(t('UITGEGLEDEN!'), 1.0, 'crash');
       else if (ev === 'raak') hud.banner(t('RAAK!'), 0.9, 'go');
-      else if (ev === 'finish') { state = 'end'; endT = 1.6; endAt = performance.now(); place = player.rank; hud.banner(t('FINISH!'), 1.6, 'go'); }
+      else if (ev === 'finish') {
+        state = 'end'; endT = 1.6; endAt = performance.now(); place = player.rank;
+        spookEnd = spook ? spook.finish(player, !auto && !autoRace) : null;
+        if (spookEnd && spookEnd.toonde) hud.split(t('SPOOK {0}', spookTxt(spookEnd.d)), spookEnd.d <= 0, 5);
+        if (spookEnd && spookEnd.versla) { hud.banner(t('SPOOK VERSLAGEN!'), 1.6, 'go'); snd.ev('starline'); } else hud.banner(t('FINISH!'), 1.6, 'go');
+      }
     }
   }
   // online: gegooide ballen en treffers doorgeven aan de andere toestellen
@@ -878,4 +899,4 @@ requestAnimationFrame(frame);
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire, snd, get cup() { return CUP; }, finish, coach, goals, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };
+window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, spook, feet, fire, snd, get cup() { return CUP; }, finish, coach, goals, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };

@@ -1158,13 +1158,13 @@ export function createView(canvas, W) {
   function removeRider(id) { const o = riders.get(id); if (o) { scene.remove(o.root, o.shadow); if (o.trail) { scene.remove(o.trail.m); o.trail.g.dispose(); o.trail.m.material.dispose(); } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } riders.delete(id); } }
 
   // ---------- naam boven de slee van een andere speler ----------
-  function nameTag(o, name) {
+  function nameTag(o, name, ijs) {   // ijs = het bordje van de spookrijder: ijsblauw in plaats van donker
     if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); }
     const cv = document.createElement('canvas'); cv.width = 384; cv.height = 96;
     const g = cv.getContext('2d');
     g.font = '900 54px system-ui, -apple-system, "Segoe UI", sans-serif';
     const w = Math.min(360, g.measureText(name).width + 56), x0 = (384 - w) / 2;
-    g.fillStyle = 'rgba(18,28,44,.82)'; g.beginPath(); g.roundRect(x0, 8, w, 80, 40); g.fill();
+    g.fillStyle = ijs ? 'rgba(38,150,205,.86)' : 'rgba(18,28,44,.82)'; g.beginPath(); g.roundRect(x0, 8, w, 80, 40); g.fill();
     g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 192, 50, 320);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
@@ -1520,6 +1520,33 @@ export function createView(canvas, W) {
     for (const [m, , g] of ghostList(o)) { m.material = g; g.opacity = a; }
     o.faded = o.ghosts.length > 0;
   }
+  // ---------- spookrijder (spook.js): je beste rit als doorzichtige, ijsblauwe slee. Hij zit niet in het veld: geen schaduw, geen sneeuw, geen vlam.
+  // Hij vervaagt vlak voor de camera (zoals de andere sleeën) en waar hij met jouw slee samenvalt, anders flikkert hij door je eigen slee heen. ----------
+  function spook(g, player, dt) {
+    const o = riders.get(g.id); if (!o) return;
+    if (!o.tag && g.name) { nameTag(o, g.name, true); o.tag.visible = false; }   // het bordje bestaat al voor de start: dan zit het bij het klaarzetten van de shaders (warm)
+    if (!g.on) { o.root.visible = o.shadow.visible = false; if (o.tag) o.tag.visible = false; return; }
+    place(g, dt, false, Math.abs(g.prog - player.prog) > 280); o.shadow.visible = false;
+    if (o.tag) o.tag.visible = false;
+    if (!o.root.visible) return;
+    const po = riders.get(player.id), pd = po ? o.root.position.distanceTo(po.root.position) : 99;
+    camera.getWorldDirection(CF); const depth = CD.subVectors(o.root.position, camera.position).dot(CF);
+    const t = clamp((depth - 2.5) / 4.5, 0, 1), u = clamp((pd - 1.6) / 3, 0, 1);
+    const a = 0.62 * t * t * (3 - 2 * t) * u;
+    if (a < 0.03) { o.root.visible = false; return; }
+    const gl = ghostList(o);
+    if (o.spookN !== gl.length) {   // eerste keer (of na het laden van de modellen): geen schaduw werpen, en zelf licht geven zodat hij ook in de schaduw en tegen de sneeuw opvalt
+      o.spookN = gl.length; o.root.traverse((m) => { if (m.isMesh) m.castShadow = false; });
+      for (const [, , gm] of gl) if (gm.emissive) { gm.emissive.setHex(0x18aee6); gm.emissiveIntensity = 0.9; }
+    }
+    for (const [m, , gm] of gl) { m.material = gm; gm.opacity = a; }
+    o.faded = gl.length > 0;
+    // een klein ijsblauw bordje boven zijn hoofd, zodat je hem herkent tussen de andere sleeën; niet als hij vlak bij je rijdt (dan staat het in de weg)
+    if (o.tag && depth > 0 && pd > 7) {
+      const dist = camera.position.distanceTo(o.root.position), k2 = clamp(dist / 16, 1, 5) * 0.6, p = o.root.position;
+      o.tag.visible = true; o.tag.position.set(p.x, p.y + 2.9 + k2 * 0.4, p.z); o.tag.scale.set(4 * k2, 1 * k2, 1); o.tag.material.opacity = clamp((pd - 7) / 5, 0, 1) * 0.92;
+    }
+  }
 
   // ---------- camera achter de speler (zelfde regels als de grijze versie) ----------
   const cam = { th: 0, sl: 0.06, init: false };
@@ -1813,6 +1840,7 @@ export function createView(canvas, W) {
       for (; k < pool.length; k++) pool[k].visible = false;
     }
     if (at) for (const r of R.racers) if (r !== player) fadeNear(r);
+    if (at && R.ghost) spook(R.ghost, player, dt);
     sky.position.copy(camera.position);
     const cb = bandOf(camera.position.z);
     if (cb !== lastBand) { lastBand = cb; for (const [k, hero, imp] of treeLod) { const nearBand = Math.abs(k - cb) <= 1; hero.visible = nearBand; imp.visible = !nearBand; } }

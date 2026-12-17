@@ -100,7 +100,7 @@ export const FIELDS = [
 ];
 
 // Moeilijkheid per speler (geen tuning: dit kiest de speler zelf op het startscherm)
-export const SET_DEFAULTS = { assist: false, ai: 1, fastRegen: false };
+export const SET_DEFAULTS = { assist: false, ai: 1, fastRegen: false, spook: true };   // spook: je beste rit rijdt mee in een solorace (spook.js)
 export const S = { ...SET_DEFAULTS };
 // traag / normaal / snel: topsnelheid en durf in de bochten. Niet te traag op de rechte stukken, anders zie je nooit iemand voor je.
 // Geijkt op 17 dec met volle races van een "kind-automaat" (trage reactie, slordige lijn, te laat remmen: test/balans/niveau.mjs):
