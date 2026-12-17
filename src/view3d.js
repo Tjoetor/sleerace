@@ -27,6 +27,7 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 #endif`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+const YAXIS = new THREE.Vector3(0, 1, 0);
 const smooth01 = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -640,17 +641,18 @@ export function createView(canvas, W) {
     // free ride: rond elke chalet naast de kom een open plek met een inham bergop, zodat je hem van ver ziet staan (een doel in free ride, vrij.js)
     const open = [];
     if (W.free) for (const c of W.chalets) { if (c.vast) continue; const pt = (sAt) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = c.side < 0 ? F0.wl - c.off : F0.wr + c.off; return [F0.x + Math.cos(F0.th) * d, F0.z + Math.sin(F0.th) * d]; }; open.push([pt(c.s), pt(c.s - 45)]); }
+    const AR = W.arena, inArena = (px, pz) => !!AR && Math.hypot(px - AR.x, pz - AR.z) < AR.R + AR.hw + 13;   // sneeuwbalfeest: het plein rond de ring blijft open
     const inOpen = (px, pz) => open.some(([a, b]) => { const vx = b[0] - a[0], vz = b[1] - a[1], u = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / (vx * vx + vz * vz), 0, 1), dx = px - a[0] - vx * u, dz = pz - a[1] - vz * u; return dx * dx + dz * dz < 196; });
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += step) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += step) {
       const px = x + (r() - 0.5) * step * 0.95, pz = z + (r() - 0.5) * step * 0.95, pick = r(), sc = 0.7 + r() * 0.8, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
-      if (offAxis(px, pz) > 120 || inOpen(px, pz)) continue;
+      if (offAxis(px, pz) > 120 || inOpen(px, pz) || inArena(px, pz)) continue;
       surface(px, pz, s); if (s.e > HERO_E || s.e < 4.8 || s.cliff > 0.02 || inRavine(px, pz, 4)) continue;
       if (pick > (forestMask(px, pz) * 0.8 + 0.08) * (s.e < 11 ? 0.3 : 1)) continue;
       near.push([px, s.h - 0.3, pz, sc * (s.e < 11 ? 0.8 : 1), rot, tone]);
     }
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += stepF) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += stepF) {
       const px = x + (r() - 0.5) * stepF, pz = z + (r() - 0.5) * stepF, pick = r(), sc = 0.75 + r() * 0.85, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
-      if (offAxis(px, pz) > CORR - 14 || inOpen(px, pz)) continue;
+      if (offAxis(px, pz) > CORR - 14 || inOpen(px, pz) || inArena(px, pz)) continue;
       surface(px, pz, s); if (s.e <= HERO_E || s.cliff > 0.02 || inRavine(px, pz, 4)) continue;
       if (pick > forestMask(px, pz) * 0.9 + 0.05) continue;
       far.push([px, s.h - 0.3, pz, sc, rot, tone]);
@@ -973,7 +975,7 @@ export function createView(canvas, W) {
     const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.35, 0.9), lam(0xf7fbff)); cap.position.y = 7.65; g.add(cap);   // sneeuw op de balk
     g.position.set(F.x + Math.cos(F.th) * (F.wl + F.wr) / 2, F.y, F.z + Math.sin(F.th) * (F.wl + F.wr) / 2); g.rotation.y = -F.th; scene.add(g);
   };
-  gate(W.sGate, t('START'), '#2f7de1'); gate(W.sFinish, 'FINISH', '#16181d');
+  if (!W.arena) { gate(W.sGate, t('START'), '#2f7de1'); gate(W.sFinish, 'FINISH', '#16181d'); }
   const board = (s, d, text, bg, w = 9) => { // bord hoog boven de baan, zonder paal in de rijlijn
     W.main.at(s, F);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 512), label(text, bg));
@@ -986,13 +988,38 @@ export function createView(canvas, W) {
       m.scale.set(k, k, 1); m.position.y = F.y + Math.max(3.8, y);
     }
   };
-  if (!W.free) board(W.sA - 6, W.dB0, t('← SHORTCUT'), '#16181d', 9);   // free ride: de splitsing ligt voorbij de finish, geen bord
-  board(W.sA - 6, 1.5, t('VEILIG →'), '#e5352b', 9);
+  if (!W.free && !W.arena) board(W.sA - 6, W.dB0, t('← SHORTCUT'), '#16181d', 9);   // free ride: de splitsing ligt voorbij de finish, geen bord
+  if (!W.arena) board(W.sA - 6, 1.5, t('VEILIG →'), '#e5352b', 9);
   for (const g of W.signs || []) board(g.s, g.d, g.text, '#ff8a1f', 11);   // waarschuwing voor een hindernis achter een blinde rand
-  { // neus van het eiland: gele valmat
+  if (!W.arena) { // neus van het eiland: gele valmat
     W.main.at(W.sA + 1, F);
     const m = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3, 12), lam(0xffc928));
     m.position.set(F.x + Math.cos(F.th) * W.dSplit, F.y + 1.5, F.z + Math.sin(F.th) * W.dSplit); m.castShadow = true; scene.add(m);
+  }
+  if (W.arena) { // Sneeuwbalfeest (17 dec): midden op het eiland een reuzensneeuwpop, rond de ring palen met vlaggetjes
+    const A = W.arena, snowM = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.85 }), coal = lam(0x1b1b20), A0 = {};
+    W.main.at(0, A0); const gy = A0.y;
+    const ball = (r, y) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), snowM); m.position.set(A.x, gy + y, A.z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+    ball(3.4, 2.6); ball(2.5, 7.3); ball(1.75, 10.9);
+    const face = new THREE.Group(); face.position.set(A.x, gy + 10.9, A.z); face.rotation.y = Math.atan2(A0.x - A.x, A0.z - A.z); scene.add(face);   // kijkt naar de start
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.8, 10), lam(0xff7a1a)); nose.rotation.x = Math.PI / 2; nose.position.set(0, -0.1, 2.5); face.add(nose);
+    for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), coal); e.position.set(sd * 0.6, 0.55, 1.6); face.add(e); }
+    for (let k = -3; k <= 3; k++) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), coal); const a = k * 0.16; e.position.set(Math.sin(a) * 1.1, -0.75 + Math.abs(k) * 0.08, Math.cos(a) * 1.45); face.add(e); }
+    for (let k = 0; k < 3; k++) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), coal), y = -4.4 + k * 1.05, rr = Math.sqrt(Math.max(0, 2.5 * 2.5 - (y + 3.6) * (y + 3.6))); e.position.set(0, y, rr + 0.02); face.add(e); }   // knopen op de middelste bol
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 1.9, 24), coal); hat.position.set(0, 2.2, 0); hat.rotation.z = 0.12; face.add(hat);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.18, 24), coal); rim.position.set(0, 1.35, 0); rim.rotation.z = 0.12; face.add(rim);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.17, 1.17, 0.35, 24), lam(0xe5352b)); band.position.set(0, 1.65, 0); band.rotation.z = 0.12; face.add(band);
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.42, 10, 28), lam(0xe5352b)); scarf.rotation.x = Math.PI / 2; scarf.position.set(A.x, gy + 9.3, A.z); scene.add(scarf);
+    for (const sd of [-1, 1]) { // takken als armen
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 4.2, 6), woodD); arm.position.set(A.x + Math.cos(face.rotation.y) * sd * 3.6, gy + 8.4, A.z - Math.sin(face.rotation.y) * sd * 3.6);
+      arm.rotation.set(0, face.rotation.y, sd * 1.0); arm.castShadow = true; scene.add(arm); }
+    // palen met vlaggetjes rond de buitenrand, een slinger van paal tot paal
+    const N = 16, Ro = A.R + A.hw + 2.2, poleM = lam(0xf2f2f2), cols = [0xe5352b, 0xffc928, 0x2f7de1, 0x3fb45a, 0xff7a1a];
+    const tops = [];
+    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, x = A.x + Math.cos(a) * Ro, z = A.z + Math.sin(a) * Ro; const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 7, 6), poleM); p.position.set(x, gy + 3.5, z); p.castShadow = true; scene.add(p); tops.push([x, gy + 7, z]); }
+    const fg = new THREE.ConeGeometry(0.32, 0.7, 3); fg.rotateX(Math.PI); const flags = new THREE.InstancedMesh(fg, lam(0xffffff), N * 14), M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), c4 = new THREE.Color(); let fi = 0;
+    for (let i = 0; i < N; i++) { const a = tops[i], b = tops[(i + 1) % N]; for (let k = 1; k <= 14; k++) { const u = k / 15, sag = Math.sin(u * Math.PI) * 1.2; Q4.setFromAxisAngle(YAXIS, Math.atan2(b[0] - a[0], b[2] - a[2])); M4.compose(new THREE.Vector3(lerp(a[0], b[0], u), lerp(a[1], b[1], u) - sag - 0.35, lerp(a[2], b[2], u)), Q4, new THREE.Vector3(1, 1, 0.25)); flags.setMatrixAt(fi, M4); flags.setColorAt(fi, c4.setHex(cols[fi % cols.length])); fi++; } }
+    scene.add(flags);
   }
   W.paths.forEach((P) => { // brug: houten leuning aan beide kanten
     for (const side of [0, 1]) {
@@ -1166,8 +1193,9 @@ export function createView(canvas, W) {
     // chalets: bij de finish (free ride: het doel aan het meer) en hier en daar naast de baan
     const ch = [];
     const putChalet = (sAt, side, off, size) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = side < 0 ? F0.wl - off : F0.wr + off, x = F0.x + Math.cos(F0.th) * d, z = F0.z + Math.sin(F0.th) * d; surface(x, z, s); if (s.cliff > 0.02 || inRavine(x, z, 14)) return; ch.push([x, s.h + size * 0.9, z, size, -F0.th + (side < 0 ? -Math.PI / 2 : Math.PI / 2)]); };
-    putChalet(W.sFinish + 22, 1, 17, 5.4); putChalet(W.sFinish - 60, -1, 19, 4.6);
+    if (!W.arena) { putChalet(W.sFinish + 22, 1, 17, 5.4); putChalet(W.sFinish - 60, -1, 19, 4.6); }
     if (W.free) { for (const c of W.chalets) if (!c.vast) putChalet(c.s, c.side, c.off, c.size); putChalet(W.sFinish + 70, -1, 24, 5); }
+    if (W.arena) for (const [sAt, size] of [[30, 4.6], [72, 5.2], [116, 4.8], [150, 5]]) putChalet(sAt, -1, 9, size);   // sneeuwbalfeest: chalets rond het plein
     if (ch.length) load('chalet.glb').then((g) => { const [geo, mat] = first(g); mat.roughness = 0.85; const im = new THREE.InstancedMesh(geo, mat, ch.length); ch.forEach((t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.setScalar(t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); smokeSpots.push([t[0], t[1] + t[3] * 1.0, t[2]]); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'chalets'; scene.add(im); }).catch((e) => console.warn('chalet niet geladen:', e && e.message));
   }
   const modelFail = (e) => { console.warn('3D-modellen niet geladen, blokfiguren in de plaats:', e && e.message); MODEL.state = 'mislukt'; for (const o of riders.values()) buildFallback(o); };
@@ -1571,7 +1599,7 @@ export function createView(canvas, W) {
   // Alleen beeld, binnen de tijd die een val al duurde. Twee exemplaren, allebei al in de scène voor de start (warm() zet hun shaders klaar);
   // hun stoffen zijn altijd doorzichtig, zodat ze kunnen opkomen, wegvagen en vlak voor de camera vervagen zonder van shader te wisselen.
   const PBN = 2, pbPool = [], pbHook = { snd: null }, PF = {}, PBC = {}, PBV = new THREE.Vector3(), PBV2 = new THREE.Vector3();
-  let pbFrame = 0, pbPending = null, pbMe = null;
+  let pbFrame = 0, pbPending = null, pbMe = null, camOver = null;
   const PB_ROPE = new THREE.CylinderGeometry(0.035, 0.035, 1, 6, 1, true); PB_ROPE.rotateX(Math.PI / 2); PB_ROPE.translate(0, 0, 0.5);
   const PB_HITCH = new THREE.Vector3(0, 0.345, 1.67), PB_BACK = new THREE.Vector3(0, 0.7, 1.16), SLEE_NEUS = new THREE.Vector3(0, 0.3, -0.92);
   function pbBuild(gltf, kid, mask, kidBase) {
@@ -1997,6 +2025,7 @@ export function createView(canvas, W) {
     for (const r of R.racers) { const gap = Math.abs(r.prog - player.prog); const a = place(r, dt, gap < 45, gap > 280); if (r === player) at = { ...a }; }
     for (const p of pbPool) if (p.owner && p.seen !== pbFrame) pbFree(p);   // die slee is uit beeld (of weg)
     if (at) follow(player, at, dt);
+    if (camOver) { camera.position.set(camOver[0], camOver[1], camOver[2]); camera.lookAt(camOver[3], camOver[4], camOver[5]); }   // vaste camera, alleen voor beelden (tests)
     if (headlamp && at) {   // koplamp: van net boven de camera naar 30 m voor de slee; halo's alleen rond de dichtstbijzijnde fakkels
       headlamp.position.set(camera.position.x, camera.position.y + 0.6, camera.position.z);
       const P = W.paths[player.path]; P.at(player.s + 34, G); headlamp.target.position.set(G.x + Math.cos(G.th) * player.d * 0.5, G.y, G.z + Math.sin(G.th) * player.d * 0.5);
@@ -2067,5 +2096,5 @@ export function createView(canvas, W) {
     }
   }
 
-  return { three: THREE /* voor test/zak3d.mjs */, pb: pbHook, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }
