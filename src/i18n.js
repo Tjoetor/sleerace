@@ -394,7 +394,22 @@ const EN = {
  "Zwarte Muur": "Black Wall",
  "Muur": "Wall",
  "steile muren en haarspeldbochten": "steep walls and hairpins",
- "steil: zuinig met je rem": "steep: save your brake"
+ "steil: zuinig met je rem": "steep: save your brake",
+ // doelen in free ride (17 dec)
+ "Pak {0} sterren in één rit": "Grab {0} stars in one ride",
+ "Spring over {0} sneeuwlippen": "Jump off {0} snow lips", "{0} sneeuwlippen": "{0} snow lips",
+ "Pak {0} hele slierten van 9 sterren": "Grab {0} full trails of 9 stars",
+ "Pak een hele sliert van 9 sterren": "Grab a full trail of 9 stars", "Een hele sliert": "A full trail",
+ "Doe {0} tricks op een sneeuwlip": "Do {0} tricks off a snow lip",
+ "Blijf {0} seconden boven {1} km/u": "Stay above {1} km/h for {0} seconds", "{0} s boven {1}": "{0} s above {1}",
+ "Raak de bosrand links en rechts": "Touch the forest edge left and right", "Beide bosranden": "Both forest edges",
+ "Blijf {0} seconden in de lucht": "Stay in the air for {0} seconds", "{0} s in de lucht": "{0} s in the air",
+ "De hele kom zonder crash": "The whole bowl without a crash", "Zonder crash": "No crash",
+ "Vind {0} grote sterren aan de bosrand": "Find {0} big stars at the forest edge", "{0} grote sterren": "{0} big stars",
+ "Rij vlak langs een chalet links": "Ride close past a chalet on the left", "Chalet links": "Chalet left",
+ "Rij vlak langs de chalet rechts": "Ride close past the chalet on the right", "Chalet rechts": "Chalet right",
+ "GROTE STER!": "BIG STAR!", "GOUDEN SPOOR!": "GOLDEN TRACKS!", "Gouden spoor: alle doelen gehaald!": "Golden tracks: all goals done!",
+ "Volgende keer:": "Next time:", "{0} doel gehaald": "{0} goal done", "{0} doelen gehaald": "{0} goals done",
 };
 const hasDom = typeof document !== 'undefined';
 function pick() {

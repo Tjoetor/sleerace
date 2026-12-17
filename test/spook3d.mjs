@@ -45,7 +45,8 @@ ok(/Volgende keer rijdt je spook mee!/.test(r1.rec), `eindscherm zegt het: "${r1
 // ---- tweede race: de spookrijder rijdt mee. Eerst 3 s remmen: dan loop je achter (rode tussentijden) en versla je hem niet.
 await P.evaluate(() => { document.getElementById('menu').click(); });
 const r2 = await race(P, { wacht: 3 });
-ok(r2.aan > r2.stappen * 0.9 && !r2.inVeld && r2.veld === 12 && /12/.test(r2.rankOf), `tweede race: spook in beeld (${r2.aan} van ${r2.stappen} stappen), niet in het veld (${r2.rankOf})`);
+// het spook rijdt zijn eigen rit uit en verdwijnt dan: een tragere tweede race (een crash meer) mag deze controle niet laten vallen
+ok(r2.aan > Math.min(r2.stappen, r1.spook * 120) * 0.95 && !r2.inVeld && r2.veld === 12 && /12/.test(r2.rankOf), `tweede race: spook in beeld (${r2.aan} van ${r2.stappen} stappen, zijn rit duurt ${Math.round(r1.spook * 120)}), niet in het veld (${r2.rankOf})`);
 ok(r2.keer === 4 && r2.splits.every((s) => /^SPOOK [−+]?\d+,\d s$/.test(s[0])), `drie tussentijden en de eindstand (${r2.keer} keer): ${r2.splits.map((s) => s[0] + ' ' + s[1] + ' @' + s[2] + 's').join(' | ')}`);
 ok(r2.splits[0][1] === 'rood' && /^SPOOK \+/.test(r2.splits[0][0]), 'na 3 s stilstaan is de eerste tussentijd rood met een plus');
 if (r2.tijd > r2.spook) {

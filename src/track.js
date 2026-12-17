@@ -590,6 +590,8 @@ const MUUR = [
 // sturen en slierten sterren die een mooie lijn aanwijzen. Steile stukken en vlakke stukken wisselen af: spannend en ontspannend.
 // De splitsing met de shortcut (die elke wereld nodig heeft) ligt voorbij de finish, waar niemand komt.
 // ---------------------------------------------------------------------------
+const VRIJ_GROOT = [[400, -1], [1000, 1], [1530, -1], [2250, 1], [3130, -1]];   // [meter, kant]: grote sterren aan de bosrand
+const VRIJ_CHALETS = [[1380, -1, 15, 5], [2650, 1, 15, 5.2]];                    // [meter, kant, meter buiten de rand, grootte]
 const fr = (len, turn, slope, hw, x = {}) => ({ len, turn, c: slope > 0.36 ? 'black' : slope > 0.24 ? 'red' : 'blue', slope, hw, ...x });
 const VRIJ = [
   { len: 60, c: 'blue', hw: 16, slope: 0.12, mark: 'start' },
@@ -738,6 +740,9 @@ export function buildWorld(id = 'flachau') {
       for (let i = 0; i < 9; i++) stars.push({ s: s0 + i * 7, d: lip ? d0 : clamp(d0 + Math.sin(ph + i * 0.55) * amp, F.wl + 5, F.wr - 5), line: k, up: lip ? 2.6 * Math.max(0, 1 - Math.abs(i - 6.6) / 2.6) : 0 });   // boven een lip hangen de sterren in de boog van je sprong
     }
     for (let s = 420; s < end; s += 520 + rnd() * 200) { main.at(s, F); pads.push({ s, d: (rnd() * 2 - 1) * (F.wr - 14) }); }
+    // (17 dec, doelen in free ride) vijf grote sterren, verstopt langs de bosrand: om te ontdekken. Na de slierten toegevoegd, zodat het
+    // vaste patroon van de rest (ook online, ook op een ouder toestel) niet verschuift.
+    for (const [s, side] of VRIJ_GROOT) { main.at(s, F); stars.push({ s, d: side < 0 ? F.wl + 7 : F.wr - 7, line: 900 + stars.length, up: 0.5, big: true }); }
     // geen boom op een lip, een ster of een plaat, en geen boom vlak na een lip (daar land je)
     const near = (o, q, ds, dd) => q.s - o.s < ds[1] && q.s - o.s > ds[0] && Math.abs(o.d - q.d) < dd;
     for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; if (lips.some((l) => near(l, o, [-10, 45], 9)) || stars.some((q) => near(q, o, [-6, 6], 3.2)) || pads.some((q) => near(q, o, [-10, 16], 5.5))) obstacles.splice(i, 1); }
@@ -758,7 +763,8 @@ export function buildWorld(id = 'flachau') {
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
     night: !!TR.night, free, lips,
-    stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0 })),
+    stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big })),
+    chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)
     avalanches: [avZone(zones, TR.lawine)].filter(Boolean),
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: 1.5 })),
     obstacles,

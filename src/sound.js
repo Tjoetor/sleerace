@@ -64,6 +64,8 @@ export function buildSounds(ctx, out) {
     trick: (t) => notes(t, 'triangle', [C6, E6, G6], 0.05, 0.14, 0.14),
     star: (t) => notes(t, 'triangle', [E6, 2093], 0.05, 0.1, 0.09),                       // free ride: een sterretje gepakt (kort pling)
     starline: (t) => notes(t, 'triangle', [C6, E6, G6, 2093, 2637], 0.06, 0.2, 0.14),     // een hele sliert: volle boost
+    bigstar: (t) => notes(t, 'triangle', [G5, C6, E6, G6, 2093], 0.07, 0.3, 0.13),        // free ride: een grote ster aan de bosrand gevonden
+    doel: (t) => { tone(t, 'sine', G5, G5, 0.5, 0.1); tone(t + 0.13, 'sine', C6, C6, 0.8, 0.11); },   // free ride: een doel gehaald (zachte ting, geen fanfare)
     draft: (t) => burst(t, 'bandpass', 1200, 2400, 0.5, 0.3, 2, 0.1),
     cannon: (t) => { tone(t, 'sine', 160, 38, 0.5, 0.3); burst(t, 'lowpass', 2400, 120, 0.55, 0.24); tone(t + 0.08, 'sine', 400, 1400, 0.5, 0.1); },
     shortcut: (t) => notes(t, 'triangle', [C5, G5, C6], 0.08, 0.18),

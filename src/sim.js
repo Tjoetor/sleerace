@@ -286,7 +286,13 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       if (tap && !r.trick && r.airT < T.trickWin) { r.trick = true; r.spin = 0; r.ev.push('trick'); }
       if (r.trick) r.spin = Math.min(1, r.spin + dt / 0.7);
       const mg = r.airT > 0.05 ? mogulH(W, r.path, r.s, r.d) : 0;   // buckelpiste: je landt op de bobbel, niet erin
-      if (mg > 0 && r.h <= mg && r.vh <= 0) { r.h = mg; r.vh = 0; r.vg = 0; r.air = false; r.ev.push('hopland'); }
+      if (mg > 0 && r.h <= mg && r.vh <= 0) {
+        r.h = mg; r.vh = 0; r.vg = 0; r.air = false; r.ev.push('hopland');
+        // (17 dec) Ook hier telt de trick. In free ride golft de hele kom, dus elke landing kwam hier terecht: de trick gaf nooit zijn boost,
+        // telde niet op het eindscherm en de slee bleef half gedraaid staan tot de volgende sprong.
+        if (r.trick) { r.trick = false; r.boost = Math.max(r.boost, T.trickBoost); r.ev.push('trickland'); }
+        r.spin = 0;
+      }
       else if (r.h <= 0) {
         r.h = 0; r.vh = 0; r.air = false; r.ev.push('land');
         for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // te kort gesprongen
@@ -459,7 +465,7 @@ export function createRace(W, nAI = 11) {
     for (let i = 0; i < nAI; i++) R.racers.push(makeBot(i, i + 1));
   }
   // itemrijen: vijf blokken naast elkaar waar de piste breed is (12 m of meer), anders drie
-  R.stars = (W.stars || []).map((q, i) => ({ ...q, i, got: false })); R.starN = 0; R.lineN = {};
+  R.stars = (W.stars || []).map((q, i) => ({ ...q, i, got: false })); R.starN = 0; R.bigN = 0; R.lineN = {};
   if (STAGE >= 4) for (const { path, s } of W.itemRows) { const f = {}; W.paths[path].at(s, f); const w = f.wr - f.wl; for (const k of w >= 12 ? [-0.76, -0.38, 0, 0.38, 0.76] : [-0.6, 0, 0.6]) R.boxes.push({ path, s, d: (f.wl + f.wr) / 2 + k * w / 2, cd: 0, bcd: 0 }); }
   return R;
 }
@@ -509,7 +515,7 @@ export function gridRace(R) {
     r.delay = sl.row * 0.15;
   });
   R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) { b.cd = 0; b.bcd = 0; }
-  for (const q of R.stars) q.got = false; R.starN = 0; R.lineN = {}; R.player.stars = 0;
+  for (const q of R.stars) q.got = false; R.starN = 0; R.bigN = 0; R.lineN = {}; R.player.stars = 0;
   rank(R); R.lastRank = R.player.rank; R.gain = 0; R.gainT = 0;
 }
 // ---- online: een sneeuwbal die op een ander toestel gegooid is (door die speler of door een computer-slee van de starter).
@@ -582,8 +588,9 @@ export function stepRace(R, inp, dt, T, S, t) {
     if (r.isPlayer && R.stars.length && r.mode === 'race' && r.path === 0) {
       const reach = 1.5 + r.v * dt;
       for (const q of R.stars) {
-        if (q.got || Math.abs(q.s - r.s) > reach || Math.abs(q.d - r.d) > 1.9 || Math.abs(r.h - mogulH(W, 0, q.s, q.d) - q.up) > 2.8) continue;
+        if (q.got || Math.abs(q.s - r.s) > reach || Math.abs(q.d - r.d) > (q.big ? 3.2 : 1.9) || Math.abs(r.h - mogulH(W, 0, q.s, q.d) - q.up) > 2.8) continue;
         q.got = true; R.starN++; r.stars = R.starN; r.boost = Math.min(1, r.boost + T.starBoost); r.ev.push('star'); R.lastStar = q.i;
+        if (q.big) { R.bigN = (R.bigN || 0) + 1; r.boost = 1; r.ev.push('bigstar'); continue; }   // grote ster aan de bosrand: volle boost, hoort bij geen sliert
         const n = R.lineN[q.line] = (R.lineN[q.line] || 0) + 1;
         if (n === 9) { r.boost = 1; r.ev.push('starline'); }
       }

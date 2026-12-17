@@ -633,16 +633,20 @@ export function createView(canvas, W) {
   const obstacleSpots = [], treeLod = [];
   {
     const r = rng(3), near = [], far = [], s = {}, step = 6.2, stepF = 8.6, HERO_E = 30;
+    // free ride: rond elke chalet naast de kom een open plek met een inham bergop, zodat je hem van ver ziet staan (een doel in free ride, vrij.js)
+    const open = [];
+    if (W.free) for (const c of W.chalets) { if (c.vast) continue; const pt = (sAt) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = c.side < 0 ? F0.wl - c.off : F0.wr + c.off; return [F0.x + Math.cos(F0.th) * d, F0.z + Math.sin(F0.th) * d]; }; open.push([pt(c.s), pt(c.s - 45)]); }
+    const inOpen = (px, pz) => open.some(([a, b]) => { const vx = b[0] - a[0], vz = b[1] - a[1], u = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / (vx * vx + vz * vz), 0, 1), dx = px - a[0] - vx * u, dz = pz - a[1] - vz * u; return dx * dx + dz * dz < 196; });
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += step) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += step) {
       const px = x + (r() - 0.5) * step * 0.95, pz = z + (r() - 0.5) * step * 0.95, pick = r(), sc = 0.7 + r() * 0.8, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
-      if (offAxis(px, pz) > 120) continue;
+      if (offAxis(px, pz) > 120 || inOpen(px, pz)) continue;
       surface(px, pz, s); if (s.e > HERO_E || s.e < 4.8 || s.cliff > 0.02 || inRavine(px, pz, 4)) continue;
       if (pick > (forestMask(px, pz) * 0.8 + 0.08) * (s.e < 11 ? 0.3 : 1)) continue;
       near.push([px, s.h - 0.3, pz, sc * (s.e < 11 ? 0.8 : 1), rot, tone]);
     }
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += stepF) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += stepF) {
       const px = x + (r() - 0.5) * stepF, pz = z + (r() - 0.5) * stepF, pick = r(), sc = 0.75 + r() * 0.85, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
-      if (offAxis(px, pz) > CORR - 14) continue;
+      if (offAxis(px, pz) > CORR - 14 || inOpen(px, pz)) continue;
       surface(px, pz, s); if (s.e <= HERO_E || s.cliff > 0.02 || inRavine(px, pz, 4)) continue;
       if (pick > forestMask(px, pz) * 0.9 + 0.05) continue;
       far.push([px, s.h - 0.3, pz, sc, rot, tone]);
@@ -1123,7 +1127,7 @@ export function createView(canvas, W) {
     const ch = [];
     const putChalet = (sAt, side, off, size) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = side < 0 ? F0.wl - off : F0.wr + off, x = F0.x + Math.cos(F0.th) * d, z = F0.z + Math.sin(F0.th) * d; surface(x, z, s); if (s.cliff > 0.02 || inRavine(x, z, 14)) return; ch.push([x, s.h + size * 0.9, z, size, -F0.th + (side < 0 ? -Math.PI / 2 : Math.PI / 2)]); };
     putChalet(W.sFinish + 22, 1, 17, 5.4); putChalet(W.sFinish - 60, -1, 19, 4.6);
-    if (W.free) { putChalet(1380, -1, 24, 5); putChalet(2650, 1, 26, 5.2); putChalet(W.sFinish + 70, -1, 24, 5); }
+    if (W.free) { for (const c of W.chalets) if (!c.vast) putChalet(c.s, c.side, c.off, c.size); putChalet(W.sFinish + 70, -1, 24, 5); }
     if (ch.length) load('chalet.glb').then((g) => { const [geo, mat] = first(g); mat.roughness = 0.85; const im = new THREE.InstancedMesh(geo, mat, ch.length); ch.forEach((t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.setScalar(t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); smokeSpots.push([t[0], t[1] + t[3] * 1.0, t[2]]); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'chalets'; scene.add(im); }).catch((e) => console.warn('chalet niet geladen:', e && e.message));
   }
   const modelFail = (e) => { console.warn('3D-modellen niet geladen, blokfiguren in de plaats:', e && e.message); MODEL.state = 'mislukt'; for (const o of riders.values()) buildFallback(o); };
@@ -1246,13 +1250,18 @@ export function createView(canvas, W) {
   fxGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0.5, 0.5, 0], 3)); fxGeo.setIndex([0, 1, 2, 1, 3, 2]);
   fxGeo.setAttribute('aPos', new THREE.InstancedBufferAttribute(fxPos, 3).setUsage(THREE.DynamicDrawUsage)); fxGeo.setAttribute('aSize', new THREE.InstancedBufferAttribute(fxSize, 1).setUsage(THREE.DynamicDrawUsage));
   fxGeo.setAttribute('aCol', new THREE.InstancedBufferAttribute(fxCol, 3).setUsage(THREE.DynamicDrawUsage)); fxGeo.setAttribute('aShape', new THREE.InstancedBufferAttribute(fxShape, 1).setUsage(THREE.DynamicDrawUsage));
-  const fxMesh = new THREE.Mesh(fxGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  // Mengen (17 dec): kleur al vermenigvuldigd met de dekking. Dekking 0 = optellend licht (vlammen, vonken: zoals het altijd was);
+  // vorm 2 of 3 = dekkend (het gouden spoor: op witte sneeuw zie je optellend licht niet, dat wordt gewoon wit). Eén shader voor allebei.
+  const fxMesh = new THREE.Mesh(fxGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     vertexShader: `attribute vec3 aPos, aCol; attribute float aSize, aShape; varying vec2 vUv; varying vec3 vC; varying float vS;
       void main(){ vec4 mv = viewMatrix * vec4(aPos, 1.0); mv.xy += position.xy * aSize; vUv = position.xy * 2.0; vC = aCol; vS = aShape; gl_Position = aSize > 0.0 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0); }`,
     fragmentShader: `varying vec2 vUv; varying vec3 vC; varying float vS;
       void main(){ float r = length(vUv), soft = pow(max(0.0, 1.0 - r), 2.0), ray = (max(0.0, 1.0 - 9.0 * abs(vUv.x)) + max(0.0, 1.0 - 9.0 * abs(vUv.y))) * max(0.0, 1.0 - r);
-        float a = mix(soft, soft * 0.7 + ray, vS); if (a < 0.003) discard; gl_FragColor = vec4(vC * a, a);
+        bool dek = vS > 1.5; float a = mix(soft, soft * 0.7 + ray, dek ? vS - 2.0 : vS); if (a < 0.003) discard;
+        float m = max(vC.r, max(vC.g, vC.b));   // dekkend: de kleur blijft, de dekking dooft uit (fxTick dimt de kleur)
+        gl_FragColor = dek ? vec4(vC / max(m, 0.0001), min(1.0, a * 3.0) * min(1.0, m * 2.5)) : vec4(vC * a, a);
         #include <colorspace_fragment>
+        gl_FragColor = vec4(gl_FragColor.rgb * gl_FragColor.a, dek ? gl_FragColor.a : 0.0);
       }` }));
   fxMesh.frustumCulled = false; fxMesh.renderOrder = 4; scene.add(fxMesh);
   let fxI = 0;
@@ -1386,6 +1395,17 @@ export function createView(canvas, W) {
           glow(px, ry - 0.1, pz, bx * r.v, 0, bz * r.v, 0.05, 0.55 + r.boost * 0.5, 0.5, hex, 0.6);
         }
       }
+    }
+    // Gouden spoor (17 dec): wie alle free ride-doelen ooit haalde, laat twee lijntjes van gouden glinsters achter in het spoor van zijn glijders.
+    // Dezelfde deeltjes als de boost (al klaargezet door warm()): er komt geen nieuwe shader bij.
+    if (r.goudSpoor && near && r.mode === 'race' && !r.air && r.v > 4) {
+      // Je ziet alleen de vijf meter tussen de slee en de camera: daar ligt om de 30 cm een gouden stip in elk glijderspoor (±40 deeltjes, hoe snel je ook gaat).
+      const bx = sx, bz = -cx, ry = yb + r.h + 0.1, life = clamp(6 / r.v, 0.2, 0.6);
+      o.gs = (o.gs || 0) + r.v * dt / 0.3;
+      for (let k = 0; o.gs >= 1 && k < 6; k++, o.gs -= 1) for (const sd of [-1, 1]) { const back = 0.45 + k * 0.3; glow(x - bx * back + cx * sd * 0.34, ry + back * F.sl, z - bz * back + sx * sd * 0.34, 0, 0.05, 0, life, 0.32, 0.2, sd > 0 ? 0xffc82e : 0xffb300, 1, 2); }   // bergop ligt de sneeuw hoger: F.sl
+      if (o.gs > 6) o.gs = 0;
+      // en glinsters die een eindje met de slee meevliegen
+      if (Math.random() < dt * 13) glow(x - bx + cx * rnd(0.5), ry + F.sl + 0.1 + Math.random() * 0.25, z - bz + sx * rnd(0.5), bx * r.v * 0.9 + rnd(0.6), 0.3 + Math.random() * 0.8, bz * r.v * 0.9 + rnd(0.6), 0.45 + Math.random() * 0.2, 0.36, 0.1, 0xffe08a, 1, 3, 1.2);
     }
     // zachte vlek onder de slee waar de echte schaduw niet komt (ver weg, of als schaduwen uit staan)
     const dcam = Math.hypot(x - camera.position.x, z - camera.position.z);
@@ -1683,8 +1703,8 @@ export function createView(canvas, W) {
         glow(q.w[0], q.w[1], q.w[2], fvx, 0, fvz, 0.22, 1.2, 3.4, 0xffc640, 0.8);
       } else if (!q.got && starSeen[i]) starSeen[i] = 0;
       const on = !q.got && Math.abs(q.w[2] - cz) < 420;
-      starK[i] = on ? 1 : 0;
-      S.setScalar(on ? 1 : 0.0001); Q.setFromAxisAngle(YAX, spin * 1.4 + i * 0.7 - q.th); M.compose(V.set(q.w[0], q.w[1] + Math.sin(spin * 1.5 + i) * 0.12, q.w[2]), Q, S); starMesh.setMatrixAt(i, M);
+      starK[i] = on ? (q.big ? 2 : 1) : 0;   // grote ster (verstopt aan de bosrand): twee keer zo groot
+      S.setScalar(on ? (q.big ? 2.1 : 1) : 0.0001); Q.setFromAxisAngle(YAX, spin * 1.4 + i * 0.7 - q.th); M.compose(V.set(q.w[0], q.w[1] + Math.sin(spin * 1.5 + i) * 0.12, q.w[2]), Q, S); starMesh.setMatrixAt(i, M);
     }
     sparks.forEach((p, k) => {
       const o = N + k;
