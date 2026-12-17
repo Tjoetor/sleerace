@@ -70,6 +70,7 @@ export const DEFAULTS = {
   iceTime: 1.2,       // ijsplek: zo lang heb je geen sturing (s)
   iceLife: 25,        // ijsplek: zo lang blijft ze liggen (s)
   starTime: 5,        // ster: zo lang ben je onkwetsbaar en sneller (s)
+  shieldTime: 8,      // schild: houdt één sneeuwbal tegen, maar hoogstens zo lang (s) (Andy, 17 dec)
   starV: 20,          // ster: extra snelheid (km/u)
   stormTime: 3,       // sneeuwstorm: zo lang zit er sneeuw op het scherm van wie voor je rijdt (s)
   stormSlow: 0.85,    // sneeuwstorm: computer-sleeën rijden zolang maar op dit deel van hun snelheid

@@ -59,9 +59,10 @@ export const gearTune = (T, mul) => (Object.keys(mul).length ? new Proxy(T, { ge
 // Punten voor één uitgereden race. Meedoen loont (ook de laatste krijgt iets), winnen en kunstjes geven extra.
 // Tegen de computer en online telt even zwaar. tricks = geslaagde tricks op een schans, slides = powerslides die een boost gaven.
 const PLACE = [25, 18, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
-export function racePoints(place, tricks, slides) {
+export function racePoints(place, tricks, slides, pushOff = 0) {
   const rows = [[t('Uitgereden'), 20], [t('{0} plaats', ord(place)), PLACE[place - 1] || 1]];
   if (tricks > 0) rows.push([t(tricks === 1 ? '{0} trick op de schans' : '{0} tricks op de schans', tricks), Math.min(tricks, 5) * 5]);
   if (slides > 0) rows.push([t(slides === 1 ? '{0} powerslide' : '{0} powerslides', slides), Math.min(slides, 10) * 2]);
+  if (pushOff > 0) rows.push([t(pushOff === 1 ? '{0} keer van de berg geduwd' : '{0} keer van de berg geduwd', pushOff), Math.min(pushOff, 5) * 5]);   // Andy, 17 dec: duwen telt ook
   return { rows, total: rows.reduce((a, r) => a + r[1], 0) };
 }

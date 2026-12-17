@@ -440,6 +440,8 @@ const EN = {
  "Massa": "Mass",
  "30 sleeën tegelijk de Blauwe Boostbaan af": "30 sleds down the Blue Boost Run at once",
  "30 sleeën, één trechter": "30 sleds, one funnel",
+ "topsnelheid": "top speed", "langste sprong": "longest jump", "van de berg geduwd": "pushed off the mountain",
+ "{0} keer van de berg geduwd": "{0}x pushed off the mountain", "VAN DE BERG GEDUWD!": "PUSHED OFF!", "SCHILD OP": "SHIELD GONE",
 };
 const hasDom = typeof document !== 'undefined';
 function pick() {

@@ -243,6 +243,12 @@
   #sterChip .ster { width:1.9em; height:1.9em; }
   #verTxt { margin:.5em 0 0; font-size:.85em; font-weight:700; opacity:.5; text-align:center; } #verTxt:empty { display:none; }
   #endScr.uit .card { width:min(64em, 96vw); max-width:none; padding:1em 1.6em 1.2em; }
+  #resStats { display:flex; gap:.6em; justify-content:center; margin:.35em 0 .1em; } #resStats:empty { display:none; }
+  #resStats .st { min-width:7.2em; padding:.25em .8em .35em; border-radius:.9em; background:linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.07)); border:1px solid rgba(255,255,255,.4); text-align:center; }
+  #resStats .st b { display:block; font-size:1.75em; font-weight:900; color:var(--yellow); line-height:1.1; } #resStats .st b i { font-style:normal; font-size:.5em; margin-left:.2em; color:#fff; opacity:.85; } #resStats .st small { font-size:.8em; font-weight:800; opacity:.85; }
+  #endScr.uit #resStats { display:none; }
+  @media (max-height: 500px) { #resStats { gap:.4em; margin:.2em 0 0; } #resStats .st { min-width:0; display:flex; align-items:baseline; gap:.35em; padding:.12em .7em; border-radius:2em; } #resStats .st b { font-size:1.25em; } #resStats .st small { font-size:.85em; }
+    #endScr:has(#resDoel:not(.hide)) #resInfo { display:none; } }   /* laag scherm (iPhone liggend): de cijfers als pilletjes op één rij; met de sterrendoelen erbij valt de regel met crashes weg */
   #endScr.uit h2 { font-size:3.2em; } #endScr.uit #resTime, #endScr.uit #resRec, #endScr.uit #resPts, #endScr.uit #menu, #endScr.uit #endShop { display:none; }
   #endScr.uit #resInfo { margin:.25em 0 .5em; font-weight:800; font-size:1.25em; }
   #endScr.uit.solo #menu { display:revert; }   /* sneeuwbalfeest alleen: terug naar het startscherm */
@@ -603,6 +609,7 @@
       <h2 id="resPlace">FINISH!</h2>
       <div class="big" id="resTime">0:00.0</div>
       <p id="resRec"></p>
+      <div id="resStats"></div>
       <p id="resInfo"></p>
       <div id="resDoel" class="hide"></div>
       <div id="resPts"></div>

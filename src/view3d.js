@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { lookMaterial, lookMaterial2, pairLook, sledMaterial, lookKey, DEFAULT as LOOK0 } from './look.js';
 import { bakeAll, REF as KREF, CRASH , hatless } from './kid2.js';
 import { prepareGear, gearMat, bootsGeo, GEAR_FILE, NO_GEAR, SLED_KEEP, cleanGear, gearKey, gearTint, wearsHelmet, KERST_FILE, KERST_PARTS, KERST_TIME, kerstMat, kerstLook, wearsSanta } from './gear3d.js';
-import { DS, bankY, bankYi, reliefH } from './track.js';
+import { DS, bankY, bankYi, reliefH, mogulH } from './track.js';
 import { buildProps, makeFlame, tickFlame, makeSparks, tickSparks } from './props.js';
 import { T } from './tune.js';
 import { PB, pbWanted, pbSeen, isFall, fallDur, pbVariant, pbAct, pbAlpha, pbCurve, pbSigma, pbVeer } from './beheerder.js';
@@ -1448,7 +1448,7 @@ export function createView(canvas, W) {
     o.root.rotation.y = -F.th - o.yaw + sp * Math.PI * 2;
     o.root.rotation.x = -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0);
     o.root.rotation.z = o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0);
-    o.shield.visible = !!r.shield && r.mode !== 'done'; if (o.shield.visible) o.shield.scale.setScalar(1 + Math.sin(r.time * 6) * 0.04);
+    o.shield.visible = !!r.shield && r.mode !== 'done' && !(r.shieldT > 0 && r.shieldT < 2 && Math.sin(r.time * 18) < 0);   // de laatste 2 s knippert het schild: het is bijna op if (o.shield.visible) o.shield.scale.setScalar(1 + Math.sin(r.time * 6) * 0.04);
     o.flame.visible = !GOUD && r.boosting && r.mode === 'race'; if (o.flame.visible) tickFlame(o.flame, dt);
     o.sparks.visible = !GOUD && r.sliding && r.mode === 'race'; if (o.sparks.visible) tickSparks(o.sparks, dt, r.boost);   // powerslide: kleur = hoe vol
     if (GOUD && near && r.mode === 'race') {
@@ -1835,7 +1835,7 @@ export function createView(canvas, W) {
     });
     boxMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), new THREE.MeshStandardMaterial({ map: iceTex, emissive: 0xffffff, emissiveMap: iceTex, emissiveIntensity: 0.6, roughness: 0.2, metalness: 0.05 }), list.length);
     boxMesh.frustumCulled = false; boxMesh.castShadow = true; scene.add(boxMesh);
-    for (const b of list) { W.paths[b.path].at(b.s, F); b.w = [F.x + Math.cos(F.th) * b.d, F.y + 1.45, F.z + Math.sin(F.th) * b.d]; b.th = F.th; const sp = new THREE.Sprite(glowMat); sp.scale.setScalar(3.6); sp.position.set(b.w[0], b.w[1], b.w[2]); scene.add(sp); glows.push(sp); }
+    for (const b of list) { W.paths[b.path].at(b.s, F); b.w = [F.x + Math.cos(F.th) * b.d, F.y + bankY(F, b.d) + mogulH(W, b.path, b.s, b.d) + 1.45, F.z + Math.sin(F.th) * b.d]; b.th = F.th; const sp = new THREE.Sprite(glowMat); sp.scale.setScalar(3.6); sp.position.set(b.w[0], b.w[1], b.w[2]); scene.add(sp); glows.push(sp); }   // op de sneeuw: ook in een kombocht (Andy, 17 dec: "de boost packs zitten in de sneeuw")
   }
   // ---------- sterren (free ride): gouden sterren die draaien en gloeien; raap je er één, dan spat ze uiteen in gouden vonken ----------
   let starMesh = null, starGlow = null, starList = null, starK = null, starSeen = null;
@@ -2070,7 +2070,7 @@ export function createView(canvas, W) {
     const snowballs = R.balls.filter((b) => !b.kind);   // ijsplekken en lawines tekent props.js
     ballPool.forEach((m, i) => {
       const b = snowballs[i]; m.visible = !!b; if (!b) return;
-      W.paths[b.path].at(b.s, F); m.position.set(F.x + Math.cos(F.th) * b.d, F.y + 0.95, F.z + Math.sin(F.th) * b.d);
+      W.paths[b.path].at(b.s, F); m.position.set(F.x + Math.cos(F.th) * b.d, F.y + bankY(F, b.d) + 0.95, F.z + Math.sin(F.th) * b.d);
     });
     let live = 0;
     for (let i = 0; i < NP; i++) {

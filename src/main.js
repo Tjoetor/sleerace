@@ -336,7 +336,8 @@ function feestEind(pts) {
 function finish() {
   doelUi(auto ? null : goals.finish(place, player.finished));
   const ve = vrij ? vrij.end(player, player.finished) : null;   // doelen in free ride: wat er in deze rit gehaald is
-  let pts = auto ? null : racePoints(place, nTricks, nSlides);   // de stuurautomaat (tests, demo) verdient niets
+  $('resStats').innerHTML = '';   // alleen de gewone solorace vult de cijfers hieronder
+  let pts = auto ? null : racePoints(place, nTricks, nSlides, player.pushOff || 0);   // de stuurautomaat (tests, demo) verdient niets
   if (pts && W.arena) { const rows = feestPunten(place, player.pts).map(([s, n]) => [t(s, s.includes('plaats') ? ord(place) : player.pts), n]); pts = { rows, total: rows.reduce((a, r) => a + r[1], 0) }; }
   const nLines = W.free ? Object.values(R.lineN || {}).filter((n) => n >= 9).length : 0;   // hele slierten van 9 sterren
   if (pts && W.free) {   // free ride: geen plaats, je verdient met sterren en slierten
@@ -383,7 +384,9 @@ function finish() {
   else if (se && se.nieuw && S.spook) recTxt += (recTxt ? ' · ' : '') + t('Volgende keer rijdt je spook mee!');
   $('resRec').textContent = recTxt;
   $('resRec').classList.toggle('new', newRec || !!(se && se.versla));
-  const bits = [t(player.crashes === 1 ? '{0} crash' : '{0} crashes', player.crashes) + (player.falls ? ' ' + t('({0}x de afgrond in)', player.falls) : ''), t('top {0} km/u', Math.round(player.topV * 3.6))];
+  // Andy, 17 dec: aan het einde je cijfers groot: topsnelheid, langste sprong, hoeveel je van de berg duwde (je plaats staat erboven)
+  $('resStats').innerHTML = [[Math.round(player.topV * 3.6) + `<i>${t('km/u')}</i>`, t('topsnelheid')], [Math.round(player.bestJump || 0) + '<i>m</i>', t('langste sprong')], [String(player.pushOff || 0), t('van de berg geduwd')]].map(([v, l]) => `<div class="st"><b>${v}</b><small>${l}</small></div>`).join('');
+  const bits = [t(player.crashes === 1 ? '{0} crash' : '{0} crashes', player.crashes) + (player.falls ? ' ' + t('({0}x de afgrond in)', player.falls) : '')];
   if (STAGE >= 2) bits.push(t('langste powerslide {0} s', dec(player.bestSlide)));
   bits.push(usedShort ? t('via de shortcut') : t('via de veilige route'));
   $('resInfo').textContent = bits.join(' · ');
@@ -943,6 +946,8 @@ function tick(dt) {
       else if (ev === 'item') hud.banner(ITEM_GOT[player.item], 0.8, 'go');
       else if (ev === 'block') hud.banner(t('GEBLOKT!'), 1.0, 'go');
       else if (ev === 'geblokt') hud.banner(t('AFGEKETST!'), 0.9, 'crash');
+      else if (ev === 'pushOff') hud.banner(t('VAN DE BERG GEDUWD!'), 1.1, 'go');
+      else if (ev === 'shieldOff') hud.banner(t('SCHILD OP'), 0.8, 'crash');
       else if (ev === 'hit') hud.banner(t('GERAAKT!'), 1.0, 'crash');
       else if (ev === 'slip') hud.banner(t('UITGEGLEDEN!'), 1.0, 'crash');
       else if (ev === 'raak') hud.banner(W.arena ? t('RAAK! +1') : t('RAAK!'), 0.9, 'go');
