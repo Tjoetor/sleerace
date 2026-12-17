@@ -567,6 +567,19 @@
   @keyframes spLoad { to { width:92%; } }
   #splash.done .spBar i { animation:none; width:100%; }
   #splash.gone { opacity:0; pointer-events:none; }
+  /* UX MOBIEL (17 dec, Andy's iPhone 16 Pro Max liggend): de bovenbalk volgt dezelfde randen als de tegels (inkeping), past altijd op één regel,
+     en de tegels liggen in hun eigen laag zodat hun teksten en badges niet meer door de vensters schijnen. */
+  #startScr .s-top { left:max(2em, env(safe-area-inset-left)); right:max(2em, env(safe-area-inset-right)); margin-left:0; margin-right:0; gap:1em; align-items:center; }
+  #startScr .s-title { flex:1 1 auto; min-width:0; column-gap:.7em; } #startScr.hubOn .s-title, #startScr.sub .s-title { flex-wrap:nowrap; }
+  #startScr.hubOn .s-title .meChip, #startScr.sub .s-title .meChip { margin-top:0; }
+  #startScr.hubOn .s-title h2, #startScr.sub .s-title h2 { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:3.7em; margin-right:.1em; }
+  #startScr .s-title .meChip { flex:0 0 auto; margin-top:.45em; font-size:1.35em; white-space:nowrap; }
+  #startScr #meChip { flex:0 1 auto; min-width:0; } #startScr #meName { overflow:hidden; text-overflow:ellipsis; max-width:7em; }
+  #startScr .s-icons { flex:0 0 auto; gap:.7em; } #startScr .s-icons button.ico { width:max(44px, 2.1em); height:max(44px, 2.1em); font-size:2.1em; }
+  .hub { z-index:0; } .pop { z-index:5; }
+  #startScr .pistes { padding-left:max(2em, env(safe-area-inset-left)); padding-right:max(2em, env(safe-area-inset-right)); scroll-padding-left:max(2em, env(safe-area-inset-left)); scroll-padding-right:max(2em, env(safe-area-inset-right)); }
+  #startScr.sub .s-title h2 { font-size:3em; } #startScr.sub #sterChip { display:none; } #startScr.sub #meChip { flex:0 0 auto; }   /* een subscherm (Race, Feest, Kampioenschap) heeft een langere titel; de sterren staan daar al op de kaarten */
+  @media (max-width:760px) { #startScr.sub .s-title h2 { font-size:2.5em; } #startScr.sub #meChip { flex:0 0 auto; } #startScr.sub #sterChip { display:none; } #startScr.hubOn .s-title .meChip small, #startScr.sub .s-title .meChip small { display:none; } }
 </style>
 </head>
 <body>
