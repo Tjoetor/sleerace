@@ -103,7 +103,12 @@ export const FIELDS = [
 export const SET_DEFAULTS = { assist: false, ai: 1, fastRegen: false };
 export const S = { ...SET_DEFAULTS };
 // traag / normaal / snel: topsnelheid en durf in de bochten. Niet te traag op de rechte stukken, anders zie je nooit iemand voor je.
-export const AI_LEVEL = [{ spd: 0.85, nerve: 0.6 }, { spd: 0.96, nerve: 0.85 }, { spd: 1.0, nerve: 1.0 }];
+// Geijkt op 17 dec met volle races van een "kind-automaat" (trage reactie, slordige lijn, te laat remmen: test/balans/niveau.mjs):
+// traag: een kind van 6 staat ruim de helft van de races op het podium (was 84%, het won driekwart); normaal: top 3 vraagt een nette rit
+// (was 30% podium voor een nette rit, nu rond 45%); snel: winnen vraagt durf, de shortcut en tricks.
+// plek = hoeveel meter het hele veld naar voren (+) of naar achteren (-) schuift t.o.v. de speler (elke tegenstander zoekt een eigen plek, zie sim.js).
+export const AI_LEVEL = [{ spd: 0.90, nerve: 0.7, plek: 0 }, { spd: 0.96, nerve: 0.85, plek: -30 }, { spd: 1.0, nerve: 1.0, plek: 0 }];
+export const AI_EASY = { spd: 0.85, nerve: 0.6, plek: 0 };   // de allereerste solorace van een nieuwe speler: die moet je kunnen winnen
 
 const KT = 'sleerace.tune.v2', KS = 'sleerace.set.v1';
 export function loadStored() {

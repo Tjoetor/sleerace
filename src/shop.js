@@ -3,23 +3,26 @@
 // Je draagt één onderdeel per soort. Het eerste van elke soort heb je al en doet niets.
 // mul: vermenigvuldigers voor waarden uit tune.js (alleen voor je eigen slee; elk toestel rekent zijn eigen slee uit, dus online werkt het vanzelf).
 // push/storm: hoe ver je wegvliegt bij een duw, en hoe lang een sneeuwstorm bij jou duurt.
+// Balans (17 dec): geen onderdeel geeft nog topsnelheid, want die helpt op elke piste en is dan altijd de beste keuze. Elke plus hoort bij een soort
+// piste (boostplaten, bochten, veel crashen...). Gemeten met tijdritten van een nette rijder en van een "kind-automaat" (trage reactie, slordige lijn,
+// te laat remmen): elk onderdeel zit gemiddeld binnen ±0,7% van "niets aan" (vroeger van -1,6% tot +1,4%) en de meeste zijn op twee of drie pistes duidelijk sneller.
+// Spikeboots, Aero-helm en Skibril werken op de start, in de slipstream en in de sneeuwstorm: dat meet een tijdrit niet. Meten: test/balans/tijdrit.mjs.
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 export const CATS = ['slee', 'boots', 'hoofd'];
 export const CAT_LABEL = { slee: t('SLEE'), boots: t('BOOTS'), hoofd: t('HOOFD') };
-const TOP = (x) => ({ vBlue: x, vRed: x, vBlack: x });
 export const ITEMS = [
   { id: 'slee0', cat: 'slee', naam: t('Houten slee'), info: t('De gewone slee. Van alles een beetje.'), prijs: 0 },
-  { id: 'slee1', cat: 'slee', naam: t('Gladde glijders'), plus: t('Hogere topsnelheid'), min: t('Remt minder hard'), prijs: 200, mul: { ...TOP(1.03), brake: 0.85 } },
-  { id: 'slee2', cat: 'slee', naam: t('Brede latten'), plus: t('Meer grip in de bocht'), min: t('Iets lagere topsnelheid'), prijs: 200, mul: { drift: 0.85, ...TOP(0.97) } },
-  { id: 'slee3', cat: 'slee', naam: t('Lichte slee'), plus: t('Sneller op gang'), min: t('Vliegt verder weg bij een duw'), prijs: 300, mul: { accel: 1.25, accelMax: 1.25 }, push: 1.35 },
+  { id: 'slee1', cat: 'slee', naam: t('Gladde glijders'), plus: t('Boost gaat langer mee'), min: t('Remt minder hard'), prijs: 200, mul: { boostDrain: 0.82, brake: 0.8 } },
+  { id: 'slee2', cat: 'slee', naam: t('Brede latten'), plus: t('Meer grip in de bocht'), min: t('Trager op zwarte stukken'), prijs: 200, mul: { drift: 0.93, vBlack: 0.95 } },
+  { id: 'slee3', cat: 'slee', naam: t('Lichte slee'), plus: t('Sneller op gang'), min: t('Vliegt verder weg bij een duw'), prijs: 250, mul: { accel: 1.08, accelMax: 1.08 }, push: 1.35 },
   { id: 'boot0', cat: 'boots', naam: t('Gewone boots'), info: t('Je eerste boots. Van alles een beetje.'), prijs: 0 },
-  { id: 'boot1', cat: 'boots', naam: t('Stuurboots'), plus: t('Scherper sturen'), min: t('Trager tijdens het sturen'), prijs: 200, mul: { steerSpeed: 1.12, steerDrag: 2.2 } },
+  { id: 'boot1', cat: 'boots', naam: t('Stuurboots'), plus: t('Scherper sturen'), min: t('Trager tijdens het sturen'), prijs: 200, mul: { steerSpeed: 1.06, steerDrag: 1.5 } },
   { id: 'boot2', cat: 'boots', naam: t('Remboots'), plus: t('Rem gaat langer mee'), min: t('Sturen gaat trager'), prijs: 200, mul: { brakeDrain: 0.7, steerResp: 0.75 } },
-  { id: 'boot3', cat: 'boots', naam: t('Spikeboots'), plus: t('Raketstart lukt makkelijker'), min: t('Rem laadt trager op'), prijs: 300, mul: { rocketWin: 1.8, rocketLate: 1.3, brakeRegen: 0.7 } },
+  { id: 'boot3', cat: 'boots', naam: t('Spikeboots'), plus: t('Raketstart lukt makkelijker'), min: t('Rem laadt trager op'), prijs: 250, mul: { rocketWin: 1.8, rocketLate: 1.3, brakeRegen: 0.7 } },
   { id: 'hoofd0', cat: 'hoofd', naam: t('Wollen muts'), info: t('Je eerste muts. Lekker warm.'), prijs: 0 },
   { id: 'hoofd1', cat: 'hoofd', naam: t('Aero-helm'), plus: t('Sterkere slipstream'), min: t('Meer last van de sneeuwstorm'), prijs: 250, mul: { draftV: 1.6 }, storm: 1.4 },
-  { id: 'hoofd2', cat: 'hoofd', naam: t('Crashhelm'), plus: t('Sneller recht na een crash'), min: t('Iets lagere topsnelheid'), prijs: 200, mul: { crashTime: 0.7, ...TOP(0.97) } },
-  { id: 'hoofd3', cat: 'hoofd', naam: t('Skibril'), plus: t('Minder last van de sneeuwstorm'), min: t('Kortere boost'), prijs: 200, mul: { boostDrain: 1.25 }, storm: 0.5 },
+  { id: 'hoofd2', cat: 'hoofd', naam: t('Crashhelm'), plus: t('Sneller recht na een crash'), min: t('Iets trager op gang'), prijs: 200, mul: { crashTime: 0.7, accel: 0.92, accelMax: 0.92 } },
+  { id: 'hoofd3', cat: 'hoofd', naam: t('Skibril'), plus: t('Minder last van de sneeuwstorm'), min: t('Kortere boost'), prijs: 200, mul: { boostDrain: 1.12 }, storm: 0.5 },
 ];
 const BY = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const item = (id) => BY[id];

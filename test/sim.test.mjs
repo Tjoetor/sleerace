@@ -1,6 +1,6 @@
 // Rijdt het parcours in Node: is de baan uit te rijden, hoe lang duurt het, waar crash je? En een volledige race met tegenstanders.
 import { buildWorld, DS } from '../src/track.js';
-import { createRacer, resetRacer, stepRacer, autopilot, createRace, gridRace, goRace, stepRace, useItem, pickItem, ITEMS } from '../src/sim.js';
+import { createRacer, resetRacer, stepRacer, autopilot, createRace, gridRace, goRace, stepRace, useItem, pickItem, kidRank, ITEMS } from '../src/sim.js';
 import { T, S } from '../src/tune.js';
 
 const W = buildWorld(process.argv[2] || 'flachau');
@@ -205,6 +205,12 @@ if (W.id === 'flachau') {
   const c1 = cnt(1), c12 = cnt(12);
   if (c1.lawine || c1.storm || !c12.lawine || Object.keys(c12).length !== ITEMS.length) bad.push(`kansen: kop ${JSON.stringify(c1)}, laatste ${JSON.stringify(c12)}`);
   out.push(`${ITEMS.length} items; laatste plaats: lawine ${(c12.lawine / 40).toFixed(0)}%, ster ${(c12.ster / 40).toFixed(0)}%`);
+  // samen spelen: wie van de kinderen achteraan rijdt, krijgt de kansen van achteraan in het veld, ook als hij tweede is in het veld
+  { const fld = (pos) => ({ racers: pos.map((x, i) => ({ ai: x[0] === 'c' ? {} : null, bot: x[0] === 'b', prog: 1000 - i * 10, rank: i + 1 })) });
+    const A = fld(['k', 'k', 'c', 'c', 'c', 'c', 'c', 'c']), B = fld(['c', 'k', 'c', 'k', 'b', 'k', 'c', 'c']), C = fld(['c', 'c', 'k', 'c']);
+    const got = [kidRank(A, A.racers[0]), kidRank(A, A.racers[1]), kidRank(B, B.racers[1]), kidRank(B, B.racers[3]), kidRank(B, B.racers[5]), kidRank(C, C.racers[2])];
+    if (got.join() !== '1,8,2,5,8,3') bad.push(`plaats onder de kinderen: ${got.join()} (verwacht 1,8,2,5,8,3)`);
+    out.push(`samen spelen: tweede kind van twee telt als plaats ${got[1]} van 8 voor zijn item`); }
   // ijsplek: de speler legt ze, de slee erachter glijdt uit; met een schild niet
   { const R = mk([1890, 1880, 1700]), [p, a] = R.racers; use(R, p, 'ijs'); const ice = R.balls.find((b) => b.kind === 1); const ev = run(R, 1.2).get(a);
     if (!(ice && ev.includes('slip') && !R.balls.some((b) => b.kind === 1))) bad.push(`ijsplek: ${ev.join(',')}`);

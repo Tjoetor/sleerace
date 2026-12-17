@@ -104,6 +104,7 @@ const EN = {
  "Verdien sterren op de pistes: deze geheime beker gaat open bij {0}.": "Earn stars on the pistes: this secret cup opens at {0}.",
  "Haal het podium in de {0}": "Reach the podium in the {0}", "{0} is nu open!": "{0} is now open!",
  "4 races tegen de snelste sleeën. De meeste punten wint de beker.": "4 races against the fastest sleds. Most points wins the cup.",
+ "Boost gaat langer mee": "Boost lasts longer", "Trager op zwarte stukken": "Slower on black sections", "Iets trager op gang": "A bit slower to get going",
  "Sterren": "Stars", "Elke piste heeft 3 sterren: eindig in de top 3, haal het pistedoel en win de race.": "Every piste has 3 stars: finish in the top 3, reach the piste goal and win the race.",
  "nieuwe kleuren": "new colours", "Nieuwe kleuren: {0}!": "New colours: {0}!", "Nog {0} ster voor deze kleur.": "{0} more star for this colour.", "Nog {0} sterren voor deze kleur.": "{0} more stars for this colour.",
  "TERUG": "BACK",

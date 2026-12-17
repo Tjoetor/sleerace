@@ -1,7 +1,7 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
 import { progress, DS, mogulH, shapedAt } from './track.js';
-import { STAGE, AI_LEVEL, T as TUNE } from './tune.js';
+import { STAGE, AI_LEVEL, AI_EASY, T as TUNE } from './tune.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const F = {}, G = {};
@@ -416,6 +416,13 @@ export function pickItem(rank, n, x = Math.random()) {
   if (it === 'storm' && rank === 1) it = 'schild';             // wie voorop rijdt, heeft niemand voor zich
   return it;
 }
+// Samen spelen: de plaats onder de kinderen telt mee voor het item. Wie van de kinderen achteraan rijdt, krijgt de kansen van achteraan in het veld
+// (thermos, ster), ook als hij tussen de computer-sleeën vooraan zit: zo blijft het jongste kind in de buurt van de oudste. Wie voorop rijdt bij de
+// kinderen, houdt gewoon zijn plaats in het veld.
+export function kidRank(R, r) {
+  let n = 0, ahead = 0; for (const h of R.racers) if (!h.ai && !h.bot) { n++; if (h !== r && (h.finished || h.prog > r.prog)) ahead++; }
+  return n > 1 ? Math.max(r.rank, Math.round(1 + ahead / (n - 1) * (R.racers.length - 1))) : r.rank;
+}
 // sneeuwstorm: iedereen die voor de gooier rijdt en op dit toestel gesimuleerd wordt, krijgt hem (een ster beschermt)
 export function stormAhead(R, prog, T, owner) {
   for (const r of R.racers) if (!r.remote && r.id !== owner && r.prog > prog && !r.finished && r.mode !== 'grid' && !(r.star > 0)) r.storm = T.stormTime * (r.stormMul || 1);
@@ -572,8 +579,8 @@ export function stepRace(R, inp, dt, T, S, t) {
     // wat met 100 sleeën vanzelf zo is. Inhalen moet je nog altijd zelf doen.
     // Online met meerdere mensen worden die plekken uitgespreid van 60 m achter de laatste mens tot 140 m voor de eerste:
     // zo heeft iedereen iemand in de buurt, ook wie ver voorop of ver achterop rijdt.
-    const e = live ? clamp((r.prog - (lo + r.ai.slot + (r.ai.slot + 60) / 200 * (hi - lo))) / 100, -1, 2) : 0;
-    const lv = AI_LEVEL[R.easy ? 0 : R.hard ? 2 : STAGE >= 5 ? S.ai : 1];   // R.easy: de allereerste solorace van een nieuwe speler; R.hard: de Sterrenbeker (main.js)
+    const lv = R.easy ? AI_EASY : AI_LEVEL[R.hard ? 2 : STAGE >= 5 ? S.ai : 1];   // R.easy: de allereerste solorace van een nieuwe speler; R.hard: de Sterrenbeker (main.js)
+    const e = live ? clamp((r.prog - (lo + r.ai.slot + (lv.plek || 0) + (r.ai.slot + 60) / 200 * (hi - lo))) / 100, -1, 2) : 0;
     r.spdMul = r.ai.base * lv.spd * (live ? 1 - T.rubber * (e > 0 ? e : e * 0.5) : 1);
     r.ai.nerve = r.ai.nerve0 * lv.nerve;
     stepRacer(r, autopilot(r, W, T, r.ai), dt, W, T, S);
@@ -618,7 +625,8 @@ export function stepRace(R, inp, dt, T, S, t) {
       if ((own ? b.cd : b.bcd) > 0) continue;
       if (Math.abs(r.s - b.s) < 1.8 && Math.abs(r.d - b.d) < 1.6 && r.h < 1.5) {
         // achteraan vaker een boost, vooraan vaker een sneeuwbal en een schild (wie voorop rijdt, krijgt de ballen)
-        r.item = pickItem(r.rank, R.racers.length);
+        r.item = pickItem(own && R.net ? kidRank(R, r) : r.rank, R.racers.length);
+        if (r.item === 'lawine' && r.rank <= R.racers.length * 2 / 3) r.item = 'thermos';   // de lawine blijft voor wie echt achteraan in het veld rijdt
         r.itemN = r.item === 'bal3' ? 3 : 0; r.itemT = 0; r.ev.push('item');
         if (own) b.cd = T.boxTime; else b.bcd = T.boxTime;
       }
