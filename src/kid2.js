@@ -43,12 +43,14 @@ export function applyPose(root, pose) {
   root.updateMatrixWorld(true);
 }
 // de huid in de huidige houding omrekenen naar een vaste vorm (posities en normalen), in het assenstelsel van `root`
-export function bake(root, mesh) {
+export const GEAR_BONES = ['Head', 'LeftFoot', 'RightFoot'];   // hier hangen helm, bril en boots aan (gear3d.js)
+export function bake(root, mesh, bonesOut) {
   root.updateMatrixWorld(true); mesh.skeleton.update();
   const g = mesh.geometry, P = g.attributes.position, N = g.attributes.normal, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count;
   const bm = mesh.skeleton.boneMatrices, nb = mesh.skeleton.bones.length, M = [], tmp = new THREE.Matrix4();
   const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(mesh.matrixWorld);
   for (let i = 0; i < nb; i++) { tmp.fromArray(bm, i * 16); M.push(new THREE.Matrix4().copy(toRoot).multiply(mesh.bindMatrixInverse).multiply(tmp).multiply(mesh.bindMatrix)); }
+  if (bonesOut) mesh.skeleton.bones.forEach((bn, i) => { if (GEAR_BONES.includes(bn.name)) bonesOut[bn.name] = M[i].clone(); });   // waar een punt dat helemaal aan dit bot hangt terechtkomt
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), v = new THREE.Vector3(), a = new THREE.Vector3(), nv = new THREE.Vector3(), an = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     a.set(0, 0, 0); an.set(0, 0, 0);
@@ -66,12 +68,29 @@ export function bake(root, mesh) {
 export function bakeAll(gltf) {
   const root = gltf.scene; let mesh = null; root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
   const place = new THREE.Matrix4().compose(new THREE.Vector3(0, PLACE.y, PLACE.z), new THREE.Quaternion().setFromAxisAngle(AX.y, Math.PI), new THREE.Vector3(PLACE.scale, PLACE.scale, PLACE.scale));
-  const out = {}, hip = new THREE.Vector3(), inv = new THREE.Matrix4(); let hips = null, seat = null; root.traverse((o) => { if (o.isBone && o.name === 'Hips') hips = o; });
+  const out = {}, bones = {}, hip = new THREE.Vector3(), inv = new THREE.Matrix4(); let hips = null, seat = null; root.traverse((o) => { if (o.isBone && o.name === 'Hips') hips = o; });
   for (const k in POSES) {
-    applyPose(root, POSES[k]); const g = bake(root, mesh); g.applyMatrix4(place);
+    const bm = {}; applyPose(root, POSES[k]); const g = bake(root, mesh, bm); g.applyMatrix4(place); for (const b in bm) bm[b].premultiply(place);
     // waar het bekken zit in het frame van de slee; de crashhoudingen draaien rond hun bekken, niet rond de zitplaats
-    if (hips) { hips.getWorldPosition(hip).applyMatrix4(inv.copy(root.matrixWorld).invert()).applyMatrix4(place); if (k === 'S') seat = hip.clone(); if (CRASH.includes(k)) g.translate(-hip.x, -hip.y, -hip.z); }
-    out[k] = g;
+    if (hips) {
+      hips.getWorldPosition(hip).applyMatrix4(inv.copy(root.matrixWorld).invert()).applyMatrix4(place); if (k === 'S') seat = hip.clone();
+      if (CRASH.includes(k)) { g.translate(-hip.x, -hip.y, -hip.z); const sh = new THREE.Matrix4().makeTranslation(-hip.x, -hip.y, -hip.z); for (const b in bm) bm[b].premultiply(sh); }
+    }
+    out[k] = g; bones[k] = bm;
   }
-  restPose(root); return { geo: out, mat: mesh.material, seat: seat || new THREE.Vector3(0, 0.4, 0) };
+  // bones[houding][bot] = waar een onderdeel dat in de rusthouding op dat bot gemaakt is (helm, bril, boots) in die houding staat; rest = de vorm in rust
+  restPose(root); return { geo: out, mat: mesh.material, seat: seat || new THREE.Vector3(0, 0.4, 0), bones, rest: mesh.geometry };
+}
+// Wie een helm draagt, heeft geen muts: de driehoeken van de muts (en van het haar erboven) vallen weg, anders steekt de pompon door de helm.
+// De zones staan in het masker (look.js: 2 = muts, 3 = haar). mask = { data: RGBA-pixels, size }. Geeft de nieuwe lijst van driehoeken.
+export const HAIR_CUT = 1.31;   // haar boven deze hoogte (rusthouding, meter) zit onder de helm
+export function hatless(rest, mask) {
+  const P = rest.attributes.position, U = rest.attributes.uv, ix = rest.index.array, N = mask.size, out = [], px = (x) => Math.min(N - 1, Math.max(0, Math.floor(x * N)));
+  for (let t = 0; t < ix.length; t += 3) {
+    const a = ix[t], b = ix[t + 1], c = ix[t + 2];
+    const z = Math.round(mask.data[(px((U.getY(a) + U.getY(b) + U.getY(c)) / 3) * N + px((U.getX(a) + U.getX(b) + U.getX(c)) / 3)) * 4] / 32);
+    if (z === 2 || (z === 3 && (P.getY(a) + P.getY(b) + P.getY(c)) / 3 > HAIR_CUT)) continue;
+    out.push(a, b, c);
+  }
+  return out;
 }

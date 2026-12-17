@@ -2,6 +2,7 @@
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
 import { progress, DS, mogulH, shapedAt } from './track.js';
 import { STAGE, AI_LEVEL, AI_EASY, T as TUNE } from './tune.js';
+import { botGear } from './gear.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const F = {}, G = {};
@@ -477,6 +478,7 @@ export function makeBot(i, id) {
   r.ai = { aggr: i % 3 === 1, slot: -60 + q * 200, base: 0.95 + q * 0.07, nerve: 1, nerve0: 0.7 + ((i * 5) % 12) / 11 * 0.5, line: 0.25 + ((i * 3) % 7) / 6 * 0.5, bias: ((i * 4) % 5 - 2) * 0.6, shortcut: i % 3 === 0, think: 0 };
   r.calm = !r.ai.aggr;                  // alleen de agressieve duwen bewust
   r.look = [JACKETS[i % JACKETS.length], HATS[i % HATS.length]];
+  r.gear = botGear(i);                  // helm, boots en slee: alleen beeld (gear.js), op elk toestel hetzelfde
   return r;
 }
 

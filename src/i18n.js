@@ -410,6 +410,10 @@ const EN = {
  "Rij vlak langs de chalet rechts": "Ride close past the chalet on the right", "Chalet rechts": "Chalet right",
  "GROTE STER!": "BIG STAR!", "GOUDEN SPOOR!": "GOLDEN TRACKS!", "Gouden spoor: alle doelen gehaald!": "Golden tracks: all goals done!",
  "Volgende keer:": "Next time:", "{0} doel gehaald": "{0} goal done", "{0} doelen gehaald": "{0} goals done",
+ "Tik op een onderdeel om het te passen.": "Tap a part to try it on.",
+ "Tik op een onderdeel om het te passen. Je draagt er één per soort.": "Tap a part to try it on. You use one of each kind.",
+ "{0} gepast. Tik op GEBRUIK om ermee te rijden.": "Trying {0}. Tap USE to ride with it.",
+ "{0} gepast. Koop het om ermee te rijden.": "Trying {0}. Buy it to ride with it.",
 };
 const hasDom = typeof document !== 'undefined';
 function pick() {

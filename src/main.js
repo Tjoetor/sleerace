@@ -4,6 +4,7 @@ import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
 import { roomOf, aliasOf } from './kamers.js';
+import { gearCode, gearFromCode, gearKey } from './gear.js';
 import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey, STAR_COLORS, STAR_STEPS, starNeed } from './look.js';
 import { createPreview } from './preview.js';
 import * as BK from './beker.js';
@@ -134,6 +135,8 @@ let shop = emptyShop(), shopCat = 'slee', nTricks = 0, nSlides = 0, shopSaving =
 const shopKey = () => 'sleerace.winkel.' + (me ? me.id : 'gast');
 function shopApply() {   // wat je draagt, werkt alleen op je eigen slee
   const g = gear(shop); player.tune = gearTune(T, g.mul); player.pushMul = g.push; player.stormMul = g.storm;
+  // 17 dec: wat je draagt, zie je ook (gear3d.js). Online horen de anderen het één keer, bij het binnenkomen en als je iets anders aantrekt.
+  if (gearKey(player.gear) !== gearKey(shop.a)) { player.gear = { ...shop.a }; if (view.setGear) view.setGear(player); if (net) net.rename(); }
   $('ptsTxt').textContent = shop.p; $('shPts').textContent = shop.p;
 }
 function shopLoad() {   // bij het openen en na inloggen
@@ -158,19 +161,28 @@ function shopDraw() {
     const btn = on ? `<button class="act" disabled>${t('IN GEBRUIK')}</button>` : has ? `<button class="ghost" data-wear="${i.id}">${t('GEBRUIK')}</button>`
       : short <= 0 ? `<button data-buy="${i.id}">${COIN}${i.prijs}</button>` : `<button class="lock" disabled>${COIN}${i.prijs} · ${t('nog {0}', short)}</button>`;
     const pm = i.plus ? `<div class="pm"><i>+</i>${i.plus}</div><div class="pm min"><i>−</i>${i.min}</div>` : `<div class="pm info">${i.info}</div>`;
-    return `<div class="shCard${on ? ' on' : ''}${has ? '' : ' nog'}"><div class="pic"><img src="${base}${i.id}.webp" alt="" draggable="false"></div><b>${i.naam}</b>${pm}${btn}</div>`;
+    return `<div class="shCard${on ? ' on' : ''}${has ? '' : ' nog'}${!on && mkTry && mkTry[i.cat] === i.id ? ' pas' : ''}" data-id="${i.id}"><div class="pic"><img src="${base}${i.id}.webp" alt="" draggable="false"></div><b>${i.naam}</b>${pm}${btn}</div>`;
   }).join('');
 }
 // De winkel zit sinds 16 dec in Mijn sleeër (Andy: "In my sledder zou ook de shop moeten komen"): de puntenknop opent dat scherm op de winkel.
-function shopOpen() { openMaker(false, true); $('shMsg').textContent = t('Elk onderdeel heeft een plus en een min. Je draagt er één per soort.'); }
+function shopOpen() { openMaker(false, true); $('shMsg').textContent = t('Tik op een onderdeel om het te passen. Je draagt er één per soort.'); if (prev) prev.focus(shopCat, true); }
 $('shopBtn').addEventListener('click', () => shopOpen());
 $('shGrid').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b) return; const id = b.dataset.buy || b.dataset.wear; if (!id) return;
+  const b = e.target.closest('button'), card = e.target.closest('.shCard');
+  // passen: tik op een kaart en je sleeër draagt het meteen in het voorbeeld, ook als je het nog niet hebt (kopen blijft een eigen knop)
+  if (card && mkTry && item(card.dataset.id) && !(b && (b.dataset.buy || b.dataset.wear))) {
+    const it = item(card.dataset.id); mkTry[it.cat] = it.id; if (prev) { prev.setGear(mkTry); prev.focus(it.cat, true); }
+    $('shMsg').textContent = shop.a[it.cat] === it.id ? t('{0} in gebruik.', it.naam) : owns(shop, it.id) ? t('{0} gepast. Tik op GEBRUIK om ermee te rijden.', it.naam) : t('{0} gepast. Koop het om ermee te rijden.', it.naam);
+    for (const c of $('shGrid').querySelectorAll('.shCard')) c.classList.toggle('pas', c === card && shop.a[it.cat] !== it.id);
+    return;
+  }
+  if (!b) return; const id = b.dataset.buy || b.dataset.wear; if (!id) return;
+  if (mkTry && item(id)) { mkTry[item(id).cat] = id; if (prev) { prev.setGear(mkTry); prev.focus(item(id).cat, true); } }   // wat je wil kopen of aantrekken, zie je meteen
   if (b.dataset.buy && b.dataset.sure !== '1') {   // kopen vraagt een tweede tik: een kind tikt snel mis
     for (const x of $('shGrid').querySelectorAll('[data-sure]')) { x.dataset.sure = ''; x.innerHTML = COIN + item(x.dataset.buy).prijs; }
     b.dataset.sure = '1'; b.textContent = t('ZEKER? TIK NOG EENS'); b.style.fontSize = '1em'; $('shMsg').textContent = t('{0} kopen voor {1} punten?', item(id).naam, item(id).prijs); return;
   }
-  if (b.dataset.buy ? buy(shop, id) : wear(shop, id)) { $('shMsg').textContent = t(b.dataset.buy ? '{0} gekocht en in gebruik!' : '{0} in gebruik.', item(id).naam); shopApply(); shopSave(); shopDraw(); }
+  if (b.dataset.buy ? buy(shop, id) : wear(shop, id)) { $('shMsg').textContent = t(b.dataset.buy ? '{0} gekocht en in gebruik!' : '{0} in gebruik.', item(id).naam); shopApply(); shopSave(); mkTry = { ...shop.a }; shopDraw(); if (prev) prev.setGear(mkTry); }
 });
 $('endShop').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); shopOpen(); });
 
@@ -494,7 +506,7 @@ if (ONLINE) {
   // solo spelen kan vanuit de lobby; de kamer wordt onthouden zodat je met één tik terug bent
   try { localStorage.setItem('sleerace.kamer', ROOM); } catch (e) { /* geen opslag */ }
   $('solo').classList.remove('hide'); $('solo').addEventListener('click', () => { nav(''); });
-  net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince, piste: PISTE, look: me ? me.look : player.look && !Array.isArray(player.look) ? player.look : null }), Q.has('lokaal'), {
+  net = joinRoom(ROOM, () => ({ name: myName(), host: hostSince, piste: PISTE, look: me ? me.look : player.look && !Array.isArray(player.look) ? player.look : null, gear: gearCode(player.gear) }), Q.has('lokaal'), {
     status: (s) => { $('netTxt').textContent = s; },
     peers: (list) => {
       peersNow = list;
@@ -503,6 +515,7 @@ if (ONLINE) {
         if (!r) { r = createRacer(p.id); r.remote = true; r.look = LOOKS[remotes.size % LOOKS.length]; r.s = W.sStart - 6; remotes.set(p.id, r); R.racers.push(r); view.addRider(r); }
         r.name = p.name;
         const lk = cleanLook(p.look); if (lk && (!r.look || Array.isArray(r.look) || JSON.stringify(r.look) !== JSON.stringify(lk))) { r.look = lk; view.setLook(r); }
+        const gr = gearFromCode(p.gear); if (gr && gearKey(gr) !== gearKey(r.gear)) { r.gear = gr; if (view.setGear) view.setGear(r); }   // helm, boots en slee van de ander
       }
       for (const [id, r] of remotes) if (!list.some((p) => p.id === id)) { remotes.delete(id); R.racers.splice(R.racers.indexOf(r), 1); view.removeRider(id); }
       if (raceHost && raceHost !== net.id && !list.some((p) => p.id === raceHost)) hostGone();   // wie de computer-sleeën reed, is de kamer uit: een ander neemt ze over
@@ -620,20 +633,20 @@ function acRender() {
 }
 // De kop van je sleeër in je naamknop: een echt 3D-beeld van jouw mannetje (preview.js), bewaard per uiterlijk zodat het de volgende keer meteen klopt.
 function chipLook(lk) {
-  const key = 'sleerace.kop.' + lookKey(lk), img = $('meAv'), have = lsGet(key);
+  const key = 'sleerace.kop.' + lookKey(lk) + (shop.a.hoofd === 'hoofd0' ? '' : '.' + shop.a.hoofd), img = $('meAv'), have = lsGet(key), gr = { ...shop.a };
   if (have) { img.src = have; return; }
   setTimeout(() => {   // na het laden van het spel: het voorbeeld laadt hetzelfde model (komt uit de cache van de browser)
     if (!prev) prev = createPreview($('mkCv'));
-    prev.ready.then(() => { const url = prev.portrait(lk); if (!url) return; img.src = url; for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('sleerace.kop.')) localStorage.removeItem(k); } lsSet(key, url); }).catch(() => {});
+    prev.ready.then(() => { const url = prev.portrait(lk, 200, gr); if (!url) return; img.src = url; for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('sleerace.kop.')) localStorage.removeItem(k); } lsSet(key, url); }).catch(() => {});
   }, acMode ? 0 : 1800);
 }
 function asGuest(naam) {
   guest = true; me = null; lsSet('sleerace.gast', '1'); lsSet('sleerace.naam', cleanName(naam));
   $('meName').textContent = cleanName(naam); $('meChip').classList.remove('hide');
   let lk = null; try { lk = cleanLook(JSON.parse(lsGet('sleerace.look') || 'null')); } catch (e) { /* oud */ }
-  if (lk) { player.look = lk; view.setLook(player); } chipLook(lk || LOOK0);
+  if (lk) { player.look = lk; view.setLook(player); }
   if (ONLINE) { $('nameIn').value = cleanName(naam); if (net) net.rename(); }
-  shopLoad();
+  shopLoad(); chipLook(lk || LOOK0);   // na de winkel: de kop draagt je helm of je bril
   $('drHi').textContent = t('Hoi {0}!', cleanName(naam));
   if (LINKROOM && !ONLINE) { const c = LINKROOM; LINKROOM = ''; goRoom(c); return; }   // uitgenodigd via een link: meteen de kamer in
   acMode = ''; acRender(); layout();
@@ -641,7 +654,7 @@ function asGuest(naam) {
 shopLoad();
 if (vrij) { const n = vrij.owed(); if (n) earn(n); }   // het spel ging dicht midden in een rit: de punten van wat je toen haalde
 // ---- karaktermaker: na je naam (eerste keer), en later via je naam > MIJN SLEEËR of op het draai-scherm
-let mkLook = null, mkPart = 'jas', mkMode = 'look', prev = null;   // mkMode: 'look' (uiterlijk) of 'shop' (winkel, soort = shopCat)
+let mkLook = null, mkPart = 'jas', mkMode = 'look', prev = null, mkTry = null;   // mkTry = wat het voorbeeld draagt: wat je aanhebt, of wat je in de winkel aantikt om te passen   // mkMode: 'look' (uiterlijk) of 'shop' (winkel, soort = shopCat)
 const mkDraw = () => {
   const sh = mkMode === 'shop';
   $('mkMain').querySelector('[data-m]').classList.toggle('on', !sh);
@@ -656,18 +669,18 @@ const mkDraw = () => {
   { const sw = $('mkSw'), on = sw.querySelector('.on');
     if (on && sw.scrollWidth > sw.clientWidth + 1) { const a = on.getBoundingClientRect(), b = sw.getBoundingClientRect(); if (a.left < b.left) sw.scrollLeft -= b.left - a.left + 6; else if (a.right > b.right) sw.scrollLeft += a.right - b.right + 6; } }
   shopDraw();
-  if (prev) prev.set(mkLook);
+  if (prev) { prev.set(mkLook); prev.setGear(mkTry || shop.a); prev.focus(sh ? shopCat : 'alles', false); }
 };
 // Mijn sleeër: uiterlijk, naam en winkel op één scherm. isNew = de eerste keer (meteen na je naam): dan nog geen winkel.
 function openMaker(isNew, toShop) {
   const cur = player.look && !Array.isArray(player.look) ? player.look : null;
-  mkLook = { ...(cur || (isNew ? randomLook() : LOOK0)) }; mkPart = 'jas'; mkMode = toShop && !isNew ? 'shop' : 'look'; $('mkErr').textContent = ''; $('shMsg').textContent = '';
+  mkLook = { ...(cur || (isNew ? randomLook() : LOOK0)) }; mkPart = 'jas'; mkMode = toShop && !isNew ? 'shop' : 'look'; $('mkErr').textContent = ''; $('shMsg').textContent = ''; mkTry = { ...shop.a };
   $('mkName').value = lsGet('sleerace.naam'); $('acMaak').classList.toggle('nieuw', !!isNew);
   acMode = 'maak'; acRender();
   if (!prev) prev = createPreview($('mkCv'));
   prev.start(); mkDraw();
 }
-$('mkMain').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) mkMode = 'look'; else if (b.dataset.c) { mkMode = 'shop'; shopCat = b.dataset.c; $('shMsg').textContent = ''; } mkDraw(); });
+$('mkMain').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; mkTry = { ...shop.a }; if (b.dataset.m) mkMode = 'look'; else if (b.dataset.c) { mkMode = 'shop'; shopCat = b.dataset.c; $('shMsg').textContent = t('Tik op een onderdeel om het te passen.'); } mkDraw(); if (prev && b.dataset.c) prev.focus(shopCat, true); });
 $('mkTabs').addEventListener('click', (e) => { const b = e.target.closest('button'), k = b && b.dataset.k; if (k) { mkPart = k; mkDraw(); } });
 $('mkSw').addEventListener('click', (e) => {
   const b = e.target.closest('button'), c = b && b.dataset.c;
@@ -944,4 +957,4 @@ requestAnimationFrame(frame);
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, spook, feet, fire, snd, get cup() { return CUP; }, finish, coach, goals, vrij, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };
+window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, spook, feet, fire, snd, get cup() { return CUP; }, finish, coach, goals, vrij, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };

@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lookMaterial, lookMaterial2, pairLook, sledMaterial, lookKey, DEFAULT as LOOK0 } from './look.js';
-import { bakeAll, REF as KREF, CRASH } from './kid2.js';
+import { bakeAll, REF as KREF, CRASH , hatless } from './kid2.js';
+import { prepareGear, gearMat, bootsGeo, GEAR_FILE, NO_GEAR, SLED_KEEP, cleanGear, gearKey, gearTint, wearsHelmet } from './gear3d.js';
 import { DS, bankY, bankYi, reliefH } from './track.js';
 import { buildProps, makeFlame, tickFlame, makeSparks, tickSparks } from './props.js';
 import { T } from './tune.js';
@@ -1076,13 +1077,42 @@ export function createView(canvas, W) {
     o.ghosts = null;
     if (MODEL.state !== 'klaar') return;
     const set = o.isPlayer ? MODEL.hi : MODEL.lo, mat = kidMat(o, set);
-    o.fig.traverse((x) => { if (x.isMesh) x.material = mat; });
+    o.fig.traverse((x) => { if (x.isMesh && !x.userData.gear) x.material = mat; });
     o.sled.traverse((x) => { if (x.isMesh && x.userData.wood) x.material = woodMat(o, x.userData.wood); });
+    gearBuild(o);   // kuip, ski's, zit en helm nemen de kleur van het kind over
   }
+  // ---------- onderdelen uit de winkel op de slee en op het kind (17 dec; vormen en stof: gear3d.js) ----------
+  // Slee: de houten slee (of een deel ervan) maakt plaats voor de kuip, de ski's of het buisframe. Hoofd en boots hangen per houding op hun bot
+  // (kid2.js geeft per houding waar hoofd en voeten staan). Een helm vervangt de muts: het kind krijgt dan de vorm zonder muts.
+  // Alles wordt klaargezet vóór de race (warm): komt het bestand pas binnen tijdens een race, dan wacht het tot die voorbij is.
+  const GEAR = { G: null, due: false, busy: false };
+  function gearBuild(o) {
+    if (o.gearMeshes) for (const m of o.gearMeshes) if (m.parent) m.parent.remove(m);
+    o.gearMeshes = [];
+    if (o.faded) { for (const [m, orig] of o.ghosts) m.material = orig; o.faded = false; }
+    o.ghosts = null;
+    const set = o.isPlayer ? MODEL.hi : MODEL.lo; if (MODEL.state !== 'klaar' || !set.v2 || !o.pose || !o.sledBase) return;
+    const G = GEAR.G, g = (G && o.gear) || NO_GEAR, lk = o.lookObj || (o.tint ? pairLook(o.look) : null);
+    const add = (m, parent) => { m.castShadow = true; m.receiveShadow = true; m.userData.gear = true; parent.add(m); o.gearMeshes.push(m); };
+    for (const x of o.sledBase) x.visible = SLED_KEEP[g.slee].test(x.userData.wood.name);
+    if (g.slee !== 'slee0' && G.geo[g.slee]) add(new THREE.Mesh(G.geo[g.slee], gearMat(G.mat, gearTint(g.slee, lk))), o.sled);
+    const helm = wearsHelmet(g) && !!G.geo[g.hoofd];
+    for (const k in o.pose) {
+      const pm = o.pose[k]; pm.geometry = helm ? set.poseNoHat[k] : set.pose[k];
+      if (g.hoofd !== 'hoofd0' && G.geo[g.hoofd]) { const h = new THREE.Mesh(G.geo[g.hoofd], gearMat(G.mat, gearTint(g.hoofd, lk))); h.matrixAutoUpdate = false; h.matrix.copy(set.bones[k].Head); add(h, pm); }
+      if (g.boots !== 'boot0') { const bg = bootsGeo(G, g.boots, k, set.bones[k]); if (bg) add(new THREE.Mesh(bg, gearMat(G.mat, '#ffffff')), pm); }
+    }
+  }
+  function setGear(r) {   // wat deze slee draagt (r.gear = { slee, boots, hoofd }, zie shop.js); niets = de gewone houten slee, muts en boots
+    const o = riders.get(r.id); if (!o) return;
+    const g = r.gear ? cleanGear(r.gear) : null; if (gearKey(g) === gearKey(o.gear)) return;
+    o.gear = g; if (GEAR.busy) GEAR.due = true; else gearBuild(o);   // midden in een race wacht het: niets nieuws naar de grafische kaart terwijl je rijdt
+  }
+  const gearAll = () => { GEAR.due = false; for (const o of riders.values()) gearBuild(o); };
   function buildModel(o) {
     const set = o.isPlayer ? MODEL.hi : MODEL.lo, mat = kidMat(o, set);
     const mesh = (g, m, parent) => { const x = new THREE.Mesh(g, m); x.castShadow = true; x.receiveShadow = true; parent.add(x); return x; };
-    for (const s of set.sled) { const x = mesh(s.g, woodMat(o, s.m), o.sled); x.userData.wood = s.m; }
+    o.sledBase = []; for (const s of set.sled) { const x = mesh(s.g, woodMat(o, s.m), o.sled); x.userData.wood = s.m; o.sledBase.push(x); }
     o.ropes = set.rope.map((s) => mesh(s.g, s.m, o.sled));
     if (set.v2) { o.pose = {}; for (const k in set.pose) o.pose[k] = mesh(set.pose[k], mat, o.fig); o.seat = set.seat; o.ragP = new THREE.Vector3(); o.ragBack = 0; }   // S, L, R, B en de vier crashhoudingen (kid2.js)
     else {
@@ -1091,6 +1121,7 @@ export function createView(canvas, W) {
       o.pose = set.side < 0 ? { S: sit, L: one, R: mir, B: both } : { S: sit, L: mir, R: one, B: both };
     }
     for (const k in o.pose) o.pose[k].visible = k === 'S'; o.poseNow = 'S';
+    gearBuild(o);
   }
   function buildFallback(o) { // als de modellen niet laden: de blokfiguur van de grijze versie, zodat het spel speelbaar blijft
     const box = (w, h, d, hex, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(hex)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
@@ -1103,8 +1134,14 @@ export function createView(canvas, W) {
   function prepare2(kid, sled, mask) {
     sled.scene.updateMatrixWorld(true); const out = { v2: true, sled: [], rope: [], mask };
     sled.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); (/rope/i.test(o.material.name) ? out.rope : out.sled).push({ g, m: o.material }); });
-    const b = bakeAll(kid); if (b.mat.map) b.mat.map.anisotropy = MAXA; out.pose = b.geo; out.mat = b.mat; out.seat = b.seat; return out;
+    const b = bakeAll(kid); if (b.mat.map) b.mat.map.anisotropy = MAXA; out.pose = b.geo; out.mat = b.mat; out.seat = b.seat; out.bones = b.bones;
+    // dezelfde houdingen zonder muts (voor onder een helm): zelfde punten, alleen een kortere lijst driehoeken
+    const idx = hatless(b.rest, maskPx(mask)), ia = new THREE.BufferAttribute(b.rest.attributes.position.count > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1); out.poseNoHat = {};
+    for (const k in out.pose) { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) g.setAttribute(a, out.pose[k].attributes[a]); g.setIndex(ia); out.poseNoHat[k] = g; }
+    return out;
   }
+  let maskData = null;
+  const maskPx = (mask) => { if (!maskData) { const c = document.createElement('canvas'), im = mask.image; c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); maskData = { data: x.getImageData(0, 0, c.width, c.height).data, size: c.width }; } return maskData; };
   const loader = new GLTFLoader(), load = (f) => loader.loadAsync('assets/' + f);
   // ---------- rotsen met sneeuwkap en chalets (16 dec) ----------
   // De rotsen zijn in Blender gemaakt (tools3d/blender/rots.py: hoekige vorm, barsten en sneeuwkap gebakken in plaatjes), het chalet komt van Higgsfield.
@@ -1139,6 +1176,7 @@ export function createView(canvas, W) {
     mask.flipY = false; mask.magFilter = mask.minFilter = THREE.NearestFilter; mask.generateMipmaps = false; mask.colorSpace = THREE.NoColorSpace; mask.needsUpdate = true;
     MODEL.hi = prepare2(h, sl, mask); MODEL.lo = prepare2(l, sl, mask); MODEL.state = 'klaar'; for (const o of riders.values()) buildModel(o);
   }).catch((e) => { console.warn('nieuw mannetje niet geladen, het oude in de plaats:', e && e.message); loadOld(); });
+  if (QS.get('kind') !== 'oud') load(GEAR_FILE).then((g) => { GEAR.G = prepareGear(g, MAXA); if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('onderdelen niet geladen:', e && e.message));
 
   // zachte vlek onder de slee voor toestellen zonder echte schaduwen: donker in het midden, uitlopend naar niets (geen harde schijf)
   const shadowGeo = new THREE.CircleGeometry(1.5, 16); shadowGeo.rotateX(-Math.PI / 2);
@@ -1147,7 +1185,7 @@ export function createView(canvas, W) {
   const fxBox = (w, h, d, hex, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: hex })); m.position.set(x, y, z); m.visible = false; parent.add(m); return m; };
   function addRider(r) {
     const lookObj = r.look && !Array.isArray(r.look) ? r.look : null, look = lookObj ? [0xd8322a, 0xffc928] : r.look || [0xd8322a, 0xffc928];
-    const o = { root: new THREE.Group(), sled: new THREE.Group(), fig: new THREE.Group(), look, lookObj, isPlayer: !!r.isPlayer, tint: !(look[0] === 0xd8322a && look[1] === 0xffc928), yaw: 0, lean: 0, pose: null, poseNow: '', ropes: null, tag: null, tagName: '' };
+    const o = { root: new THREE.Group(), sled: new THREE.Group(), fig: new THREE.Group(), look, lookObj, isPlayer: !!r.isPlayer, tint: !(look[0] === 0xd8322a && look[1] === 0xffc928), yaw: 0, lean: 0, pose: null, poseNow: '', ropes: null, tag: null, tagName: '', gear: r.gear ? cleanGear(r.gear) : null, gearMeshes: null, sledBase: null };
     o.sled.position.y = o.fig.position.y = 0.06;
     o.flame = makeFlame(THREE); o.flame.position.set(0, 0.26, 0.78); o.sled.add(o.flame);                                // boost: straalvlam (props.js)
     o.sparks = makeSparks(THREE); o.sled.add(o.sparks);                     // powerslide: kleur = hoe vol
@@ -1828,6 +1866,7 @@ export function createView(canvas, W) {
   let warmDue = false, warmN = 0, warmMs = 0;
   function warm() {
     warmDue = false; const t0 = performance.now(), n0 = renderer.info.programs.length, hid = [], cull = [], swap = [];
+    if (GEAR.due) gearAll();
     for (const o of riders.values()) if (!o.trail && o.isPlayer) trailMake(o);
     scene.traverse((o) => { depthFor(o); if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
     try {
@@ -1850,6 +1889,7 @@ export function createView(canvas, W) {
       if (tag) tag.textContent = ''; if (sub) sub.textContent = sub.textContent.replace(/ · grijs prototype.*$/i, ''); if (tips) tips.innerHTML = tips.innerHTML.replace('pak een gele blok', 'pak een sneeuwvlok');
     }
     const player = R.player; let at = null;
+    GEAR.busy = player.mode === 'race' || player.mode === 'crash'; if (GEAR.due && !GEAR.busy) gearAll();
     for (const r of R.racers) { const gap = Math.abs(r.prog - player.prog); const a = place(r, dt, gap < 45, gap > 280); if (r === player) at = { ...a }; }
     if (at) follow(player, at, dt);
     if (headlamp && at) {   // koplamp: van net boven de camera naar 30 m voor de slee; halo's alleen rond de dichtstbijzijnde fakkels
@@ -1922,5 +1962,5 @@ export function createView(canvas, W) {
     }
   }
 
-  return { three: THREE /* voor test/zak3d.mjs */, addRider, removeRider, setLook, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { three: THREE /* voor test/zak3d.mjs */, addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

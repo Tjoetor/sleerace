@@ -1,0 +1,28 @@
+// Onderdelen uit de winkel die je ziet (17 dec 2026): welke er bestaan, hoe ze over het net gaan en wat de computer-sleeën dragen.
+// Los van three: ook het rekenwerk (sim.js) en de tests gebruiken dit. De vormen zelf staan in gear3d.js.
+export const GEAR_FILE = 'onderdelen.glb';
+export const NO_GEAR = { slee: 'slee0', boots: 'boot0', hoofd: 'hoofd0' };
+const OK = { slee: /^slee[0-3]$/, boots: /^boot[0-3]$/, hoofd: /^hoofd[0-3]$/ };
+// alleen geldige onderdelen doorlaten (komt ook van andere toestellen binnen)
+export const cleanGear = (g) => { const o = { ...NO_GEAR }; if (g && typeof g === 'object') for (const k in OK) if (typeof g[k] === 'string' && OK[k].test(g[k])) o[k] = g[k]; return o; };
+export const gearKey = (g) => (g ? g.slee + g.boots + g.hoofd : '');
+// kort over het net: drie cijfers ("203" = slee2, boot0, hoofd3)
+export const gearCode = (g) => { const c = cleanGear(g); return c.slee.slice(-1) + c.boots.slice(-1) + c.hoofd.slice(-1); };
+export const gearFromCode = (s) => (typeof s === 'string' && /^[0-3]{3}$/.test(s) ? { slee: 'slee' + s[0], boots: 'boot' + s[1], hoofd: 'hoofd' + s[2] } : null);
+// computer-sleeën: vast uit hun nummer, zodat elk toestel hetzelfde ziet. Ongeveer de helft heeft iets bijzonders per soort.
+export function botGear(n) {
+  const h = (k) => { let x = Math.imul((n + 1) * 2654435761 >>> 0, k) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return x >>> 0; };
+  const pick = (k) => { const x = h(k) % 7; return x < 3 ? x + 1 : 0; };
+  return { slee: 'slee' + pick(3), boots: 'boot' + pick(5), hoofd: 'hoofd' + pick(7) };
+}
+// welke stukken van de houten slee blijven bij welke slee (naam van de stof in slee.glb): het touw blijft altijd
+export const SLED_KEEP = { slee0: /./, slee1: /rope/i, slee2: /wood|rope/i, slee3: /rope/i };
+export const wearsHelmet = (g) => !!g && (g.hoofd === 'hoofd1' || g.hoofd === 'hoofd2');
+// de kleur die een onderdeel krijgt: die van het kind (slee, muts), of als het niets koos de kleur van het plaatje in de winkel
+// (rode bob, blauwe latten, gele lichte slee, blauwe aero-helm, rode crashhelm): je krijgt wat je op de kaart ziet.
+const SLED_DEF = { slee1: '#d8322a', slee2: '#3b7fd4', slee3: '#ffc928' }, HELM_DEF = { hoofd1: '#2f74dc', hoofd2: '#d8322a' }, WOOD0 = '#c98a4b', MUTS0 = '#e8b54a';
+export function gearTint(id, look) {
+  if (id.startsWith('slee')) { const c = look && look.slee; return c && c !== WOOD0 ? c : SLED_DEF[id] || '#ffffff'; }
+  if (id.startsWith('hoofd')) { const c = look && look.muts; return c && c !== MUTS0 ? c : HELM_DEF[id] || '#ffffff'; }
+  return '#ffffff';
+}
