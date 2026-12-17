@@ -35,5 +35,11 @@ export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen o
     on.status(ready ? t('verbonden') : s === 'CHANNEL_ERROR' ? t('geen verbinding') : s === 'TIMED_OUT' ? t('verbinding duurt te lang') : t('verbinden…'));
     if (ready) ch.track(me());
   });
+  // Terug uit de achtergrond (iPhone, iPad): de verbinding kan dood zijn zonder dat de pagina het al weet. We sturen meteen een hartslag; komt daar binnen
+  // 2,5 s geen antwoord op, dan merkt de tweede dat en verbindt de bibliotheek opnieuw (kamer en aanwezigen komen dan vanzelf terug).
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    try { const rt = sb.realtime; rt.sendHeartbeat(); setTimeout(() => { try { if (rt.pendingHeartbeatRef) rt.sendHeartbeat(); } catch (e) { /* niets */ } }, 2500); } catch (e) { /* wachten op de gewone hartslag */ }
+  });
   return { id, send: (e, d) => { if (ready) ch.send({ type: 'broadcast', event: 'm', payload: { e, d, f: id } }); }, rename: () => { if (ready) ch.track(me()); } };
 }

@@ -146,11 +146,11 @@ await put(A, { s: 1895, d: 0 }); await put(B, { s: 1870, d: 3 }); await A.waitFo
 await B.evaluate(() => { const g = window.__game; g.player.item = 'lawine'; g.fire(); });
 const warned = await waitFor(A, () => window.__ban.includes('LAWINE KOMT!'), 4000), buried = await waitFor(A, () => window.__game.player.mode === 'crash' && window.__game.player.crashCause === 'lawine', 8000), lawOk = await waitFor(B, () => window.__ban.includes('RAAK!'), 5000);
 ok(warned && buried && lawOk, `lawine van Bas: Anna krijgt LAWINE KOMT! (${warned}), wordt bedolven op haar toestel (${buried}), Bas krijgt RAAK! (${lawOk})`);
-// De starter valt weg: zijn computer-sleeën verdwijnen bij Bas, en Bas rijdt gewoon verder.
+// De starter valt weg: Bas neemt haar computer-sleeën over en rijdt gewoon verder (17 dec; vroeger verdwenen ze). Meer daarover in test/online-uitslag.mjs.
 const sBefore = await B.evaluate(() => { const p = window.__game.player; if (p.mode !== 'race') { p.mode = 'race'; } return p.s; });
 await A.close(); await B.waitForTimeout(4500);
-const after = await B.evaluate(() => { const g = window.__game; return { bots: g.bots.length, veld: g.R.racers.length, s: g.player.s, state: g.state }; });
-ok(after.bots === 0 && after.s > sBefore + 5 && after.state === 'race', `starter weg: computer-sleeën verdwenen bij Bas (veld ${after.veld}), Bas rijdt verder (${Math.round(sBefore)} → ${Math.round(after.s)} m)`);
+const after = await B.evaluate(() => { const g = window.__game; return { bots: g.bots.length, eigen: g.bots.filter((b) => !b.remote).length, veld: g.R.racers.length, s: g.player.s, state: g.state }; });
+ok(after.bots === 10 && after.eigen === 10 && after.veld === 11 && after.s > sBefore + 5 && after.state === 'race', `starter weg: Bas rijdt nu zelf de ${after.eigen} computer-sleeën (veld ${after.veld}) en rijdt verder (${Math.round(sBefore)} → ${Math.round(after.s)} m)`);
 console.log(errs.length ? 'PAGINAFOUTEN: ' + errs.join(' | ') : 'geen paginafouten');
 console.log(fails.length ? `${fails.length} FOUT` : 'alles ok');
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

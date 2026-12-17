@@ -432,7 +432,7 @@ export function createRace(W, nAI = 11) {
   }
   // itemrijen: vijf blokken naast elkaar waar de piste breed is (12 m of meer), anders drie
   R.stars = (W.stars || []).map((q, i) => ({ ...q, i, got: false })); R.starN = 0; R.lineN = {};
-  if (STAGE >= 4) for (const { path, s } of W.itemRows) { const f = {}; W.paths[path].at(s, f); const w = f.wr - f.wl; for (const k of w >= 12 ? [-0.76, -0.38, 0, 0.38, 0.76] : [-0.6, 0, 0.6]) R.boxes.push({ path, s, d: (f.wl + f.wr) / 2 + k * w / 2, cd: 0 }); }
+  if (STAGE >= 4) for (const { path, s } of W.itemRows) { const f = {}; W.paths[path].at(s, f); const w = f.wr - f.wl; for (const k of w >= 12 ? [-0.76, -0.38, 0, 0.38, 0.76] : [-0.6, 0, 0.6]) R.boxes.push({ path, s, d: (f.wl + f.wr) / 2 + k * w / 2, cd: 0, bcd: 0 }); }
   return R;
 }
 
@@ -460,7 +460,8 @@ export function applyRemote(r, arr, W) {
 }
 function stepRemote(r, dt, W) {
   if (r.ns == null) return;
-  r.age += dt; const k = 1 - Math.exp(-12 * dt), a = Math.min(r.age, 0.4);
+  // Een computer-slee rijdt bij stilte tot 1,6 s gewoon door op haar snelheid: valt het toestel weg dat haar reed, dan staat ze niet stil tot een ander haar overneemt.
+  r.age += dt; const k = 1 - Math.exp(-12 * dt), a = Math.min(r.age, r.bot ? 1.6 : 0.4);
   r.s += (r.ns + (r.mode === 'race' || r.mode === 'crash' ? r.v * a : 0) - r.s) * k;
   r.d += (r.nd + r.vd * Math.min(a, 0.15) - r.d) * k;
   if (r.mode === 'crash') r.crashT += dt;
@@ -479,7 +480,7 @@ export function gridRace(R) {
     resetRacer(r, W, sl.d, W.sStart + (prow - sl.row) * 5);
     r.delay = sl.row * 0.15;
   });
-  R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) b.cd = 0;
+  R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) { b.cd = 0; b.bcd = 0; }
   for (const q of R.stars) q.got = false; R.starN = 0; R.lineN = {}; R.player.stars = 0;
   rank(R); R.lastRank = R.player.rank; R.gain = 0; R.gainT = 0;
 }
@@ -548,7 +549,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     if (r.remote) { stepRemote(r, dt, W); continue; }
     if (r.ai) continue;
     stepRacer(r, inp || autopilot(r, W, T, {}), dt, W, T, S);
-    if (r.ev.includes('finish')) r.finishT = t;
+    if (r.ev.includes('finish')) r.finishT = R.net ? r.time : t;   // online telt ieders eigen racetijd: zo staat op elk toestel dezelfde volgorde, en ze klopt met de tijden in de uitslag
     // sterren (free ride): elk toestel raapt zijn eigen sterren. Een ster geeft een scheutje boost; een hele sliert van 9 een volle boost.
     if (r.isPlayer && R.stars.length && r.mode === 'race' && r.path === 0) {
       const reach = 1.5 + r.v * dt;
@@ -576,7 +577,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     r.spdMul = r.ai.base * lv.spd * (live ? 1 - T.rubber * (e > 0 ? e : e * 0.5) : 1);
     r.ai.nerve = r.ai.nerve0 * lv.nerve;
     stepRacer(r, autopilot(r, W, T, r.ai), dt, W, T, S);
-    if (r.ev.includes('finish')) r.finishT = t;
+    if (r.ev.includes('finish')) r.finishT = R.net ? r.time : t;   // online telt ieders eigen racetijd: zo staat op elk toestel dezelfde volgorde, en ze klopt met de tijden in de uitslag
   }
   // sleeën duwen elkaar zacht opzij (echt duwen komt later)
   if (R.racers.length > 1) {
@@ -605,15 +606,21 @@ export function stepRace(R, inp, dt, T, S, t) {
     if (R.gainT > 0) R.gainT -= dt;
   }
   if (STAGE < 4) return;
-  // itemblokken
+  // itemblokken: per speler. Een blok dat jij pakt, is alleen voor jou even weg (b.cd, dat tekent het beeld); een computer-slee of een ander kind
+  // neemt jouw blok nooit weg. De computer-sleeën delen onder elkaar een eigen klok (b.bcd), zodat niet het hele veld bij elke rij een item krijgt.
+  // Sleeën van een ander toestel pakken hier niets: dat beslist hun eigen toestel.
   for (const b of R.boxes) {
-    if (b.cd > 0) { b.cd -= dt; continue; }
+    if (b.cd > 0) b.cd -= dt;
+    if (b.bcd > 0) b.bcd -= dt;
     for (const r of R.racers) {
-      if (r.mode === 'race' && !r.item && r.path === b.path && Math.abs(r.s - b.s) < 1.8 && Math.abs(r.d - b.d) < 1.6 && r.h < 1.5) {
-        // achteraan vaker een boost, vooraan vaker een sneeuwbal
+      if (r.remote || r.mode !== 'race' || r.item || r.path !== b.path) continue;
+      const own = r === pl;
+      if ((own ? b.cd : b.bcd) > 0) continue;
+      if (Math.abs(r.s - b.s) < 1.8 && Math.abs(r.d - b.d) < 1.6 && r.h < 1.5) {
         // achteraan vaker een boost, vooraan vaker een sneeuwbal en een schild (wie voorop rijdt, krijgt de ballen)
         r.item = pickItem(r.rank, R.racers.length);
-        r.itemN = r.item === 'bal3' ? 3 : 0; r.itemT = 0; b.cd = T.boxTime; r.ev.push('item'); break;
+        r.itemN = r.item === 'bal3' ? 3 : 0; r.itemT = 0; r.ev.push('item');
+        if (own) b.cd = T.boxTime; else b.bcd = T.boxTime;
       }
     }
   }

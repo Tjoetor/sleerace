@@ -184,6 +184,24 @@
   #resPts { width:24em; max-width:100%; margin:.6em auto 0; font-size:1.3em; font-weight:800; text-align:left; }
   #resPts div { display:flex; justify-content:space-between; padding:.22em 0; border-bottom:1px solid rgba(255,255,255,.15); } #resPts div b { color:var(--yellow); font-weight:900; }
   #resPts div.tot { border:0; font-size:1.3em; font-weight:900; align-items:center; } #resPts div.tot b { display:flex; align-items:center; gap:.3em; }
+  /* online: de uitslag voor iedereen. Links het podium van de kinderen (met hun echte plaats in het veld), rechts het hele veld. */
+  #endScr.uit .card { width:min(64em, 96vw); max-width:none; padding:1em 1.6em 1.2em; }
+  #endScr.uit h2 { font-size:3.2em; } #endScr.uit #resTime, #endScr.uit #resRec, #endScr.uit #resPts, #endScr.uit #menu, #endScr.uit #endShop { display:none; }
+  #endScr.uit #resInfo { margin:.25em 0 .5em; font-weight:800; font-size:1.25em; }
+  #uit { display:flex; gap:1.6em; align-items:flex-end; justify-content:center; }
+  #uitPod { display:flex; align-items:flex-end; gap:.5em; flex:none; } #uitPod:empty { display:none; }
+  .podS { display:flex; flex-direction:column; align-items:center; width:9em; } .podS.p0 { order:2; } .podS.p1 { order:1; } .podS.p2 { order:3; }
+  .podS b { font-size:1.45em; font-weight:900; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .podS.me b { color:var(--yellow); }
+  .podS small { font-weight:800; font-size:1em; opacity:.9; white-space:nowrap; } .podS small i { font-style:normal; color:var(--yellow); font-weight:900; }
+  .podS .blk { width:100%; margin-top:.35em; border-radius:.7em .7em 0 0; background:linear-gradient(#4a86d6, #24487e); border:.16em solid #16202e; border-bottom:0; display:grid; place-items:center; }
+  .podS.p0 .blk { height:5.6em; background:linear-gradient(#ffd75a, #d99a12); } .podS.p1 .blk { height:4.2em; } .podS.p2 .blk { height:3.2em; } .podS .medal { width:2.3em; height:2.8em; }
+  #uitList { flex:1; min-width:0; max-width:34em; columns:2; column-gap:1.2em; text-align:left; font-weight:800; font-size:1.08em; }
+  #uitList div { display:flex; gap:.5em; padding:.14em .45em; break-inside:avoid; border-bottom:1px solid rgba(255,255,255,.12); }
+  #uitList span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #uitList em { font-style:normal; opacity:.85; font-variant-numeric:tabular-nums; }
+  #uitList b { color:var(--yellow); min-width:2.2em; text-align:right; } #uitList .bot { opacity:.5; font-weight:700; } #uitList .me { background:rgba(255,201,40,.22); border-radius:.4em; }
+  #konf { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  #konf i { position:absolute; top:-1.4em; width:.7em; height:1.1em; border-radius:.15em; animation:konf linear forwards; will-change:transform; }
+  @keyframes konf { to { transform:translate3d(var(--dx), var(--dy), 0) rotate(var(--rot)); } }
   .card { padding:1.6em 2.4em 1.9em; max-width:52em; max-height:96vh; overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
   /* online: de kaart moet op elk scherm passen, dus uitleg en computer-niveau weg */
   #startScr.online .how, #startScr.online #tips, #startScr.online #settings .seg:nth-child(2) { display:none; }
@@ -516,8 +534,10 @@
       <p id="resRec"></p>
       <p id="resInfo"></p>
       <div id="resPts"></div>
-      <div class="btns" style="justify-content:center"><button id="menu" class="ghost">INSTELLEN</button><button id="endShop" class="ghost">WINKEL</button><button id="again">OPNIEUW</button><button id="cupNext" class="hide">VOLGENDE RACE</button></div>
+      <div id="uit" class="hide"><div id="uitPod"></div><div id="uitList"></div></div>
+      <div class="btns" style="justify-content:center"><button id="menu" class="ghost">INSTELLEN</button><button id="endShop" class="ghost">WINKEL</button><button id="uitBack" class="ghost hide">TERUG NAAR DE KAMER</button><button id="again">OPNIEUW</button><button id="cupNext" class="hide">VOLGENDE RACE</button></div>
     </div>
+    <div id="konf" aria-hidden="true"></div>
   </div>
   <div class="screen hide ui" id="tune">
     <div class="card panel">
