@@ -15,6 +15,7 @@ import { createInput } from './input.js';
 import { createHud, fmtTime } from './hud.js';
 import { createCoach } from './coach.js';
 import { createSpook } from './spook.js';
+import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
 
@@ -100,7 +101,8 @@ $('tips').innerHTML = [['CRASH', t('te snel tegen een boom of de wand'), 1], [t(
 const coach = createCoach({ tip: $('tip'), hud: $('tip').parentElement, t, T, ervaren: !!store('sleerace.uitleg') });
 
 const snd = createSound();
-const goals = createGoals({ piste: PISTE, el: $('doel'), snd });   // 3 sterren per piste (doelen.js)
+let hapN = 0; const hap = createHaptics(hapticOut(window), () => S.tril);   // trillen (haptics.js): app en Android; in Safari op iPhone bestaat het niet
+const goals = createGoals({ piste: PISTE, el: $('doel'), snd: { ev(e) { snd.ev(e); hap.ask('goed'); } } });   // 3 sterren per piste (doelen.js)
 // ---- doelen in free ride (vrij.js, 17 dec): drie uitnodigingen tegelijk, zonder klok. Je ziet ze op de kaart, bij het vertrek en in de pauze;
 // tijdens het rijden staat er niets in beeld. Gehaald = een zachte ting en twee tellen een groen vinkje. Wie de hele lijst ooit haalde,
 // rijdt overal met een gouden spoor.
@@ -116,7 +118,7 @@ function vrijKaart(on) {   // het kaartje bij het vertrek: tijdens het aftellen 
 function vrijHit(ids) {   // onderweg een doel gehaald: geen banner, alleen het vinkje en een zachte ting
   const l = vrij.list(player, R).filter((g) => ids.includes(g.id)); if (!l.length) return;
   const el = $('doel'); el.textContent = '✓ ' + l.map((g) => g.kort).join(' · '); el.classList.remove('hide'); el.classList.add('ok');
-  vpTot = performance.now() + 2200; snd.ev('doel');
+  vpTot = performance.now() + 2200; snd.ev('doel'); hap.ask('goed');
   if (vrij.goud() && !player.goudSpoor) { player.goudSpoor = true; hud.banner(t('GOUDEN SPOOR!'), 2.2, 'go'); snd.ev('starline'); }   // de hele lijst is af: dat ene moment mag wel groot
 }
 function vrijPay() { if (!vrij) return; const e = vrij.end(player, false); if (e.pts) earn(e.pts); $('doel').classList.add('hide'); vpTot = 0; vrijKaart(false); }   // gestopt of opnieuw: wat je al haalde, is verdiend
@@ -182,7 +184,7 @@ $('shGrid').addEventListener('click', (e) => {
     for (const x of $('shGrid').querySelectorAll('[data-sure]')) { x.dataset.sure = ''; x.innerHTML = COIN + item(x.dataset.buy).prijs; }
     b.dataset.sure = '1'; b.textContent = t('ZEKER? TIK NOG EENS'); b.style.fontSize = '1em'; $('shMsg').textContent = t('{0} kopen voor {1} punten?', item(id).naam, item(id).prijs); return;
   }
-  if (b.dataset.buy ? buy(shop, id) : wear(shop, id)) { $('shMsg').textContent = t(b.dataset.buy ? '{0} gekocht en in gebruik!' : '{0} in gebruik.', item(id).naam); shopApply(); shopSave(); mkTry = { ...shop.a }; shopDraw(); if (prev) prev.setGear(mkTry); }
+  if (b.dataset.buy ? buy(shop, id) : wear(shop, id)) { $('shMsg').textContent = t(b.dataset.buy ? '{0} gekocht en in gebruik!' : '{0} in gebruik.', item(id).naam); shopApply(); shopSave(); mkTry = { ...shop.a }; shopDraw(); if (prev) prev.setGear(mkTry); if (b.dataset.buy) hap.ask('goed'); }
 });
 $('endShop').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); shopOpen(); });
 
@@ -225,7 +227,7 @@ function cupFinish(pts) {
   let head = t('{0} in de race', ord(place)), extra = '';
   if (last) {
     const c = BK.cup(CUP.cup), nxt = BK.opens(c.id), dicht = !!nxt && !BK.isOpen(nxt.id, totalStars()), pos = BK.finishCup(CUP, meId);
-    if (pos >= 0 && pos < 3) { earn(BK.TROPHY_BONUS[pos]); head = c.naam + ': ' + BK.TROPHY[pos] + '!'; extra = `<div class="cupWin">${MEDAL(pos, true)}<span>${t('+{0} punten voor je beker', BK.TROPHY_BONUS[pos])}${dicht ? `<b class="cupOpen">${t('{0} is nu open!', nxt.naam)}</b>` : ''}</span></div>`; snd.ev('finish'); }
+    if (pos >= 0 && pos < 3) { earn(BK.TROPHY_BONUS[pos]); head = c.naam + ': ' + BK.TROPHY[pos] + '!'; extra = `<div class="cupWin">${MEDAL(pos, true)}<span>${t('+{0} punten voor je beker', BK.TROPHY_BONUS[pos])}${dicht ? `<b class="cupOpen">${t('{0} is nu open!', nxt.naam)}</b>` : ''}</span></div>`; snd.ev('finish'); hap.ask('goed'); }
     else head = c.naam + ': ' + ord(pos + 1);
   }
   $('resPlace').textContent = head;
@@ -268,7 +270,7 @@ function start() {
   // online: de computer-sleeën van de starter staan in rijen van drie net achter en net voor de mensen
   if (ONLINE) bots.forEach((b, k) => { if (b.remote) return; const row = Math.floor(k / 3), n = Math.floor(row / 2) + 1; b.s = W.sStart + (row % 2 ? 5 : -5) * n; b.d = [0, -4, 4][k % 3]; b.prog = b.s; b.delay = 0.1 * n; });
   if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; } view.resetCamera(); usedShort = false; raceT = 0; nTricks = 0; nSlides = 0;
-  state = 'count'; countT = 3;
+  state = 'count'; countT = 3; hap.reset(); hapN = 0;
   view.warm();   // tijdens het aftellen alle shaders klaarzetten: wat tijdens de race voor het eerst in beeld komt, hapert dan niet meer
   R.easy = !ONLINE && coach.first();   // de allereerste solorace: tegenstanders op traag, alleen die ene keer
   R.hard = !!CUP && !!BK.cup(CUP.cup).snel;   // Sterrenbeker: altijd tegen de snelste sleeën, wat je ook instelde
@@ -289,7 +291,7 @@ function doelUi(gd) {
   const tot = totalStars(), was = tot - gd.fresh.length, geheim = BK.CUPS.find((c) => c.sterren && tot >= c.sterren && was < c.sterren);
   if (geheim) el.innerHTML += `<span class="on new open">${t('{0} is nu open!', geheim.naam)}</span>`;
   for (const [n, parts] of STAR_STEPS) if (tot >= n && was < n) el.innerHTML += `<span class="on new open">${t('Nieuwe kleuren: {0}!', parts.map((k) => LABEL[k]).join(' + '))}</span>`;
-  if (gd.fresh.length) sterUi();
+  if (gd.fresh.length) { sterUi(); hap.ask('goed'); }   // een nieuwe ster van het pad
 }
 // free ride op het eindscherm: wat je in deze rit haalde (goud, met een vinkje) en daaronder de drie doelen voor de volgende keer
 function vrijEind(ve) {
@@ -812,6 +814,7 @@ if (STAGE >= 5) {
   seg(host, t('Spookrijder'), [[t('Uit'), false], [t('Aan'), true]], () => S.spook, (v) => { S.spook = v; });   // je beste rit rijdt mee in een solorace
   seg(host, t('Rem laadt op'), [[t('Normaal'), false], [t('2x sneller'), true]], () => S.fastRegen, (v) => { S.fastRegen = v; });
   seg(host, t('Muziek'), [[t('Uit'), false], [t('Aan'), true]], () => snd.music.isOn(), (v) => snd.music.setOn(v));
+  if (hap.kan) seg(host, t('Trillen'), [[t('Uit'), false], [t('Aan'), true]], () => S.tril, (v) => { S.tril = v; hap.ask('goed'); });   // alleen waar het toestel kan trillen; los van het geluid
   seg(host, t('Taal'), [['Nederlands', 'nl'], ['English', 'en']], () => LANG, (v) => setLang(v));
 
   const list = $('tuneList'), rows = [];
@@ -836,8 +839,8 @@ function tick(dt) {
   if (state === 'count') {
     const before = Math.ceil(countT); countT -= dt;
     const now = Math.ceil(countT);
-    if (countT <= 0) { state = 'race'; goRace(R); hud.banner('GO!', 0.8, 'go'); snd.ev('go'); }
-    else if (now !== before || before === 3 && countT > 2.95) { hud.banner(String(now), 0.9, 'count'); snd.ev('count'); }
+    if (countT <= 0) { state = 'race'; goRace(R); hud.banner('GO!', 0.8, 'go'); snd.ev('go'); if (!auto) hap.ask('bonk'); }
+    else if (now !== before || before === 3 && countT > 2.95) { hud.banner(String(now), 0.9, 'count'); snd.ev('count'); if (!auto && now !== hapN) { hapN = now; hap.ask('tik'); } }   // één tik per cijfer (de 3 komt de eerste beelden een paar keer langs)
   }
   if (state === 'end' && endT > 0) { endT -= dt; if (endT <= 0) finish(); }
   // (16 dec) Elk beeld rekent precies zijn eigen tijd door, in gelijke stukjes van hoogstens 1/120 s. Vroeger bleef de rest staan voor het
@@ -852,7 +855,7 @@ function tick(dt) {
       else { spook.step(player); if (state === 'race') { const sd = spook.split(player); if (sd != null) hud.split(t('SPOOK {0}', spookTxt(sd)), sd <= 0); } }
     }
     for (const ev of player.ev) {
-      snd.ev(ev); coach.ev(ev, player); if (!auto) goals.ev(ev); if (vrij) vrij.ev(ev);
+      snd.ev(ev); coach.ev(ev, player); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); } if (vrij) vrij.ev(ev);
       if (ev === 'crash') hud.banner(t('CRASH!'), 1.2, 'crash');
       else if (ev === 'fall') hud.banner(t('DE AFGROND IN!'), 1.6, 'crash');
       else if (ev === 'pushed') hud.banner(t('GEDUWD!'), 0.8, 'crash');
@@ -950,6 +953,7 @@ function frame(t) {
   if (splashN === 0 && view.quality().modellen !== 'laden') view.warm();   // onder het laadscherm: alle shaders vooraf
   if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
   snd.frame(player, state === 'race' && !stop);
+  hap.frame();
   snd.music.update(state, player.rank, player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)
   cupUi();
 requestAnimationFrame(frame);
@@ -957,4 +961,4 @@ requestAnimationFrame(frame);
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, spook, feet, fire, snd, get cup() { return CUP; }, finish, coach, goals, vrij, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };
+window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, spook, feet, fire, snd, hap, get cup() { return CUP; }, finish, coach, goals, vrij, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };

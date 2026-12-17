@@ -238,6 +238,7 @@ const EN = {
  "Rem laadt op": "Brake recharge",
  "2x sneller": "2x faster",
  "Muziek": "Music",
+ "Trillen": "Vibration",
  "Taal": "Language",
  "Binnenkort: {0}": "Coming soon: {0}",
  "CRASH!": "CRASH!",
