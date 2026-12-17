@@ -55,6 +55,7 @@ if (CUP && CUP.i >= 4) { BK.stop(); CUP = null; }
 if (CUP && BK.expected(CUP) !== PISTE) goPiste(BK.expected(CUP));
 const W = buildWorld(PISTE);
 const view = createView($('c'), W);
+view.pb.snd = (n) => snd.ev(n);   // de pistebeheerder bij je eigen val: fluitje, gemopper, motor
 // (16 dec) iPhone en iPad nemen het 3D-beeld soms af (krap geheugen, of je ging even naar een andere app). Het komt daarna terug, maar niet
 // altijd heel: plaatjes kunnen zwart blijven. Daarom herlaadt het spel zichzelf zodra het weer in beeld is; je blijft in dezelfde kamer.
 // Hoogstens één keer per 20 seconden, zodat een toestel dat het echt niet aankan niet blijft herladen.

@@ -105,11 +105,12 @@ def scooter():
 # ================= snor en fluitje (rusthouding van het mannetje) =================
 def snor():
     parts = []
+    # de snor: één dikke worst van mondhoek tot mondhoek, die aan beide kanten naar beneden hangt (mopperen); geen naad in het midden
+    half = [(0.0, 1.271, 0.218), (0.045, 1.267, 0.215), (0.09, 1.248, 0.199), (0.126, 1.212, 0.165), (0.142, 1.18, 0.14)]
+    path = spline([(-x, y, z) for x, y, z in half[:0:-1]] + half, 4); n = len(path); m = (n - 1) / 2
+    sc = [max(0.12, 1.1 - (abs(i - m) / m) ** 2.2 * 0.98) for i in range(n)]
+    v = Vorm(); sweep(v, path, circle(0.042, 10, 0.62), 'Snor', scale=sc, up=(0, 1, 0)); parts.append(obj('snor', v, sharp=60))
     for sx in (-1, 1):
-        # de snor: twee dikke lobben die van onder de neus naar buiten en naar beneden hangen (de mondhoeken naar beneden = mopperen)
-        path = spline([(sx * -0.012, 1.272, 0.216), (sx * 0.045, 1.268, 0.215), (sx * 0.09, 1.248, 0.199), (sx * 0.126, 1.212, 0.165), (sx * 0.142, 1.18, 0.14)], 4); n = len(path)
-        sc = [1.1 if i < 3 else 1.0 if i < 7 else max(0.12, 1 - ((i - 7) / (n - 8)) ** 1.6 * 0.9) for i in range(n)]
-        v = Vorm(); sweep(v, path, circle(0.042, 10, 0.62), 'Snor', scale=sc, up=(0, 1, 0)); parts.append(obj('snor', v, sharp=60))
         # een borstelige wenkbrauw boven de bril, schuin naar de neus toe: zo kijkt hij boos, ook met een bril op
         path = spline([(sx * 0.018, 1.452, 0.232), (sx * 0.06, 1.474, 0.226), (sx * 0.112, 1.487, 0.196)], 4); n = len(path)
         sc = [0.55 + 0.45 * math.sin(PI * (0.15 + 0.85 * i / (n - 1))) for i in range(n)]

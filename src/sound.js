@@ -146,6 +146,18 @@ export function buildSounds(ctx, out) {
     avEnd: (t, k = V()) => syl(t, 0.5, [440 * k, 280 * k], ['i', 'oe'], 0.36, 0.22),                                         // "pfieuw"
     finish: (t, k = V()) => { syl(t + 0.3, 0.22, [520 * k, 620 * k], ['i', 'e'], 0.45); syl(t + 0.55, 0.5, [700 * k, 820 * k, 640 * k], ['e', 'e'], 0.5); },   // "jee-ej!"
   };
+  // De pistebeheerder (beheerder.js): een scheidsrechtersfluitje (twee korte stoten met een rolletje erin), een zware brommende
+  // mannenstem ("mm-grr-mopper", geen woorden) en de motor van zijn sneeuwscooter die de helling op komt.
+  SHOTS['pb:fluit'] = (t) => {
+    for (const [at, d] of [[0, 0.13], [0.18, 0.34]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain(); o.type = 'sine'; o.frequency.value = 2650;
+      lfo.frequency.value = 32; lg.gain.value = 160; lfo.connect(lg).connect(o.frequency);   // het balletje in het fluitje
+      env(g, t + at, 0.012, 0.16, d); o.connect(g).connect(out); o.start(t + at); o.stop(t + at + d + 0.05); lfo.start(t + at); lfo.stop(t + at + d + 0.05);
+      burst(t + at, 'bandpass', 2600, 2600, d, 0.05, 3, 0.01);   // de lucht erdoor
+    }
+  };
+  SHOTS['pb:mopper'] = (t, k = V()) => { syl(t, 0.22, [150 * k, 135 * k], ['m', 'o'], 0.5); syl(t + 0.25, 0.18, [170 * k, 120 * k], ['u', 'e'], 0.46, 0.1); syl(t + 0.46, 0.34, [140 * k, 160 * k, 105 * k], ['o', 'a', 'm'], 0.5); };
+  SHOTS['pb:motor'] = (t) => { tone(t, 'sawtooth', 62, 118, 0.9, 0.06, 0.08); tone(t, 'square', 31, 59, 0.9, 0.04, 0.08); burst(t, 'lowpass', 300, 700, 0.9, 0.06, 0.7, 0.08); };
   VOICES.pad = VOICES.boost; VOICES.rocket = VOICES.boost; VOICES.cannon = VOICES.jump; VOICES['use:thermos'] = VOICES.boost; VOICES['use:ster'] = VOICES.trickland;
   for (const n in VOICES) SHOTS['stem:' + n] = (t) => VOICES[n](t);   // zo rekent test/geluid.mjs ook elk stemmetje na
   return { SHOTS, noiseBuf };

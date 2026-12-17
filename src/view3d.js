@@ -11,6 +11,8 @@ import { prepareGear, gearMat, bootsGeo, GEAR_FILE, NO_GEAR, SLED_KEEP, cleanGea
 import { DS, bankY, bankYi, reliefH } from './track.js';
 import { buildProps, makeFlame, tickFlame, makeSparks, tickSparks } from './props.js';
 import { T } from './tune.js';
+import { PB, pbWanted, pbSeen, isFall, fallDur, pbVariant, pbAct, pbAlpha, pbCurve, pbSigma, pbVeer } from './beheerder.js';
+import { PB_FILE, PB_LOOK, prepareBeheerder, bakeBeheerder } from './beheerder3d.js';
 
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 // Sfeer (dec 2026): verre dingen worden eerst blauwer en pas dan wit in de nevel (luchtperspectief). Geldt voor alle materialen van deze versie;
@@ -25,6 +27,7 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 #endif`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+const smooth01 = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -1175,6 +1178,7 @@ export function createView(canvas, W) {
   else Promise.all([load('kid2_hi.glb'), load('kid2_lo.glb'), load('slee.glb'), new THREE.TextureLoader().loadAsync('assets/kid2_mask.png')]).then(([h, l, sl, mask]) => {
     mask.flipY = false; mask.magFilter = mask.minFilter = THREE.NearestFilter; mask.generateMipmaps = false; mask.colorSpace = THREE.NoColorSpace; mask.needsUpdate = true;
     MODEL.hi = prepare2(h, sl, mask); MODEL.lo = prepare2(l, sl, mask); MODEL.state = 'klaar'; for (const o of riders.values()) buildModel(o);
+    load(PB_FILE).then((g) => { pbPending = () => pbBuild(g, l, mask, MODEL.lo.mat); }).catch((e) => console.warn('pistebeheerder niet geladen:', e && e.message));
   }).catch((e) => { console.warn('nieuw mannetje niet geladen, het oude in de plaats:', e && e.message); loadOld(); });
   if (QS.get('kind') !== 'oud') load(GEAR_FILE).then((g) => { GEAR.G = prepareGear(g, MAXA); if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('onderdelen niet geladen:', e && e.message));
 
@@ -1552,9 +1556,107 @@ export function createView(canvas, W) {
     } else {
       f.position.set(0, 0.06, 0); f.rotation.set(r.braking ? 0.09 : 0, 0, 0); o.sled.rotation.y = 0;
     }
+    const pbc = pbStep(r, o, dt, near, pbMe);   // de pistebeheerder na een val: neemt de slee over zolang hij hem naar boven trekt
     o.root.visible = !(r.inv > 0 && !(r.star > 0) && Math.floor(r.inv * 12) % 2 === 0);   // knipperen na een crash, niet met een ster
     if (o.isPlayer || (r.remote && !r.bot)) trailStep(o, r, x, y, z, fwx, fwz);
+    if (pbc && pbc.b > 0) {   // de camera schuift tijdens de val al naar de plek waar je weer verder rijdt: geen knip in het beeld
+      const b = pbc.b, E = pbc.E; let dth = E.th - F.th; dth -= Math.round(dth / (Math.PI * 2)) * Math.PI * 2;
+      return { x: lerp(x, E.x, b), y: lerp(yb, E.y, b), z: lerp(z, E.z, b), th: F.th + dth * b, sl: lerp(F.sl, E.sl, b), rel };
+    }
     return { x, y: yb, z, th: F.th, sl: F.sl, rel };
+  }
+
+  // ---------- pistebeheerder (17 dec 2026, beheerder.js) ----------
+  // Een mopperende man op een sneeuwscooter haalt je slee na een val boven en trekt hem aan een touw terug naar waar je verder rijdt.
+  // Alleen beeld, binnen de tijd die een val al duurde. Twee exemplaren, allebei al in de scène voor de start (warm() zet hun shaders klaar);
+  // hun stoffen zijn altijd doorzichtig, zodat ze kunnen opkomen, wegvagen en vlak voor de camera vervagen zonder van shader te wisselen.
+  const PBN = 2, pbPool = [], pbHook = { snd: null }, PF = {}, PBC = {}, PBV = new THREE.Vector3(), PBV2 = new THREE.Vector3();
+  let pbFrame = 0, pbPending = null, pbMe = null;
+  const PB_ROPE = new THREE.CylinderGeometry(0.035, 0.035, 1, 6, 1, true); PB_ROPE.rotateX(Math.PI / 2); PB_ROPE.translate(0, 0, 0.5);
+  const PB_HITCH = new THREE.Vector3(0, 0.345, 1.67), PB_BACK = new THREE.Vector3(0, 0.7, 1.16), SLEE_NEUS = new THREE.Vector3(0, 0.3, -0.92);
+  function pbBuild(gltf, kid, mask, kidBase) {
+    const B = prepareBeheerder(gltf, MAXA), baked = bakeBeheerder(kid, B);
+    const see = (m) => { const c = m.clone(); c.transparent = true; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; };
+    const body0 = lookMaterial2(kidBase, PB_LOOK, mask, KREF), sco0 = gearMat(B.mat, '#ffffff'), rope0 = new THREE.MeshStandardMaterial({ color: 0x1e1e22, roughness: 0.85 });
+    for (let i = 0; i < PBN; i++) {
+      const g = new THREE.Group(); g.scale.setScalar(RS); g.rotation.order = 'YXZ'; g.visible = false;
+      const bm = see(body0), sm = see(sco0), rm = see(rope0), mk = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = true; x.receiveShadow = true; g.add(x); return x; };
+      mk(B.geo.scooter, sm); const pose = {}, kop = {};
+      for (const k in baked.lijf) { pose[k] = mk(baked.lijf[k], bm); pose[k].visible = k === 'rij'; kop[k] = baked.kop[k] ? mk(baked.kop[k], sm) : null; if (kop[k]) kop[k].visible = k === 'rij'; }
+      const rope = new THREE.Mesh(PB_ROPE, rm); rope.castShadow = true; rope.visible = false;
+      scene.add(g, rope); pbPool.push({ g, pose, kop, rope, mats: [bm, sm, rm], owner: null, seen: 0, now: 'rij' });
+    }
+  }
+  function pbFree(inst) { if (inst.owner) inst.owner.pb = null; inst.owner = null; inst.g.visible = false; inst.rope.visible = false; }
+  // waar de slee straks weer rijdt (zoals sim.js het aan het einde van de val beslist), met de richtingen daar
+  function pbTarget(r) {
+    const P = W.paths[r.path]; P.at(r.s, PF);
+    const m = Math.min(2.2, (PF.wr - PF.wl) * 0.3), d = clamp(r.d, PF.wl + m, PF.wr - m); let s = r.s;
+    if (r.crashCause === 'ravijn') for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 - 12 && r.s < g.s1 + 3) s = g.s1 + 4;
+    if (s !== r.s) P.at(s, PF);
+    const c = Math.cos(PF.th), sn = Math.sin(PF.th);
+    return { x: PF.x + c * d, y: PF.y + bankY(PF, d), z: PF.z + sn * d, fx: sn, fz: -c, lx: c, lz: sn, sl: PF.sl, th: PF.th, d, mid: (PF.wl + PF.wr) / 2 };
+  }
+  // een punt van de weg (a vooruit, l opzij, h omhoog t.o.v. E) in de wereld zetten, met de richting erbij
+  function pbPut(E, q, obj) {
+    obj.position.set(E.x + E.fx * q.a + E.lx * q.l, E.y - E.sl * q.a + q.h, E.z + E.fz * q.a + E.lz * q.l);
+    const dx = E.fx * q.ta + E.lx * q.tl, dz = E.fz * q.ta + E.lz * q.tl, hz = Math.hypot(dx, dz) || 1;
+    obj.rotation.order = 'YXZ'; obj.rotation.set(Math.atan2(q.th - E.sl * q.ta, hz), -Math.atan2(dx, -dz), 0);
+  }
+  function pbStep(r, o, dt, near, me) {
+    const fall = isFall(r); let st = o.pb;
+    if (!st && pbPool.length && pbWanted(r) && (o.isPlayer || (near && me && pbSeen(r, me))) && r.crashT / fallDur(r) < PB.IN) {
+      let inst = pbPool.find((p) => !p.owner);
+      if (!inst && o.isPlayer) { inst = pbPool.find((p) => !p.owner.isPlayer); if (inst) pbFree(inst); }   // je eigen slee gaat voor
+      if (inst) { o.pbN = (o.pbN || 0) + 1; st = o.pb = { inst, v: pbVariant(r.id, o.pbN), kind: r.crashCause, side: r.crashDir || 1, w: null, uWas: -1, E: null }; inst.owner = o; }
+    }
+    if (!st) return null;
+    const inst = st.inst;
+    if (st.w == null && !fall) st.w = 0; else if (st.w != null) { if (fall) { pbFree(inst); return null; } st.w += dt; }
+    if ((st.w != null && st.w > PB.WEG) || (st.w == null && !pbWanted(r))) { pbFree(inst); return null; }
+    inst.seen = pbFrame;
+    let u = 1; if (st.w == null) { st.E = pbTarget(r); u = clamp(r.crashT / fallDur(r), 0, 1); }
+    const E = st.E, w = st.w; if (!E) { pbFree(inst); return null; }
+    const act = pbAct(st.v, u, w, st.uWas), C = pbCurve(st.kind, st.side), sg = pbSigma(C.L, u, w); st.uWas = u;
+    if (act.snd && o.isPlayer && pbHook.snd) pbHook.snd(act.snd);
+    const on = w != null || u >= PB.IN, b = w == null ? smooth01((u - 0.3) / 0.3) : 0;   // na het terugzetten volgt de camera gewoon de slee weer
+    if (!on) { inst.g.visible = inst.rope.visible = false; return { E, b }; }
+    // de scooter: op de weg, na het terugzetten rijdt hij door en draait weg naar de rand
+    C.at(sg.scooter, PBC);
+    if (w != null) { const vs = st.kind === 'afgrond' ? st.side : Math.sign(E.d - E.mid) || 1; PBC.l += vs * pbVeer(w); PBC.tl = vs * 14 * w / (T.respawnV + 16 * w); const n = Math.hypot(PBC.ta, PBC.tl); PBC.ta /= n; PBC.tl /= n; }
+    pbPut(E, PBC, inst.g); inst.g.updateMatrixWorld(true);
+    if (act.pose !== inst.now && inst.pose[act.pose]) { for (const k in inst.pose) { inst.pose[k].visible = k === act.pose; if (inst.kop[k]) inst.kop[k].visible = k === act.pose; } inst.now = act.pose; }
+    camera.getWorldDirection(CF); const depth = CD.subVectors(inst.g.position, camera.position).dot(CF), t = clamp((depth - 2.5) / 3.5, 0, 1);
+    const a = pbAlpha(u, w) * (0.22 + 0.78 * t * t * (3 - 2 * t));
+    inst.g.visible = a > 0.01; for (const m of inst.mats) m.opacity = a;
+    if (w != null) { inst.rope.visible = false; return { E, b }; }
+    // de slee hangt aan het touw: zijn plaats komt nu van de weg, niet meer van de val
+    C.at(sg.slee, PBC); pbPut(E, PBC, o.root); o.root.updateMatrixWorld(true);
+    if (o.ropes) for (const m of o.ropes) m.visible = true;
+    o.sled.rotation.y = 0;
+    const f = o.fig;
+    if (o.pose && o.seat) {
+      let want = 'S';
+      if (act.kind === 'slee') { f.position.set(0, 0.06, 0); f.rotation.set(0, 0, 0); }
+      else {
+        // het kind achter hem op de scooter (benen opzij), of in de lucht van de scooter naar de slee
+        o.root.worldToLocal(inst.g.localToWorld(PBV.copy(PB_BACK))).sub(o.seat);
+        if (act.kind === 'scooter') { f.position.copy(PBV); f.rotation.set(0, 0, 0); want = 'B'; }
+        else {
+          const q = act.q, e = q * q * (3 - 2 * q); PBV2.set(0, 0.06, 0);
+          f.position.lerpVectors(PBV, PBV2, e); f.position.y += 4 * 1.1 * q * (1 - q); f.rotation.set(-q * Math.PI * 2, 0, 0);
+          want = q < 0.92 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : 'S';
+        }
+      }
+      if (want !== o.poseNow && o.pose[want]) { for (const key in o.pose) o.pose[key].visible = key === want; o.poseNow = want; }
+    }
+    // het touw: van de trekhaak van de scooter naar de neus van de slee
+    if (act.kind !== 'vlucht' || act.q < 1) {
+      inst.g.localToWorld(PBV.copy(PB_HITCH)); o.root.localToWorld(PBV2.copy(SLEE_NEUS));
+      inst.rope.position.copy(PBV); inst.rope.lookAt(PBV2); inst.rope.scale.set(1, 1, PBV.distanceTo(PBV2)); inst.rope.visible = inst.g.visible;
+      for (const m of [inst.mats[2]]) m.opacity = a;
+    }
+    return { E, b };
   }
 
   const LIEPOSE = ['Y', 'Z', 'Y', 'W'];   // languit in de sneeuw, om beurten een been omhoog
@@ -1890,7 +1992,10 @@ export function createView(canvas, W) {
     }
     const player = R.player; let at = null;
     GEAR.busy = player.mode === 'race' || player.mode === 'crash'; if (GEAR.due && !GEAR.busy) gearAll();
+    if (pbPending && !GEAR.busy) { pbPending(); pbPending = null; }   // nooit midden in een race iets nieuws in de scène
+    pbFrame++; pbMe = player;
     for (const r of R.racers) { const gap = Math.abs(r.prog - player.prog); const a = place(r, dt, gap < 45, gap > 280); if (r === player) at = { ...a }; }
+    for (const p of pbPool) if (p.owner && p.seen !== pbFrame) pbFree(p);   // die slee is uit beeld (of weg)
     if (at) follow(player, at, dt);
     if (headlamp && at) {   // koplamp: van net boven de camera naar 30 m voor de slee; halo's alleen rond de dichtstbijzijnde fakkels
       headlamp.position.set(camera.position.x, camera.position.y + 0.6, camera.position.z);
@@ -1962,5 +2067,5 @@ export function createView(canvas, W) {
     }
   }
 
-  return { three: THREE /* voor test/zak3d.mjs */, addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { three: THREE /* voor test/zak3d.mjs */, pb: pbHook, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

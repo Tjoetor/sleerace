@@ -22,11 +22,11 @@ const ROMP = [['Spine02', 'x', 9], ['Spine01', 'x', 7], ['Spine', 'x', 6], ['Hea
 const ARM_STUUR = [['LeftArm', 'z', -24], ['LeftArm', 'x', -52], ['LeftForeArm', 'x', -63], ['LeftForeArm', 'y', -30]];   // de hand op het handvat
 const STUUR2 = [...ARM_STUUR, ...mirror(ARM_STUUR)];
 // omkijken naar het kind achter hem: romp en hoofd draaien naar rechts (over zijn rechterschouder), de linkerhand blijft aan het stuur
-const OM = [['Spine02', 'x', 4], ['Spine01', 'y', -24], ['Spine', 'y', -26], ['Head', 'y', -42], ['Head', 'x', 4]];
+const OM = [['Spine02', 'x', 2], ['Spine02', 'y', -18], ['Spine01', 'y', -32], ['Spine', 'y', -32], ['Head', 'y', -58], ['Head', 'x', 6]];
 export const PB_POSES = {
   rij: [...BENEN, ...ROMP, ...STUUR2],
   // fluiten: de rechterhand voor de mond, hoofd omhoog
-  fluit: [...BENEN, ...OM, ...ARM_STUUR, ['RightArm', 'z', 30], ['RightArm', 'x', -70], ['RightForeArm', 'x', -118], ['RightForeArm', 'y', 28]],
+  fluit: [...BENEN, ...OM, ...ARM_STUUR, ['RightArm', 'z', 6], ['RightArm', 'x', -141], ['RightArm', 'y', -16], ['RightForeArm', 'x', -128], ['RightForeArm', 'y', -2], ['RightForeArm', 'z', 8]],
   // met de vinger zwaaien: de rechterarm omhoog, twee standen die elkaar afwisselen
   vinger1: [...BENEN, ...OM, ...ARM_STUUR, ['RightArm', 'z', -52], ['RightArm', 'x', -20], ['RightForeArm', 'z', -58]],
   vinger2: [...BENEN, ...OM, ...ARM_STUUR, ['RightArm', 'z', -52], ['RightArm', 'x', -20], ['RightForeArm', 'z', -98]],
