@@ -96,6 +96,9 @@ export function feestPilot(r, R, T, F, kOf, dt = 1 / 120) {
   } else if (!r.item) {
     let bd = 26; for (const b of R.boxes) { const ds = ringDs(L, r.s, b.s); if (ds > 2 && ds < bd && b.bcd <= 0) { bd = ds; target = b.d; } }
   }
+  if (target == null && spel === 'ballon' && !(r.out > 0)) {   // ballonnengevecht: zonder item achter wie vlak voor je rijdt aan, om een ballon te stelen
+    let bd = 16; for (const o of R.racers) { if (o === r || o.mode !== 'race' || !(o.bal > 0) || o.out > 0) continue; const ds = ringDs(L, r.s, o.s); if (ds > 1 && ds < bd) { bd = ds; target = o.d; } }
+  }
   if (target == null) {
     ai.laneT = (ai.laneT || 0) - dt;
     if (ai.lane == null || ai.laneT <= 0) { ai.lane = (Math.random() * 2 - 1) * 0.7; ai.laneT = 2 + Math.random() * 3; }
@@ -130,3 +133,24 @@ export function jachtInit(R) {
   const A = R.W.arena; R.pops = [];
   for (let k = 0; k < JACHT.N; k++) R.pops.push({ k, gen: 0, up: true, back: 0, ...jachtPlek(A.L, A.hw, k, 0) });
 }
+
+// ---------------- Ballonnengevecht op de Sneeuwballenberg (17 dec, Andy: "Allemaal ok" op blad 40) ----------------
+// Iedereen start bovenop met drie ballonnen. Een sneeuwbal die raakt, knalt er een kapot: een punt voor de gooier. Wie iemand van
+// achteren ramt (sneller dan die ander), steelt er een: een ballon en een punt erbij. Alle ballonnen kwijt = na BACK seconden
+// opnieuw bovenaan met drie nieuwe. Drie minuten; de laatste DUBBEL seconden telt elk punt dubbel. De berg zelf: track.js (BERG).
+export const BALLON = {
+  DUR: 180,        // zo lang duurt een gevecht (s)
+  N: 3,            // ballonnen bij de start en na het terugkomen
+  MAX: 5,          // zoveel kan je er hoogstens hebben (door te stelen)
+  BACK: 3,         // alles kwijt: zo lang tot je bovenaan terug bent (s)
+  DUBBEL: 30,      // de laatste seconden: elk punt telt dubbel
+  STEAL_DV: 1.2,   // stelen: zoveel sneller (m/s) moet je zijn dan wie je van achteren ramt
+  STEAL_CD: 1.5,   // na een diefstal of een knal: zo lang kan je er niet nog een verliezen (s)
+  V_VLAK: 36,      // glijsnelheid op het plateau en het plein (km/u)
+  V_AF: 62,        // ... en op de afdaling
+};
+export const bergV = (sl) => BALLON.V_VLAK + (BALLON.V_AF - BALLON.V_VLAK) * Math.max(0, Math.min(1, sl / 0.2));   // km/u, volgt de helling
+export const ballonLeft = (R) => (R.dur || BALLON.DUR) - koningT(R);   // hoeveel seconden het gevecht nog duurt
+export const ballonX = (R) => (ballonLeft(R) <= BALLON.DUBBEL ? 2 : 1);   // punten per knal of diefstal
+// startplek bovenop: twee rijen van drie over de breedte van het plateau (k = plek)
+export const ballonStart = (k) => ({ s: 4 + Math.floor(k / 3) * 6, d: [-5, 0, 5][k % 3] });

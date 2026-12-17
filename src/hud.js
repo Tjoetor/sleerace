@@ -115,6 +115,13 @@ export function createHud(W, R) {
       const z = ringDs(R.W.arena.L, r.s, koningZone(R.W.arena.L, koningT(R)));
       lead = r.inZone ? t('In de zone!') : z > 0 ? t('Zone voor je: glijden!') : t('Zone achter je: remmen!'); rood = !r.inZone;
     }
+    if (R.W.spel === 'ballon') {   // ballonnengevecht: je ballonnen als icoontjes; alles kwijt = drie doorzichtige (zo terug)
+      const n = r.out > 0 ? -1 : (r.bal ?? 3);
+      if (last.bal !== n) { last.bal = n; const b = document.getElementById('balHud'), cols = ['#e5352b', '#ffc928', '#2f7de1', '#3fb45a', '#ff7a1a'];
+        b.classList.remove('hide'); b.classList.toggle('weg', n < 0);
+        b.innerHTML = Array.from({ length: n < 0 ? 3 : n }, (_, i) => `<svg viewBox="0 0 20 28"><path d="M10 1C5 1 2 5 2 10c0 5 4 9 8 10 4-1 8-5 8-10 0-5-3-9-8-9z" fill="${cols[i % 5]}" stroke="#fff" stroke-width="1.4"/><path d="M8.6 20.5h2.8L10 23z" fill="${cols[i % 5]}"/><path d="M10 23c-1 2 1 3 0 5" fill="none" stroke="#fff" stroke-width="1"/><ellipse cx="7" cy="7" rx="2" ry="3" fill="#fff" opacity=".45"/></svg>`).join(''); }
+      if (r.out > 0) { lead = t('Zo terug bovenaan…'); rood = true; }
+    }
     if (last.lead !== lead) { last.lead = lead; el.gain.classList.toggle('hide', !lead); el.gain.classList.toggle('down', rood); el.gain.textContent = lead; }
   }
   return {

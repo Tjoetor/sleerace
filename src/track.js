@@ -66,13 +66,13 @@ function build(segs, start) {
       eL.push(g.bridge ? 2 : (g.cliff || '').includes('L') ? 1 : 0); eR.push(g.bridge ? 2 : (g.cliff || '').includes('R') ? 1 : 0);
       bk.push(g.bank ? (g.turn > 0 ? -g.bank : g.bank) : 0);   // de buitenkant van de bocht ligt hoger
     }
-    if (g.jump != null) jumps.push({ s: s + g.jump, gap: g.gap || 0, big: !!g.big });   // big = reuzenschans (Vliegpiste)
+    if (g.jump != null) jumps.push({ s: s + g.jump, gap: g.gap || 0, big: !!g.big, d: g.jumpD || 0 });   // big = reuzenschans (Vliegpiste)
     if (g.gap) { const o = g.big ? 10 : 4; gaps.push({ s0: s + g.jump + o, s1: s + g.jump + o + g.gap }); }   // ravijn vlak achter de lip van de schans (een reuzenschans is langer)
     // grot en optakeling: aansluitende segmenten vormen één stuk (een grot van 1 km is één buis, zonder naden)
     if (g.trap) stairs.push({ s0: s + 2, s1: s + n * DS - 2 });   // trap: treden van steen, je stuitert ervan af
     if (g.brug != null) overpasses.push({ s: s + g.brug });       // stenen brug over de piste: je rijdt eronderdoor
     for (const [flag, list] of [[g.cave, caves], [g.lift, lifts], [g.goot, chutes], [g.dorp, dorp]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS }); }
-    if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2) });
+    if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2), lane: g.lane || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
     if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1] });
     if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
     for (const [o, d] of g.trees || []) trees.push({ s: s + o, d });
@@ -609,6 +609,7 @@ const VRIJ = [
 // boslijn: een gang van sparren (twee rijen, 9 m uit elkaar) die slingert, met een sliert sterren erin. [begin, lengte, kant]
 const VRIJ_BOS = [[1310, 150, 1], [2000, 140, -1]];
 // halfpipe: de randen lopen op tot een wand van PIPE.h meter over de buitenste PIPE.w meter
+export const BERG_PIPE = { h: 2.4, flat: 1.2, back: 2.2 };   // ballonnenberg: halfpipe in de rechterbaan (hoogte, halve vlakke bodem, afloop achter de wand)
 export const PIPE = { h: 5, w: 11 };
 
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
@@ -678,6 +679,20 @@ const FEEST = [
   { len: 20, c: 'blue', hw: 9, slope: 0.0, mark: 'finish' },
   { len: 40, c: 'blue', slope: 0 }, ...forkLoop({ slope: 0 }), { len: 30, c: 'blue', slope: 0 },
 ];
+// Ballonnengevecht op de Sneeuwballenberg (17 dec, Andy: "Allemaal ok" op blad 40). Een lus over een berg van 18 m: bovenop een plateau
+// met itemblokken (een halve draai), dan drie afdalingen naast elkaar (links een schans, in het midden slalompoortjes, rechts een
+// halfpipe), onderaan een plein (weer een halve draai) en drie tovertapijten terug naar boven. De lus sluit: beide rechte stukken
+// zijn 90 m, de daling (90 m aan 20%) is even groot als de klim (54 m tapijt aan 33%). Regels: src/feest.js (BALLON).
+const BERG = [
+  { len: 60, turn: 180, c: 'blue', hw: 10, slope: 0, mark: 'start', items: [14, 44], ring: true },
+  { len: 90, c: 'red', hw: 12, slope: 0.2, ring: true, jump: 52, jumpD: -8, zone: 'pipe', lane: [8, 4],
+    gates: [[12, -1.6], [24, 1.6], [36, -1.6], [48, 1.6], [60, -1.6], [72, 1.6]] },
+  { len: 60, turn: 180, c: 'blue', hw: 12, slope: 0, ring: true },
+  { len: 54, c: 'blue', hw: 10, slope: -1 / 3, lift: true, items: [30], ring: true },
+  { len: 36, c: 'blue', hw: 10, slope: 0, ring: true },
+  { len: 20, c: 'blue', hw: 10, slope: 0, mark: 'finish' },
+  { len: 40, c: 'blue', slope: 0.3 }, ...forkLoop({ slope: 0.3 }), { len: 30, c: 'blue', slope: 0.3 },   // de uitrijweg (niemand rijdt hem) daalt van de berg, anders ligt er een dijk op tophoogte
+];
 // Massastart (17 dec): de Blauwe Boostbaan met een startweide ervoor. 30 sleeën naast elkaar op een weide van ±56 m breed, die na ±160 m
 // trechtert naar de gewone piste: dat gedrang in de trechter is de lol (ontwerpcheck van de game-developer-thread).
 const MASSA = [
@@ -706,6 +721,11 @@ Object.assign(TRACKS, {
   jacht: {
     name: t('Sneeuwpoppenjacht'), btn: t('Jacht'), sub: t('rijd door de sneeuwpoppen of gooi ze om'), hook: t('goud is 3 punten'),
     course: FEEST, arena: true, spel: 'jacht',
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
+  },
+  ballon: {
+    name: t('Ballonnengevecht'), btn: t('Ballon'), sub: t('drie ballonnen, één berg, drie minuten'), hook: t('knal ballonnen, steel er van achteren'),
+    course: BERG, arena: true, spel: 'ballon', berg: true,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
   vrij: {
@@ -816,7 +836,7 @@ export function buildWorld(id = 'flachau') {
   return {
     main, short: sh, paths: [main, sh],
     sA, sB, iA, iB, dB0, dSplit: -(SPLIT + RIDGE / 2),
-    jumps: jumps.map((j) => (j.big ? { path: 0, s: j.s, d: 0, hw: 99, len: 16, h: 3, gap: j.gap, up: 14 } : { path: 0, s: j.s, d: 0, hw: j.gap ? 99 : 3.6, len: 7, h: 1.1, gap: j.gap })),   // een schans voor een ravijn is zo breed als de piste
+    jumps: jumps.map((j) => (j.big ? { path: 0, s: j.s, d: 0, hw: 99, len: 16, h: 3, gap: j.gap, up: 14 } : { path: 0, s: j.s, d: j.d, hw: j.gap ? 99 : 3.6, len: 7, h: 1.1, gap: j.gap })),   // een schans voor een ravijn is zo breed als de piste
     gaps: gaps.map((g) => ({ path: 0, s0: g.s0, s1: g.s1 })),
     tunnels: zones.filter((z) => z.kind === 'tunnel').map((z) => ({ path: 0, s0: z.s0, s1: z.s1 }))
       .concat(caves.map((c) => ({ path: 0, s0: c.s0 + 4, s1: c.s1 - 4, cave: true })))
@@ -827,10 +847,15 @@ export function buildWorld(id = 'flachau') {
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
-    night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1 })),
+    night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1, lane: z.lane })), rel: free || !!TR.berg,   // rel: de piste heeft eigen vormen (reliefH): free ride en de ballonnenberg
     massa: !!TR.massa,
     spel: TR.spel || null,   // feestspel in de ring: null = sneeuwbalfeest, 'koning' of 'jacht'
-    arena: TR.arena ? (() => { const L = FEEST[0].len, R = L / (2 * Math.PI), A = {}; main.at(0, A); return { L, R, hw: FEEST[0].hw, x: A.x + Math.cos(A.th) * R, z: A.z + Math.sin(A.th) * R }; })() : null,
+    arena: TR.arena ? (TR.berg ? (() => {   // ballonnenberg: de ring is een lus over de berg; midden en straal = van alle punten van de lus
+      const L = TR.course.filter((g) => g.ring).reduce((a, g) => a + Math.round(g.len / DS) * DS, 0), A = {}; let x = 0, z = 0, n = 0, R = 0;
+      for (let s = 0; s < L; s += 4) { main.at(s, A); x += A.x; z += A.z; n++; } x /= n; z /= n;
+      for (let s = 0; s < L; s += 4) { main.at(s, A); R = Math.max(R, Math.hypot(A.x - x, A.z - z)); }
+      return { L, R, hw: 10, x, z, berg: true };
+    })() : (() => { const L = FEEST[0].len, R = L / (2 * Math.PI), A = {}; main.at(0, A); return { L, R, hw: FEEST[0].hw, x: A.x + Math.cos(A.th) * R, z: A.z + Math.sin(A.th) * R }; })()) : null,
     stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big })),
     chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)
     avalanches: [avZone(zones, TR.lawine)].filter(Boolean),
@@ -859,7 +884,7 @@ function avZone(zones, all) { const a = zones.filter((z) => z.kind === 'lawine')
 export const MOG = { h: 0.6, ls: 3.6, ld: 1.55, step: 9 };
 const lerpArr = (A, f) => { const i = Math.min(A.length - 2, Math.max(0, Math.floor(f))), t = f - i; return A[i] + (A[i + 1] - A[i]) * t; };
 // zit (s) in een stuk waar de piste een eigen vorm heeft (bobbels of een trap)?
-export function shapedAt(W, path, s) { return (W.free && path === 0 && s < W.sFinish) || (W.moguls || []).some((z) => z.path === path && s > z.s0 && s < z.s1 + 4) || (W.stairs || []).some((z) => z.path === path && s > z.s0 - 1 && s < z.s1 + 1); }
+export function shapedAt(W, path, s) { return (W.free && path === 0 && s < W.sFinish) || (W.rel && !W.free && path === 0 && (W.pipes || []).some((z) => s > z.s0 - 2 && s < z.s1 + 2)) || (W.moguls || []).some((z) => z.path === path && s > z.s0 && s < z.s1 + 4) || (W.stairs || []).some((z) => z.path === path && s > z.s0 - 1 && s < z.s1 + 1); }
 const cbump = (x) => (Math.abs(x) >= 1 ? 0 : Math.cos(x * Math.PI / 2) ** 2);
 function mogulZone(P, s0, s1) {
   const bumps = [], F = {}; let row = 0;
@@ -869,6 +894,7 @@ function mogulZone(P, s0, s1) {
 // Free ride: de kom golft zacht (lange deining, geen sprong) en heeft hier en daar een sneeuwlip (kort en steil: daar kom je los).
 // Aan de rand en bij start en finish loopt alles uit naar vlak. Hoogte boven de baanlijn, altijd >= 0.
 export function reliefH(W, s, d) {
+  if (!W.free) return pipeH(W, s, d);   // ballonnenberg: alleen de halfpipe in de rechterbaan
   const P = W.main, i = clamp(Math.round(s / DS), 0, P.n - 1), wr = P.wr[i], wl = P.wl[i];
   const fade = ss((Math.min(d - wl, wr - d)) / 9) * ss((s - 70) / 60) * ss((W.sFinish - 30 - s) / 80);
   if (fade <= 0) return 0;
@@ -883,6 +909,12 @@ export function reliefH(W, s, d) {
 export function pipeH(W, s, d) {
   for (const z of W.pipes || []) {
     if (s <= z.s0 || s >= z.s1) continue;
+    if (z.lane) {   // halfpipe in één baan: vlakke bodem in het midden, wanden van BERG_PIPE.h aan beide kanten; de binnenwand zakt erachter weer af
+      const [c, hl] = z.lane, x = Math.abs(d - c), f = BERG_PIPE.flat, k = ss((s - z.s0) / 14) * ss((z.s1 - s) / 14);
+      if (x <= f) return 0;
+      if (x <= hl) { const u = (x - f) / (hl - f); return BERG_PIPE.h * u * u * k; }
+      return BERG_PIPE.h * Math.max(0, 1 - (x - hl) / BERG_PIPE.back) ** 2 * k;
+    }
     const P = W.main, i = clamp(Math.round(s / DS), 0, P.n - 1), wr = P.wr[i], wl = P.wl[i], half = (wr - wl) / 2, mid = (wr + wl) / 2;
     const x = clamp((Math.abs(d - mid) - (half - PIPE.w)) / PIPE.w, 0, 1);
     return PIPE.h * x * x * ss((s - z.s0) / 35) * ss((z.s1 - s) / 35);
@@ -890,7 +922,7 @@ export function pipeH(W, s, d) {
   return 0;
 }
 export function mogulH(W, path, s, d) {
-  let h = W.free && path === 0 ? reliefH(W, s, d) : 0;
+  let h = W.rel && path === 0 ? reliefH(W, s, d) : 0;
   // trap: elke trede is vlak (in de wereld), de piste eronder daalt. Hoogte boven de piste = hoe ver de piste al gezakt is sinds de rand van de trede.
   for (const z of W.stairs || []) {
     if (z.path !== path || s < z.s0 || s >= z.s1) continue;

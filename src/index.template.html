@@ -64,6 +64,7 @@
   .pos { line-height:.85; margin-bottom:.9em; }
   .pos b { font-size:6.2em; letter-spacing:-.03em; } .pos sup { font-size:2.2em; vertical-align:top; position:relative; top:.25em; margin-left:.05em; }
   .pos span { display:block; font-size:1.5em; margin-top:.5em; font-weight:800; }
+  #balHud { display:flex; gap:.1em; margin-top:.45em; } #balHud svg { width:1.9em; height:2.6em; filter:drop-shadow(0 .1em .15em rgba(0,0,0,.35)); } #balHud.weg svg { opacity:.35; }   /* ballonnengevecht: je ballonnen */
   .gain { display:inline-block; margin-top:.7em; padding:.3em .7em; border-radius:2em; background:#23b26d; font-size:1.05em; font-weight:800; text-shadow:none; }
   .gain.down { background:#d8453b; }
   #corner { position:absolute; left:0; top:0; width:16em; height:12em; pointer-events:auto; }
@@ -574,7 +575,7 @@
   <canvas id="c"></canvas>
   <div class="hud">
     <div class="stars shadow hide" id="stars"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l5.9 12.600 13.600 1.700-10 9.500 2.600 13.600L24 34.700 11.900 41.400l2.600-13.600-10-9.500 13.600-1.700z" fill="#ffd23a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg><b id="starN">0</b></div>
-    <div class="left shadow"><div class="pos" id="pos"><b id="rank">7</b><sup>e</sup><span id="rankOf">van 13 sleeën</span><div class="gain hide" id="gain"></div></div><span id="piste">BLAUW</span></div>
+    <div class="left shadow"><div class="pos" id="pos"><b id="rank">7</b><sup>e</sup><span id="rankOf">van 13 sleeën</span><div class="gain hide" id="gain"></div><div id="balHud" class="hide"></div></div><span id="piste">BLAUW</span></div>
     <div class="fin shadow" id="fin"><b id="dist">2,5 km</b><small>tot de finish</small><span id="combo" class="hide"></span><span id="doel" class="hide"></span></div>
     <div class="vk" id="vrijKaart"></div>
     <div class="av hide" id="av">LAWINE <b id="avM">45</b> m</div>
@@ -615,7 +616,7 @@
       <button class="t big samen" data-t="samen"><span class="pill"><i></i><em id="hubRoom">Gezin</em></span><span class="tx"><b>SAMEN</b><span>Speel met het gezin, elk op zijn eigen toestel</span><span class="heads"><img id="hubKop" alt=""><em>+</em></span><span class="gold">SPEEL SAMEN</span></span></button>
       <button class="t race" data-t="race"><span class="tx"><b>RACE</b><span>Kies een piste en ga</span><span class="hster" id="hubSter"></span></span></button>
       <button class="t cup" data-t="cup"><svg class="cupI" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="cupG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#e08a0c"/></linearGradient></defs><path d="M14 6h20v12a10 10 0 0 1-20 0z" fill="url(#cupG)" stroke="#7a3d05" stroke-width="2"/><path d="M14 10H7v3a7 7 0 0 0 7 7M34 10h7v3a7 7 0 0 1-7 7" fill="none" stroke="#7a3d05" stroke-width="2.5"/><path d="M21 28h6v7h-6zM15 35h18v6H15z" fill="url(#cupG)" stroke="#7a3d05" stroke-width="2"/></svg><span class="nw hide" id="hubCupNw">NIEUW</span><span class="tx"><b>KAMPIOENSCHAP</b><span id="hubCup">4 races, 1 beker</span></span></button>
-      <button class="t feest" data-t="feest"><span class="nw">NIEUW</span><span class="inset"></span><span class="tx"><b>FEEST</b><span id="hubFeest">Sneeuwballen, koning, jacht of 30 sleeën</span></span></button>
+      <button class="t feest" data-t="feest"><span class="nw">NIEUW</span><span class="inset"></span><span class="tx"><b>FEEST</b><span id="hubFeest">Ballonnen, sneeuwballen, koning en meer</span></span></button>
       <button class="t vrij" data-t="vrij"><span class="tx"><b>FREE RIDE</b><span id="hubVrij">Snelle trickrun</span></span></button>
     </div>
     <div class="s-bottom"><button id="cupBtn" class="ghost">KAMPIOENSCHAP</button><button id="online" class="ghost hide">ONLINE SPELEN</button><button id="go">START</button><button id="solo" class="ghost hide">SOLO</button></div>

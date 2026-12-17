@@ -118,6 +118,7 @@ export function buildSounds(ctx, out) {
     block: (t) => { tone(t, 'triangle', 1400, 1400, 0.25, 0.16); tone(t, 'triangle', 2100, 2100, 0.2, 0.1); burst(t, 'highpass', 3000, 3000, 0.1, 0.12); },
     geblokt: (t) => notes(t, 'square', [330, 262], 0.1, 0.14, 0.12),
     raak: (t) => notes(t, 'triangle', [G5, C6, G6], 0.06, 0.18, 0.15),
+    knal: (t) => { burst(t, 'highpass', 1800, 900, 0.09, 0.5); burst(t + 0.01, 'lowpass', 900, 200, 0.18, 0.25); tone(t, 'sine', 220, 70, 0.12, 0.18); },   // ballon knapt
     finish: (t) => notes(t, 'square', [C5, E5, G5, C6, G5, C6, E6], 0.11, 0.22, 0.1),
   };
 

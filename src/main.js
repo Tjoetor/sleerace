@@ -1,5 +1,5 @@
 import { buildWorld, TRACKS, TRACK_IDS } from './track.js';
-import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, stormAhead, scorePoint, popTaken, koningStart, KEYS } from './sim.js';
+import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, stormAhead, scorePoint, popTaken, koningStart, ballonGot, ballonScore, ballonLose, KEYS } from './sim.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
@@ -19,7 +19,7 @@ import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
 import { MEDALS, medalOf, trickName } from './trick.js';
-import { FEEST, feestPunten, feestWoord, wrapS } from './feest.js';
+import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX } from './feest.js';
 const MASSA_N = 30;   // massastart: zoveel sleeën (ontwerpcheck: met 30 beginnen, pas naar 50 als het op de iPhone vlot blijft)
 
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
@@ -136,8 +136,8 @@ function vrijPauze() {   // in de pauze: de drie doelen met hoe ver je staat
 }
 // een browser laat pas geluid toe na een aanraking of toets
 for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { capture: true, passive: true });
-const FEEST_DUR = Number(Q.get('feestduur')) || FEEST.DUR;   // ?feestduur=20: alleen voor tests
-let feestLeft = 0, feestTel = 0;   // sneeuwbalfeest: hoeveel seconden het nog duurt; feestTel = de laatste seconde die groot getoond werd
+const FEEST_DUR = Number(Q.get('feestduur')) || (W.spel === 'ballon' ? BALLON.DUR : FEEST.DUR); R.dur = FEEST_DUR;   // ballonnengevecht: drie minuten   // ?feestduur=20: alleen voor tests
+let feestLeft = 0, feestTel = 0, dubbelGezegd = false;   // sneeuwbalfeest: hoeveel seconden het nog duurt; feestTel = de laatste seconde die groot getoond werd
 let state = 'menu', countT = 0, endT = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
 
 // ---- winkel (8 dec 2026): punten verdienen en onderdelen kopen voor slee, boots en hoofd (regels en onderdelen: shop.js).
@@ -295,7 +295,11 @@ function start() {
     const ids = [net.id, ...remotes.keys()].sort(), put = (r, k) => { const q = koningStart(W, k); r.s = r.prog = q.s; r.d = q.d; };
     put(player, ids.indexOf(net.id)); bots.forEach((b, k) => { if (!b.remote) put(b, ids.length + k); });
   }
-  feestLeft = W.arena ? FEEST_DUR : 0; feestTel = 0;
+  if (ONLINE && W.spel === 'ballon') {   // ballonnengevecht: iedereen bovenop (mensen eerst, dan de computer-sleeën)
+    const ids = [net.id, ...remotes.keys()].sort(), put = (r, k) => { const q = ballonStart(k); r.s = r.prog = q.s; r.d = q.d; };
+    put(player, ids.indexOf(net.id)); bots.forEach((b, k) => { if (!b.remote) put(b, ids.length + k); });
+  }
+  feestLeft = W.arena ? FEEST_DUR : 0; feestTel = 0; dubbelGezegd = false;
   if (W.arena && !ONLINE) { $('endScr').classList.remove('uit', 'solo'); $('uit').classList.add('hide'); $('konf').textContent = ''; $('again').textContent = t('OPNIEUW'); } view.resetCamera(); usedShort = false; raceT = 0; nTricks = 0; nSlides = 0;
   state = 'count'; countT = 3; hap.reset(); hapN = 0;
   view.warm();   // tijdens het aftellen alle shaders klaarzetten: wat tijdens de race voor het eerst in beeld komt, hapert dan niet meer
@@ -538,7 +542,7 @@ function botMsg(from, bs, ep, no) {
     raceHost = from;
   }
   if (ep > botEpoch) botEpoch = ep;
-  setBots(bs.length, false); bs.forEach((a, i) => { if (!a) return; applyRemote(bots[i], a, W); if (typeof a[KEYS.length] === 'number') bots[i].pts = a[KEYS.length]; }); hostSeen = performance.now();   // achter de velden: de treffers (sneeuwbalfeest)
+  setBots(bs.length, false); bs.forEach((a, i) => { if (!a) return; applyRemote(bots[i], a, W); if (typeof a[KEYS.length] === 'number') bots[i].pts = a[KEYS.length]; if (typeof a[KEYS.length + 1] === 'number') bots[i].bal = a[KEYS.length + 1]; }); hostSeen = performance.now();   // achter de velden: de treffers (sneeuwbalfeest)
 }
 // zolang een andere mens nog rijdt, blijft de starter zijn computer-sleeën doorsturen, ook als hij zelf al terug in de lobby is
 const hostLive = () => raceHost === net.id && bots.length > 0 && raceOn();
@@ -583,7 +587,7 @@ if (ONLINE) {
         if (no > seenNo) seenNo = no;
         if (no && raceNo && no !== raceNo && state !== 'menu') { if (no > raceNo) toRoom(true); return; }   // dat toestel zit in een andere race; is het een nieuwere, dan hebben wij de start gemist
         if (no && !raceNo && from === goFrom) raceNo = no;
-        const r = remotes.get(from); if (r) { applyRemote(r, d, W); if (typeof d[KEYS.length + 3] === 'number') r.pts = d[KEYS.length + 3]; }
+        const r = remotes.get(from); if (r) { applyRemote(r, d, W); if (typeof d[KEYS.length + 3] === 'number') r.pts = d[KEYS.length + 3]; if (typeof d[KEYS.length + 4] === 'number') r.bal = d[KEYS.length + 4]; }
         if (Array.isArray(bs)) botMsg(from, bs, d[KEYS.length + 1] | 0, no);
       } else if (e === 'n') {   // het nummer van de race die dit toestel zo meteen start (komt net voor zijn 'go')
         if (typeof d === 'number') { nextNo = [from, d]; if (d > seenNo) seenNo = d; }
@@ -597,10 +601,19 @@ if (ONLINE) {
       } else if (e === 'h') {   // een ander toestel meldt een treffer: [toestel van de gooier, balnummer, afgeketst op een schild, gegooid door de speler zelf]
         dropBall(R, d[0] === net.id ? '' : d[0], d[1]);
         if (d[0] === net.id && d[3] && state === 'race') hud.banner(d[2] ? t('AFGEKETST!') : W.arena && !W.spel ? t('RAAK! +1') : t('RAAK!'), 0.9, d[2] ? 'crash' : 'go');
+        if (W.spel === 'ballon' && d[0] === net.id && !d[2] && state === 'race') {   // ballonnengevecht: wie geraakt werd, meldt het; het punt telt hier
+          const ow = d[3] ? player : R.racers.find((r) => !r.remote && R.thrown && r.id === R.thrown.get(d[1]));
+          if (ow) { ballonScore(R, ow); if (ow === player) player.ev.push('knalRaak'); }
+        }
         if (W.arena && !W.spel && d[0] === net.id && !d[2] && state === 'race') {   // sneeuwbalfeest: wie geraakt werd, meldt het; het punt telt op het toestel van de gooier
           const ow = d[3] ? player : R.racers.find((r) => !r.remote && R.thrown && r.id === R.thrown.get(d[1]));
           if (ow) { scorePoint(ow); if (ow === player) snd.ev('raak'); }
         }
+      } else if (e === 'ram') {   // ballonnengevecht: een slee van een ander toestel ramde een slee van hier van achteren: [toestel, computer-slee (-1 = de speler), computer-slee die ramde (-1 = hun speler)]
+        if (Array.isArray(d) && d[0] === net.id && state === 'race') { const v = d[1] < 0 ? player : bots[d[1]];
+          if (v && !v.remote && v.bal > 0 && !(v.out > 0) && !(v.stealCd > 0)) { v.ev.push('gestolen'); ballonLose(v); net.send('g', [from, d[2]]); } }
+      } else if (e === 'g') {   // ballonnengevecht: een ander toestel meldt dat een slee van hier een ballon stal: [toestel, computer-slee (-1 = de speler)]
+        if (Array.isArray(d) && d[0] === net.id && state === 'race') { const r = d[1] < 0 ? player : bots[d[1]]; if (r && !r.remote) ballonGot(R, r); }
       } else if (e === 'j') {   // sneeuwpoppenjacht: een ander toestel nam een sneeuwpop
         if (Array.isArray(d) && R.pops) popTaken(R, d[0] | 0, d[1] | 0);
       } else if (e === 'go') { const h = starter(); if (typeof d === 'string' && d !== PISTE && TRACKS[d]) { goPiste(d); return; } if (!h || h.id === from) { raceHost = goFrom = from; raceNo = nextNo && nextNo[0] === from ? nextNo[1] : 0; nextNo = null; botEpoch = 0; hostSeen = performance.now(); start(); } }
@@ -951,7 +964,8 @@ function tick(dt) {
       feestLeft = 0; state = 'end'; endT = 1.8; endAt = performance.now();
       for (const r of R.racers) if (!r.remote) { r.mode = 'done'; r.item = null; }
       R.balls.length = 0; place = player.rank; hud.banner(t('TIJD!'), 1.8, 'go'); snd.ev('finish');
-    } else if (sec <= FEEST.LAST && sec !== feestTel) { feestTel = sec; hud.banner(String(sec), 0.9, 'count'); snd.ev('count'); }
+    } else if (W.spel === 'ballon' && !dubbelGezegd && feestLeft <= BALLON.DUBBEL) { dubbelGezegd = true; hud.banner(t('DUBBELE PUNTEN!'), 1.6, 'go', t('elke knal telt nu 2')); snd.ev('starline'); }
+    else if (sec <= FEEST.LAST && sec !== feestTel) { feestTel = sec; hud.banner(String(sec), 0.9, 'count'); snd.ev('count'); }
   }
   // (16 dec) Elk beeld rekent precies zijn eigen tijd door, in gelijke stukjes van hoogstens 1/120 s. Vroeger bleef de rest staan voor het
   // volgende beeld: dan kreeg je beurtelings 1, 2 of 3 stappen per beeld en schokte het landschap (haperen), ook op een snel toestel.
@@ -1005,7 +1019,13 @@ function tick(dt) {
       else if (ev === 'geblokt') hud.banner(t('AFGEKETST!'), 0.9, 'crash');
       else if (ev === 'pushOff') hud.banner(t('VAN DE BERG GEDUWD!'), 1.1, 'go');
       else if (ev === 'kick') hud.banner(t('ERUIT GEDUWD!'), 1.0, 'crash');   // koning van de heuvel
-      else if (ev === 'pop') { hud.banner(t('SNEEUWPOP! +1'), 0.8, 'go'); snd.ev('raak'); }   // sneeuwpoppenjacht
+      else if (ev === 'pop') { hud.banner(t('SNEEUWPOP! +1'), 0.8, 'go'); snd.ev('raak'); }
+      else if (ev === 'knal') { hud.banner(t('KNAL!'), 1.0, 'crash', player.bal > 0 ? t(player.bal === 1 ? 'nog {0} ballon' : 'nog {0} ballonnen', player.bal) : ''); snd.ev('knal'); }   // ballonnengevecht
+      else if (ev === 'knalRaak') { hud.banner(t('KNAL! +{0}', ballonX(R)), 0.9, 'go'); snd.ev('knal'); }
+      else if (ev === 'steel') { hud.banner(t('GESTOLEN! +{0}', ballonX(R)), 1.0, 'go', t('een ballon erbij')); snd.ev('item'); }
+      else if (ev === 'gestolen') { hud.banner(t('BALLON GESTOLEN!'), 1.0, 'crash'); snd.ev('knal'); }
+      else if (ev === 'ballonOut') hud.banner(t('ALLE BALLONNEN KWIJT!'), 1.6, 'crash', t('zo terug bovenaan'));
+      else if (ev === 'ballonTerug') { view.resetCamera(); hud.banner(t('DRIE NIEUWE BALLONNEN!'), 1.2, 'go'); }   // sneeuwpoppenjacht
       else if (ev === 'popGold') { hud.banner(t('GOUDEN SNEEUWPOP! +3'), 1.2, 'go'); snd.ev('starline'); }
       else if (ev === 'shieldOff') hud.banner(t('SCHILD OP'), 0.8, 'crash');
       else if (ev === 'hit') hud.banner(t('GERAAKT!'), 1.0, 'crash');
@@ -1026,7 +1046,8 @@ function tick(dt) {
     if (!net) break;
     if (e === 'b') net.send('b', [b.n, b.owner === player.id ? 0 : b.owner, b.path, r2(b.s), r2(b.d), r2(b.v), b.kind || 0, b.tg == null ? null : b.tg === player.id ? net.id : b.tg]);   // kind: 0 bal, 1 ijsplek, 2 lawine (met wie ze zoekt)
     else if (e === 'x') net.send('x', [r2(b.prog)]);
-    else if (e === 'j') net.send('j', [b, blocked]);   // sneeuwpoppenjacht: sneeuwpop b (generatie blocked) is genomen
+    else if (e === 'j') net.send('j', [b, blocked]);
+    else if (e === 'ram') { const bi = bots.indexOf(b), ri = blocked === player ? -1 : bots.indexOf(blocked); if (bi >= 0) net.send('ram', [raceHost, bi, ri]); else for (const [id, r] of remotes) if (r === b) net.send('ram', [id, -1, ri]); }   // ballonnengevecht: wie geramd werd, rijdt op een ander toestel (dat beslist over zijn ballon)   // sneeuwpoppenjacht: sneeuwpop b (generatie blocked) is genomen
     else net.send('h', [b.cr || net.id, b.n, blocked, b.cr ? (b.owner === b.cr ? 1 : 0) : (b.owner === player.id ? 1 : 0)]);
   }
   R.out.length = 0;
@@ -1063,7 +1084,7 @@ function frame(t) {
   if (net && (sendAcc += dt) >= 1 / 12) {   // 12x per seconde je eigen slee; de starter stuurt zijn computer-sleeën mee in hetzelfde bericht
     sendAcc = 0;
     sendN++;
-    if (state !== 'menu' || hostLive()) { const a = packState(player); a.push(raceHost === net.id ? bots.map((b) => (W.arena ? [...packState(b), b.pts] : W.massa && (sendN % 6) && !nearKid(b) ? null : packState(b))) : 0, botEpoch, raceNo); if (W.arena) a.push(player.pts); net.send('s', a); }   // de treffers achteraan: KEYS blijft gelijk, zodat een toestel met een oudere versie niets verkeerd leest
+    if (state !== 'menu' || hostLive()) { const a = packState(player); a.push(raceHost === net.id ? bots.map((b) => (W.arena ? [...packState(b), b.pts, b.bal] : W.massa && (sendN % 6) && !nearKid(b) ? null : packState(b))) : 0, botEpoch, raceNo); if (W.arena) a.push(player.pts, player.bal); net.send('s', a); }   // de treffers achteraan: KEYS blijft gelijk, zodat een toestel met een oudere versie niets verkeerd leest
     if (raceHost && raceHost !== net.id && bots.length && performance.now() - hostSeen > 1500) hostGone();   // niets meer gehoord van wie de computer-sleeën rijdt
   }
   if (net) onlineFrame();

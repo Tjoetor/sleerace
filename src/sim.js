@@ -4,7 +4,7 @@ import { progress, DS, mogulH, shapedAt, pipeH } from './track.js';
 import { STAGE, AI_LEVEL, AI_EASY, T as TUNE } from './tune.js';
 import { botGear } from './gear.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
-import { FEEST, feestItem, feestOrder, feestPilot, ringDs, wrapS, aimTarget, aimStep, KONING, inZone, koningT, JACHT, jachtPlek, jachtInit } from './feest.js';
+import { FEEST, feestItem, feestOrder, feestPilot, ringDs, wrapS, aimTarget, aimStep, KONING, inZone, koningT, JACHT, jachtPlek, jachtInit, BALLON, bergV, ballonX, ballonStart } from './feest.js';
 const VRIJ_V = [96, 110, 124];    // free ride: topsnelheid per kleur (km/u), sneller dan een piste (17 dec: "enkel leuk als het snel gaat")
 const VRIJ_PIPE_PUSH = 9;          // halfpipe: zo hard (m/s) duwt de steilste wand je terug
 
@@ -231,7 +231,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     }
 
     // snelheid: de piste trekt je naar haar topsnelheid
-    let vT = (W.arena ? FEEST.V : W.free ? VRIJ_V[F.col] : [T.vBlue, T.vRed, T.vBlack][F.col]) / 3.6 * r.spdMul;   // free ride (17 dec, snelle trickrun): de poeder draagt je, hij remt niet   // sneeuwbalfeest: overal dezelfde glijsnelheid
+    let vT = (W.arena ? (W.arena.berg ? bergV(F.sl) : FEEST.V) : W.free ? VRIJ_V[F.col] : [T.vBlue, T.vRed, T.vBlack][F.col]) / 3.6 * r.spdMul;   // free ride (17 dec, snelle trickrun): de poeder draagt je, hij remt niet   // sneeuwbalfeest: overal dezelfde glijsnelheid
     if (r.boosting) vT += T.boostV / 3.6;
     if (r.wob > 0) vT *= 0.6;
     if (r.kick > 0) vT = Math.max(vT, KONING.KICK_V / 3.6);
@@ -441,8 +441,24 @@ function ballPop(R, b) {
 }
 // koning: wie geduwd of geraakt wordt, schiet vooruit de zone uit (en kan even niet remmen): zo werk je iemand eruit. Alleen in de zone; 70 km/u blijft onder de crashsnelheid tegen de wand
 function kickOut(r) { if (!r.inZone) return; r.kick = KONING.KICK; r.v = Math.max(r.v, KONING.KICK_V / 3.6); r.ev.push('kick'); }
+// ---- Ballonnengevecht (17 dec, Andy: ok) ----
+export function ballonScore(R, r) { r.pts = (r.pts || 0) + ballonX(R); r.ptsT = r.time; r.ev.push('punt'); }
+export function ballonLose(r) { r.bal = Math.max(0, (r.bal ?? BALLON.N) - 1); r.stealCd = BALLON.STEAL_CD; if (r.bal === 0) { r.out = BALLON.BACK; r.item = null; r.ev.push('ballonOut'); } }
+// een sneeuwbal raakt: een ballon kapot; de gooier krijgt het punt (rijdt hij op een ander toestel, dan telt dat toestel het na het bericht 'h')
+export function ballonPop(R, vi, ow) { if (!(vi.bal > 0)) return; vi.ev.push('knal'); ballonLose(vi); if (ow && !ow.remote) { ballonScore(R, ow); if (ow === R.player) ow.ev.push('knalRaak'); } }
+// van achteren geramd: de ballon gaat naar wie ramde, met een punt (op een ander toestel: bericht 'g' via R.out)
+function ballonSteal(R, rear, front) { front.ev.push('gestolen'); ballonLose(front); ballonGot(R, rear); }
+export function ballonGot(R, r) { r.bal = Math.min(BALLON.MAX, (r.bal ?? BALLON.N) + 1); ballonScore(R, r); r.ev.push('steel'); }
 function spelStep(R, dt) {
   const W = R.W, L = W.arena.L, t = R.t || 0;
+  if (W.spel === 'ballon') {
+    for (const r of R.racers) {
+      if (r.remote) continue;
+      if (r.stealCd > 0) r.stealCd -= dt; if (r.ramCd > 0) r.ramCd -= dt;
+      if (r.out > 0) { r.out -= dt; if (r.out <= 0 && r.mode !== 'race') r.out = 0.1; else if (r.out <= 0) {   // alles kwijt (wie net valt, eerst rechtop): bovenaan terug met drie nieuwe ballonnen
+        const q = ballonStart(Math.floor(Math.random() * 6)); r.out = 0; r.s = r.prog = q.s + Math.random() * 20; r.d = q.d; r.vd = 0; r.v = 6; r.boost = 0; r.wob = 0; r.ice = 0; r.bal = BALLON.N; r.inv = 2; r.stealCd = 2; r.ev.push('ballonTerug'); } }
+    }
+  }
   if (W.spel === 'koning') {
     const tz = koningT(R);   // elke volle seconde in de zone is een punt; elk toestel telt zijn eigen sleeën
     for (const r of R.racers) {
@@ -595,6 +611,8 @@ export function gridRace(R) {
   }
   if (W.arena) R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const k = r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1; r.s = wrapS(W.arena.L, W.sStart + k * W.arena.L / all.length); r.d = [0, -4, 4][k % 3]; r.prog = r.s; r.delay = 0; });   // sneeuwbalfeest: verspreid rond de ring, zodat er meteen iemand voor je rijdt
   if (W.spel === 'koning') R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const q = koningStart(W, r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1); r.s = r.prog = q.s; r.d = q.d; });   // koning: iedereen samen net achter de zone
+  if (W.spel === 'ballon') R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const q = ballonStart(r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1); r.s = r.prog = q.s; r.d = q.d; });   // ballonnengevecht: iedereen bovenop
+  for (const r of R.racers) { r.bal = BALLON.N; r.out = 0; r.stealCd = 0; }
   if (W.spel === 'jacht') jachtInit(R); else R.pops = null;
   if (R.thrown) R.thrown.clear();
   R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) { b.cd = 0; b.bcd = 0; }
@@ -725,6 +743,11 @@ export function stepRace(R, inp, dt, T, S, t) {
         if (!pu.remote) { pu.vd = -dir * 2; pu.pushCd = 0.7; pu.ev.push('push'); }
         vi.pushedBy = pu; vi.pushedT = R.t;   // valt hij binnen 3 s van de berg, dan telt dat voor wie duwde (eindscherm)
       } else { if (!a.remote) a.vd += p * 2; if (!b.remote) b.vd -= p * 2; }
+      // ballonnengevecht: wie iemand van achteren ramt, steelt een ballon (het toestel van wie geramd wordt, beslist)
+      // (het toestel van wie ramt, beslist: alleen dat kent de snelheid van voor de botsing; rijdt de ander op een ander toestel, dan vraagt het dat toestel om de ballon, R.out 'ram')
+      if (W.spel === 'ballon' && Math.abs(dd) < 1.1) { const rear = ds < 0 ? a : b, front = ds < 0 ? b : a;
+        if (!rear.remote && front.bal > 0 && !(front.out > 0) && !(rear.out > 0) && !(front.stealCd > 0) && front.inv <= 0 && rear.v - front.v > BALLON.STEAL_DV) {
+          if (!front.remote) ballonSteal(R, rear, front); else if (!(rear.ramCd > 0)) { rear.ramCd = BALLON.STEAL_CD; R.out.push(['ram', front, rear]); } } }
       // van achteren: je rijdt niet door iemand heen
       if (Math.abs(a.d - b.d) < 0.9) { const rear = ds < 0 ? a : b, front = ds < 0 ? b : a; if (rear.v > front.v) { if (!rear.remote) rear.v = front.v; if (!front.remote) front.v += 0.4; } }
     }
@@ -773,7 +796,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       if (t.prog - b.prog <= 1) { b.hang = (b.hang || 0) + dt; if (b.hang >= T.lawHang) { if (!t.remote && t.mode === 'race') { hit = t; miss = t.inv > 0; } else b.life = Math.min(b.life, 2.5); } }
     } else {
       if (!b.kind) { b.s += b.v * dt; if (W.arena) { b.s = wrapS(W.arena.L, b.s); if (b.tg != null) aimStep(W.arena.L, b, R.racers.find((o) => o.id === b.tg && o.mode === 'race'), dt); } else if (b.path === 1 && b.s > W.short.len) { b.path = 0; b.s = W.sB + (b.s - W.short.len); b.d += W.dB0; } }
-      for (const r of R.racers) if (!r.remote && r.id !== b.owner && r.path === b.path && r.mode === 'race' && r.inv <= 0 && Math.abs(W.arena ? ringDs(W.arena.L, b.s, r.s) : r.s - b.s) < 1.7 && Math.abs(r.d - b.d) < 1.25 && r.h < 1.3) { hit = r; break; }
+      for (const r of R.racers) if (!r.remote && r.id !== b.owner && r.path === b.path && r.mode === 'race' && r.inv <= 0 && !(r.out > 0) && Math.abs(W.arena ? ringDs(W.arena.L, b.s, r.s) : r.s - b.s) < 1.7 && Math.abs(r.d - b.d) < 1.25 && r.h < 1.3) { hit = r; break; }
     }
     const blocked = hit && (hit.shield || miss);
     if (hit) R.out.push(['h', b, blocked ? 1 : 0]);
@@ -783,6 +806,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     else if (hit) { hit.wob = T.wobbleTime; hit.v *= 0.75; hit.boost = 0; hit.ev.push('hit'); if (b.owner === pl.id) pl.ev.push('raak'); }
     if (hit && !blocked && W.spel === 'koning') kickOut(hit);
     if (hit && !blocked && W.arena) { hit.inv = FEEST.INV; const ow = R.racers.find((o) => o.id === b.owner); if (ow && !ow.remote && !W.spel) scorePoint(ow); }   // sneeuwbalfeest: een punt voor de gooier (online telt zijn eigen toestel het, zie main.js) en even onraakbaar
+    if (hit && !blocked && W.spel === 'ballon') ballonPop(R, hit, R.racers.find((o) => o.id === b.owner));   // ballonnengevecht: een ballon kapot, een punt voor de gooier (online: zie main.js)
     if (!hit && !b.kind && R.pops && ballPop(R, b)) { R.balls.splice(i, 1); continue; }   // sneeuwpoppenjacht: een bal die een sneeuwpop raakt
     if (hit || b.life <= 0) R.balls.splice(i, 1);
   }
