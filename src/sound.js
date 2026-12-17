@@ -7,7 +7,7 @@
 //
 // buildSounds(ctx, out) werkt ook op een OfflineAudioContext: zo rekent test/geluid.mjs elk geluid uit en kijkt het na of er iets klinkt.
 
-// Echte kinderstemmen (AI, Higgsfield), als mp3 in src/stemmen/; esbuild zet ze als base64 in het spel (loader .mp3).
+// Echte kinderstemmen (AI: eerst Higgsfield, sinds 17 dec deels ElevenLabs), als mp3 in src/stemmen/; esbuild zet ze als base64 in het spel (loader .mp3).
 import v_avEnd from './stemmen/avEnd.mp3';
 import v_boost from './stemmen/boost.mp3';
 import v_brakeEmpty from './stemmen/brakeEmpty.mp3';
@@ -23,12 +23,18 @@ import v_pushed from './stemmen/pushed.mp3';
 import v_raak from './stemmen/raak.mp3';
 import v_slip from './stemmen/slip.mp3';
 import v_trickland from './stemmen/trickland.mp3';
+// ElevenLabs-stemmen (17 dec, Andy koos ze): soms meer dan één versie, dan kiest voice() er telkens één.
+import v_jump2 from './stemmen/jump2.mp3';
+import v_push2 from './stemmen/push2.mp3';
+import v_push3 from './stemmen/push3.mp3';
+import v_raak2 from './stemmen/raak2.mp3';
+import v_raak3 from './stemmen/raak3.mp3';
 // Kerstmanpak (17 dec, ElevenLabs): "Ho ho ho!" bij de start, "Ho-ho!" bij een boost, "Ho ho!" als je iemand inhaalt, "Ho ho hooo!" als je wint.
 import k_start from './stemmen/kerst-start.mp3';
 import k_boost from './stemmen/kerst-boost.mp3';
 import k_inhalen from './stemmen/kerst-inhalen.mp3';
 import k_winst from './stemmen/kerst-winst.mp3';
-const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, buried: v_buried, crash: v_crash, fall: v_fall, finish: v_finish, hit: v_hit, item: v_item, jump: v_jump, push: v_push, pushed: v_pushed, raak: v_raak, slip: v_slip, trickland: v_trickland, 'kerst-start': k_start, 'kerst-boost': k_boost, 'kerst-inhalen': k_inhalen, 'kerst-winst': k_winst };
+const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, buried: v_buried, crash: v_crash, fall: v_fall, finish: v_finish, hit: v_hit, item: v_item, jump: v_jump, push: v_push, pushed: v_pushed, raak: v_raak, slip: v_slip, trickland: v_trickland, jump2: v_jump2, push2: v_push2, push3: v_push3, raak2: v_raak2, raak3: v_raak3, 'kerst-start': k_start, 'kerst-boost': k_boost, 'kerst-inhalen': k_inhalen, 'kerst-winst': k_winst };
 
 import { createMusic } from './music.js';
 
@@ -234,7 +240,8 @@ export function createSound() {
     if (t < talkUntil && !BIG[name]) return;
     const gap = GAP[name] || 0.8; if (lastVoice[name] != null && t - lastVoice[name] < gap) return;
     lastVoice[name] = t;
-    const buf = SAMPLES[SAMPLE_OF[name] || name];
+    const base = SAMPLE_OF[name] || name, alt = VARIANTS[base];
+    const buf = SAMPLES[alt ? alt[Math.floor(Math.random() * alt.length)] : base] || SAMPLES[base];
     if (buf) { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = 0.75; src.connect(g).connect(master); src.start(t + 0.03); talkUntil = t + buf.duration; music.duck(0.55, buf.duration); return; }
     talkUntil = t + 0.7; fn(t + 0.04);
   }
@@ -242,6 +249,7 @@ export function createSound() {
   // Echte kinderstemmen: zitten in het spel zelf (VOICE_MP3), worden bij de eerste aanraking één keer omgezet. Lukt dat niet, dan blijft
   // het stripfiguur-gebrabbel hierboven.
   const SAMPLES = {};
+  const VARIANTS = { jump: ['jump', 'jump2'], push: ['push', 'push2', 'push3'], raak: ['raak', 'raak2', 'raak3'] };
   const SAMPLE_OF = { ravine: 'fall', pad: 'boost', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
   let voicesAsked = false;
   function loadVoices() {
