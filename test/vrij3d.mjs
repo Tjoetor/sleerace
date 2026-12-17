@@ -34,7 +34,7 @@ let P = await device('&taal=nl&p=vrij');
   const w = await P.evaluate(() => { const g = window.__game; return { groot: g.R.stars.filter((q) => q.big).length, chalets: g.W.chalets.length }; });
   ok(w.groot === 5 && w.chalets === 3, `de wereld: ${w.groot} grote sterren, ${w.chalets} chalets`);
   const v = await P.evaluate(() => { const g = window.__game, el = document.getElementById('vrijKaart'); g.setAuto(false, true); g.start(); return { on: el.classList.contains('on'), n: el.children.length, txt: el.textContent, state: g.state, doel: document.getElementById('doel').classList.contains('hide') }; });
-  ok(v.on && v.n === 3 && v.state === 'count' && v.txt.includes('6 sneeuwlippen') && v.doel, 'vertrek: tijdens het aftellen staat het kaartje met de drie doelen in beeld');
+  ok(v.on && v.n === 4 && v.state === 'count' && v.txt.includes('6 sneeuwlippen') && v.txt.includes('1 duim = draaien') && v.doel, 'vertrek: tijdens het aftellen staat het kaartje met de trickregel en de drie doelen in beeld');
   await P.evaluate(() => { const g = window.__game; window.__rij(60, () => g.state === 'race' && g.player.time > 4.5); });
   await P.waitForTimeout(250);
   const na = await P.evaluate(() => ({ on: document.getElementById('vrijKaart').classList.contains('on'), doel: document.getElementById('doel').classList.contains('hide') }));
@@ -89,8 +89,8 @@ let P = await device('&taal=nl&p=vrij');
     const g = window.__game; g.setAuto(false, true); g.start(); let was = false, tap = 0, n = 0;
     for (let i = 0; i < 120 * 200 && g.state !== 'end'; i++) {
       const p = g.player, lucht = p.air && p.mode === 'race';
-      if (lucht && !was) tap = 8;   // net los: een tik
-      if (lucht) { g.setAuto(false, true); g.feet.l = tap > 4; g.feet.r = false; if (tap > 0) tap--; } else { g.feet.l = g.feet.r = false; g.setAuto(true, true); }
+      if (lucht && !was) tap = 40;   // net los (17 dec, trickrun): eerst los, dan een kwart seconde één duim = een 180, en weer lossen
+      if (lucht) { g.setAuto(false, true); g.feet.l = tap > 4 && tap < 34; g.feet.r = false; if (tap > 0) tap--; } else { g.feet.l = g.feet.r = false; g.setAuto(true, true); }
       was = lucht; g.tick(1 / 120);
       const t2 = g.vrij.list(p, g.R).find((x) => x.id === 't2'); n = Math.max(n, t2 ? t2.n : 0); if (t2 && t2.klaar) break;
     }

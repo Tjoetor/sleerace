@@ -43,7 +43,7 @@ const W = buildWorld('vrij'), P = W.paths[0], dt = 1 / 120, F = {};
 function rit(v, seed, SLORDIG, nr = 0) {
   const rr = rnd(900 + seed); Math.random = rnd(300 + seed); const R = createRace(W, 0), p = R.player; gridRace(R); goRace(R);
   const soorten = () => new Set(v.list(p, R).filter((g) => !g.klaar).map((g) => POOL.find((q) => q[0] === g.id)));
-  const inp = { l: false, r: false }; let t = 0, wasAir = false, tapT = 0, skip = -1, seenLine = -1, kant = -1;
+  const inp = { l: false, r: false }; let t = 0, wasAir = false, tapT = 0, plan = null, skip = -1, seenLine = -1, kant = -1;
   v.start(true);
   const bij = v.list().map((g) => g.id), focus = bij[nr % bij.length];
   while (!p.finished && t < 600) {
@@ -69,8 +69,10 @@ function rit(v, seed, SLORDIG, nr = 0) {
     for (const o of W.obstacles) { if (o.path !== 0 || o.mover) continue; const ds = o.s - p.s; if (ds > 0 && ds < Math.max(14, p.v * 0.7) && Math.abs(o.d - p.d) < 2.2) { want = o.d >= p.d ? -1 : 1; break; } }
     if (p.d < F.wl + 3.5) want = 1; else if (p.d > F.wr - 3.5) want = -1;
     inp.l = want < 0; inp.r = want > 0;
-    if (p.air && !wasAir) tapT = 0.06 + SLORDIG * 0.4 * rr();
-    if (p.air && tapT > 0) { tapT -= dt; if (tapT <= 0) inp.l = !inp.l; }
+    // in de lucht (17 dec, trickrun): eerst de duimen los, dan één duim (draaien) of twee (grab) even vasthouden en weer lossen.
+    // Een slordige rijder houdt soms te lang vast en crasht bij de landing.
+    if (p.air && !wasAir) { tapT = 0; plan = rr() < 0.3 ? { both: true, t: 0.35 + rr() * 0.4 } : { both: false, t: (rr() < 0.6 ? 0.35 : 0.7) + SLORDIG * 0.5 * rr() }; }
+    if (p.air && p.tk) { tapT += dt; inp.l = tapT > 0.05 && tapT < plan.t; inp.r = plan.both && inp.l; }
     wasAir = p.air;
     stepRace(R, inp, dt, T, S, t); t += dt;
     for (const e of p.ev) v.ev(e);

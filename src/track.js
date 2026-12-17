@@ -592,19 +592,24 @@ const MUUR = [
 // sturen en slierten sterren die een mooie lijn aanwijzen. Steile stukken en vlakke stukken wisselen af: spannend en ontspannend.
 // De splitsing met de shortcut (die elke wereld nodig heeft) ligt voorbij de finish, waar niemand komt.
 // ---------------------------------------------------------------------------
-const VRIJ_GROOT = [[400, -1], [1000, 1], [1530, -1], [2250, 1], [3130, -1]];   // [meter, kant]: grote sterren aan de bosrand
-const VRIJ_CHALETS = [[1380, -1, 15, 5], [2650, 1, 15, 5.2]];                    // [meter, kant, meter buiten de rand, grootte]
+// (17 dec, Andy koos "snelle trickrun": "enkel leuk als het snel gaat") De kom is korter (±2,6 km, ±90 s), overal steiler (geen vlakke rustpauzes
+// meer), heeft brede sneeuwruggen die je niet kan missen (elke 5 tot 8 s een sprong), twee natuurlijke halfpipes en een boslijn.
+const VRIJ_GROOT = [[420, -1], [820, 1], [1330, -1], [1960, 1], [2560, -1]];   // [meter, kant]: grote sterren aan de bosrand (niet in een halfpipe)
+const VRIJ_CHALETS = [[1240, -1, 15, 5], [2180, 1, 15, 5.2]];                   // [meter, kant, meter buiten de rand, grootte]
 const fr = (len, turn, slope, hw, x = {}) => ({ len, turn, c: slope > 0.36 ? 'black' : slope > 0.24 ? 'red' : 'blue', slope, hw, ...x });
 const VRIJ = [
   { len: 60, c: 'blue', hw: 16, slope: 0.12, mark: 'start' },
-  fr(140, 14, 0.2, 30), fr(260, -34, 0.27, 42), fr(180, 22, 0.16, 46), fr(240, 40, 0.34, 38),
-  fr(160, -18, 0.42, 30), fr(220, -36, 0.22, 44), fr(200, 28, 0.14, 46), fr(260, 30, 0.3, 40),
-  fr(180, -42, 0.38, 32), fr(240, -20, 0.2, 44), fr(220, 36, 0.26, 44), fr(160, 12, 0.44, 30),
-  fr(260, -30, 0.24, 42), fr(220, 34, 0.18, 46), fr(240, -26, 0.32, 38), fr(200, 20, 0.22, 42),
-  fr(180, -12, 0.3, 36), fr(160, 8, 0.14, 30), fr(120, 0, 0.06, 22),
+  fr(120, 10, 0.26, 30), fr(220, -30, 0.32, 40), fr(160, 18, 0.28, 44), fr(200, 30, 0.38, 38),
+  fr(140, -14, 0.42, 32), fr(220, -24, 0.3, 26, { zone: 'pipe' }), fr(180, 24, 0.34, 42), fr(200, 26, 0.36, 40),
+  fr(160, -30, 0.4, 34), fr(220, -14, 0.3, 26, { zone: 'pipe' }), fr(200, 30, 0.34, 44), fr(150, 10, 0.42, 34),
+  fr(200, -24, 0.32, 40), fr(140, 12, 0.24, 30), fr(100, 0, 0.1, 22),
   { len: 110, c: 'blue', hw: 16, slope: 0.01, mark: 'finish' },
   { len: 40, c: 'blue', slope: 0 }, ...forkLoop({ slope: 0 }), { len: 30, c: 'blue', slope: 0 },
 ];
+// boslijn: een gang van sparren (twee rijen, 9 m uit elkaar) die slingert, met een sliert sterren erin. [begin, lengte, kant]
+const VRIJ_BOS = [[1310, 150, 1], [2000, 140, -1]];
+// halfpipe: de randen lopen op tot een wand van PIPE.h meter over de buitenste PIPE.w meter
+export const PIPE = { h: 5, w: 11 };
 
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
@@ -704,7 +709,7 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
   vrij: {
-    name: t('Free ride'), btn: t('Free ride'), sub: t('één open poederkom, geen piste, geen klok'), hook: t('gewoon losgaan in de poeder'), free: true,
+    name: t('Free ride'), btn: t('Free ride'), sub: t('snelle poederkom vol sprongen en halfpipes'), hook: t("tricks, combo's en een medaille"), free: true,
     course: VRIJ,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
@@ -766,23 +771,46 @@ export function buildWorld(id = 'flachau') {
   // free ride: de kom vullen met sparren, sneeuwlippen, sterren en een paar boostplaten. Vast patroon (zelfde wereld voor iedereen, ook online).
   const lips = [], free = !!TR.free;
   if (free) {
-    let seed = 20261216; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, F = {};
-    const end = marks.finish - 60;
-    for (let s = 150; s < end; s += 16 + rnd() * 22) { main.at(s, F); const d = (rnd() * 2 - 1) * (F.wr - 6), n = rnd() < 0.3 ? 2 : 1; for (let k = 0; k < n; k++) obstacles.push({ path: 0, s: s + k * (3 + rnd() * 3), d: clamp(d + k * (rnd() < 0.5 ? -4 : 4), F.wl + 4, F.wr - 4), r: 0.7 }); }
-    for (let s = 230; s < end; s += 120 + rnd() * 110) { main.at(s, F); lips.push({ s: Math.round(s / DS) * DS, d: (rnd() * 2 - 1) * (F.wr - 12), ls: 8 + Math.round(rnd() * 2) * 2, ld: 6 + rnd() * 4, h: 1.2 + rnd() * 0.7 }); }
-    // sterren: slierten van 9 die slingeren; elke derde sliert loopt over een sneeuwlip
-    let k = 0;
-    for (let s = 120; s < end - 60; s += 95 + rnd() * 70, k++) {
-      main.at(s, F); const lip = k % 3 === 2 && lips.find((l) => l.s > s && l.s < s + 140), amp = 5 + rnd() * 7, d0 = lip ? lip.d : (rnd() * 2 - 1) * (F.wr - 14), s0 = lip ? lip.s - 40 : s, ph = rnd() * 6.28;
-      for (let i = 0; i < 9; i++) stars.push({ s: s0 + i * 7, d: lip ? d0 : clamp(d0 + Math.sin(ph + i * 0.55) * amp, F.wl + 5, F.wr - 5), line: k, up: lip ? 2.6 * Math.max(0, 1 - Math.abs(i - 6.6) / 2.6) : 0 });   // boven een lip hangen de sterren in de boog van je sprong
+    let seed = 20261217; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, F = {};
+    const end = marks.finish - 60, pipes = zones.filter((z) => z.kind === 'pipe');
+    const inPipe = (s, m = 0) => pipes.some((z) => s > z.s0 - m && s < z.s1 + m);
+    const bosC = (b, s) => { main.at(s, F); return b[2] * (Math.min(F.wr, -F.wl) - 17) + Math.sin((s - b[0]) / 22) * 4; };   // midden van de boslijn
+    const inBos = (s, d, m) => VRIJ_BOS.some((b) => s > b[0] - 8 && s < b[0] + b[1] + 8 && Math.abs(d - bosC(b, s)) < m);
+    // losse sparren: minder dan vroeger (je rijdt nu veel sneller), niet in een halfpipe en niet in de boslijn
+    for (let s = 150; s < end; s += 26 + rnd() * 30) {
+      main.at(s, F); const d = (rnd() * 2 - 1) * (F.wr - 6), n = rnd() < 0.3 ? 2 : 1;
+      if (inPipe(s, 10)) continue;
+      for (let k = 0; k < n; k++) { const dd = clamp(d + k * (rnd() < 0.5 ? -4 : 4), F.wl + 4, F.wr - 4); if (!inBos(s, dd, 11)) obstacles.push({ path: 0, s: s + k * (3 + rnd() * 3), d: dd, r: 0.7 }); }
     }
-    for (let s = 420; s < end; s += 520 + rnd() * 200) { main.at(s, F); pads.push({ s, d: (rnd() * 2 - 1) * (F.wr - 14) }); }
-    // (17 dec, doelen in free ride) vijf grote sterren, verstopt langs de bosrand: om te ontdekken. Na de slierten toegevoegd, zodat het
-    // vaste patroon van de rest (ook online, ook op een ouder toestel) niet verschuift.
+    // de boslijn: twee rijen sparren, om de 9 tot 12 m, een gang van 13 m breed die slingert (smaller: de camera zat in de takken)
+    for (const b of VRIJ_BOS) for (let s = b[0]; s < b[0] + b[1]; s += 9 + rnd() * 3) { const c = bosC(b, s); for (const o of [-6.5, 6.5]) obstacles.push({ path: 0, s: s + rnd() * 2, d: c + o + (rnd() - 0.5) * 0.8, r: 0.7 }); }
+    // sneeuwruggen: breed (je mist ze niet), om de 150 tot 210 m = elke 5 tot 8 s een sprong. Om de drie een dropje: lang oplopen, hoog, steil af.
+    for (let s = 200, k = 0; s < end - 40; s += 150 + rnd() * 60, k++) {
+      const pz = pipes.find((z) => s > z.s0 - 25 && s < z.s1 + 25);
+      if (pz) {   // in een halfpipe: één rug in het midden, tussen de wanden
+        const sm = (pz.s0 + pz.s1) / 2; main.at(sm, F); const half = (F.wr - F.wl) / 2;
+        lips.push({ s: Math.round(sm / DS) * DS, d: (F.wr + F.wl) / 2, ls: 12, ld: half - PIPE.w - 1, h: 1.8, drop: false });
+        s = sm + 150 - 150 + rnd() * 20; continue;
+      }
+      main.at(s, F); let half = (F.wr - F.wl) / 2, mid = (F.wr + F.wl) / 2; const drop = k % 3 === 2;
+      const bos = VRIJ_BOS.find((b) => s > b[0] - 30 && s < b[0] + b[1] + 15);
+      if (bos) { mid -= bos[2] * half * 0.4; half *= 0.5; }   // naast de boslijn: een smallere rug aan de andere kant
+      lips.push({ s: Math.round(s / DS) * DS, d: mid + (rnd() * 2 - 1) * half * 0.15, ls: drop ? 20 : 10 + Math.round(rnd() * 2) * 2, ld: half * (0.7 + rnd() * 0.15), h: drop ? 2.1 + rnd() * 0.4 : 1.5 + rnd() * 0.5, drop });
+    }
+    // sterren: slierten van 9 die slingeren; elke derde sliert loopt over een sneeuwrug, en door elke boslijn loopt er een
+    let k = 0;
+    for (let s = 110; s < end - 60; s += 70 + rnd() * 45, k++) {
+      main.at(s, F); const lip = k % 3 === 2 && lips.find((l) => l.s > s && l.s < s + 140), amp = 3 + rnd() * 4, d0 = lip ? lip.d : (rnd() * 2 - 1) * (F.wr - 14), s0 = lip ? lip.s - 40 : s, ph = rnd() * 6.28;
+      if (VRIJ_BOS.some((b) => s0 + 60 > b[0] && s0 < b[0] + b[1])) continue;
+      for (let i = 0; i < 9; i++) stars.push({ s: s0 + i * 7, d: lip ? d0 : clamp(d0 + Math.sin(ph + i * 0.3) * amp, F.wl + 5, F.wr - 5), line: k, up: lip ? 2.6 * Math.max(0, 1 - Math.abs(i - 6.6) / 2.6) : 0 });   // boven een rug hangen de sterren in de boog van je sprong
+    }
+    for (const b of VRIJ_BOS) { k++; for (let i = 0; i < 12; i++) { const s = b[0] + 10 + i * (b[1] - 20) / 11; stars.push({ s, d: bosC(b, s), line: k, up: 0 }); } }
+    for (let s = 420; s < end; s += 450 + rnd() * 150) { if (inPipe(s, 10)) continue; main.at(s, F); pads.push({ s, d: (rnd() * 2 - 1) * (F.wr - 14) }); }
+    // vijf grote sterren, verstopt langs de bosrand: om te ontdekken
     for (const [s, side] of VRIJ_GROOT) { main.at(s, F); stars.push({ s, d: side < 0 ? F.wl + 7 : F.wr - 7, line: 900 + stars.length, up: 0.5, big: true }); }
-    // geen boom op een lip, een ster of een plaat, en geen boom vlak na een lip (daar land je)
+    // geen boom op een rug, een ster of een plaat, en geen boom vlak na een rug (daar land je)
     const near = (o, q, ds, dd) => q.s - o.s < ds[1] && q.s - o.s > ds[0] && Math.abs(o.d - q.d) < dd;
-    for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; if (lips.some((l) => near(l, o, [-10, 45], 9)) || stars.some((q) => near(q, o, [-6, 6], 3.2)) || pads.some((q) => near(q, o, [-10, 16], 5.5))) obstacles.splice(i, 1); }
+    for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; if (lips.some((l) => near(l, o, [-10, 55], l.ld + 2)) || stars.some((q) => near(q, o, [-6, 6], 3.2)) || pads.some((q) => near(q, o, [-10, 16], 5.5))) obstacles.splice(i, 1); }
   }
 
   return {
@@ -799,7 +827,7 @@ export function buildWorld(id = 'flachau') {
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
-    night: !!TR.night, free, lips,
+    night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1 })),
     massa: !!TR.massa,
     spel: TR.spel || null,   // feestspel in de ring: null = sneeuwbalfeest, 'koning' of 'jacht'
     arena: TR.arena ? (() => { const L = FEEST[0].len, R = L / (2 * Math.PI), A = {}; main.at(0, A); return { L, R, hw: FEEST[0].hw, x: A.x + Math.cos(A.th) * R, z: A.z + Math.sin(A.th) * R }; })() : null,
@@ -849,7 +877,17 @@ export function reliefH(W, s, d) {
   // In de rijrichting blijft alles lang en flauw: je deint erover, je wordt er niet af gegooid.
   h += 0.5 * (1 + Math.sin(d / 3.1 + 2.4 * Math.sin(s / 37) + 0.9 * Math.sin(d / 12 + s / 90))) + 0.32 * (1 + Math.sin(s / 9.5 + d / 6.3) * Math.sin(d / 5.2 - s / 26 + 0.8));
   for (const l of W.lips) { const u = (s - l.s) / l.ls; if (u <= -1 || u >= 0.45) continue; const v = (d - l.d) / l.ld; if (v <= -1 || v >= 1) continue; h += l.h * (u < 0 ? (1 + u) * (1 + u) : cbump(u / 0.45)) * cbump(v); }   // hol oplopen (je blijft aan de grond tot op de rand), dan kort afbreken: een schansje van sneeuw
-  return h * fade;
+  return h * fade + pipeH(W, s, d);
+}
+// Natuurlijke halfpipe (17 dec): in een smal stuk van de kom lopen beide randen hol op tot een wand van PIPE.h meter. sim.js duwt je ervan terug.
+export function pipeH(W, s, d) {
+  for (const z of W.pipes || []) {
+    if (s <= z.s0 || s >= z.s1) continue;
+    const P = W.main, i = clamp(Math.round(s / DS), 0, P.n - 1), wr = P.wr[i], wl = P.wl[i], half = (wr - wl) / 2, mid = (wr + wl) / 2;
+    const x = clamp((Math.abs(d - mid) - (half - PIPE.w)) / PIPE.w, 0, 1);
+    return PIPE.h * x * x * ss((s - z.s0) / 35) * ss((z.s1 - s) / 35);
+  }
+  return 0;
 }
 export function mogulH(W, path, s, d) {
   let h = W.free && path === 0 ? reliefH(W, s, d) : 0;

@@ -1,7 +1,7 @@
 import { DS } from './track.js';
 import { feestWoord, koningZone, koningT, ringDs, KONING } from './feest.js';
 import { STAGE } from './tune.js';
-import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
+import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 const CSSCOL = ['var(--blue)', 'var(--red)', 'var(--black)'];
 const NAME = [t('BLAUW'), t('ROOD'), t('ZWART')];
@@ -92,7 +92,7 @@ export function createHud(W, R) {
   // free ride: geen plaats, geen pistekleur, geen itemvak; wel een sterrenteller
   const starEl = $('stars'), starN = $('starN');
   if (starEl) starEl.classList.toggle('hide', !W.free);
-  if (W.free) { $('piste').classList.add('hide'); document.getElementById('stage').classList.add('vrij'); }
+  if (W.free) { $('piste').classList.add('hide'); document.getElementById('stage').classList.add('vrij'); const sm = el.dist.nextElementSibling; if (sm) sm.textContent = t('trickpunten'); }   // free ride: bovenaan je trickpunten in plaats van de afstand
   let bannerT = 0, mapT = 0, splitT = 0; const last = {}, spk = $('spk');
   const set = (k, node, v) => { if (last[k] !== v) { last[k] = v; node.textContent = v; return true; } return false; };
   const pct = (v) => Math.round(v * 100);
@@ -127,7 +127,17 @@ export function createHud(W, R) {
       { const on = r.av != null; if (last.av !== on) { last.av = on; document.getElementById('av').classList.toggle('hide', !on); } if (on) set('avM', document.getElementById('avM'), String(Math.max(0, Math.round(r.s - r.av)))); }
       // lawine dichtbij: het beeld sneeuwt dicht van onder en van opzij, en de meter wordt rood onder 12 m
       { const gap = r.av != null ? r.s - r.av : 99, fog = r.av != null ? Math.round(Math.min(1, Math.max(0, 1 - gap / 30)) * 0.85 * 20) / 20 : 0; if (last.fog !== fog) { last.fog = fog; const f = document.getElementById('avfog'); if (f) f.style.opacity = String(fog); } const close = gap < 12; if (last.avClose !== close) { last.avClose = close; document.getElementById('av').classList.toggle('close', close); } }
-      if (W.arena) feestHud(R, r); else set('dist', el.dist, dec(Math.max(0, W.total - r.prog) / 1000) + ' km');
+      if (W.arena) feestHud(R, r);
+      else if (W.free) {   // free ride (trickrun): de score groot bovenaan, de combo eronder, en boven je duimen wat ze in de lucht doen
+        if (set('dist', el.dist, big(r.trickPts || 0)) && r.trickPts) { el.dist.classList.remove('tik'); void el.dist.offsetWidth; el.dist.classList.add('tik'); }
+        const c = r.combo ? Math.min(5, r.combo + 1) : 0;
+        if (last.combo !== c) { const up = c > (last.combo || 0); last.combo = c; const ce = $('combo'); ce.classList.toggle('hide', !c); if (c) { ce.textContent = t('COMBO x{0}', c); ce.classList.remove('up'); if (up) { void ce.offsetWidth; ce.classList.add('up'); } } }
+        const tk = r.tk && r.air, n = tk ? (feet.l ? 1 : 0) + (feet.r ? 1 : 0) : 0, tl = n === 2 ? t('GRAB') : n === 1 ? t('DRAAIEN') : '';
+        const lt = feet.l && tl ? tl : '', rt = feet.r && tl ? tl : '';
+        if (last.ftl !== lt) { last.ftl = lt; if (lt) el.footL.dataset.t = lt; else delete el.footL.dataset.t; }
+        if (last.ftr !== rt) { last.ftr = rt; if (rt) el.footR.dataset.t = rt; else delete el.footR.dataset.t; }
+      }
+      else set('dist', el.dist, dec(Math.max(0, W.total - r.prog) / 1000) + ' km');
       // het kaartje 10x per seconde bijwerken is genoeg: elk beeld 12 bolletjes verplaatsen laat Safari het hele kaartje telkens opnieuw tekenen
       if ((mapT -= dt) <= 0 || dots.size !== R.racers.length) { mapT = 0.1; dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o); ghostDot(R.ghost); }
       if (dots.size > R.racers.length) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.g.remove(); dots.delete(id); }
@@ -160,7 +170,7 @@ export function createHud(W, R) {
       if (splitT > 0) { splitT -= dt; if (splitT <= 0 && spk) spk.classList.remove('on'); }
     },
     layout,
-    banner(text, secs = 1.1, cls = '') { el.banner.textContent = text; el.banner.className = 'banner show ' + cls; bannerT = secs; },
+    banner(text, secs = 1.1, cls = '', sub = '') { el.banner.textContent = text; if (sub) { const s = document.createElement('small'); s.textContent = sub; el.banner.appendChild(s); } el.banner.className = 'banner show ' + cls; bannerT = secs; },
     // tussentijd tegen je spookrijder: een pilletje naast de klok, groen = jij bent sneller, rood = trager. Alleen de tekst en de klasse wisselen.
     split(text, snel, secs = 3) { if (!spk) return; spk.textContent = text; spk.className = 'on' + (snel ? '' : ' traag'); splitT = secs; },
     splitOff() { splitT = 0; if (spk) spk.classList.remove('on'); },

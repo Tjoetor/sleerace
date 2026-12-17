@@ -142,6 +142,12 @@
   .banner { position:absolute; left:50%; top:30%; transform:translate(-50%,-50%) scale(.6); font-size:6em; font-weight:900; letter-spacing:.02em; opacity:0; transition:opacity .15s, transform .15s; -webkit-text-stroke:.06em #16202e; paint-order:stroke fill; white-space:nowrap; }
   .banner.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
   .banner.crash { color:#ff5a4f; } .banner.go { color:var(--yellow); } .banner.count { font-size:10em; }
+  .banner small { display:block; margin-top:.15em; font-size:.42em; color:#fff; -webkit-text-stroke:.1em #16202e; text-align:center; }   /* free ride: wat de trick opleverde */
+  #combo { display:table; margin:.55em auto 0; padding:.32em .9em; border-radius:2em; background:linear-gradient(#ffe066,#ffb21f); color:#3a2205; border:.14em solid #fff; font-size:1.25em; font-weight:900; letter-spacing:.04em; text-shadow:none; box-shadow:0 .2em .8em rgba(255,170,30,.55); }
+  #combo.up { animation:doelPop .4s ease-out; }
+  .vrij .fin b.tik { animation:starpop .28s ease-out; display:inline-block; }
+  .foot[data-t]::before { content:attr(data-t); position:absolute; top:-.9em; left:50%; transform:translateX(-50%); padding:.25em .7em; border-radius:2em; background:#16202e; color:#fff; font-size:.95em; letter-spacing:.06em; white-space:nowrap; }
+  .foot[data-t] { border-color:var(--yellow); box-shadow:0 0 0 .5em rgba(255,201,40,.35), 0 0 2.2em rgba(255,201,40,.8); }
 
   .screen { position:absolute; inset:0; display:grid; place-items:center; background:rgba(15,23,34,.55); text-align:center; padding:1em; }
   .screen.solid { background:#0f1722; }
@@ -210,6 +216,10 @@
   .pauseBtn svg { width:1.7em; height:1.7em; }
   button.danger { color:#ffb4a8; border-color:#ffb4a8; } #meDelMsg { color:#ffb4a8; font-weight:800; }
   #pausePop { z-index:40; } #pausePop .card { text-align:center; min-width:22em; } #pausePop h3 { font-size:2.4em; margin:.1em 0; } #psNote { font-weight:800; opacity:.85; margin:.2em 0 .8em; }
+  #resMed { display:flex; gap:.6em; justify-content:center; margin:.5em 0 .2em; }   /* free ride: de drie medailles, wat je haalde in kleur */
+  #resMed > div { min-width:6.4em; padding:.4em .6em; border-radius:.9em; background:rgba(255,255,255,.08); color:rgba(255,255,255,.5); font-weight:900; line-height:1.1; }
+  #resMed b { display:block; font-size:1.25em; } #resMed small { font-size:.8em; }
+  #resMed .brons.on { background:#cd7f32; color:#2a1a05; } #resMed .zilver.on { background:#d4dce8; color:#1d2633; } #resMed .goud.on { background:#ffd84a; color:#3a2205; box-shadow:0 0 1.2em rgba(255,216,74,.7); }
   #resRec { margin:.1em 0 0; font-weight:900; font-size:1.2em; opacity:.85; min-height:0; } #resRec.new { color:var(--yellow); opacity:1; font-size:1.5em; }
   .pk .rec { position:absolute; top:.5em; left:.5em; padding:.15em .5em; border-radius:.5em; background:rgba(18,28,44,.85); color:var(--yellow); font-size:.85em; font-weight:900; }
   #resPts { width:24em; max-width:100%; margin:.6em auto 0; font-size:1.3em; font-weight:800; text-align:left; }
@@ -232,6 +242,7 @@
   .pk.vrij .pt small.dl { height:auto; min-height:2.3em; max-height:3.5em; } .pk .pt small.dl svg.vi { width:.95em; height:.95em; }
   .vk { position:absolute; left:50%; top:6.3em; transform:translateX(-50%); display:flex; gap:.5em; opacity:0; visibility:hidden; transition:opacity .5s, visibility 0s .5s; pointer-events:none; }
   .vk.on { opacity:1; visibility:visible; transition:opacity .5s; } .inMenu .vk { display:none; }
+  .vk { flex-wrap:wrap; justify-content:center; width:min(92vw, 50em); } .vk span.tr { flex-basis:100%; justify-content:center; background:linear-gradient(#ffe066,#ffb21f); color:#3a2205; border-color:#fff; white-space:normal; text-align:center; }   /* trickrun: de regel in één zin, boven de doelen */
   .vk span { display:inline-flex; align-items:center; gap:.35em; padding:.32em .8em .32em .6em; border-radius:2em; background:rgba(18,28,44,.62); border:.14em solid rgba(255,255,255,.6); font-weight:900; font-size:1.1em; white-space:nowrap; }
   .vk span.on { background:#23b26d; border-color:#fff; }
   #psVrij { display:grid; gap:.35em; margin:0 0 1em; text-align:left; }
@@ -532,7 +543,7 @@
   <div class="hud">
     <div class="stars shadow hide" id="stars"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l5.9 12.600 13.600 1.700-10 9.500 2.600 13.600L24 34.700 11.900 41.400l2.600-13.600-10-9.500 13.600-1.700z" fill="#ffd23a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg><b id="starN">0</b></div>
     <div class="left shadow"><div class="pos" id="pos"><b id="rank">7</b><sup>e</sup><span id="rankOf">van 13 sleeën</span><div class="gain hide" id="gain"></div></div><span id="piste">BLAUW</span></div>
-    <div class="fin shadow" id="fin"><b id="dist">2,5 km</b><small>tot de finish</small><span id="doel" class="hide"></span></div>
+    <div class="fin shadow" id="fin"><b id="dist">2,5 km</b><small>tot de finish</small><span id="combo" class="hide"></span><span id="doel" class="hide"></span></div>
     <div class="vk" id="vrijKaart"></div>
     <div class="av hide" id="av">LAWINE <b id="avM">45</b> m</div>
     <div class="avfog" id="avfog"></div>
@@ -609,6 +620,7 @@
       <h2 id="resPlace">FINISH!</h2>
       <div class="big" id="resTime">0:00.0</div>
       <p id="resRec"></p>
+      <div id="resMed" class="hide"></div>
       <div id="resStats"></div>
       <p id="resInfo"></p>
       <div id="resDoel" class="hide"></div>

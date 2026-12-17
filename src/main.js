@@ -18,10 +18,11 @@ import { createSpook } from './spook.js';
 import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
+import { MEDALS, medalOf, trickName } from './trick.js';
 import { FEEST, feestPunten, feestWoord, wrapS } from './feest.js';
 const MASSA_N = 30;   // massastart: zoveel sleeën (ontwerpcheck: met 30 beginnen, pas naar 50 als het op de iPhone vlot blijft)
 
-import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
+import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
 if (STAGE >= 5) loadStored();
@@ -119,7 +120,7 @@ let vkOn = false, vpTot = 0;
 player.goudSpoor = goudSpoor();
 const vrijPil = (g) => `<span class="${g.klaar ? 'on' : ''}">${g.klaar ? VINK : g.icon}${g.kort}</span>`;
 function vrijKaart(on) {   // het kaartje bij het vertrek: tijdens het aftellen en de eerste tellen van de rit
-  const el = $('vrijKaart'); if (on) el.innerHTML = vrij.list().map(vrijPil).join('');
+  const el = $('vrijKaart'); if (on) el.innerHTML = `<span class="tr">${t('In de lucht: 1 duim = draaien, 2 = grab. Los vóór de landing!')}</span>` + vrij.list().map(vrijPil).join('');
   vkOn = on; el.classList.toggle('on', on);
 }
 function vrijHit(ids) {   // onderweg een doel gehaald: geen banner, alleen het vinkje en een zachte ting
@@ -342,13 +343,16 @@ function feestEind(pts) {
 function finish() {
   doelUi(auto ? null : goals.finish(place, player.finished));
   const ve = vrij ? vrij.end(player, player.finished) : null;   // doelen in free ride: wat er in deze rit gehaald is
-  $('resStats').innerHTML = '';   // alleen de gewone solorace vult de cijfers hieronder
+  $('resStats').innerHTML = ''; $('resMed').classList.add('hide');   // alleen de gewone solorace vult de cijfers hieronder; de medailles alleen free ride
   let pts = auto ? null : racePoints(place, nTricks, nSlides, player.pushOff || 0);   // de stuurautomaat (tests, demo) verdient niets
   if (pts && W.arena) { const rows = feestPunten(place, player.pts, W.spel).map(([s, n]) => [t(s, s.includes('plaats') ? ord(place) : player.pts), n]); pts = { rows, total: rows.reduce((a, r) => a + r[1], 0) }; }
   const nLines = W.free ? Object.values(R.lineN || {}).filter((n) => n >= 9).length : 0;   // hele slierten van 9 sterren
   if (pts && W.free) {   // free ride (Andy 17 dec: "te makkelijke manier om veel punten te verzamelen"): 5 per rit, sterren en tricks geven geen winkelpunten meer
     const rows = [[t('Uitgereden'), 5]];
     if (ve && ve.pts) rows.push([t(ve.fresh.length === 1 ? '{0} doel gehaald' : '{0} doelen gehaald', Math.max(1, ve.fresh.length)), ve.pts]);
+    // medaille (trickpunten in één rit): elke medaille betaalt één keer, de eerste keer dat je ze haalt
+    const m = medalOf(player.trickPts || 0), had = Number(store('sleerace.medaille')) || 0;
+    if (m > had) { for (let i = had; i < m; i++) rows.push([t('Nieuw: {0}', t(MEDALS[i].id.toUpperCase())), MEDALS[i].pts]); store('sleerace.medaille', String(m)); }
     pts = { rows, total: rows.reduce((a, r) => a + r[1], 0) };
   }
   if (pts) earn(pts.total);
@@ -362,14 +366,16 @@ function finish() {
   }
   if (CUP && !W.arena) return cupFinish(pts);
   if (W.arena && !ONLINE) return feestEind(pts);
-  if (W.free && !ONLINE) {   // free ride: het eindscherm telt je sterren; je record is je meeste sterren
-    const was = Number(store('sleerace.sterren')) || 0, best = !auto && R.starN > was;
-    if (best) store('sleerace.sterren', String(R.starN));
+  if (W.free && !ONLINE) {   // free ride (trickrun, 17 dec): het eindscherm telt je trickpunten en toont je medaille; je record is je hoogste score
+    const sc = player.trickPts || 0, was = Number(store('sleerace.trickrecord')) || 0, best = !auto && sc > was && sc > 0;
+    if (best) store('sleerace.trickrecord', String(sc));
     $('resPlace').textContent = t('FREE RIDE');
-    $('resTime').textContent = t('{0} van {1} sterren', R.starN, R.stars.length);
-    $('resRec').textContent = best ? (was ? t('NIEUW STERRENRECORD! (was {0})', was) : t('EERSTE STERRENRECORD!')) : was ? t('Record: {0} sterren', was) : '';
+    $('resTime').textContent = t('{0} trickpunten', big(sc));
+    $('resRec').textContent = best ? (was ? t('NIEUW RECORD! (was {0})', big(was)) : t('EERSTE RECORD!')) : was ? t('Record: {0}', big(was)) : '';
     $('resRec').classList.toggle('new', best);
-    $('resInfo').textContent = [t('top {0} km/u', Math.round(player.topV * 3.6)), t(nLines === 1 ? '{0} hele sliert' : '{0} hele slierten', nLines), t(player.crashes === 1 ? '{0} crash' : '{0} crashes', player.crashes), fmtTime(player.time)].join(' · ');
+    const m = medalOf(sc); $('resMed').innerHTML = MEDALS.map((x, i) => `<div class="${x.id}${i < m ? ' on' : ''}"><b>${t(x.id.toUpperCase())}</b><small>${big(x.min)}</small></div>`).join(''); $('resMed').classList.remove('hide');
+    $('resInfo').textContent = [...(player.bestCombo > 1 ? [t('beste combo x{0}', Math.min(5, player.bestCombo))] : []), t('{0} van {1} sterren', R.starN, R.stars.length), t('top {0} km/u', Math.round(player.topV * 3.6)), t(player.crashes === 1 ? '{0} crash' : '{0} crashes', player.crashes), fmtTime(player.time)].join(' · ');
+    if (m) party(m === 3 ? 70 : 40);
     $('resPts').innerHTML = pts ? pts.rows.map(([t, n]) => `<div><span>${t}</span><b>+${n}</b></div>`).join('') + `<div class="tot"><span>${t('Samen')}</span><b>${COIN}+${pts.total}</b></div>` : '';
     $('resPts').classList.toggle('veel', !!pts && pts.rows.length > 3);   // veel regels (slierten, tricks, doelen): op een laag scherm in twee kolommen
     $('resTime').classList.add('txt'); $('banner').classList.remove('show'); $('endScr').classList.remove('hide'); return;
@@ -924,19 +930,23 @@ function tick(dt) {
     } else player.rankWas = 99;
     for (const ev of player.ev) {
       snd.ev(ev); coach.ev(ev, player); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); } if (vrij) vrij.ev(ev);
-      if (ev === 'crash') hud.banner(t('CRASH!'), 1.2, 'crash');
+      if (ev === 'crash') { if (player.crashCause === 'landing') hud.banner(t('NIET GELOST!'), 1.4, 'crash', t('los je duimen vóór de landing')); else hud.banner(t('CRASH!'), 1.2, 'crash'); }
+      else if (ev === 'spin180') { const h = Math.round(Math.abs(player.spin) * 2); hud.banner(String(h * 180), 0.7, 'go'); snd.ev('gate'); }   // free ride: elke halve draai
+      else if (ev === 'grab') hud.banner(t('GRAB!'), 0.7, 'go');
+      else if (ev === 'tricknet') { const k = player.trickLast; nTricks++; hud.banner(t('NETTE LANDING!'), 1.2, 'go', trickName(k) + ' +' + big(k.pts) + (k.mult > 1 ? ' · x' + k.mult : '')); snd.ev(k.mult >= 3 ? 'starline' : 'raak'); }
+      else if (ev === 'comboOut') hud.banner(t('COMBO WEG'), 0.8, 'crash', t('spring sneller weer'));
       else if (ev === 'fall') hud.banner(t('DE AFGROND IN!'), 1.6, 'crash');
       else if (ev === 'pushed') hud.banner(t('GEDUWD!'), 0.8, 'crash');
       else if (ev === 'push') hud.banner(t('DUW!'), 0.6, 'go');
       else if (ev === 'shortcut') { usedShort = true; hud.banner(t('SHORTCUT!'), 1.1, 'go'); }
       else if (ev === 'back') { usedShort = false; hud.banner(t('OPNIEUW KIEZEN!'), 1.6, 'crash'); view.resetCamera(); }
-      else if (ev === 'jump') hud.banner(t('SPRONG!'), 0.7, 'go');
-      else if (ev === 'crest') hud.banner(t('LOS!'), 0.6, 'go');
+      else if (ev === 'jump' && !W.free) hud.banner(t('SPRONG!'), 0.7, 'go');   // free ride: in de lucht toont de banner je trick
+      else if (ev === 'crest' && !W.free) hud.banner(t('LOS!'), 0.6, 'go');
       else if (ev === 'boost') { nSlides++; hud.banner(t('BOOST!'), 0.7, 'go'); }
       else if (ev === 'brakeEmpty') hud.banner(t('REM LEEG!'), 1.1, 'crash');
       else if (ev === 'rocket') hud.banner(t('RAKETSTART!'), 0.9, 'go');
       else if (ev === 'early') hud.banner(t('TE VROEG!'), 0.9, 'crash');
-      else if (ev === 'pad' || ev === 'trickland') { if (ev === 'trickland') nTricks++; hud.banner(t('BOOST!'), 0.7, 'go'); }
+      else if (ev === 'pad' || (ev === 'trickland' && !W.free)) { if (ev === 'trickland') nTricks++; hud.banner(t('BOOST!'), 0.7, 'go'); }
       else if (ev === 'gate') hud.banner(t('POORTJE!'), 0.5, 'go');
       else if (ev === 'snow') hud.banner(t('DIEPE SNEEUW!'), 1.0, 'crash');
       else if (ev === 'draft') hud.banner(t('SLIPSTREAM!'), 0.8, 'go');

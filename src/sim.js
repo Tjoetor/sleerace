@@ -1,9 +1,12 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
-import { progress, DS, mogulH, shapedAt } from './track.js';
+import { progress, DS, mogulH, shapedAt, pipeH } from './track.js';
 import { STAGE, AI_LEVEL, AI_EASY, T as TUNE } from './tune.js';
 import { botGear } from './gear.js';
+import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
 import { FEEST, feestItem, feestOrder, feestPilot, ringDs, wrapS, aimTarget, aimStep, KONING, inZone, koningT, JACHT, jachtPlek, jachtInit } from './feest.js';
+const VRIJ_V = [96, 110, 124];    // free ride: topsnelheid per kleur (km/u), sneller dan een piste (17 dec: "enkel leuk als het snel gaat")
+const VRIJ_PIPE_PUSH = 9;          // halfpipe: zo hard (m/s) duwt de steilste wand je terug
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const F = {}, G = {};
@@ -35,6 +38,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
     av: null, avDone: false, rocks: [], rockT: 0, gHeld: false, gEarly: false, gBoth: false, launch: '', launchEv: '', goT: 0, spin: 0, trick: false, trickArm: false, draft: 0, hold: 0, inSnow: false, inCave: false,
     shieldT: 0, pushOff: 0, pushedBy: null, pushedT: -9, jumpS: null, bestJump: 0, zAcc: 0, inZone: false, kick: 0,
   });
+  trickReset(r);
   r.prog = r.s; r.ev.length = 0;
 }
 
@@ -43,7 +47,7 @@ function startCrash(r, cause, dir) {
   r.crashShort = r.path === 1;
   r.vd = 0; r.air = false; r.h = 0; r.vh = 0; r.sliding = false; r.slideT = 0; r.boost = 0; r.boosting = false; r.wob = 0;
   r.shove = 0; r.spin = 0; r.trick = false; r.trickArm = false; r.draft = 0; r.sw = null;
-  r.jumpS = null;
+  r.jumpS = null; r.tk = null; r.grab = false; if (r.combo) r.combo = 0;   // free ride: een crash kost de combo, niet je trickpunten
   if (cause === 'afgrond' || cause === 'ravijn') { r.item = null; r.itemN = 0; r.itemT = 0; }   // van de piste gevallen: je item is weg (Andy, 17 dec)
   if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else if (cause === 'ravijn') { r.falls++; r.ev.push('ravine'); } else if (cause === 'lawine') r.ev.push('buried'); else r.ev.push('crash');
 }
@@ -196,7 +200,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (r.kick > 0) { r.kick -= dt; braking = false; }   // koning: net uit de zone gestoten, even niet remmen
     r.braking = braking;
     let steer = both ? (r.hold || 0) : (R ? 1 : 0) - (L ? 1 : 0);
-    if (r.air) steer *= T.airSteer;
+    if (r.air) steer *= W.free ? 0 : T.airSteer;   // free ride: in de lucht zijn de duimen voor tricks
     if (r.wob > 0) steer += Math.sin(r.time * 11) * 0.9;
     // ijsplek: even geen sturing, de slee tolt één keer rond (zelfde draai als een trick, dus ook te zien op de andere toestellen)
     if (r.ice > 0) { r.ice -= dt; steer = Math.sin(r.time * 9) * 0.7; r.spin = r.ice > 0 ? 1 - r.ice / T.iceTime : 0; }
@@ -227,7 +231,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     }
 
     // snelheid: de piste trekt je naar haar topsnelheid
-    let vT = (W.arena ? FEEST.V : [T.vBlue, T.vRed, T.vBlack][F.col]) / 3.6 * r.spdMul;   // sneeuwbalfeest: overal dezelfde glijsnelheid
+    let vT = (W.arena ? FEEST.V : W.free ? VRIJ_V[F.col] : [T.vBlue, T.vRed, T.vBlack][F.col]) / 3.6 * r.spdMul;   // free ride (17 dec, snelle trickrun): de poeder draagt je, hij remt niet   // sneeuwbalfeest: overal dezelfde glijsnelheid
     if (r.boosting) vT += T.boostV / 3.6;
     if (r.wob > 0) vT *= 0.6;
     if (r.kick > 0) vT = Math.max(vT, KONING.KICK_V / 3.6);
@@ -270,6 +274,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       if (kA > 1e-4 && !braking) { const vSafe = Math.sqrt(T.steerSpeed * 1.4 / (T.drift * (1 - 0.5 * help) * kA)); if (r.v > vSafe) a -= help * 9; }
     }
     if (!r.air) vdT -= push;
+    // halfpipe: de wand duwt je terug naar het midden (hoe hoger je komt, hoe harder). Zo rij je erop en eraf, zonder er af te vliegen.
+    if (W.pipes && r.path === 0 && !r.air) { const g = (pipeH(W, r.s, r.d + 0.3) - pipeH(W, r.s, r.d - 0.3)) / 0.6; if (g) { vdT -= g * VRIJ_PIPE_PUSH; r.pipeG = g; } else r.pipeG = 0; }
     r.v = Math.max(T.vmin, r.v + a * dt);
     if (W.arena && braking) r.v = Math.max(r.v, (W.spel === 'koning' ? KONING.VMIN : FEEST.VMIN) / 3.6);   // sneeuwbalfeest: remmen vertraagt, maar stilstaan kan niet
     if (r.v > r.topV) r.topV = r.v;
@@ -283,6 +289,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // eerst 4 s rust, anders word je na het opstaan meteen weer bedolven (gemeten: 5 keer per slee per race)
     for (const z of W.avalanches || []) if (z.all && r.avDone && r.av == null && r.mode === 'race') { r.avCool = (r.avCool || 0) + dt; if (r.avCool > 4 && r.path === z.path && r.s < z.s1 - 20) { r.avCool = 0; r.av = r.s - T.avLead; r.ev.push('avalanche'); } }
     // sprong
+    if (!r.air && r.combo) trickGround(r, dt);
     if (r.air) {
       // Echte vlucht: de slee valt in de wereld (wy = hoogte, wvy = verticale snelheid), niet "boven de piste". Op een gelijke helling is dat
       // dezelfde sprong als vroeger. Valt de piste onder je weg (een schans op de rand van een kam), dan vlieg je er ver overheen.
@@ -291,11 +298,14 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       const h = r.wy - FJ.y; r.vh = (h - r.h) / dt; r.h = h;   // h en vh blijven "boven de piste": zo tekenen de tekenlagen en de andere toestellen de slee
       // Trick: tik met een voet op de schans of net na het vertrek. De slee draait een rondje in de lucht en je krijgt een boost bij de landing.
       r.airT = (r.airT || 0) + dt;
-      if (tap && !r.trick && r.airT < T.trickWin) { r.trick = true; r.spin = 0; r.ev.push('trick'); }
-      if (r.trick) r.spin = Math.min(1, r.spin + dt / 0.7);
+      if (r.tk) { if (!inp.auto) trickAir(r, L, R, dt); }   // de stuurautomaat (demo, tests) doet geen tricks: hij landt gewoon
+      else if (W.free) { /* een hopje over de deining: geen trick */ }
+      else { if (tap && !r.trick && r.airT < T.trickWin) { r.trick = true; r.spin = 0; r.ev.push('trick'); }
+      if (r.trick) r.spin = Math.min(1, r.spin + dt / 0.7); }
       const mg = r.airT > 0.05 ? mogulH(W, r.path, r.s, r.d) : 0;   // buckelpiste: je landt op de bobbel, niet erin
       if (mg > 0 && r.h <= mg && r.vh <= 0) {
         r.h = mg; r.vh = 0; r.vg = 0; r.air = false; r.ev.push('hopland'); landJump(r);
+        if (r.tk) { if (trickLand(r)) { startCrash(r, 'landing', r.vd < 0 ? -1 : 1); return; } if (r.trickLast && r.ev.includes('tricknet')) r.boost = Math.max(r.boost, T.trickBoost); }
         // (17 dec) Ook hier telt de trick. In free ride golft de hele kom, dus elke landing kwam hier terecht: de trick gaf nooit zijn boost,
         // telde niet op het eindscherm en de slee bleef half gedraaid staan tot de volgende sprong.
         if (r.trick) { r.trick = false; r.boost = Math.max(r.boost, T.trickBoost); r.ev.push('trickland'); }
@@ -303,6 +313,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       }
       else if (r.h <= 0) {
         r.h = 0; r.vh = 0; r.air = false; r.ev.push('land'); landJump(r);
+        if (r.tk) { if (trickLand(r)) { startCrash(r, 'landing', r.vd < 0 ? -1 : 1); return; } if (r.trickLast && r.ev.includes('tricknet')) r.boost = Math.max(r.boost, T.trickBoost); }
         for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // te kort gesprongen
         if (r.trick) { r.trick = false; r.boost = Math.max(r.boost, T.trickBoost); r.ev.push('trickland'); }
         r.spin = 0;
@@ -335,18 +346,20 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       if (!r.air && ramp === 0 && r.h <= 0.001 && T.crestAir >= 0.5 && !W.jumps.some((j) => j.path === r.path && Math.abs(r.d - j.d) < j.hw && r.s > j.s - 30 && r.s < j.s + j.len)) {   // vlak voor een schans blijf je aan de grond: de schans geeft de grotere sprong
         const i = clamp(Math.floor(r.s / DS), 0, P.n - 2), dsl = (P.sl[i + 1] - P.sl[i]) / DS;
         if (dsl * r.v * r.v > T.grav * 1.15) {
-          r.air = true; r.h = 0.01; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.ev.push('crest'); r.jumpS = r.s;
+          r.air = true; r.h = 0.01; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.ev.push('crest'); r.jumpS = r.s; if (W.free) trickTakeoff(r, L, R);
         }
       }
       // buckelpiste: de bobbels zijn echte vormen. Je rijdt erover; gaat de top sneller onder je weg dan je valt, dan kom je los
-      if (!r.air && ramp === 0 && shapedAt(W, r.path, r.s)) {   // ook een trap (Dorpsafdaling): van trede naar trede
+      if (!r.air && ramp === 0 && shapedAt(W, r.path, r.s)) {
+        const wall = r.pipeG && Math.abs(r.pipeG) > 0.04;   // op de wand van een halfpipe kom je niet los (de duw terug zou je eraf gooien)   // ook een trap (Dorpsafdaling): van trede naar trede
         const mg = mogulH(W, r.path, r.s, r.d), ball = r.h + (r.vg || 0) * dt - 0.5 * T.grav * dt * dt;
-        if ((r.vg || 0) > 0.8 && mg < ball - 0.004 && r.h > 0.05) {
+        if (!wall && (r.vg || 0) > 0.8 && mg < ball - 0.004 && r.h > 0.05) {
           // free ride: een sneeuwlip is een echte schans (hoger, en je mag er een trick op doen); de deining en de bobbels blijven kleine hopjes
           const lip = W.free && r.vg > 3.2;
           r.air = true; r.vh = lip ? Math.min(r.vg * 0.9, 3.5 + r.v * 0.17) : Math.min(r.vg, 2.2 + r.v * 0.05); P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = lip ? 0 : 9; r.ev.push(lip ? 'jump' : 'hop'); r.jumpS = lip ? r.s : null;
-          if (lip) { r.trick = false; r.spin = 0; if (r.trickArm) { r.trick = true; r.ev.push('trick'); } r.trickArm = false; }
-        } else { r.vg = (mg - r.h) / dt; ramp = mg; if (W.free) { if (tap && r.vg > 2) r.trickArm = true; else if (r.vg < 0.5) r.trickArm = false; } }
+          r.tk = null; if (lip) { r.trick = false; r.spin = 0; r.trickArm = false; trickTakeoff(r, L, R); }
+        } else if (mg - r.h > 0.25) { r.h = mg; r.vg = 0; ramp = mg; }   // onder de sneeuw (net na een crash: h = 0): meteen erop, anders lanceert die inhaalbeweging je als van een schans
+        else { r.vg = (mg - r.h) / dt; ramp = mg; }
       } else r.vg = 0;
       if (!r.air) {
         if (ramp >= r.h) r.h = Math.min(ramp, r.h + 12 * dt);   // gewoon oprijden is hooguit ±5 m/s omhoog; van opzij de schans op gaat in een fractie van een seconde

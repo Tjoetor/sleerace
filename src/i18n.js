@@ -5,6 +5,11 @@ const EN = {
  "FREE RIDE": "FREE RIDE",
  "één open poederkom, geen piste, geen klok": "one open powder bowl, no piste, no clock",
  "gewoon losgaan in de poeder": "just let loose in the powder",
+ "snelle poederkom vol sprongen en halfpipes": "fast powder bowl full of jumps and halfpipes", "tricks, combo's en een medaille": "tricks, combos and a medal",
+ "trickpunten": "trick points", "{0} trickpunten": "{0} trick points", "COMBO x{0}": "COMBO x{0}", "GRAB": "GRAB", "GRAB!": "GRAB!", "DRAAIEN": "SPIN",
+ "In de lucht: 1 duim = draaien, 2 = grab. Los vóór de landing!": "In the air: 1 thumb = spin, 2 = grab. Let go before you land!",
+ "NIET GELOST!": "HELD ON TOO LONG!", "los je duimen vóór de landing": "let go before you land", "NETTE LANDING!": "CLEAN LANDING!",
+ "COMBO WEG": "COMBO LOST", "spring sneller weer": "jump again sooner", "Nieuw: {0}": "New: {0}", "EERSTE RECORD!": "FIRST RECORD!", "beste combo x{0}": "best combo x{0}",
  "NIEUW": "NEW",
  "VOLLE BOOST!": "FULL BOOST!",
  "{0} ster": "{0} star",
@@ -478,6 +483,7 @@ export const ordSuf = (n) => (LANG === 'en' ? (n % 100 >= 11 && n % 100 <= 13 ? 
 export const ord = (n) => n + ordSuf(n);
 // kommagetal: 2,5 (nl) of 2.5 (en)
 export const dec = (x, d = 1) => (LANG === 'en' ? x.toFixed(d) : x.toFixed(d).replace('.', ','));
+export const big = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, LANG === 'en' ? ',' : '.');   // 12.840 (nl) of 12,840 (en)
 export function setLang(l) { try { localStorage.setItem('sleerace.taal', l); } catch (e) { /* geen opslag */ } if (l !== LANG) location.reload(); }
 export function trDom(root) {
   if (!hasDom) return; document.documentElement.lang = LANG; if (LANG === 'nl') return;
