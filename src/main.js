@@ -131,7 +131,7 @@ function vrijHit(ids) {   // onderweg een doel gehaald: geen banner, alleen het 
 function vrijPay() { if (!vrij) return; const e = vrij.end(player, false); if (e.pts) earn(e.pts); $('doel').classList.add('hide'); vpTot = 0; vrijKaart(false); }   // gestopt of opnieuw: wat je al haalde, is verdiend
 function vrijPauze() {   // in de pauze: de drie doelen met hoe ver je staat
   const el = $('psVrij'); el.classList.toggle('hide', !vrij || auto); if (!vrij || auto) return;
-  el.innerHTML = vrij.list(player, R).map((g) => `<div class="${g.klaar ? 'on' : ''}">${g.klaar ? VINK : g.icon}<span>${g.text}</span><b>${g.klaar ? '+' + g.pts : g.need > 1 ? g.n + '/' + g.need : ''}</b></div>`).join('');
+  el.innerHTML = vrij.list(player, R).map((g) => `<div class="${g.klaar ? 'on' : ''}">${g.klaar ? VINK : g.icon}<span>${g.text}</span><b>${g.klaar ? (g.pts ? '+' + g.pts : '') : g.need > 1 ? g.n + '/' + g.need : ''}</b></div>`).join('');
 }
 // een browser laat pas geluid toe na een aanraking of toets
 for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { capture: true, passive: true });
@@ -346,9 +346,8 @@ function finish() {
   let pts = auto ? null : racePoints(place, nTricks, nSlides, player.pushOff || 0);   // de stuurautomaat (tests, demo) verdient niets
   if (pts && W.arena) { const rows = feestPunten(place, player.pts, W.spel).map(([s, n]) => [t(s, s.includes('plaats') ? ord(place) : player.pts), n]); pts = { rows, total: rows.reduce((a, r) => a + r[1], 0) }; }
   const nLines = W.free ? Object.values(R.lineN || {}).filter((n) => n >= 9).length : 0;   // hele slierten van 9 sterren
-  if (pts && W.free) {   // free ride: geen plaats, je verdient met sterren en slierten
-    const rows = [[t('Uitgereden'), 20]]; if (R.starN) rows.push([t(R.starN === 1 ? '{0} ster' : '{0} sterren', R.starN), R.starN]); if (nLines) rows.push([t(nLines === 1 ? '{0} hele sliert' : '{0} hele slierten', nLines), nLines * 5]);
-    if (nTricks > 0) rows.push([t(nTricks === 1 ? '{0} trick op de schans' : '{0} tricks op de schans', nTricks), Math.min(nTricks, 5) * 5]);
+  if (pts && W.free) {   // free ride (Andy 17 dec: "te makkelijke manier om veel punten te verzamelen"): 5 per rit, sterren en tricks geven geen winkelpunten meer
+    const rows = [[t('Uitgereden'), 5]];
     if (ve && ve.pts) rows.push([t(ve.fresh.length === 1 ? '{0} doel gehaald' : '{0} doelen gehaald', Math.max(1, ve.fresh.length)), ve.pts]);
     pts = { rows, total: rows.reduce((a, r) => a + r[1], 0) };
   }

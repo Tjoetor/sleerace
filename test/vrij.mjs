@@ -84,7 +84,9 @@ for (const SL of [0.3, 0.8]) {
   const mis = POOL.filter((g) => !wanneer[g[0]]).map((g) => goalText(g[0], true));
   ok(v.goud() && goudRit === ritten && !mis.length, `rijder (slordig ${SL}): de hele lijst gehaald in ${ritten} ritten, ${punten} punten, daarna het gouden spoor${mis.length ? ' · NIET gehaald: ' + mis.join(', ') : ''}`);
   console.log('     in welke rit: ' + POOL.map((g) => `${goalText(g[0], true)} ${wanneer[g[0]] || '–'}`).join(' · '));
-  // daarna komen de doelen terug, alleen nog voor punten
+  // daarna komen de doelen terug, maar zonder punten (Andy 17 dec: free ride was een te makkelijke puntenbron)
+  let na = 0; for (let k = 0; k < 3; k++) na += rit(v, 60 + k, SL).e.pts;
+  ok(na === 0 && v.list().every((g) => g.pts === 0), `na de hele lijst geven doelen geen winkelpunten meer (3 ritten: ${na})`);
   const r = rit(v, 77, SL), l = v.list();
   ok(l.length === 3 && new Set(l.map((g) => g.id)).size === 3 && !r.e.goudNu, `na de hele lijst blijven er drie doelen komen (${l.map((g) => g.kort).join(' · ')}); het gouden spoor krijg je maar één keer`);
 }

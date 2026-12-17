@@ -90,13 +90,13 @@ export function createVrij(W, store = localStorage) {
   };
   function hit(id) {
     if (S.klaar.includes(id)) return;
-    S.klaar.push(id); S.done[id] = (S.done[id] || 0) + 1; S.owe += goalPts(id); fresh.push(id);
+    S.klaar.push(id); S.done[id] = (S.done[id] || 0) + 1; if (!S.goud) S.owe += goalPts(id); fresh.push(id);   // na de hele lijst (gouden spoor) geven doelen geen punten meer (Andy 17 dec: free ride was een te makkelijke puntenbron)
     if (!S.goud && POOL.every((g) => S.done[g[0]] > 0)) { S.goud = true; allNow = true; }
     save();
   }
   return {
     // de drie doelen van nu: { id, tekst, kort, icon, punten, klaar (gehaald, wordt vervangen), n, need }
-    list(p, R) { return S.act.map((id) => { const v = p && R && on ? value(id, p, R) : [0, 0]; return { id, text: goalText(id), kort: goalText(id, true), icon: goalIcon(id), pts: goalPts(id), klaar: S.klaar.includes(id), n: v[0], need: v[1] }; }); },
+    list(p, R) { return S.act.map((id) => { const v = p && R && on ? value(id, p, R) : [0, 0]; return { id, text: goalText(id), kort: goalText(id, true), icon: goalIcon(id), pts: S.goud && !allNow ? 0 : goalPts(id), klaar: S.klaar.includes(id), n: v[0], need: v[1] }; }); },
     goud: () => S.goud,
     doneCount: () => POOL.filter((g) => S.done[g[0]] > 0).length,
     // een rit begint. active = de speler rijdt zelf (niet de stuurautomaat).
@@ -119,7 +119,7 @@ export function createVrij(W, store = localStorage) {
     // de rit is voorbij (finish, of gestopt in de pauze: dan finished = false). Geeft terug wat er in deze rit gehaald is en wat er te betalen valt.
     end(p, finished) {
       if (on && finished && p && p.crashes === 0 && S.act.includes('nc')) hit('nc');
-      const r = { fresh: fresh.map((id) => ({ id, kort: goalText(id, true), text: goalText(id), pts: goalPts(id), icon: goalIcon(id) })), pts: S.owe, goudNu: allNow, active: on };
+      const r = { fresh: fresh.map((id) => ({ id, kort: goalText(id, true), text: goalText(id), pts: S.goud && !allNow ? 0 : goalPts(id), icon: goalIcon(id) })), pts: S.owe, goudNu: allNow, active: on };
       S.owe = 0; on = false; fresh = []; allNow = false; save(); rotate(); return r;
     },
     // punten die nog openstaan (de app ging dicht midden in een rit): één keer uitbetalen
