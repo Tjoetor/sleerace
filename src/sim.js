@@ -403,6 +403,7 @@ const FA = {};
 function arenaPilot(R, r, T, dt) { R.W.paths[r.path].at(r.s, FA); return feestPilot(r, R, T, FA, FA.k, dt); }
 
 // Stuurautomaat: test het parcours in Node en bestuurt de tegenstanders.
+export const MASSA_WEIDE = 260;   // massastart: tot hier loopt de startweide met de trechter
 export function autopilot(r, W, T, o = {}) {
   const out = { l: false, r: false, auto: true };   // auto: de automaat drukt altijd precies gelijk, dus geen speling nodig
   if (r.mode !== 'race') return out;
@@ -413,6 +414,7 @@ export function autopilot(r, W, T, o = {}) {
   P.at(r.s, F); P.at(beforeFork ? Math.min(r.s + look * 0.5, W.sA - 0.5) : r.s + look * 0.5, G);
   const c = (G.wl + G.wr) / 2, half = (G.wr - G.wl) / 2;
   let target = c + clamp(kA / 0.012, -1, 1) * (o.line ?? 0.55) * Math.max(0, half - 2.2) + (o.bias || 0);
+  if (W.massa && r.path === 0 && r.lane != null && r.s < MASSA_WEIDE) target = c + r.lane * Math.max(0, half - 2.2);   // massastart: op de weide houdt elk zijn baan, de trechter duwt ze samen
   if (beforeFork && r.s > W.sA - 90) target = o.shortcut && !r.noShort ? W.dB0 : Math.max(target, 0);   // na een mislukte shortcut kiest de automaat veilig
   // Alleen de dichtste boom telt. Vroeger won de laatste in de lijst: met twee bomen in zicht (shortcut: om de 34 m)
   // stuurde de automaat om de verste heen en recht in de dichtste.
@@ -525,6 +527,12 @@ export function gridRace(R) {
     resetRacer(r, W, sl.d, W.sStart + (prow - sl.row) * 5);
     r.delay = sl.row * 0.15;
   });
+  if (W.massa) {   // massastart: rijen van 8 over de hele startweide, iedereen vertrekt tegelijk; het kind staat rond plaats 15 tot 20
+    const all = R.racers.filter((r) => !r.remote), bots = all.filter((r) => r !== R.player), slot = Math.min(all.length - 1, 16 + (bots.length % 3));
+    bots.forEach((b, k) => { if (b.ai) b.ai.slot = -60 + ((k * 11) % bots.length) / Math.max(1, bots.length - 1) * 170; });   // elastiek: elk een eigen plek van 60 m achter tot 110 m voor het kind, zo zitten er altijd een paar vlakbij
+    R.lawT = null;
+    let k = 0; all.forEach((_, i) => { const r = i === slot ? R.player : bots[k++], row = Math.floor(i / 8), col = i % 8; resetRacer(r, W, -21 + col * 6 + (row % 2 ? 3 : 0) * (col < 7 ? 1 : 0), W.sStart - row * 6); r.delay = 0; r.lane = r.d / 25; });
+  }
   if (W.arena) R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const k = r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1; r.s = wrapS(W.arena.L, W.sStart + k * W.arena.L / all.length); r.d = [0, -4, 4][k % 3]; r.prog = r.s; r.delay = 0; });   // sneeuwbalfeest: verspreid rond de ring, zodat er meteen iemand voor je rijdt
   if (R.thrown) R.thrown.clear();
   R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) { b.cd = 0; b.bcd = 0; }
@@ -572,6 +580,8 @@ export function useItem(R, r, T) {
     R.balls.push(b); R.out.push(['b', b]);
   } else if (r.item === 'lawine') {                                            // lawine: rolt van bij jou naar de koploper en bedelft hem
     const t = R.racers.filter((o) => o !== r && !o.finished && o.mode !== 'grid').sort((a, b) => b.prog - a.prog)[0];
+    if (R.W.massa && R.lawT != null && (R.t || 0) - R.lawT < 20) { r.boost = 1; r.item = null; r.itemN = 0; return; }   // massastart: hoogstens één lawine per 20 s (met 30 sleeën zou de koploper er telkens onder liggen)
+    if (R.W.massa) R.lawT = R.t || 0;
     if (t && t.prog > r.prog) { const b = { kind: 2, path: r.path, s: r.s, d: r.d, prog: r.prog + 3, v: T.lawV, life: 18, owner: r.id, n: ++R.ballN, tg: t.id }; R.balls.push(b); R.out.push(['b', b]); }
     else { r.boost = 1; }                                                      // niemand voor je: dan is het een thermos
   } else {
@@ -585,7 +595,7 @@ export function useItem(R, r, T) {
 
 // Eén simulatiestap voor de hele race. inp = voeten van de speler (of null: stuurautomaat).
 export function stepRace(R, inp, dt, T, S, t) {
-  const W = R.W, pl = R.player;
+  const W = R.W, pl = R.player; R.t = t || 0;
   // pistenbully: steekt heen en weer over, op elk toestel volgens dezelfde raceklok
   for (const o of W.obstacles) if (o.mover) o.d = o.mover.amp * Math.sin((t || 0) * Math.PI * 2 / o.mover.period + (o.mover.phase || 0));
   // Slipstream: wie rijdt er vlak achter een ander (zelfde baan, tot T.draftDist meter erachter, bijna recht erachter)?
@@ -647,7 +657,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       if (aPush !== bPush) {
         const pu = aPush ? a : b, vi = aPush ? b : a, dir = aPush ? -sgn : sgn;
         // online beslist elk toestel alleen over zijn eigen slee: wie geduwd wordt, voelt het op zijn eigen scherm
-        if (!vi.remote) { vi.vd = dir * T.pushPower * (vi.pushMul || 1); vi.shove = T.pushTime; vi.ev.push('pushed'); }
+        if (!vi.remote) { vi.vd = dir * T.pushPower * (vi.pushMul || 1) * (W.massa && vi.time < 5 ? 0.5 : 1); vi.shove = T.pushTime; vi.ev.push('pushed'); }
         if (!pu.remote) { pu.vd = -dir * 2; pu.pushCd = 0.7; pu.ev.push('push'); }
       } else { if (!a.remote) a.vd += p * 2; if (!b.remote) b.vd -= p * 2; }
       // van achteren: je rijdt niet door iemand heen
@@ -669,6 +679,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       const own = r === pl;
       if ((own ? b.cd : b.bcd) > 0) continue;
       if (Math.abs(r.s - b.s) < 1.8 && Math.abs(r.d - b.d) < 1.6 && r.h < 1.5) {
+        if (W.massa && !own && ((String(r.id).replace(/\D/g, '') | 0) * 7 + Math.floor((R.t || 0) / 4)) % 2) { b.bcd = T.boxTime; continue; }   // massastart: computer-sleeën nemen maar de helft van de keren een item (anders een sneeuwballenregen)
         // achteraan vaker een boost, vooraan vaker een sneeuwbal en een schild (wie voorop rijdt, krijgt de ballen)
         r.item = W.arena ? feestItem(r.rank, R.racers.length) : pickItem(own && R.net ? kidRank(R, r) : r.rank, R.racers.length);   // sneeuwbalfeest: alleen gooi-items, wie achteraan staat in punten krijgt vaker x3 en de ster
         if (r.item === 'lawine' && r.rank <= R.racers.length * 2 / 3) r.item = 'thermos';   // de lawine blijft voor wie echt achteraan in het veld rijdt

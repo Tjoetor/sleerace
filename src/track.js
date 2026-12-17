@@ -673,7 +673,20 @@ const FEEST = [
   { len: 20, c: 'blue', hw: 9, slope: 0.0, mark: 'finish' },
   { len: 40, c: 'blue', slope: 0 }, ...forkLoop({ slope: 0 }), { len: 30, c: 'blue', slope: 0 },
 ];
+// Massastart (17 dec): de Blauwe Boostbaan met een startweide ervoor. 30 sleeën naast elkaar op een weide van ±56 m breed, die na ±160 m
+// trechtert naar de gewone piste: dat gedrang in de trechter is de lol (ontwerpcheck van de game-developer-thread).
+const MASSA = [
+  { len: 70, c: 'blue', hw: 28, slope: 0.1, mark: 'start' },
+  { len: 90, c: 'blue', hw: 28, slope: 0.14, items: [60] },
+  { len: 30, c: 'blue', hw: 22 }, { len: 30, c: 'blue', hw: 15 }, { len: 30, c: 'blue', hw: 10 },
+  ...BOOST.slice(1),
+];
 Object.assign(TRACKS, {
+  massa: {
+    name: t('Massastart'), btn: t('Massa'), sub: t('30 sleeën tegelijk de Blauwe Boostbaan af'), hook: t('30 sleeën, één trechter'),
+    course: MASSA, massa: true,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
   feest: {
     name: t('Sneeuwbalfeest'), btn: t('Feest'), sub: t('één arena, twee minuten, gooien maar'), hook: t('wie raakt het vaakst?'),
     course: FEEST, arena: true,
@@ -776,6 +789,7 @@ export function buildWorld(id = 'flachau') {
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
     night: !!TR.night, free, lips,
+    massa: !!TR.massa,
     arena: TR.arena ? (() => { const L = FEEST[0].len, R = L / (2 * Math.PI), A = {}; main.at(0, A); return { L, R, hw: FEEST[0].hw, x: A.x + Math.cos(A.th) * R, z: A.z + Math.sin(A.th) * R }; })() : null,
     stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big })),
     chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)

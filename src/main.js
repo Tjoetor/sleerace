@@ -19,6 +19,7 @@ import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
 import { FEEST, feestPunten, wrapS } from './feest.js';
+const MASSA_N = 30;   // massastart: zoveel sleeën (ontwerpcheck: met 30 beginnen, pas naar 50 als het op de iPhone vlot blijft)
 
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
@@ -72,7 +73,7 @@ view.pb.snd = (n) => snd.ev(n);   // de pistebeheerder bij je eigen val: fluitje
   $('c').addEventListener('webglcontextrestored', opnieuw);
   document.addEventListener('visibilitychange', opnieuw); }
 const feet = createInput(stage);
-const R = createRace(W, ONLINE || W.free ? 0 : W.arena ? FEEST.FIELD - 1 : 11); R.net = ONLINE;   // sneeuwbalfeest: jij + 5 computer-sleeën   // free ride: geen tegenstanders, alleen jij (en online je familie)
+const R = createRace(W, ONLINE || W.free ? 0 : W.arena ? FEEST.FIELD - 1 : W.massa ? MASSA_N - 1 : 11); R.net = ONLINE;   // sneeuwbalfeest: jij + 5 computer-sleeën   // free ride: geen tegenstanders, alleen jij (en online je familie)
 const player = R.player;
 for (const r of R.racers) view.addRider(r);
 // spookrijder: je beste rit op deze piste rijdt mee (alleen solo, niet in free ride). Hij zit niet in R.racers: het spel zelf kent hem niet.
@@ -275,6 +276,11 @@ function start() {
   // online: de computer-sleeën van de starter staan in rijen van drie net achter en net voor de mensen
   if (ONLINE) bots.forEach((b, k) => { if (b.remote) return; const row = Math.floor(k / 3), n = Math.floor(row / 2) + 1; b.s = W.sStart + (row % 2 ? 5 : -5) * n; b.d = [0, -4, 4][k % 3]; b.prog = b.s; b.delay = 0.1 * n; });
   if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; }
+  if (ONLINE && W.massa) {   // massastart: de kinderen midden in het pak (derde rij, middelste plekken; ontwerpcheck: rond plaats 15 tot 20), de computer-sleeën op de andere plekken (elk toestel rekent hetzelfde)
+    const ids = [net.id, ...remotes.keys()].sort(), spot = (i) => ({ d: -21 + (i % 8) * 6 + (Math.floor(i / 8) % 2 && i % 8 < 7 ? 3 : 0), s: W.sStart - Math.floor(i / 8) * 6 });
+    const MID = [19, 20, 18, 21, 27, 28, 26, 29, 17, 22], kids = ids.map((_, k) => MID[k % MID.length] + 32 * Math.floor(k / MID.length)), mine = spot(kids[ids.indexOf(net.id)]); player.s = player.prog = mine.s; player.d = mine.d; player.lane = mine.d / 25; player.delay = 0;
+    let j = 0; bots.forEach((b) => { if (b.remote) return; while (kids.includes(j)) j++; const q = spot(j++); b.s = b.prog = q.s; b.d = q.d; b.lane = q.d / 25; b.delay = 0; });
+  }
   if (ONLINE && W.arena) {   // sneeuwbalfeest: iedereen op een eigen plek rond de ring (elk toestel rekent hetzelfde uit), de computer-sleeën op de plekken die over zijn
     const ids = [net.id, ...remotes.keys()].sort(), n = Math.max(FIELD, ids.length), at = (k) => wrapS(W.arena.L, W.sStart + k * W.arena.L / n);
     player.s = player.prog = at(ids.indexOf(net.id)); player.d = 0;
@@ -440,7 +446,8 @@ function paintUit() {
     info = (many ? t('Jij: {0} van {1}', ord(mine), n) + ' · ' : '') + (W.arena ? hits(player) : player.finished ? fmtTime(player.time) : t('niet binnen')) + (myPts ? ' · ' + t('+{0} punten', myPts) : '');
   }
   const pod = resFinal && many ? hs.slice(0, 3).map((h, i) => { const p = ptsOf(h); return `<div class="podS p${i}${h === player ? ' me' : ''}"><b>${esc(uitName(h))}</b><small>${t('{0} van {1}', ord(pos(h)), n)}</small><small>${W.arena ? hits(h) : h.finished ? fmtTime(h.time) : '–'}${p ? ` <i>+${p}</i>` : ''}</small><div class="blk">${MEDAL(i)}</div></div>`; }).join('') : '';
-  const list = field.map((r, i) => { const p = r.bot ? null : ptsOf(r); return `<div class="${r.bot ? 'bot' : r === player ? 'me' : 'mens'}"><span>${i + 1}. ${esc(uitName(r))}</span><em>${tijd(r)}</em>${r.bot ? '' : `<b>${p ? '+' + p : ''}</b>`}</div>`; }).join('');
+  const list = field.map((r, i) => [r, i]).filter(([r, i]) => !W.massa || i < 3 || !r.bot).map(([r, i]) => {   // massastart: alleen de eerste drie en de kinderen (30 regels passen niet)
+    const p = r.bot ? null : ptsOf(r); return `<div class="${r.bot ? 'bot' : r === player ? 'me' : 'mens'}"><span>${i + 1}. ${esc(uitName(r))}</span><em>${tijd(r)}</em>${r.bot ? '' : `<b>${p ? '+' + p : ''}</b>`}</div>`; }).join('');
   const h = starter(), html = head + '|' + info + '|' + pod + '|' + list;
   $('again').classList.toggle('hide', !((resFinal || W.free) && h && h.id === net.id));   // alleen de starter, en pas als het podium er staat (free ride: meteen, daar loopt geen klok)
   if (html === uitHtml) return; uitHtml = html;
@@ -465,12 +472,14 @@ function onlineFrame() {
 
 // ---- online: lobby en de sleeën van de anderen. Wie "Nieuwe race" kiest, is de starter; alleen die kan starten.
 const remotes = new Map(), LOOKS = [[0xe91e8c, 0xffffff], [0x23b26d, 0xffc928], [0xff8a1f, 0x39c6f0], [0x8e44ad, 0x16181d], [0x16a3a3, 0xe5352b], [0x2f7de1, 0xffffff]];   // roze en groen eerst: die steken op het kaartje af tegen blauw, rood en zwart
+let sendN = 0;   // massastart: computer-sleeën ver van alle kinderen gaan maar 2 keer per seconde mee (in de andere berichten staat null)
+const nearKid = (b) => humans().some((h) => Math.abs(h.prog - b.prog) < 80);
 let net = null, sendAcc = 0, hostSince = 0, peersNow = [];
 try { if (ONLINE && sessionStorage.getItem('sleerace.host')) hostSince = Date.now(); sessionStorage.removeItem('sleerace.host'); } catch (e) { /* geen opslag */ }   // de starter die een andere piste koos, blijft starter
 // Computer-sleeën online: het veld wordt aangevuld tot FIELD. Het toestel van de starter (raceHost) simuleert ze en stuurt ze mee
 // in zijn eigen bericht; op de andere toestellen zijn het `remote`-sleeën. Valt de starter weg (kamer uit, app naar de achtergrond, geen bereik),
 // dan neemt een ander toestel ze over: zie hostGone. raceHost = het toestel dat ze nu rijdt.
-const FIELD = W.arena ? FEEST.FIELD : 12, bots = [];   // sneeuwbalfeest: online aangevuld tot 6
+const FIELD = W.arena ? FEEST.FIELD : W.massa ? MASSA_N : 12, bots = [];   // sneeuwbalfeest: online aangevuld tot 6
 let raceHost = '', hostSeen = 0;
 // raceNo = nummer van deze race (de starter kiest het, de anderen lezen het in zijn berichten): zo telt een toestel dat nog in een vorige race hangt niet mee.
 // botEpoch = hoe vaak de computer-sleeën al van toestel wisselden; het hoogste getal wint, bij gelijke stand het laagste toestelnummer. Zo springen ze nooit heen en weer.
@@ -510,7 +519,7 @@ function botMsg(from, bs, ep, no) {
     raceHost = from;
   }
   if (ep > botEpoch) botEpoch = ep;
-  setBots(bs.length, false); bs.forEach((a, i) => { applyRemote(bots[i], a, W); if (typeof a[KEYS.length] === 'number') bots[i].pts = a[KEYS.length]; }); hostSeen = performance.now();   // achter de velden: de treffers (sneeuwbalfeest)
+  setBots(bs.length, false); bs.forEach((a, i) => { if (!a) return; applyRemote(bots[i], a, W); if (typeof a[KEYS.length] === 'number') bots[i].pts = a[KEYS.length]; }); hostSeen = performance.now();   // achter de velden: de treffers (sneeuwbalfeest)
 }
 // zolang een andere mens nog rijdt, blijft de starter zijn computer-sleeën doorsturen, ook als hij zelf al terug in de lobby is
 const hostLive = () => raceHost === net.id && bots.length > 0 && raceOn();
@@ -812,8 +821,8 @@ function pisteCards(kies) {
   const squiggle = '<svg class="mm" viewBox="0 0 170 74"><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#8a97a6" stroke-width="5" stroke-linecap="round"/></svg>';
   const HEX = ['#2f7de1', '#e5352b', '#16181d'];
   let html = ''; const REC = records(), TH = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/pistes/';   // echte beelden uit elke piste (16 dec; /home/user/work/thumbs.mjs)
-  for (const id of [...TRACK_IDS.filter((i) => TRACKS[i].free), ...TRACK_IDS.filter((i) => TRACKS[i].arena), ...TRACK_IDS.filter((i) => !TRACKS[i].free && !TRACKS[i].arena)]) {
-    if (TRACKS[id].arena) { html += `<button class="pk vrij feest${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`; continue; }   // sneeuwbalfeest: geen lijntje, geen sterren
+  for (const id of [...TRACK_IDS.filter((i) => TRACKS[i].free), ...TRACK_IDS.filter((i) => TRACKS[i].arena || TRACKS[i].massa), ...TRACK_IDS.filter((i) => !TRACKS[i].free && !TRACKS[i].arena && !TRACKS[i].massa)]) {
+    if (TRACKS[id].arena || TRACKS[id].massa) { html += `<button class="pk vrij ${id}${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`; continue; }   // sneeuwbalfeest: geen lijntje, geen sterren
     if (TRACKS[id].free) { html += `<button class="pk vrij${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b>${id === PISTE && vrij ? `<small class="dl">${vrij.list().map((g) => `<i>${g.icon}${g.kort}</i>`).join('')}</small>` : `<small>${TRACKS[id].hook}</small>`}</div></button>`; continue; }
     // het lijntje en de kleuren van een piste één keer uitrekenen: de kaarten worden opnieuw getekend telkens je sterren veranderen
     if (!kaartVan[id]) { const Wd = id === PISTE ? W : buildWorld(id); kaartVan[id] = { mm: miniMap(Wd), cols: [...new Set(Wd.main.col)].sort() }; }
@@ -978,7 +987,8 @@ function frame(t) {
   if (!stop) tick(dt);
   if (net && (sendAcc += dt) >= 1 / 12) {   // 12x per seconde je eigen slee; de starter stuurt zijn computer-sleeën mee in hetzelfde bericht
     sendAcc = 0;
-    if (state !== 'menu' || hostLive()) { const a = packState(player); a.push(raceHost === net.id ? bots.map((b) => (W.arena ? [...packState(b), b.pts] : packState(b))) : 0, botEpoch, raceNo); if (W.arena) a.push(player.pts); net.send('s', a); }   // de treffers achteraan: KEYS blijft gelijk, zodat een toestel met een oudere versie niets verkeerd leest
+    sendN++;
+    if (state !== 'menu' || hostLive()) { const a = packState(player); a.push(raceHost === net.id ? bots.map((b) => (W.arena ? [...packState(b), b.pts] : W.massa && (sendN % 6) && !nearKid(b) ? null : packState(b))) : 0, botEpoch, raceNo); if (W.arena) a.push(player.pts); net.send('s', a); }   // de treffers achteraan: KEYS blijft gelijk, zodat een toestel met een oudere versie niets verkeerd leest
     if (raceHost && raceHost !== net.id && bots.length && performance.now() - hostSeen > 1500) hostGone();   // niets meer gehoord van wie de computer-sleeën rijdt
   }
   if (net) onlineFrame();

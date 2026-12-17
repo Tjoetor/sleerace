@@ -431,6 +431,10 @@ const EN = {
  "gooit nog": "still throwing",
  "Vorig feest: {0} van {1} met {2}": "Last party: {0} of {1} with {2}",
  "RAAK! +1": "HIT! +1",
+ "Massastart": "Mass Start",
+ "Massa": "Mass",
+ "30 sleeën tegelijk de Blauwe Boostbaan af": "30 sleds down the Blue Boost Run at once",
+ "30 sleeën, één trechter": "30 sleds, one funnel",
 };
 const hasDom = typeof document !== 'undefined';
 function pick() {

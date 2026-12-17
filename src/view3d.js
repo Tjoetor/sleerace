@@ -2012,6 +2012,13 @@ export function createView(canvas, W) {
     warmN = renderer.info.programs.length - n0; warmMs = performance.now() - t0;
     lastT = 0;   // dit ene lange beeld telt niet mee in de meting
   }
+  // Eenvoudig tekenen (massastart): geen schaduw in de schaduwkaart, geen touwtjes. Dezelfde stoffen en vormen: er komt geen shader bij.
+  const LOD_FULL = 14; let lodT = 0;
+  function simple(o, on) {
+    if (!o) return; o.simple = on;   // telkens opnieuw (4x per seconde): gearBuild maakt bij het klaarzetten nieuwe vormen met schaduw
+    o.root.traverse((m) => { if (m.isMesh && !m.userData.fx) m.castShadow = !on; });
+    if (o.ropes) for (const m of o.ropes) m.visible = !on;
+  }
   function render(R, dt) {
     props.update(R, dt);
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
@@ -2022,7 +2029,12 @@ export function createView(canvas, W) {
     GEAR.busy = player.mode === 'race' || player.mode === 'crash'; if (GEAR.due && !GEAR.busy) gearAll();
     if (pbPending && !GEAR.busy) { pbPending(); pbPending = null; }   // nooit midden in een race iets nieuws in de scène
     pbFrame++; pbMe = player;
-    for (const r of R.racers) { const gap = Math.abs(r.prog - player.prog); const a = place(r, dt, gap < 45, gap > 280); if (r === player) at = { ...a }; }
+    const many = R.racers.length > 16;   // massastart (30 sleeën): wie ver is, valt sneller weg, en buiten de dichtste 14 tekenen we eenvoudig
+    for (const r of R.racers) { const gap = Math.abs(r.prog - player.prog); const a = place(r, dt, gap < 45, gap > (many ? 150 : 280)); if (r === player) at = { ...a }; }
+    if (many && (lodT -= dt) <= 0) {
+      lodT = 0.25; let k = 0;
+      for (const [, r] of R.racers.filter((r) => r !== player).map((r) => [Math.abs(r.prog - player.prog), r]).sort((a, b) => a[0] - b[0])) simple(riders.get(r.id), k++ >= LOD_FULL);
+    }
     for (const p of pbPool) if (p.owner && p.seen !== pbFrame) pbFree(p);   // die slee is uit beeld (of weg)
     if (at) follow(player, at, dt);
     if (camOver) { camera.position.set(camOver[0], camOver[1], camOver[2]); camera.lookAt(camOver[3], camOver[4], camOver[5]); }   // vaste camera, alleen voor beelden (tests)
