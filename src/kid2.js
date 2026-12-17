@@ -43,7 +43,7 @@ export function applyPose(root, pose) {
   root.updateMatrixWorld(true);
 }
 // de huid in de huidige houding omrekenen naar een vaste vorm (posities en normalen), in het assenstelsel van `root`
-export const GEAR_BONES = ['Head', 'LeftFoot', 'RightFoot'];   // hier hangen helm, bril en boots aan (gear3d.js)
+export const GEAR_BONES = ['Head', 'LeftFoot', 'RightFoot', 'Spine02', 'LeftForeArm', 'RightForeArm'];   // hier hangen helm, bril, boots en het kerstpak aan (gear3d.js)
 export function bake(root, mesh, bonesOut) {
   root.updateMatrixWorld(true); mesh.skeleton.update();
   const g = mesh.geometry, P = g.attributes.position, N = g.attributes.normal, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count;

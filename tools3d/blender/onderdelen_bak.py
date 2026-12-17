@@ -1,7 +1,8 @@
 # Tweede helft van onderdelen.py (wordt daar ingelezen): de stoffen (lak, chroom, stof, rubber...) als knopen opbouwen en bakken in plaatjes.
 # Assen in de knopen = die van Blender: X = opzij, Y = naar achteren (-z van het spel), Z = omhoog.
 # Uit: onderdelen_uv.glb + onderdelen_{kleur,plooien,ruw,holtes,metaal,tint}.png. "tint" = waar het spel de kleur van het kind mag leggen.
-SIZE = 2048
+SIZE = globals().get('BAKSIZE', 2048)
+NAAM = globals().get('NAAM', 'onderdelen')
 class NT:
     def __init__(s, m):
         m.use_nodes = True; s.m = m; s.t = m.node_tree; s.t.nodes.clear(); N = s.t.nodes.new
@@ -125,7 +126,7 @@ bpy.ops.uv.average_islands_scale()
 bpy.ops.object.mode_set(mode='OBJECT')
 ZOOM = {'slee1': 0.62, 'slee2': 0.8, 'slee3': 0.85, 'hoofd1': 1.25, 'hoofd2': 1.25, 'hoofd3': 1.5, 'boot1': 1.5, 'boot2': 1.5, 'boot3': 1.5}
 for o in PARTS:
-    uv = o.data.uv_layers.active.data; k = ZOOM[o.name]
+    uv = o.data.uv_layers.active.data; k = ZOOM.get(o.name, 1.0)
     for l in uv: l.uv = (l.uv[0] * k, l.uv[1] * k)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.pack_islands(margin=0.004, rotate=True, scale=True)
@@ -147,7 +148,7 @@ def bake(kind, name, samples, data=False, size=SIZE, **kw):
     image = img(name, data, size); sc.render.bake.margin = 10 * size // SIZE
     for t in tex.values(): t.image = image
     sc.cycles.samples = samples; bpy.ops.object.bake(type=kind, **kw)
-    image.filepath_raw = f'{OUT}/onderdelen_{name}.png'; image.file_format = 'PNG'; image.save(); print('gebakken', name, flush=True)
+    image.filepath_raw = f'{OUT}/{NAAM}_{name}.png'; image.file_format = 'PNG'; image.save(); print('gebakken', name, flush=True)
 bake('DIFFUSE', 'kleur', 1, size=SIZE * 2, pass_filter={'COLOR'})
 bake('NORMAL', 'plooien', 1, True)
 bake('ROUGHNESS', 'ruw', 1, True)
@@ -159,5 +160,5 @@ for field in ('metal', 'tint'):                                 # metaal en "hie
 for o in PARTS: o.location.x = 0
 bpy.ops.object.select_all(action='DESELECT')
 for o in PARTS: o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=f'{OUT}/onderdelen_uv.glb', export_format='GLB', use_selection=True, export_materials='EXPORT', export_tangents=False, export_apply=True, export_image_format='NONE')
+bpy.ops.export_scene.gltf(filepath=f'{OUT}/{NAAM}_uv.glb', export_format='GLB', use_selection=True, export_materials='EXPORT', export_tangents=False, export_apply=True, export_image_format='NONE')
 print('klaar')

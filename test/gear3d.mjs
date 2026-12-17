@@ -7,7 +7,7 @@ import { serve3d } from './shot3d.mjs';
 import { botGear, gearKey } from '../src/gear.js';
 const srv = serve3d(), root = (taal) => `http://localhost:${srv.address().port}/?taal=${taal || 'nl'}&`;
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
-const delen = (process.argv[2] || 'veld,winkel,race,shader,online').split(',');
+const delen = (process.argv[2] || 'veld,winkel,race,shader,online,kerst').split(',');
 const errs = [], fails = [];
 const ok = (c, t) => { console.log((c ? 'ok   ' : 'FOUT ') + t); if (!c) fails.push(t); };
 const ALLES = ['slee1', 'slee2', 'slee3', 'boot1', 'boot2', 'boot3', 'hoofd1', 'hoofd2', 'hoofd3'];
@@ -40,7 +40,7 @@ const verwacht = (g, poses) => (g.slee !== 'slee0' ? 1 : 0) + poses * ((g.hoofd 
 if (delen.includes('veld')) {
   const P = await device('kw=0&p=flachau');
   const v = await P.evaluate(() => { const g = window.__game; return { ik: window.__beeld(g.player.id), draag: g.player.gear, bots: g.R.racers.filter((r) => r !== g.player).map((r) => ({ gear: r.gear, b: window.__beeld(r.id) })) }; });
-  ok(v.ik && v.ik.n === 0 && v.ik.basisZicht === v.ik.basis && v.ik.poses === 8 && (!v.draag || gearKey(v.draag) === 'slee0boot0hoofd0'), `nieuw toestel: houten slee, muts en gewone boots, niets extra in de scène (${v.ik && v.ik.poses} houdingen)`);
+  ok(v.ik && v.ik.n === 0 && v.ik.basisZicht === v.ik.basis && v.ik.poses === 8 && (!v.draag || gearKey(v.draag) === 'slee0boot0hoofd0pak0'), `nieuw toestel: houten slee, muts en gewone boots, niets extra in de scène (${v.ik && v.ik.poses} houdingen)`);
   ok(v.bots.length === 11 && v.bots.every((x, i) => gearKey(x.gear) === gearKey(botGear(i)) && x.b.n === verwacht(x.gear, x.b.poses)), `de 11 computer-sleeën dragen hun vaste onderdelen (${v.bots.map((x) => x.gear.slee.slice(-1) + x.gear.boots.slice(-1) + x.gear.hoofd.slice(-1)).join(' ')})`);
   const helm = v.bots.filter((x) => x.gear.hoofd === 'hoofd1' || x.gear.hoofd === 'hoofd2'), muts = v.bots.filter((x) => x.gear.hoofd !== 'hoofd1' && x.gear.hoofd !== 'hoofd2');
   ok(helm.length > 0 && muts.length > 0 && Math.max(...helm.map((x) => x.b.muts)) < Math.min(...muts.map((x) => x.b.muts)), `onder een helm zit geen muts (kind met helm ${helm[0] && helm[0].b.muts / 3} driehoeken, met muts ${muts[0] && muts[0].b.muts / 3})`);
@@ -78,7 +78,7 @@ if (delen.includes('winkel')) {
   await P.click('[data-buy="hoofd2"]'); s = await st();
   ok(s.prev.zonderMuts && s.a.hoofd === 'hoofd0' && s.p === 460 && /kopen voor 200/.test(s.msg), `eerste tik op de prijs: je ziet de crashhelm al, gekocht is hij nog niet ("${s.msg}")`);
   await P.click('[data-buy="hoofd2"]'); s = await st();
-  ok(s.a.hoofd === 'hoofd2' && s.p === 260 && gearKey(s.draag) === 'slee0boot0hoofd2' && s.ik.n === 8 && s.aan.join() === 'hoofd2' && s.pas.length === 0 && s.opslag.a.hoofd === 'hoofd2', `tweede tik: gekocht, en je slee in het spel draagt hem meteen (${s.ik.n} helmen, één per houding)`);
+  ok(s.a.hoofd === 'hoofd2' && s.p === 260 && gearKey(s.draag) === 'slee0boot0hoofd2pak0' && s.ik.n === 8 && s.aan.join() === 'hoofd2' && s.pas.length === 0 && s.opslag.a.hoofd === 'hoofd2', `tweede tik: gekocht, en je slee in het spel draagt hem meteen (${s.ik.n} helmen, één per houding)`);
   await tik('hoofd0'); s = await st();
   ok(!s.prev.zonderMuts && s.msg === 'Wollen muts gepast. Tik op GEBRUIK om ermee te rijden.' && s.a.hoofd === 'hoofd2', 'iets passen dat je al hebt: "Tik op GEBRUIK"');
   await P.click('[data-c="slee"]'); s = await st();
@@ -87,7 +87,7 @@ if (delen.includes('winkel')) {
   const kop1 = await P.waitForFunction((k0) => { const s = document.getElementById('meAv').src; return s && s !== k0 ? s.length : 0; }, kop0, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => 0);
   ok(kop1 > 1000, 'KLAAR: de kop in je naamknop draagt nu de helm (nieuw plaatje)');
   await P.click('#shopBtn'); await P.click('[data-c="hoofd"]'); await P.click('[data-wear="hoofd0"]'); s = await st();
-  ok(s.ik.n === 0 && gearKey(s.draag) === 'slee0boot0hoofd0' && s.a.hoofd === 'hoofd0', 'GEBRUIK op de wollen muts: de helm is weer af, ook in het spel');
+  ok(s.ik.n === 0 && gearKey(s.draag) === 'slee0boot0hoofd0pak0' && s.a.hoofd === 'hoofd0', 'GEBRUIK op de wollen muts: de helm is weer af, ook in het spel');
   await P.context().close();
   const E = await device('kw=0', winkel({}, 100, []), { vp: { width: 852, height: 393 }, taal: 'en' });
   await E.click('#shopBtn'); await E.waitForFunction(() => window.__game.prev && window.__game.prev.info().onderdelen, null, { timeout: 60000 });
@@ -134,6 +134,37 @@ if (delen.includes('shader')) {
   await P.context().close();
 }
 
+// ---- 6. kerstmanpak (17 dec): muts, baard, riem en bontranden op elke houding, muts van het kind af, wapperen, geen nieuwe shader na de start
+if (delen.includes('kerst')) {
+  const P = await device('kw=2&p=flachau', winkel({ pak: 'pak1' }), { vp: { width: 640, height: 360 } });
+  await P.waitForFunction(() => { const o = window.__game.view.riders.get(window.__game.player.id); return o && o.kmat; }, null, { timeout: 60000 }).catch(() => {});
+  let b = await P.evaluate(() => { const g = window.__game, o = g.view.riders.get(g.player.id), x = window.__beeld(g.player.id), bot = window.__beeld(g.R.racers.find((r) => r !== g.player && !['hoofd1', 'hoofd2'].includes(r.gear.hoofd)).id);
+    return { ...x, botMuts: bot.muts, code: g.player.gear.pak, santa: g.snd.isSanta(), key: o.kmat.customProgramCacheKey(), kinderen: o.pose.S.children.filter((c) => c.userData.gear).length }; });
+  const muts1 = b.muts;
+  ok(b.code === 'pak1' && b.n === 40 && b.kinderen === 5 && b.key === 'kerst1' && b.santa, `pak aan: per houding 5 stukken (muts, baard, riem, 2 bontranden; ${b.n} in totaal), ho-ho-ho staat aan`);
+  b = await P.evaluate(() => { const g = window.__game, p = g.player; p.gear = { ...p.gear, hoofd: 'hoofd2' }; g.view.setGear(p); return window.__beeld(p.id); });
+  ok(b.n === 40 && b.kopVorm && b.muts === muts1, 'met een crashhelm op: de helm blijft, de kerstmuts valt weg (baard en de rest blijven); de muts van het kind is af, net als onder het pak alleen');
+  const r = await P.evaluate(async () => { const g = window.__game, p = g.player, o = g.view.riders.get(p.id), bot = g.R.racers.find((x) => x !== p);
+    bot.gear = { ...bot.gear, pak: 'pak1' }; g.view.setGear(bot);
+    g.setAuto(true); g.start(); await window.__beelden(8); g.tick(3.05); for (let i = 0; i < 5 * 120; i++) g.tick(1 / 120); await window.__beelden(4);
+    const n0 = window.__links.length, w0 = o.kmat.userData.wind.value; for (let i = 0; i < 2 * 120; i++) g.tick(1 / 120); await window.__beelden(6);
+    for (const ct of [0.2, 0.8, 1.4]) { p.mode = 'crash'; p.crashCause = 'boom'; p.crashDir = 1; p.crashT = ct; await window.__beelden(1); }
+    return { n0, n1: window.__links.length, wind: w0, v: p.v, botKids: g.view.riders.get(bot.id).pose.S.children.filter((c) => c.userData.gear).length }; });
+  ok(r.n1 === r.n0, `in de race: geen nieuwe shaders (ook niet in een crash, en een computer-slee in kerstpak erbij)`);
+  ok(r.wind > 0.4 && r.botKids >= 4, `de baard wappert met de snelheid (wind ${r.wind.toFixed(2)} bij ${Math.round(r.v * 3.6)} km/u)`);
+  await P.evaluate(() => { document.getElementById('pauseBtn').click(); document.getElementById('psStop').click(); });
+  // Mijn sleeër: het pak passen in de winkel
+  await P.evaluate(() => { const g = window.__game, p = g.player; p.gear = { slee: 'slee0', boots: 'boot0', hoofd: 'hoofd0', pak: 'pak1' }; g.view.setGear(p); });
+  await P.click('#shopBtn'); await P.waitForFunction(() => window.__game.prev && window.__game.prev.info().kerst, null, { timeout: 60000 }).catch(() => {});
+  await P.click('[data-c="pak"]');
+  const w = await P.evaluate(() => ({ prev: window.__game.prev.info(), kaarten: [...document.querySelectorAll('#shGrid .shCard')].map((c) => c.dataset.id).join(), knop: document.querySelector('[data-c="pak"]').textContent }));
+  ok(w.kaarten === 'pak0,pak1' && w.knop === 'PAK' && w.prev.kerst && w.prev.zonderMuts && w.prev.delen === 5, `winkel: tab PAK met Donsjas en Kerstman, het voorbeeld draagt het pak (${w.prev.delen} stukken)`);
+  await P.click('[data-wear="pak0"]');
+  const z = await P.evaluate(() => ({ prev: window.__game.prev.info(), n: window.__beeld(window.__game.player.id).n, santa: window.__game.snd.isSanta(), code: window.__game.player.gear.pak }));
+  ok(z.code === 'pak0' && z.n === 0 && !z.prev.zonderMuts && !z.santa, 'GEBRUIK op de donsjas: het pak is uit, de muts is terug, het kinderstemmetje ook');
+  await P.context().close();
+}
+
 // ---- 5. samen spelen: de ander ziet wat je draagt, bij het binnenkomen en als je iets anders aantrekt; de computer-sleeën zijn op elk toestel gelijk
 if (delen.includes('online')) {
   const ctx = await browser.newContext({ viewport: { width: 900, height: 560 } });
@@ -145,12 +176,12 @@ if (delen.includes('online')) {
   const zie = (p) => p.evaluate(() => { const g = window.__game, r = [...g.remotes.values()][0]; return r ? { naam: r.name, gear: r.gear || null, b: window.__beeld(r.id), ik: g.player.gear || null } : null; });
   await B.waitForFunction(() => { const r = [...window.__game.remotes.values()][0]; return r && r.gear; }, null, { timeout: 20000 }).catch(() => {});
   let a = await zie(A), b = await zie(B);
-  ok(b && b.naam === 'Anna' && gearKey(b.gear) === 'slee2boot2hoofd1' && b.b && b.b.n === 17, `Bas ziet Anna met brede latten, remboots en aero-helm (${b && b.b ? b.b.n : 0} stukken in zijn scène)`);
-  ok(a && a.naam === 'Bas' && (!a.gear || gearKey(a.gear) === 'slee0boot0hoofd0') && a.b && a.b.n === 0, 'Anna ziet Bas op de houten slee met muts');
+  ok(b && b.naam === 'Anna' && gearKey(b.gear) === 'slee2boot2hoofd1pak0' && b.b && b.b.n === 17, `Bas ziet Anna met brede latten, remboots en aero-helm (${b && b.b ? b.b.n : 0} stukken in zijn scène)`);
+  ok(a && a.naam === 'Bas' && (!a.gear || gearKey(a.gear) === 'slee0boot0hoofd0pak0') && a.b && a.b.n === 0, 'Anna ziet Bas op de houten slee met muts');
   await A.evaluate(() => { document.getElementById('shopBtn').click(); document.querySelector('[data-c="hoofd"]').click(); document.querySelector('[data-wear="hoofd3"]').click(); document.getElementById('mkOk').click(); });
   await B.waitForFunction(() => { const r = [...window.__game.remotes.values()][0]; return r && r.gear && r.gear.hoofd === 'hoofd3'; }, null, { timeout: 20000 }).catch(() => {});
   b = await zie(B);
-  ok(b && gearKey(b.gear) === 'slee2boot2hoofd3' && b.b.n === 17, 'Anna zet in de winkel de skibril op: Bas ziet het een tel later');
+  ok(b && gearKey(b.gear) === 'slee2boot2hoofd3pak0' && b.b.n === 17, 'Anna zet in de winkel de skibril op: Bas ziet het een tel later');
   // een race: de starter rijdt de computer-sleeën, de ander ziet dezelfde onderdelen
   await A.click('#go'); await A.waitForTimeout(2600); await A.click('#go');
   await B.waitForFunction(() => window.__game.bots.length > 0 && window.__game.state !== 'menu', null, { timeout: 30000 }).catch(() => {});

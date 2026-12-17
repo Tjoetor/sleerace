@@ -23,7 +23,12 @@ import v_pushed from './stemmen/pushed.mp3';
 import v_raak from './stemmen/raak.mp3';
 import v_slip from './stemmen/slip.mp3';
 import v_trickland from './stemmen/trickland.mp3';
-const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, buried: v_buried, crash: v_crash, fall: v_fall, finish: v_finish, hit: v_hit, item: v_item, jump: v_jump, push: v_push, pushed: v_pushed, raak: v_raak, slip: v_slip, trickland: v_trickland };
+// Kerstmanpak (17 dec, ElevenLabs): "Ho ho ho!" bij de start, "Ho-ho!" bij een boost, "Ho ho!" als je iemand inhaalt, "Ho ho hooo!" als je wint.
+import k_start from './stemmen/kerst-start.mp3';
+import k_boost from './stemmen/kerst-boost.mp3';
+import k_inhalen from './stemmen/kerst-inhalen.mp3';
+import k_winst from './stemmen/kerst-winst.mp3';
+const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, buried: v_buried, crash: v_crash, fall: v_fall, finish: v_finish, hit: v_hit, item: v_item, jump: v_jump, push: v_push, pushed: v_pushed, raak: v_raak, slip: v_slip, trickland: v_trickland, 'kerst-start': k_start, 'kerst-boost': k_boost, 'kerst-inhalen': k_inhalen, 'kerst-winst': k_winst };
 
 import { createMusic } from './music.js';
 
@@ -201,9 +206,9 @@ export function createSound() {
   // kort geluid bij een gebeurtenis; dezelfde gebeurtenis niet vaker dan om de 60 ms (een rij bobbels, twee treffers in één stap)
   function ev(name) {
     if (!ctx || !on || ctx.state !== 'running') return;
-    const fn = S.SHOTS[name]; if (!fn) return;
+    const fn = S.SHOTS[name]; if (!fn && !(santa && KERST_OF[name])) return;
     const t = ctx.currentTime; if (lastEv[name] != null && t - lastEv[name] < 0.06) return;
-    lastEv[name] = t; fn(t + 0.005);
+    lastEv[name] = t; if (fn) fn(t + 0.005);
     if (BIG[name]) music.duck(0.45, 0.7);   // de muziek even zachter bij een klap
     voice(name, t);
   }
@@ -212,7 +217,19 @@ export function createSound() {
   let talkUntil = 0; const lastVoice = {};
   const BIG = { crash: 1, fall: 1, ravine: 1, buried: 1, pushed: 1, hit: 1, finish: 1 };   // deze mogen een ander stemmetje onderbreken
   const GAP = { boost: 2.5, pad: 2.5, rocket: 2.5, jump: 1.5, item: 2, snow: 3, raak: 1 };
+  // Met het kerstmanpak aan zegt je slee op vier momenten "Ho-ho-ho" in plaats van het kinderstemmetje (de rest blijft het kind).
+  let santa = false, winning = () => false;
+  const KERST_OF = { go: 'kerst-start', boost: 'kerst-boost', pad: 'kerst-boost', rocket: 'kerst-boost', 'use:thermos': 'kerst-boost', inhaal: 'kerst-inhalen', finish: 'kerst-start' };
+  const KERST_GAP = { boost: 3, pad: 3, rocket: 3, 'use:thermos': 3, inhaal: 5 };
   function voice(name, t) {
+    if (santa && KERST_OF[name]) {
+      const id = name === 'finish' && winning() ? 'kerst-winst' : KERST_OF[name], buf = SAMPLES[id];
+      if (buf) {
+        if (t < talkUntil && name !== 'finish') return;
+        const gap = KERST_GAP[name] || 0.8; if (lastVoice['k:' + name] != null && t - lastVoice['k:' + name] < gap) return; lastVoice['k:' + name] = t;
+        const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = 0.85; src.connect(g).connect(master); src.start(t + 0.03); talkUntil = t + buf.duration; music.duck(0.5, buf.duration); return;
+      }
+    }
     const fn = S.SHOTS['stem:' + name]; if (!fn) return;
     if (t < talkUntil && !BIG[name]) return;
     const gap = GAP[name] || 0.8; if (lastVoice[name] != null && t - lastVoice[name] < gap) return;
@@ -258,5 +275,5 @@ export function createSound() {
   }
   const names = () => { const off = new OfflineAudioContext(1, 4410, 44100); return Object.keys(buildSounds(off, off.destination).SHOTS); };
   const levels = () => (loops ? Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])) : null);
-  return { music, voices: () => Object.keys(SAMPLES), unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
+  return { music, voices: () => Object.keys(SAMPLES), setSanta: (on, win) => { santa = !!on; if (win) winning = win; }, isSanta: () => santa, unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
 }

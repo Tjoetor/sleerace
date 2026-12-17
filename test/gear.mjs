@@ -11,11 +11,13 @@ let fout = 0; const ok = (c, t) => { console.log((c ? 'ok   ' : 'FOUT ') + t); i
   for (const s of ITEMS.filter((i) => i.cat === 'slee')) for (const b of ITEMS.filter((i) => i.cat === 'boots')) for (const h of ITEMS.filter((i) => i.cat === 'hoofd')) {
     const g = { slee: s.id, boots: b.id, hoofd: h.id }, c = gearCode(g), t = gearFromCode(c); n++; if (/^[0-3]{3}$/.test(c) && t && gearKey(t) === gearKey(g)) heen++; }
   ok(n === 64 && heen === 64, `alle ${n} combinaties uit de winkel gaan als drie cijfers over het net en komen heel terug`);
-  ok(CATS.join() === 'slee,boots,hoofd' && gearCode({ slee: 'slee2', boots: 'boot0', hoofd: 'hoofd3' }) === '203', 'volgorde van de cijfers: slee, boots, hoofd ("203")'); }
+  ok(CATS.join() === 'slee,boots,hoofd,pak' && gearCode({ slee: 'slee2', boots: 'boot0', hoofd: 'hoofd3' }) === '203', 'volgorde van de cijfers: slee, boots, hoofd ("203")');
+  const k = { slee: 'slee2', boots: 'boot0', hoofd: 'hoofd3', pak: 'pak1' };
+  ok(gearCode(k) === '2031' && gearKey(gearFromCode('2031')) === gearKey(k) && gearFromCode('203').pak === 'pak0' && gearCode({ ...k, pak: 'pak0' }) === '203', 'kerstmanpak: een vierde cijfer, zonder pak blijven het er drie (oudere versies lezen dat nog)'); }
 // rommel van een ander toestel
 { const rommel = [null, undefined, 7, '12', '1234', '9ab', '401', { slee: 'slee9' }, { slee: 'boot1', boots: 'slee1', hoofd: '<b>' }, { slee: 3 }];
   ok(rommel.every((x) => gearKey(cleanGear(x)) === gearKey(NO_GEAR)) && ['12', '1234', '9ab', '401', 7, null].every((x) => gearFromCode(x) === null), 'ongeldige onderdelen worden de gewone slee, muts en boots');
-  ok(gearKey(cleanGear({ slee: 'slee1', boots: 'x', hoofd: 'hoofd2' })) === 'slee1boot0hoofd2', 'wat wel klopt, blijft staan'); }
+  ok(gearKey(cleanGear({ slee: 'slee1', boots: 'x', hoofd: 'hoofd2' })) === 'slee1boot0hoofd2pak0', 'wat wel klopt, blijft staan'); }
 // computer-sleeën
 { const a = [...Array(11)].map((_, i) => botGear(i)), b = [...Array(11)].map((_, i) => botGear(i));
   ok(a.every((g, i) => gearKey(g) === gearKey(b[i]) && gearKey(cleanGear(g)) === gearKey(g)), 'computer-sleeën: elk toestel rekent hetzelfde uit (alleen uit het nummer)');

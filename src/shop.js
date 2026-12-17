@@ -8,8 +8,8 @@
 // te laat remmen): elk onderdeel zit gemiddeld binnen ±0,7% van "niets aan" (vroeger van -1,6% tot +1,4%) en de meeste zijn op twee of drie pistes duidelijk sneller.
 // Spikeboots, Aero-helm en Skibril werken op de start, in de slipstream en in de sneeuwstorm: dat meet een tijdrit niet. Meten: test/balans/tijdrit.mjs.
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
-export const CATS = ['slee', 'boots', 'hoofd'];
-export const CAT_LABEL = { slee: t('SLEE'), boots: t('BOOTS'), hoofd: t('HOOFD') };
+export const CATS = ['slee', 'boots', 'hoofd', 'pak'];
+export const CAT_LABEL = { slee: t('SLEE'), boots: t('BOOTS'), hoofd: t('HOOFD'), pak: t('PAK') };
 export const ITEMS = [
   { id: 'slee0', cat: 'slee', naam: t('Houten slee'), info: t('De gewone slee. Van alles een beetje.'), prijs: 0 },
   { id: 'slee1', cat: 'slee', naam: t('Gladde glijders'), plus: t('Boost gaat langer mee'), min: t('Remt minder hard'), prijs: 200, mul: { boostDrain: 0.82, brake: 0.8 } },
@@ -23,6 +23,9 @@ export const ITEMS = [
   { id: 'hoofd1', cat: 'hoofd', naam: t('Aero-helm'), plus: t('Sterkere slipstream'), min: t('Meer last van de sneeuwstorm'), prijs: 250, mul: { draftV: 1.6 }, storm: 1.4 },
   { id: 'hoofd2', cat: 'hoofd', naam: t('Crashhelm'), plus: t('Sneller recht na een crash'), min: t('Iets trager op gang'), prijs: 200, mul: { crashTime: 0.7, accel: 0.92, accelMax: 0.92 } },
   { id: 'hoofd3', cat: 'hoofd', naam: t('Skibril'), plus: t('Minder last van de sneeuwstorm'), min: t('Kortere boost'), prijs: 200, mul: { boostDrain: 1.12 }, storm: 0.5 },
+  // Pakken (17 dec): alleen uiterlijk, geen plus of min, gratis. Het kerstmanpak zegt "Ho-ho-ho!" in plaats van het kinderstemmetje.
+  { id: 'pak0', cat: 'pak', naam: t('Donsjas'), info: t('Je eigen jas, in je eigen kleuren.'), prijs: 0 },
+  { id: 'pak1', cat: 'pak', naam: t('Kerstman'), info: t('Ho-ho-ho! Muts, baard en rood pak. Alleen voor de looks.'), prijs: 0 },
 ];
 const BY = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const item = (id) => BY[id];

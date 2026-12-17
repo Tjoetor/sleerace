@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lookMaterial, lookMaterial2, pairLook, sledMaterial, lookKey, DEFAULT as LOOK0 } from './look.js';
 import { bakeAll, REF as KREF, CRASH , hatless } from './kid2.js';
-import { prepareGear, gearMat, bootsGeo, GEAR_FILE, NO_GEAR, SLED_KEEP, cleanGear, gearKey, gearTint, wearsHelmet } from './gear3d.js';
+import { prepareGear, gearMat, bootsGeo, GEAR_FILE, NO_GEAR, SLED_KEEP, cleanGear, gearKey, gearTint, wearsHelmet, KERST_FILE, KERST_PARTS, KERST_TIME, kerstMat, kerstLook, wearsSanta } from './gear3d.js';
 import { DS, bankY, bankYi, reliefH } from './track.js';
 import { buildProps, makeFlame, tickFlame, makeSparks, tickSparks } from './props.js';
 import { T } from './tune.js';
@@ -1086,6 +1086,7 @@ export function createView(canvas, W) {
   }
   // uiterlijk: een account-uiterlijk (object, zie look.js) of het oude kleurenpaar [jas, muts] van de computer-sleeën
   const lookMats = new Map();
+  function kidLookMat(set, lk) { const key = set.mat.uuid + lookKey(lk); let m = lookMats.get(key); if (!m) { m = lookMaterial2(set.mat, lk, set.mask, KREF); lookMats.set(key, m); } return m; }
   function kidMat(o, set) {
     if (set.v2) {   // nieuw mannetje: kleurzones uit het masker; zonder keuze de textuur zoals ze is
       const lk = o.lookObj || (o.tint ? pairLook(o.look) : null); if (!lk) return set.mat;
@@ -1115,7 +1116,7 @@ export function createView(canvas, W) {
   // Slee: de houten slee (of een deel ervan) maakt plaats voor de kuip, de ski's of het buisframe. Hoofd en boots hangen per houding op hun bot
   // (kid2.js geeft per houding waar hoofd en voeten staan). Een helm vervangt de muts: het kind krijgt dan de vorm zonder muts.
   // Alles wordt klaargezet vóór de race (warm): komt het bestand pas binnen tijdens een race, dan wacht het tot die voorbij is.
-  const GEAR = { G: null, due: false, busy: false };
+  const GEAR = { G: null, K: null, due: false, busy: false };   // G = onderdelen.glb, K = kerst.glb (kerstmanpak)
   function gearBuild(o) {
     if (o.gearMeshes) for (const m of o.gearMeshes) if (m.parent) m.parent.remove(m);
     o.gearMeshes = [];
@@ -1126,9 +1127,11 @@ export function createView(canvas, W) {
     const add = (m, parent) => { m.castShadow = true; m.receiveShadow = true; m.userData.gear = true; parent.add(m); o.gearMeshes.push(m); };
     for (const x of o.sledBase) x.visible = SLED_KEEP[g.slee].test(x.userData.wood.name);
     if (g.slee !== 'slee0' && G.geo[g.slee]) add(new THREE.Mesh(G.geo[g.slee], gearMat(G.mat, gearTint(g.slee, lk))), o.sled);
-    const helm = wearsHelmet(g) && !!G.geo[g.hoofd];
+    const helm = wearsHelmet(g) && !!G.geo[g.hoofd], K = wearsSanta(g) && GEAR.K, body = K ? kidLookMat(set, kerstLook(lk || LOOK0)) : kidMat(o, set);
+    if (K && !o.kmat) o.kmat = kerstMat(K.mat);   // eigen stof per slee: eigen wind voor baard en muts
     for (const k in o.pose) {
-      const pm = o.pose[k]; pm.geometry = helm ? set.poseNoHat[k] : set.pose[k];
+      const pm = o.pose[k]; pm.geometry = helm || K ? set.poseNoHat[k] : set.pose[k]; pm.material = body;
+      if (K) for (const name in KERST_PARTS) { const b = set.bones[k][KERST_PARTS[name]]; if (!b || !K.geo[name] || (helm && name === 'kmuts')) continue; const x = new THREE.Mesh(K.geo[name], o.kmat); x.matrixAutoUpdate = false; x.matrix.copy(b); add(x, pm); }
       if (g.hoofd !== 'hoofd0' && G.geo[g.hoofd]) { const h = new THREE.Mesh(G.geo[g.hoofd], gearMat(G.mat, gearTint(g.hoofd, lk))); h.matrixAutoUpdate = false; h.matrix.copy(set.bones[k].Head); add(h, pm); }
       if (g.boots !== 'boot0') { const bg = bootsGeo(G, g.boots, k, set.bones[k]); if (bg) add(new THREE.Mesh(bg, gearMat(G.mat, '#ffffff')), pm); }
     }
@@ -1209,6 +1212,7 @@ export function createView(canvas, W) {
     load(PB_FILE).then((g) => { pbPending = () => pbBuild(g, l, mask, MODEL.lo.mat); }).catch((e) => console.warn('pistebeheerder niet geladen:', e && e.message));
   }).catch((e) => { console.warn('nieuw mannetje niet geladen, het oude in de plaats:', e && e.message); loadOld(); });
   if (QS.get('kind') !== 'oud') load(GEAR_FILE).then((g) => { GEAR.G = prepareGear(g, MAXA); if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('onderdelen niet geladen:', e && e.message));
+  if (QS.get('kind') !== 'oud') load(KERST_FILE).then((g) => { GEAR.K = prepareGear(g, MAXA); if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('kerstpak niet geladen:', e && e.message));
 
   // zachte vlek onder de slee voor toestellen zonder echte schaduwen: donker in het midden, uitlopend naar niets (geen harde schijf)
   const shadowGeo = new THREE.CircleGeometry(1.5, 16); shadowGeo.rotateX(-Math.PI / 2);
@@ -1429,6 +1433,7 @@ export function createView(canvas, W) {
     const k = 1 - Math.exp(-10 * dt);
     const yawT = clamp(Math.atan2(r.vd, Math.max(r.v, 4)) * 1.6 + (r.sliding ? r.slideDir * 0.5 : 0), -0.95, 0.95);
     o.yaw += (yawT - o.yaw) * k;
+    if (o.kmat) { const w = o.kmat.userData.wind; w.value += (clamp(r.v / 32, 0, 1) + (r.air ? 0.25 : 0) + (r.boosting ? 0.2 : 0) - w.value) * k; }   // kerstpak: de baard wappert harder met de snelheid
     o.lean += (clamp(-r.vd * 0.045, -0.35, 0.35) - o.lean) * k;
     // diepsneeuw: op de grond zakt de slee een handbreed in de poeder (de glijders verdwijnen erin)
     o.sink = (o.sink || 0) + ((W.free && r.path === 0 && !r.air && r.mode === 'race' ? 0.17 : 0) - (o.sink || 0)) * k;
@@ -2028,7 +2033,7 @@ export function createView(canvas, W) {
     const player = R.player; let at = null;
     GEAR.busy = player.mode === 'race' || player.mode === 'crash'; if (GEAR.due && !GEAR.busy) gearAll();
     if (pbPending && !GEAR.busy) { pbPending(); pbPending = null; }   // nooit midden in een race iets nieuws in de scène
-    pbFrame++; pbMe = player;
+    pbFrame++; pbMe = player; KERST_TIME.value = (KERST_TIME.value + dt) % 1000;
     const many = R.racers.length > 16;   // massastart (30 sleeën): wie ver is, valt sneller weg, en buiten de dichtste 14 tekenen we eenvoudig
     for (const r of R.racers) { const gap = Math.abs(r.prog - player.prog); const a = place(r, dt, gap < 45, gap > (many ? 150 : 280)); if (r === player) at = { ...a }; }
     if (many && (lodT -= dt) <= 0) {

@@ -54,3 +54,26 @@ export function bootsGeo(G, id, pose, bones) {
   const key = id + pose + (bones.gearId || (bones.gearId = ++bonesN)); let g = G.boots.get(key); if (g) return g;   // per model (fijn en licht) een eigen stel: de voeten staan niet gegarandeerd op dezelfde plek
   g = mergeGeometries([G.geo[id].clone().applyMatrix4(bones.LeftFoot), G.geo[id + 'R'].clone().applyMatrix4(bones.RightFoot)]); G.boots.set(key, g); return g;
 }
+// Kerstmanpak: de baard en de punt van de muts wapperen in de rijwind. De vormen staan in de rusthouding van het kind (meter, kijkt naar +z),
+// dus het hoekpunt zelf zegt hoeveel het mag bewegen: de baard meer naar onderen, de muts meer naar de punt. Riem en bontranden staan stil
+// (die zitten lager dan 1 m of hoger dan de kin). Elke slee met het pak heeft een eigen kopie van de stof met zijn eigen wind (0 = stil,
+// 1 = hard); de shader is voor iedereen dezelfde, dus er komt geen nieuwe bij als iemand het pak aantrekt. KERST_TIME loopt voor iedereen.
+export const KERST_TIME = { value: 0 };
+export function kerstMat(base) {
+  const m = base.clone(), u = { uWind: { value: 0.15 }, uTime: KERST_TIME };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'uniform float uWind; uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    { vec3 p = transformed;
+      float wb = clamp((1.27 - p.y) / 0.2, 0.0, 1.0) * step(1.0, p.y) * step(0.0, p.z + 0.03);           // baard: hoe lager, hoe losser
+      float wh = clamp((-0.12 - p.z) / 0.25, 0.0, 1.0) * step(1.5, p.y);                                    // muts: hoe verder naar de punt, hoe losser
+      float a = 0.25 + uWind, t = uTime * (5.0 + 7.0 * uWind);
+      transformed.z -= wb * a * (0.035 + 0.015 * sin(t + p.y * 18.0));
+      transformed.x += wb * a * 0.02 * sin(t * 1.3 + p.y * 14.0 + p.x * 9.0);
+      transformed.y += wh * a * 0.05 * sin(t * 0.9 + p.z * 8.0);
+      transformed.x += wh * a * 0.045 * sin(t * 1.1 + 1.7 + p.z * 6.0);
+      transformed.z -= wh * a * 0.03 * (1.0 + sin(t * 1.4 + p.z * 5.0)); }`);
+  };
+  m.customProgramCacheKey = () => 'kerst1';
+  m.userData.wind = u.uWind; return m;
+}

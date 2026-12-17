@@ -148,6 +148,7 @@ function shopApply() {   // wat je draagt, werkt alleen op je eigen slee
   const g = gear(shop); player.tune = gearTune(T, g.mul); player.pushMul = g.push; player.stormMul = g.storm;
   // 17 dec: wat je draagt, zie je ook (gear3d.js). Online horen de anderen het één keer, bij het binnenkomen en als je iets anders aantrekt.
   if (gearKey(player.gear) !== gearKey(shop.a)) { player.gear = { ...shop.a }; if (view.setGear) view.setGear(player); if (net) net.rename(); }
+  snd.setSanta(shop.a.pak === 'pak1', () => player.rank === 1 && !W.arena);   // kerstmanpak: ho-ho-ho (sound.js); winnen = als eerste over de streep
   $('ptsTxt').textContent = shop.p; $('shPts').textContent = shop.p;
 }
 function shopLoad() {   // bij het openen en na inloggen
@@ -678,7 +679,7 @@ function acRender() {
 }
 // De kop van je sleeër in je naamknop: een echt 3D-beeld van jouw mannetje (preview.js), bewaard per uiterlijk zodat het de volgende keer meteen klopt.
 function chipLook(lk) {
-  const key = 'sleerace.kop.' + lookKey(lk) + (shop.a.hoofd === 'hoofd0' ? '' : '.' + shop.a.hoofd), img = $('meAv'), have = lsGet(key), gr = { ...shop.a };
+  const key = 'sleerace.kop.' + lookKey(lk) + (shop.a.hoofd === 'hoofd0' ? '' : '.' + shop.a.hoofd) + (shop.a.pak === 'pak1' ? '.kerst' : ''), img = $('meAv'), have = lsGet(key), gr = { ...shop.a };
   if (have) { img.src = have; return; }
   setTimeout(() => {   // na het laden van het spel: het voorbeeld laadt hetzelfde model (komt uit de cache van de browser)
     if (!prev) prev = createPreview($('mkCv'));
@@ -907,6 +908,9 @@ function tick(dt) {
       if (state === 'menu') { if (spook.racer.on) spook.stop(); }
       else { spook.step(player); if (state === 'race') { const sd = spook.split(player); if (sd != null) hud.split(t('SPOOK {0}', spookTxt(sd)), sd <= 0); } }
     }
+    if (state === 'race' && !W.arena && !W.free) {   // iemand ingehaald (één plaats beter dan net): alleen voor de ho-ho-ho van het kerstmanpak
+      if (player.rank < (player.rankWas || 99) && raceT > 4) snd.ev('inhaal'); player.rankWas = player.rank;
+    } else player.rankWas = 99;
     for (const ev of player.ev) {
       snd.ev(ev); coach.ev(ev, player); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); } if (vrij) vrij.ev(ev);
       if (ev === 'crash') hud.banner(t('CRASH!'), 1.2, 'crash');
