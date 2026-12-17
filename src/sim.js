@@ -28,7 +28,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
     path: 0, s, d, v: 0, vd: 0, h: 0, vh: 0, air: false, mode: 'grid', delay: 0, crashT: 0, inv: 0,
     footL: false, footR: false, braking: false, brakeE: 1, brakeLock: false,
     slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
-    oneT: 0, oneVd: 0, oneFrom: 0, crashShort: false, noShort: false,
+    oneT: 0, oneVd: 0, oneFrom: 0, sw: null, crashShort: false, noShort: false,
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, spdMul: 1,
     av: null, avDone: false, rocks: [], rockT: 0, gHeld: false, gEarly: false, gBoth: false, launch: '', launchEv: '', goT: 0, spin: 0, trick: false, trickArm: false, draft: 0, hold: 0, inSnow: false, inCave: false,
   });
@@ -39,7 +39,7 @@ function startCrash(r, cause, dir) {
   r.mode = 'crash'; r.crashT = 0; r.crashCause = cause; r.crashDir = dir; r.crashes++;
   r.crashShort = r.path === 1;
   r.vd = 0; r.air = false; r.h = 0; r.vh = 0; r.sliding = false; r.slideT = 0; r.boost = 0; r.boosting = false; r.wob = 0;
-  r.shove = 0; r.spin = 0; r.trick = false; r.trickArm = false; r.draft = 0;
+  r.shove = 0; r.spin = 0; r.trick = false; r.trickArm = false; r.draft = 0; r.sw = null;
   if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else if (cause === 'ravijn') { r.falls++; r.ev.push('ravine'); } else if (cause === 'lawine') r.ev.push('buried'); else r.ev.push('crash');
 }
 
@@ -132,6 +132,27 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     const L = !!inp.l, R = !!inp.r;
     const tap = !inp.auto && ((L && !r.footL) || (R && !r.footR));   // een voet die net neerkomt: op de schans is dat een trick
     r.tapAgo = tap ? 0 : (r.tapAgo ?? 9) + dt;   // voor de trickles van de coach: een tik net vóór de schans telt dan ook
+    // Veeg (input.js): een duim die neerkomt en meteen omhoog of omlaag veegt, wou een item gebruiken, niet sturen of remmen. Bij elke
+    // voet die neerkomt onthouden we de stand. Meldt het scherm binnen T.swipeUndo een veeg (inp.swipe), dan zetten we terug wat die voet
+    // in die fractie van een seconde deed: de zijwaartse ruk (enige voet), of de rem die je snelheid, je boost en je powerslide wegnam
+    // (tweede voet erbij terwijl je met de andere stuurde). Zonder veeg verandert er niets: sturen en remmen krijgen geen vertraging.
+    if (!inp.auto) {
+      if (tap) r.sw = { t: 0, n: (r.footL ? 1 : 0) + (r.footR ? 1 : 0), vd: r.vd, dv: 0, e: r.brakeE, lock: r.brakeLock, boost: r.boost, sliding: r.sliding, slideT: r.slideT, cur: r.curSlide, pt: r.pt, pdir: r.pdir };
+      else if (r.sw) r.sw.t += dt;
+      if (inp.swipe) {
+        inp.swipe = false; const w = r.sw; r.sw = null;
+        if (w && w.t <= T.swipeUndo) {
+          if (w.n === 0) r.vd = w.vd;
+          else {
+            r.v += w.dv;   // dv = wat de rem in die tijd afnam (bijgehouden bij de rem hieronder), niet meer: wat een wand of een botsing kostte, blijft weg
+            r.brakeE = Math.max(r.brakeE, w.e); r.brakeLock = r.brakeLock && w.lock; r.boost = Math.max(r.boost, w.boost);
+            if (w.sliding && !r.sliding) { r.sliding = true; r.curSlide = w.cur + w.t; }
+            if (w.slideT > 0) r.slideT = Math.max(r.slideT, w.slideT + w.t);
+            r.pn = 1; r.pt = (w.pt || 0) + w.t; r.pdir = w.pdir;
+          }
+        }
+      }
+    }
     r.footL = L; r.footR = R;
     // Twee duimen landen nooit in dezelfde fractie van een seconde. Zonder speling stuurt die ene voet je dan eerst opzij.
     // Komt de tweede voet binnen T.brakeGrace (remmen), of gaat hij binnen die tijd ook los (rem lossen), dan was sturen
@@ -219,7 +240,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     let a = r.v < vT ? Math.min(r.boosting ? T.boostAccel : T.accelMax * g, (vT - r.v) * T.accel * g + (r.boosting ? 4 : 0.6)) : -(r.v - vT) * T.decay;
     // De rem wint altijd van de helling: zolang je remt, trekt de piste je niet mee. Vroeger hief een zwarte piste (tot 9 m/s² trek)
     // de rem (10 m/s²) bijna op: een volle remmeter bracht je van 105 maar naar 74 km/u, boven de crashsnelheid.
-    if (!r.air) { if (braking) a = Math.min(a, 0) - T.brake; else if (steer !== 0) a -= T.steerDrag; }
+    if (!r.air) { if (braking) { const vrij = steer !== 0 ? a - T.steerDrag : a; a = Math.min(a, 0) - T.brake; if (r.sw) r.sw.dv += (vrij - a) * dt; } else if (steer !== 0) a -= T.steerDrag; }
     if (bogged && r.v > vT) a -= T.snowDrag;
     // optakeling: iedereen wordt aan dezelfde trage snelheid omhoog getrokken, remmen of boosten doet niets
     for (const l of W.lifts || []) if (l.path === r.path && r.s > l.s0 && r.s < l.s1) { a = ((T.liftV ?? 25) / 3.6 - r.v) * 4; r.boost = 0; }

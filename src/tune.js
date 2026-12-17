@@ -16,6 +16,7 @@ export const DEFAULTS = {
   brake: 12.5,          // remkracht beide voeten (m/s²)
   brakeGrip: 0.3,     // tijdens het remmen duwt de bocht je maar zoveel naar buiten (1 = geen hulp): remmen is ook je lijn houden
   brakeGrace: 0.15,   // speling: zoveel seconden mag er tussen je twee voeten zitten zonder dat je opzij gaat
+  swipeUndo: 0.35,    // veeg voor een item: zo lang na het neerkomen van de duim draaien we zijn sturen of remmen nog terug
   vmin: 2,
   brakeDrain: 0.4,    // remenergie die je per seconde remmen verbruikt (1 = volle meter)
   brakeRegen: 0.07,   // remenergie die per seconde terugkomt

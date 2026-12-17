@@ -30,7 +30,7 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
     if (key !== cur) { if (cur) lastEnd = clock; if (key) { seen[key] = (seen[key] || 0) + 1; curT = 0; } }
     cur = key; text = txt; pulse = pl;
     tip.textContent = txt; tip.classList.toggle('hide', !txt); tip.classList.toggle('ok', !!ok);
-    hud.classList.toggle('wijsL', pl.includes('l')); hud.classList.toggle('wijsR', pl.includes('r')); hud.classList.toggle('wijsI', pl.includes('i'));
+    hud.classList.toggle('wijsL', pl.includes('l')); hud.classList.toggle('wijsR', pl.includes('r')); hud.classList.toggle('wijsI', pl.includes('i')); hud.classList.toggle('wijsV', pl.includes('v'));
   }
   const clear = () => { if (cur) draw('', '', ''); };
   // Goed gedaan: het telt altijd mee (ook zonder tip: wat je al kan, komt niet meer). Stond de tip er, dan krijg je een schouderklopje.
@@ -122,7 +122,7 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
         }
         // de shortcut ligt altijd links van de hoofdpiste
         if (can('split') && ((L.splitN || 0) < 3 || cur === 'split') && W.sA > 0 && p.path === 0 && p.s > W.sA - Math.max(70, v * 3.5) && p.s < W.sA - 12) cand.push(['split', t('LINKS = SHORTCUT'), 'l']);
-        if (can('item') && itemT > 1.5 && itemT < 7 && p.item) cand.push(['item', t('TIK OP HET ITEM!'), 'i']);
+        if (can('item') && itemT > 1.5 && itemT < 7 && p.item) cand.push(['item', t('VEEG OMHOOG = ITEM!'), 'iv']);   // v = een ring die van je rechterduim omhoog schuift; tikken op het vakje blijft ook werken
       }
       // Eén tegelijk. Wat er staat blijft staan zolang het past; daarna rust: niets in de eerste seconden na GO, hoogstens één tip per GAP s.
       const same = cur && cand.find((w) => w[0] === cur);

@@ -85,7 +85,7 @@ $('tag').textContent = 'Grijs prototype · stap ' + STEPNAME[STAGE];
 $('sub').textContent = W.sub + ' · grijs prototype, stap ' + 'abcdf'[STAGE - 1];
 // spelregels: korte regels met een icoontje (het 3D-beeld zet "Gele blokken" om in "Sneeuwvlokken")
 $('tips').innerHTML = [['CRASH', t('te snel tegen een boom of de wand'), 1], [t('SPRONG'), t('over de oranje schans'), 1],
-  ['BOOST', t('voet lang vast in de bocht, dan loslaten'), 2], ['ITEM', t('pak een gele blok, tik op het itemvak'), 4],
+  ['BOOST', t('voet lang vast in de bocht, dan loslaten'), 2], ['ITEM', t('pak een gele blok, veeg omhoog of tik op het vak'), 4],
   [t('DUWEN'), t('stuur tegen iemand aan'), 5], [t('AFGROND'), t('gele rand: niet erover!'), 5]]
   .filter((t) => STAGE >= t[2]).map(([k, t]) => `<li><b>${k}</b><span>${t}</span></li>`).join('');
 // uitleg en instellingen in een eigen venster; de eerste keer opent de uitleg vanzelf
@@ -676,6 +676,9 @@ const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('T
 let stormWas = false, incWas = false;
 function fire() { if (state === 'race' && player.item && player.mode === 'race') { hud.banner(ITEM_USE[player.item], 0.7, 'go'); snd.ev('use:' + player.item); useItem(R, player, T); coach.ev('use'); } }
 $('item').addEventListener('pointerdown', (e) => { e.preventDefault(); fire(); });
+// Veeg omhoog of omlaag op het speelveld (input.js) = item gebruiken, zonder je duim naar het vakje te brengen. Alleen als je er een hebt:
+// anders blijft de duim een gewone voet. De stuurautomaat veegt niet.
+feet.onSwipe = () => { if (auto || paused || held || state !== 'race' || !player.item || player.mode !== 'race' || !$('pausePop').classList.contains('hide')) return false; fire(); return true; };
 window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); fire(); } });
 
 function layout() {
