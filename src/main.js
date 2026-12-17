@@ -1,5 +1,5 @@
 import { buildWorld, TRACKS, TRACK_IDS } from './track.js';
-import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, stormAhead, KEYS } from './sim.js';
+import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, stormAhead, scorePoint, KEYS } from './sim.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
@@ -18,6 +18,7 @@ import { createSpook } from './spook.js';
 import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
+import { FEEST, feestPunten, wrapS } from './feest.js';
 
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
@@ -71,16 +72,17 @@ view.pb.snd = (n) => snd.ev(n);   // de pistebeheerder bij je eigen val: fluitje
   $('c').addEventListener('webglcontextrestored', opnieuw);
   document.addEventListener('visibilitychange', opnieuw); }
 const feet = createInput(stage);
-const R = createRace(W, ONLINE || W.free ? 0 : 11); R.net = ONLINE;   // free ride: geen tegenstanders, alleen jij (en online je familie)
+const R = createRace(W, ONLINE || W.free ? 0 : W.arena ? FEEST.FIELD - 1 : 11); R.net = ONLINE;   // sneeuwbalfeest: jij + 5 computer-sleeën   // free ride: geen tegenstanders, alleen jij (en online je familie)
 const player = R.player;
 for (const r of R.racers) view.addRider(r);
 // spookrijder: je beste rit op deze piste rijdt mee (alleen solo, niet in free ride). Hij zit niet in R.racers: het spel zelf kent hem niet.
-const spook = !ONLINE && !W.free ? createSpook(W) : null; if (spook) { R.ghost = spook.racer; spook.racer.name = t('SPOOK'); view.addRider(spook.racer); }
+const spook = !ONLINE && !W.free && !W.arena ? createSpook(W) : null; if (spook) { R.ghost = spook.racer; spook.racer.name = t('SPOOK'); view.addRider(spook.racer); }
 let spookEnd = null, autoRace = false, autoZelf = false;   // autoZelf: alleen voor de testen (setAuto(true, true)): de automaat stuurt, maar de rit telt als een eigen rit
 const spookTxt = (d) => { const a = Math.round(Math.abs(d) * 10) / 10; return (a === 0 ? '' : d < 0 ? '−' : '+') + dec(a) + ' s'; };
 view.setBoxes(R.boxes);
 gridRace(R);
 const hud = createHud(W, R);
+hud.feest.name = (r) => (ONLINE ? uitName(r) : racerName(r.id));
 
 let me = null, newRec = false, recWas = 0;   // ingelogde speler { id, naam, beheerder } (zie accounts hieronder)
 const STEP = 1 / 120, F = {};
@@ -129,6 +131,8 @@ function vrijPauze() {   // in de pauze: de drie doelen met hoe ver je staat
 }
 // een browser laat pas geluid toe na een aanraking of toets
 for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { capture: true, passive: true });
+const FEEST_DUR = Number(Q.get('feestduur')) || FEEST.DUR;   // ?feestduur=20: alleen voor tests
+let feestLeft = 0, feestTel = 0;   // sneeuwbalfeest: hoeveel seconden het nog duurt; feestTel = de laatste seconde die groot getoond werd
 let state = 'menu', countT = 0, endT = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
 
 // ---- winkel (8 dec 2026): punten verdienen en onderdelen kopen voor slee, boots en hoofd (regels en onderdelen: shop.js).
@@ -270,13 +274,20 @@ function start() {
   gridRace(R);
   // online: de computer-sleeën van de starter staan in rijen van drie net achter en net voor de mensen
   if (ONLINE) bots.forEach((b, k) => { if (b.remote) return; const row = Math.floor(k / 3), n = Math.floor(row / 2) + 1; b.s = W.sStart + (row % 2 ? 5 : -5) * n; b.d = [0, -4, 4][k % 3]; b.prog = b.s; b.delay = 0.1 * n; });
-  if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; } view.resetCamera(); usedShort = false; raceT = 0; nTricks = 0; nSlides = 0;
+  if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; }
+  if (ONLINE && W.arena) {   // sneeuwbalfeest: iedereen op een eigen plek rond de ring (elk toestel rekent hetzelfde uit), de computer-sleeën op de plekken die over zijn
+    const ids = [net.id, ...remotes.keys()].sort(), n = Math.max(FIELD, ids.length), at = (k) => wrapS(W.arena.L, W.sStart + k * W.arena.L / n);
+    player.s = player.prog = at(ids.indexOf(net.id)); player.d = 0;
+    bots.forEach((b, k) => { if (b.remote) return; b.s = b.prog = at(ids.length + k); b.d = [0, -4, 4][k % 3]; b.delay = 0; });
+  }
+  feestLeft = W.arena ? FEEST_DUR : 0; feestTel = 0;
+  if (W.arena && !ONLINE) { $('endScr').classList.remove('uit', 'solo'); $('uit').classList.add('hide'); $('konf').textContent = ''; $('again').textContent = t('OPNIEUW'); } view.resetCamera(); usedShort = false; raceT = 0; nTricks = 0; nSlides = 0;
   state = 'count'; countT = 3; hap.reset(); hapN = 0;
   view.warm();   // tijdens het aftellen alle shaders klaarzetten: wat tijdens de race voor het eerst in beeld komt, hapert dan niet meer
-  R.easy = !ONLINE && coach.first();   // de allereerste solorace: tegenstanders op traag, alleen die ene keer
+  R.easy = !ONLINE && !W.arena && coach.first();   // de allereerste solorace: tegenstanders op traag, alleen die ene keer
   R.hard = !!CUP && !!BK.cup(CUP.cup).snel;   // Sterrenbeker: altijd tegen de snelste sleeën, wat je ook instelde
   coach.start();   // tips op het moment zelf (coach.js); tijdens het aftellen de raketstart
-  goals.start(!auto && !W.free);
+  goals.start(!auto && !W.free && !W.arena);
   if (vrij) { vrijPay(); vrij.start(!auto); if (!auto) vrijKaart(true); }
   spookEnd = null; autoRace = auto; hud.splitOff(); if (spook) spook.start(!CUP && !auto && S.spook, !auto);   // in een beker rijdt hij niet mee, maar je rit telt wel
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
@@ -301,10 +312,22 @@ function vrijEind(ve) {
   el.innerHTML = ve.fresh.map((g) => `<span class="on new">${VINK}${g.kort}</span>`).join('') + (ve.goudNu ? `<span class="on new open">${t('Gouden spoor: alle doelen gehaald!')}</span>` : '')
     + `<i class="br"></i><em>${t('Volgende keer:')}</em>` + vrij.list().map((g) => `<span>${g.icon}${g.kort}</span>`).join('');
 }
+// Sneeuwbalfeest, alleen gespeeld: hetzelfde podium als online, met de treffers in plaats van tijden
+function feestEind(pts) {
+  const field = R.order, n = field.length, mine = field.indexOf(player) + 1, nm = (r) => esc(racerName(r.id)), hits = (r) => t((r.pts | 0) === 1 ? '{0} treffer' : '{0} treffers', r.pts | 0);
+  $('resPlace').textContent = mine === 1 ? t('JIJ WINT!') : t('{0} van {1}', ord(mine), n);
+  $('resInfo').textContent = hits(player) + (pts ? ' · ' + t('+{0} punten', pts.total) : '');
+  $('uitPod').innerHTML = field.slice(0, 3).map((h, i) => `<div class="podS p${i}${h === player ? ' me' : ''}"><b>${nm(h)}</b><small>${hits(h)}</small><div class="blk">${MEDAL(i)}</div></div>`).join('');
+  $('uitList').innerHTML = field.map((r, i) => `<div class="${r === player ? 'me' : 'bot'}"><span>${i + 1}. ${nm(r)}</span><em>${hits(r)}</em></div>`).join('');
+  $('endScr').classList.add('uit', 'solo'); $('uit').classList.remove('hide'); $('again').textContent = t('NOG EEN FEEST');
+  if (mine <= 3) party(mine === 1 ? 70 : 40);
+  $('banner').classList.remove('show'); $('endScr').classList.remove('hide');
+}
 function finish() {
   doelUi(auto ? null : goals.finish(place, player.finished));
   const ve = vrij ? vrij.end(player, player.finished) : null;   // doelen in free ride: wat er in deze rit gehaald is
   let pts = auto ? null : racePoints(place, nTricks, nSlides);   // de stuurautomaat (tests, demo) verdient niets
+  if (pts && W.arena) { const rows = feestPunten(place, player.pts).map(([s, n]) => [t(s, s.includes('plaats') ? ord(place) : player.pts), n]); pts = { rows, total: rows.reduce((a, r) => a + r[1], 0) }; }
   const nLines = W.free ? Object.values(R.lineN || {}).filter((n) => n >= 9).length : 0;   // hele slierten van 9 sterren
   if (pts && W.free) {   // free ride: geen plaats, je verdient met sterren en slierten
     const rows = [[t('Uitgereden'), 20]]; if (R.starN) rows.push([t(R.starN === 1 ? '{0} ster' : '{0} sterren', R.starN), R.starN]); if (nLines) rows.push([t(nLines === 1 ? '{0} hele sliert' : '{0} hele slierten', nLines), nLines * 5]);
@@ -321,7 +344,8 @@ function finish() {
     if (!old || player.time < old) { newRec = true; rc[PISTE] = +player.time.toFixed(2); try { localStorage.setItem('sleerace.records', JSON.stringify(rc)); } catch (e) { /* geen opslag */ } }
     recWas = old || 0;
   }
-  if (CUP) return cupFinish(pts);
+  if (CUP && !W.arena) return cupFinish(pts);
+  if (W.arena && !ONLINE) return feestEind(pts);
   if (W.free && !ONLINE) {   // free ride: het eindscherm telt je sterren; je record is je meeste sterren
     const was = Number(store('sleerace.sterren')) || 0, best = !auto && R.starN > was;
     if (best) store('sleerace.sterren', String(R.starN));
@@ -337,7 +361,7 @@ function finish() {
   $('resTime').classList.remove('txt');
   if (ONLINE) {   // online: de uitslag voor iedereen (zie paintUit). Je blijft in de race hangen tot je zelf terug naar de kamer gaat of de starter opnieuw start.
     myPts = pts ? pts.total : 0; net.send('r', [raceNo, myPts]);
-    $('lastTxt').textContent = t('Vorige race: {0} van {1} in {2}', ord(place), R.racers.length, player.finished ? fmtTime(player.time) : '–') + (pts ? ' · ' + t('+{0} punten', pts.total) : '');
+    $('lastTxt').textContent = (W.arena ? t('Vorig feest: {0} van {1} met {2}', ord(place), R.racers.length, t(player.pts === 1 ? '{0} treffer' : '{0} treffers', player.pts)) : t('Vorige race: {0} van {1} in {2}', ord(place), R.racers.length, player.finished ? fmtTime(player.time) : '–')) + (pts ? ' · ' + t('+{0} punten', pts.total) : '');
     resOn = true; resFinal = false; uitHtml = ''; $('endScr').classList.add('uit'); $('uit').classList.remove('hide'); $('uitBack').classList.remove('hide'); $('again').textContent = t('NOG EEN RACE');
     paintUit(); $('banner').classList.remove('show'); $('endScr').classList.remove('hide'); return;
   }
@@ -405,16 +429,17 @@ function paintUit() {
   const field = (R.order || R.racers).filter((r) => r.bot || inRace(r)), n = field.length, pos = (r) => field.indexOf(r) + 1;
   const hs = field.filter((r) => !r.bot), still = hs.filter(riding), left = finAt ? WAIT - (performance.now() - finAt) / 1000 : WAIT;
   const ptsOf = (r) => { if (r === player) return myPts; const g = resGot.get(r.id); return g && (!g[0] || !raceNo || g[0] === raceNo) ? g[1] | 0 : null; };
-  const tijd = (r) => (r.finished ? fmtTime(r.time) : (r.bot ? r.mode !== 'done' : riding(r)) ? t('rijdt nog') : '–');
+  const hits = (r) => t((r.pts | 0) === 1 ? '{0} treffer' : '{0} treffers', r.pts | 0);
+  const tijd = (r) => (W.arena ? ((r.bot ? r.mode !== 'done' : riding(r)) ? t('gooit nog') : hits(r)) : r.finished ? fmtTime(r.time) : (r.bot ? r.mode !== 'done' : riding(r)) ? t('rijdt nog') : '–');
   const many = hs.length > 1, mine = pos(player);
   if (!resFinal && (!still.length || (!W.free && left < -1.5))) { resFinal = true; if (many || mine <= 3) party(many && hs[0] === player ? 70 : 40); }
   let head, info;
   if (!resFinal) { head = t('{0} van {1}', ord(mine), n); info = t('Wachten op {0}…', still.map(uitName).join(', ')) + (finAt && !W.free ? ' ' + Math.max(0, Math.ceil(left)) : ''); }
   else {
     head = !many ? t('{0} van {1}', ord(mine), n) : hs[0] === player ? t('JIJ WINT!') : t('{0} WINT!', uitName(hs[0]).toUpperCase());
-    info = (many ? t('Jij: {0} van {1}', ord(mine), n) + ' · ' : '') + (player.finished ? fmtTime(player.time) : t('niet binnen')) + (myPts ? ' · ' + t('+{0} punten', myPts) : '');
+    info = (many ? t('Jij: {0} van {1}', ord(mine), n) + ' · ' : '') + (W.arena ? hits(player) : player.finished ? fmtTime(player.time) : t('niet binnen')) + (myPts ? ' · ' + t('+{0} punten', myPts) : '');
   }
-  const pod = resFinal && many ? hs.slice(0, 3).map((h, i) => { const p = ptsOf(h); return `<div class="podS p${i}${h === player ? ' me' : ''}"><b>${esc(uitName(h))}</b><small>${t('{0} van {1}', ord(pos(h)), n)}</small><small>${h.finished ? fmtTime(h.time) : '–'}${p ? ` <i>+${p}</i>` : ''}</small><div class="blk">${MEDAL(i)}</div></div>`; }).join('') : '';
+  const pod = resFinal && many ? hs.slice(0, 3).map((h, i) => { const p = ptsOf(h); return `<div class="podS p${i}${h === player ? ' me' : ''}"><b>${esc(uitName(h))}</b><small>${t('{0} van {1}', ord(pos(h)), n)}</small><small>${W.arena ? hits(h) : h.finished ? fmtTime(h.time) : '–'}${p ? ` <i>+${p}</i>` : ''}</small><div class="blk">${MEDAL(i)}</div></div>`; }).join('') : '';
   const list = field.map((r, i) => { const p = r.bot ? null : ptsOf(r); return `<div class="${r.bot ? 'bot' : r === player ? 'me' : 'mens'}"><span>${i + 1}. ${esc(uitName(r))}</span><em>${tijd(r)}</em>${r.bot ? '' : `<b>${p ? '+' + p : ''}</b>`}</div>`; }).join('');
   const h = starter(), html = head + '|' + info + '|' + pod + '|' + list;
   $('again').classList.toggle('hide', !((resFinal || W.free) && h && h.id === net.id));   // alleen de starter, en pas als het podium er staat (free ride: meteen, daar loopt geen klok)
@@ -445,7 +470,7 @@ try { if (ONLINE && sessionStorage.getItem('sleerace.host')) hostSince = Date.no
 // Computer-sleeën online: het veld wordt aangevuld tot FIELD. Het toestel van de starter (raceHost) simuleert ze en stuurt ze mee
 // in zijn eigen bericht; op de andere toestellen zijn het `remote`-sleeën. Valt de starter weg (kamer uit, app naar de achtergrond, geen bereik),
 // dan neemt een ander toestel ze over: zie hostGone. raceHost = het toestel dat ze nu rijdt.
-const FIELD = 12, bots = [];
+const FIELD = W.arena ? FEEST.FIELD : 12, bots = [];   // sneeuwbalfeest: online aangevuld tot 6
 let raceHost = '', hostSeen = 0;
 // raceNo = nummer van deze race (de starter kiest het, de anderen lezen het in zijn berichten): zo telt een toestel dat nog in een vorige race hangt niet mee.
 // botEpoch = hoe vaak de computer-sleeën al van toestel wisselden; het hoogste getal wint, bij gelijke stand het laagste toestelnummer. Zo springen ze nooit heen en weer.
@@ -485,7 +510,7 @@ function botMsg(from, bs, ep, no) {
     raceHost = from;
   }
   if (ep > botEpoch) botEpoch = ep;
-  setBots(bs.length, false); bs.forEach((a, i) => applyRemote(bots[i], a, W)); hostSeen = performance.now();
+  setBots(bs.length, false); bs.forEach((a, i) => { applyRemote(bots[i], a, W); if (typeof a[KEYS.length] === 'number') bots[i].pts = a[KEYS.length]; }); hostSeen = performance.now();   // achter de velden: de treffers (sneeuwbalfeest)
 }
 // zolang een andere mens nog rijdt, blijft de starter zijn computer-sleeën doorsturen, ook als hij zelf al terug in de lobby is
 const hostLive = () => raceHost === net.id && bots.length > 0 && raceOn();
@@ -530,7 +555,7 @@ if (ONLINE) {
         if (no > seenNo) seenNo = no;
         if (no && raceNo && no !== raceNo && state !== 'menu') { if (no > raceNo) toRoom(true); return; }   // dat toestel zit in een andere race; is het een nieuwere, dan hebben wij de start gemist
         if (no && !raceNo && from === goFrom) raceNo = no;
-        const r = remotes.get(from); if (r) applyRemote(r, d, W);
+        const r = remotes.get(from); if (r) { applyRemote(r, d, W); if (typeof d[KEYS.length + 3] === 'number') r.pts = d[KEYS.length + 3]; }
         if (Array.isArray(bs)) botMsg(from, bs, d[KEYS.length + 1] | 0, no);
       } else if (e === 'n') {   // het nummer van de race die dit toestel zo meteen start (komt net voor zijn 'go')
         if (typeof d === 'number') { nextNo = [from, d]; if (d > seenNo) seenNo = d; }
@@ -543,7 +568,11 @@ if (ONLINE) {
         if (state === 'race' || hostLive()) stormAhead(R, d[0], T, null);
       } else if (e === 'h') {   // een ander toestel meldt een treffer: [toestel van de gooier, balnummer, afgeketst op een schild, gegooid door de speler zelf]
         dropBall(R, d[0] === net.id ? '' : d[0], d[1]);
-        if (d[0] === net.id && d[3] && state === 'race') hud.banner(d[2] ? t('AFGEKETST!') : t('RAAK!'), 0.9, d[2] ? 'crash' : 'go');
+        if (d[0] === net.id && d[3] && state === 'race') hud.banner(d[2] ? t('AFGEKETST!') : W.arena ? t('RAAK! +1') : t('RAAK!'), 0.9, d[2] ? 'crash' : 'go');
+        if (W.arena && d[0] === net.id && !d[2] && state === 'race') {   // sneeuwbalfeest: wie geraakt werd, meldt het; het punt telt op het toestel van de gooier
+          const ow = d[3] ? player : R.racers.find((r) => !r.remote && R.thrown && r.id === R.thrown.get(d[1]));
+          if (ow) { scorePoint(ow); if (ow === player) snd.ev('raak'); }
+        }
       } else if (e === 'go') { const h = starter(); if (typeof d === 'string' && d !== PISTE && TRACKS[d]) { goPiste(d); return; } if (!h || h.id === from) { raceHost = goFrom = from; raceNo = nextNo && nextNo[0] === from ? nextNo[1] : 0; nextNo = null; botEpoch = 0; hostSeen = performance.now(); start(); } }
     },
   });
@@ -783,7 +812,8 @@ function pisteCards(kies) {
   const squiggle = '<svg class="mm" viewBox="0 0 170 74"><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#8a97a6" stroke-width="5" stroke-linecap="round"/></svg>';
   const HEX = ['#2f7de1', '#e5352b', '#16181d'];
   let html = ''; const REC = records(), TH = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/pistes/';   // echte beelden uit elke piste (16 dec; /home/user/work/thumbs.mjs)
-  for (const id of [...TRACK_IDS.filter((i) => TRACKS[i].free), ...TRACK_IDS.filter((i) => !TRACKS[i].free)]) {
+  for (const id of [...TRACK_IDS.filter((i) => TRACKS[i].free), ...TRACK_IDS.filter((i) => TRACKS[i].arena), ...TRACK_IDS.filter((i) => !TRACKS[i].free && !TRACKS[i].arena)]) {
+    if (TRACKS[id].arena) { html += `<button class="pk vrij feest${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`; continue; }   // sneeuwbalfeest: geen lijntje, geen sterren
     if (TRACKS[id].free) { html += `<button class="pk vrij${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b>${id === PISTE && vrij ? `<small class="dl">${vrij.list().map((g) => `<i>${g.icon}${g.kort}</i>`).join('')}</small>` : `<small>${TRACKS[id].hook}</small>`}</div></button>`; continue; }
     // het lijntje en de kleuren van een piste één keer uitrekenen: de kaarten worden opnieuw getekend telkens je sterren veranderen
     if (!kaartVan[id]) { const Wd = id === PISTE ? W : buildWorld(id); kaartVan[id] = { mm: miniMap(Wd), cols: [...new Set(Wd.main.col)].sort() }; }
@@ -844,6 +874,14 @@ function tick(dt) {
     else if (now !== before || before === 3 && countT > 2.95) { hud.banner(String(now), 0.9, 'count'); snd.ev('count'); if (!auto && now !== hapN) { hapN = now; hap.ask('tik'); } }   // één tik per cijfer (de 3 komt de eerste beelden een paar keer langs)
   }
   if (state === 'end' && endT > 0) { endT -= dt; if (endT <= 0) finish(); }
+  if (W.arena && state === 'race') {   // sneeuwbalfeest: twee minuten, de laatste tien groot afgeteld
+    feestLeft -= dt; const sec = Math.ceil(feestLeft);
+    if (feestLeft <= 0) {
+      feestLeft = 0; state = 'end'; endT = 1.8; endAt = performance.now();
+      for (const r of R.racers) if (!r.remote) { r.mode = 'done'; r.item = null; }
+      R.balls.length = 0; place = player.rank; hud.banner(t('TIJD!'), 1.8, 'go'); snd.ev('finish');
+    } else if (sec <= FEEST.LAST && sec !== feestTel) { feestTel = sec; hud.banner(String(sec), 0.9, 'count'); snd.ev('count'); }
+  }
   // (16 dec) Elk beeld rekent precies zijn eigen tijd door, in gelijke stukjes van hoogstens 1/120 s. Vroeger bleef de rest staan voor het
   // volgende beeld: dan kreeg je beurtelings 1, 2 of 3 stappen per beeld en schokte het landschap (haperen), ook op een snel toestel.
   const nStep = dt > 1e-6 ? Math.max(1, Math.ceil(dt / STEP - 0.02)) : 0, hStep = nStep ? dt / nStep : 0;
@@ -889,7 +927,7 @@ function tick(dt) {
       else if (ev === 'geblokt') hud.banner(t('AFGEKETST!'), 0.9, 'crash');
       else if (ev === 'hit') hud.banner(t('GERAAKT!'), 1.0, 'crash');
       else if (ev === 'slip') hud.banner(t('UITGEGLEDEN!'), 1.0, 'crash');
-      else if (ev === 'raak') hud.banner(t('RAAK!'), 0.9, 'go');
+      else if (ev === 'raak') hud.banner(W.arena ? t('RAAK! +1') : t('RAAK!'), 0.9, 'go');
       else if (ev === 'finish') {
         state = 'end'; endT = 1.6; endAt = performance.now(); place = player.rank;
         spookEnd = spook ? spook.finish(player, !auto && !autoRace) : null;
@@ -940,13 +978,14 @@ function frame(t) {
   if (!stop) tick(dt);
   if (net && (sendAcc += dt) >= 1 / 12) {   // 12x per seconde je eigen slee; de starter stuurt zijn computer-sleeën mee in hetzelfde bericht
     sendAcc = 0;
-    if (state !== 'menu' || hostLive()) { const a = packState(player); a.push(raceHost === net.id ? bots.map(packState) : 0, botEpoch, raceNo); net.send('s', a); }
+    if (state !== 'menu' || hostLive()) { const a = packState(player); a.push(raceHost === net.id ? bots.map((b) => (W.arena ? [...packState(b), b.pts] : packState(b))) : 0, botEpoch, raceNo); if (W.arena) a.push(player.pts); net.send('s', a); }   // de treffers achteraan: KEYS blijft gelijk, zodat een toestel met een oudere versie niets verkeerd leest
     if (raceHost && raceHost !== net.id && bots.length && performance.now() - hostSeen > 1500) hostGone();   // niets meer gehoord van wie de computer-sleeën rijdt
   }
   if (net) onlineFrame();
   W.paths[player.path].at(player.s, F);
+  hud.feest.left = state === 'race' || state === 'count' ? feestLeft || FEEST_DUR : feestLeft;
   hud.update(R, state === 'race' && !auto ? feet : { l: player.footL, r: player.footR }, F, stop ? 0 : dt);
-  coach.frame(stop ? 0 : dt, { state, auto, p: player, feet, F, W });
+  coach.frame(stop ? 0 : dt, { state, auto: auto || !!W.arena, p: player, feet, F, W });   // sneeuwbalfeest: geen tips over remmen en bochten
   goals.frame(player);
   if (vpTot && performance.now() > vpTot) { vpTot = 0; $('doel').classList.add('hide'); }   // het vinkje van een free ride-doel: twee tellen
   if (vkOn && (state !== 'count' && (state !== 'race' || player.time > 4))) vrijKaart(false);   // het kaartje met de doelen: weg na de eerste tellen
@@ -955,7 +994,7 @@ function frame(t) {
   if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
   snd.frame(player, state === 'race' && !stop);
   hap.frame();
-  snd.music.update(state, player.rank, player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)
+  snd.music.update(state, player.rank, W.arena ? 1 - feestLeft / FEEST_DUR : player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)
   cupUi();
 requestAnimationFrame(frame);
 }

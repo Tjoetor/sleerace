@@ -415,6 +415,22 @@ const EN = {
  "Tik op een onderdeel om het te passen. Je draagt er één per soort.": "Tap a part to try it on. You use one of each kind.",
  "{0} gepast. Tik op GEBRUIK om ermee te rijden.": "Trying {0}. Tap USE to ride with it.",
  "{0} gepast. Koop het om ermee te rijden.": "Trying {0}. Buy it to ride with it.",
+ "Sneeuwbalfeest": "Snowball Party",
+ "Feest": "Party",
+ "één arena, twee minuten, gooien maar": "one arena, two minutes, start throwing",
+ "wie raakt het vaakst?": "who hits the most?",
+ "nog te gaan": "to go",
+ "treffer": "hit",
+ "treffers": "hits",
+ "Jij staat voorop!": "You're in front!",
+ "Voorop: {0} ({1})": "Leading: {0} ({1})",
+ "{0} treffer": "{0} hit",
+ "{0} treffers": "{0} hits",
+ "Meegedaan": "Took part",
+ "NOG EEN FEEST": "ANOTHER PARTY",
+ "gooit nog": "still throwing",
+ "Vorig feest: {0} van {1} met {2}": "Last party: {0} of {1} with {2}",
+ "RAAK! +1": "HIT! +1",
 };
 const hasDom = typeof document !== 'undefined';
 function pick() {

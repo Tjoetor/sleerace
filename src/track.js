@@ -55,10 +55,11 @@ function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
   const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [];
   const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [], stars = [];
-  let s = 0;
+  let s = 0; const ring = [];
   for (const g of segs) {
     if (g.mark) marks[g.mark] = s;
     const n = Math.round(g.len / DS);
+    if (g.ring) ring.push([k.length, k.length + n]);   // een ring (sneeuwbalfeest): de bocht niet afvlakken, anders sluit hij niet
     const c = COL[g.c];
     for (let j = 0; j < n; j++) {
       k.push((g.turn || 0) * DEG / (n * DS)); sl.push(g.slope ?? SLOPE[c]); col.push(c); hw.push(g.hw || HW);
@@ -84,6 +85,7 @@ function build(segs, start) {
   }
   const N = k.length + 1;
   const ks = smooth(Float32Array.from(k), 5), sls = smooth(Float32Array.from(sl), 8), hws = smooth(Float32Array.from(hw), 6), bks = smooth(Float32Array.from(bk), 7);
+  for (const [a, b] of ring) for (let i = a; i < b; i++) { ks[i] = k[i]; bks[i] = bk[i]; }
   const p = new Path(N);
   p.x[0] = start.x; p.y[0] = start.y; p.z[0] = start.z; p.th[0] = start.th;
   for (let i = 0; i < N - 1; i++) {
@@ -667,7 +669,7 @@ Object.assign(TRACKS, {
 });
 // Sneeuwbalfeest (17 dec, schets): een ronde arena op het dorpsplein, een ring van ±28 m straal waar je blijft rondglijden.
 const FEEST = [
-  { len: 176, turn: 360, c: 'blue', hw: 9, slope: 0.0, mark: 'start', bank: 0.25, items: [22, 66, 110, 154] },
+  { len: 176, turn: 360, c: 'blue', hw: 9, slope: 0.0, mark: 'start', bank: 0.25, items: [22, 66, 110, 154], ring: true },
   { len: 20, c: 'blue', hw: 9, slope: 0.0, mark: 'finish' },
   { len: 40, c: 'blue', slope: 0 }, ...forkLoop({ slope: 0 }), { len: 30, c: 'blue', slope: 0 },
 ];

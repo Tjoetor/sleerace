@@ -40,6 +40,7 @@
   @keyframes avPulse { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.12); } }
   .av { position:absolute; left:50%; top:7.6em; transform:translateX(-50%); font-size:1.5em; font-weight:900; padding:.3em 1em; border-radius:2em; background:#1c2a40; color:#fff; border:.14em solid #fff; white-space:nowrap; }
   .fin b { font-size:3em; font-variant-numeric:tabular-nums; } .fin small { display:block; font-size:1.2em; font-weight:800; margin-top:.35em; }
+  .fin.laatst b { display:inline-block; color:#ffd23f; transform:scale(1.4); transform-origin:50% 30%; } .fin.laatst small { margin-top:1.15em; }   /* sneeuwbalfeest: de laatste 10 seconden */
   .fin #piste { margin-top:.6em; font-size:1.1em; }
   /* kaartje van de afdaling: start boven, finish onder, een bolletje per slee */
   .map { position:absolute; left:1.6em; border-radius:1.1em; background:rgba(18,28,44,.42); border:.14em solid rgba(255,255,255,.75); }
@@ -244,6 +245,7 @@
   #endScr.uit .card { width:min(64em, 96vw); max-width:none; padding:1em 1.6em 1.2em; }
   #endScr.uit h2 { font-size:3.2em; } #endScr.uit #resTime, #endScr.uit #resRec, #endScr.uit #resPts, #endScr.uit #menu, #endScr.uit #endShop { display:none; }
   #endScr.uit #resInfo { margin:.25em 0 .5em; font-weight:800; font-size:1.25em; }
+  #endScr.uit.solo #menu { display:revert; }   /* sneeuwbalfeest alleen: terug naar het startscherm */
   #uit { display:flex; gap:1.6em; align-items:flex-end; justify-content:center; }
   #uitPod { display:flex; align-items:flex-end; gap:.5em; flex:none; } #uitPod:empty { display:none; }
   .podS { display:flex; flex-direction:column; align-items:center; width:9em; } .podS.p0 { order:2; } .podS.p1 { order:1; } .podS.p2 { order:3; }
