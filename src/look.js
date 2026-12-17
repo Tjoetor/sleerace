@@ -15,6 +15,11 @@ export const PALETTE = {
   sjaal: ['#3f7d4f', '#ffffff', '#ffc928', '#ff8a1f', '#2f7de1', '#e91e8c', '#e5352b', '#16181d'],
   slee: ['#c98a4b', '#7a4a28', '#e5352b', '#ffffff', '#2f7de1', '#16181d', '#23b26d', '#ffc928'],
 };
+// Sterrenkleuren (17 dec): twee extra kleuren per onderdeel die je met sterren opent (doelen.js). Alleen uiterlijk, dus online blijft eerlijk.
+// Ze staan niet in PALETTE: computer-sleeën en "willekeurig" krijgen ze niet. Ijsblauw en limoen komen in geen enkel gewoon palet voor.
+export const STAR_COLORS = ['#7de8ff', '#c6ff3a'];
+export const STAR_STEPS = [[5, ['slee']], [10, ['muts']], [15, ['sjaal']], [20, ['jas', 'broek']], [25, ['haar', 'ogen']]];   // [sterren nodig, onderdelen]
+export const starNeed = (part) => { const s = STAR_STEPS.find(([, p]) => p.includes(part)); return s ? s[0] : 0; };   // 0 = geen sterrenkleuren (huid)
 export const DEFAULT = Object.fromEntries(PARTS.map((k) => [k, PALETTE[k][0]]));
 export const randomLook = () => Object.fromEntries(PARTS.map((k) => [k, PALETTE[k][Math.floor(Math.random() * PALETTE[k].length)]]));
 // alleen geldige kleuren doorlaten (komt ook van andere toestellen binnen)

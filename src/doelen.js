@@ -1,0 +1,71 @@
+// Het pad (stap 5, 17 dec): per piste 3 sterren. Ster 1 = eindig in de top 3, ster 2 = het pistedoel (iets wat je kan tellen en dat bij die piste
+// hoort, zodat je de piste leert rijden), ster 3 = win de race. Elke race op die piste telt: solo, beker, online, elk niveau. Free ride doet niet mee.
+// Bewaard per toestel in localStorage: sleerace.doelen = { piste: [1, 0, 1] }. Gemeten met de stuurautomaat (/home/user/work/kansen.mjs): van elk
+// pistedoel zijn er per race minstens anderhalf keer zoveel kansen als nodig.
+import { t } from './i18n.js';
+
+// piste -> [soort, aantal]
+export const GOALS = {
+  boost: ['pad', 6], flachau: ['short', 1], bob: ['boost', 3], dorp: ['item', 5], ijsgrot: ['short', 1],
+  lawine: ['lawine', 1], nacht: ['draft', 5], vlieg: ['trick', 2], duwgraat: ['push', 8], muur: ['boost', 4],
+};
+// soort -> [volle zin, kort voor de teller tijdens de race, kort voor het eindscherm]; EV = de gebeurtenis van de slee die telt
+const TXT = {
+  pad: ['Rij over {0} boostplaten', 'BOOSTPLATEN', '{0} boostplaten'], short: ['Neem de shortcut', 'SHORTCUT', 'Shortcut'],
+  boost: ['Maak {0} powerslide-boosts', 'BOOSTS', '{0} boosts'], item: ['Pak {0} items', 'ITEMS', '{0} items'],
+  lawine: ['Blijf de lawine voor', 'LAWINE VOOR', 'Lawine voor'], draft: ['Rij {0} keer in de slipstream', 'SLIPSTREAM', '{0}x slipstream'],
+  trick: ['Doe {0} tricks', 'TRICKS', '{0} tricks'], push: ['Duw {0} keer een slee opzij', 'DUWEN', '{0}x duwen'],
+};
+const EV = { pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push' };
+const KEY = 'sleerace.doelen';
+const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+export const MAX = Object.keys(GOALS).length * 3;
+export const starsOf = (id) => { const a = load()[id]; return [0, 1, 2].map((k) => !!(a && a[k])); };
+export const totalStars = () => { const o = load(); let n = 0; for (const id in GOALS) for (let k = 0; k < 3; k++) if (o[id] && o[id][k]) n++; return n; };
+function give(id, k) { const o = load(), a = Array.isArray(o[id]) ? o[id] : [0, 0, 0]; if (a[k]) return false; a[k] = 1; o[id] = a; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* geen opslag */ } return true; }
+// tekst van doel k (0, 1, 2) op piste id; kort = voor een smal vakje
+export function goalText(id, k, kort) {
+  if (k === 0) return kort ? t('Top 3') : t('Eindig in de top 3');
+  if (k === 2) return kort ? t('Winnen') : t('Win de race');
+  const g = GOALS[id]; return g ? t(TXT[g[0]][kort ? 2 : 0], g[1]) : '';
+}
+export const STAR = (on) => `<svg class="ster${on ? ' on' : ''}" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l5.900 12.600 13.600 1.700-10 9.500 2.600 13.600L24 34.700 11.900 41.400l2.600-13.600-10-9.500 13.600-1.700z"/></svg>`;
+
+// Eén race volgen. el = het vakje met de teller (alleen te zien zolang je het pistedoel nog niet hebt); snd = geluid.
+export function createGoals({ piste, el, snd }) {
+  const g = GOALS[piste]; let on = false, n = 0, had = false, lost = false, inShort = false, fresh = [], hideAt = 0, shown = '';
+  const paint = () => {
+    const vis = on && !lost && (!had || hideAt > 0), txt = !vis ? '' : had ? '★ ✓' : '★ ' + t(TXT[g[0]][1]) + (g[1] > 1 ? ' ' + n + '/' + g[1] : '');
+    if (txt === shown) return; shown = txt;
+    el.textContent = txt; el.classList.toggle('hide', !vis); el.classList.toggle('ok', vis && had);
+  };
+  const hit = () => { if (n < g[1]) { paint(); return; } had = true; if (give(piste, 1)) fresh.push(1); hideAt = performance.now() + 2600; paint(); if (snd) snd.ev('starline'); };
+  return {
+    has: !!g,
+    // active = een echte race van de speler zelf (niet de stuurautomaat, niet free ride)
+    start(active) { on = !!g && !!active; n = 0; lost = false; inShort = false; fresh = []; hideAt = 0; had = on && starsOf(piste)[1]; shown = '?'; paint(); },
+    stop() { on = false; hideAt = 0; shown = '?'; paint(); },
+    ev(e) {
+      if (!on || had) return;
+      const k = g[0];
+      if (EV[k] === e) { n++; hit(); }
+      else if (k === 'short') { if (e === 'shortcut') inShort = true; else if (e === 'back') inShort = false; }
+      else if (k === 'lawine' && e === 'buried') { lost = true; paint(); }   // bedolven: deze race niet meer (het vakje verdwijnt)
+    },
+    frame(p) {
+      if (!on) return;
+      if (hideAt && performance.now() > hideAt) { hideAt = 0; paint(); }
+      if (!had && g[0] === 'short' && inShort && p.path === 0 && p.mode === 'race') { n = 1; hit(); }   // terug op de hoofdbaan: de shortcut is gehaald
+    },
+    // aan de finish: plaats in het veld (alleen wie echt binnen is). Geeft terug wat je nu hebt en wat nieuw is in deze race.
+    finish(place, finished) {
+      if (on && finished) {
+        if (!had && g[0] === 'lawine' && !lost) { n = 1; hit(); }
+        if (place <= 3 && give(piste, 0)) fresh.push(0);
+        if (place === 1 && give(piste, 2)) fresh.push(2);
+      }
+      const r = { now: starsOf(piste), fresh: fresh.slice(), active: on }; on = false; hideAt = 0; paint(); return r;
+    },
+    count: () => n,
+  };
+}

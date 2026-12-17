@@ -6,6 +6,8 @@ export const CUPS = [
   { id: 'sneeuw', naam: t('Sneeuwbeker'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp'] },
   { id: 'ijs', naam: t('IJsbeker'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'lawine', 'nacht', 'vlieg'] },
   { id: 'zwart', naam: t('Zwarte Beker'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'vlieg', 'nacht', 'muur'] },
+  // de geheime vierde beker (17 dec): gaat open met sterren (doelen.js), de vier zwaarste pistes tegen de snelste computer-sleeën
+  { id: 'ster', naam: t('Sterrenbeker'), sub: t('tegen de snelste sleeën'), kleur: '#ffc928', pistes: ['flachau', 'duwgraat', 'lawine', 'muur'], snel: true, sterren: 24 },
 ];
 export const RACE_PTS = [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0];
 export const BOT_NAMES = ['Lotte', 'Finn', 'Mila', 'Noah', 'Zoë', 'Lars', 'Emma', 'Bram', 'Sofie', 'Jules', 'Nina', 'Rik', 'Fien', 'Stan'];
@@ -25,6 +27,22 @@ export const stop = () => put(KEY, null);
 export const save = (s) => put(KEY, s);
 export const expected = (s) => (s && s.i < 4 ? cup(s.cup).pistes[s.i] : null);
 export const best = () => get(BEST) || {};   // { cupId: 0 (goud) | 1 | 2 }
+
+// Het pad (17 dec): de eerste beker is open, een podium (ook brons) opent de volgende; goud is extra. De Sterrenbeker gaat open met sterren.
+// Wat je ooit won blijft open. De losse pistes blijven allemaal vrij. stars = totaal aantal sterren (doelen.js).
+export function isOpen(id, stars = 0) {
+  const b = best(), k = CUPS.findIndex((c) => c.id === id), c = CUPS[k];
+  if (!c) return false;
+  if (k === 0 || b[id] != null) return true;
+  if (c.sterren) return stars >= c.sterren;
+  return b[CUPS[k - 1].id] != null || CUPS.slice(k + 1).some((x) => !x.sterren && b[x.id] != null);
+}
+// welke beker gaat open met een podium in deze (null = geen)
+export const opens = (id) => { const k = CUPS.findIndex((c) => c.id === id), n = CUPS[k + 1]; return k >= 0 && n && !n.sterren ? n : null; };
+// bekers die open zijn maar die je nog niet zag in de lijst: krijgen "NIEUW" (de eerste beker telt niet mee)
+const SEEN = 'sleerace.bekerGezien';
+export const fresh = (stars = 0) => { const z = get(SEEN) || []; return CUPS.slice(1).filter((c) => isOpen(c.id, stars) && best()[c.id] == null && !z.includes(c.id)).map((c) => c.id); };
+export const seen = (stars = 0) => { const z = get(SEEN) || [], n = fresh(stars); if (n.length) put(SEEN, [...z, ...n]); };
 
 // order = alle sleeën in volgorde van aankomst (wie nog niet binnen is: volgens hoe ver hij is). Geeft de nieuwe stand terug.
 export function scoreRace(s, order) {

@@ -573,7 +573,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     // Online met meerdere mensen worden die plekken uitgespreid van 60 m achter de laatste mens tot 140 m voor de eerste:
     // zo heeft iedereen iemand in de buurt, ook wie ver voorop of ver achterop rijdt.
     const e = live ? clamp((r.prog - (lo + r.ai.slot + (r.ai.slot + 60) / 200 * (hi - lo))) / 100, -1, 2) : 0;
-    const lv = AI_LEVEL[R.easy ? 0 : STAGE >= 5 ? S.ai : 1];   // R.easy: de allereerste solorace van een nieuwe speler (main.js)
+    const lv = AI_LEVEL[R.easy ? 0 : R.hard ? 2 : STAGE >= 5 ? S.ai : 1];   // R.easy: de allereerste solorace van een nieuwe speler; R.hard: de Sterrenbeker (main.js)
     r.spdMul = r.ai.base * lv.spd * (live ? 1 - T.rubber * (e > 0 ? e : e * 0.5) : 1);
     r.ai.nerve = r.ai.nerve0 * lv.nerve;
     stepRacer(r, autopilot(r, W, T, r.ai), dt, W, T, S);

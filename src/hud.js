@@ -33,7 +33,7 @@ export function createHud(W, R) {
   function layout() {
     const stage = $('stage'); em = parseFloat(getComputedStyle(stage).fontSize) || 16;
     const hEm = stage.clientHeight / em, compact = stage.clientWidth >= stage.clientHeight * 2;   // laag scherm (iPhone): pistekleur verhuist naar het midden
-    const pill = $('piste'), home = compact ? $('fin') : pill0; if (pill.parentElement !== home) home.appendChild(pill);
+    const pill = $('piste'), home = compact ? $('fin') : pill0; if (pill.parentElement !== home) { const dl = compact && $('doel'); if (dl) home.insertBefore(pill, dl); else home.appendChild(pill); }   // de pistekleur komt vóór de teller van het pistedoel
     const top = compact ? 11.2 : 15.2, w = compact ? 10 : 12, h = Math.max(9, hEm - top - 13.9);
     mapEl.style.top = top + 'em'; mapEl.style.width = w + 'em'; mapEl.style.height = h + 'em';
     const bw = w * em, bh = h * em, pad = 1.3 * em;

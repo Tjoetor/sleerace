@@ -4,7 +4,7 @@ import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
 import { roomOf, aliasOf } from './kamers.js';
-import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey } from './look.js';
+import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey, STAR_COLORS, STAR_STEPS, starNeed } from './look.js';
 import { createPreview } from './preview.js';
 import * as BK from './beker.js';
 import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, newest, owns, buy, wear, gear, gearTune, racePoints } from './shop.js';
@@ -13,6 +13,7 @@ import { createView } from './view.js';
 import { createInput } from './input.js';
 import { createHud, fmtTime } from './hud.js';
 import { createCoach } from './coach.js';
+import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
 
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
@@ -92,6 +93,7 @@ $('tips').innerHTML = [['CRASH', t('te snel tegen een boom of de wand'), 1], [t(
 const coach = createCoach({ tip: $('tip'), hud: $('tip').parentElement, t, T, ervaren: !!store('sleerace.uitleg') });
 
 const snd = createSound();
+const goals = createGoals({ piste: PISTE, el: $('doel'), snd });   // 3 sterren per piste (doelen.js)
 // een browser laat pas geluid toe na een aanraking of toets
 for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { capture: true, passive: true });
 let state = 'menu', countT = 0, endT = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
@@ -147,30 +149,42 @@ $('endShop').addEventListener('click', () => { $('endScr').classList.add('hide')
 const racerName = (id) => (String(id) === String(player.id) ? (me ? me.naam : lsGetN('sleerace.naam') || 'Jij') : BK.BOT_NAMES[(Number(id) - 1) % BK.BOT_NAMES.length] || 'Slee');
 function lsGetN(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 const MEDAL = (pos, big) => { const c = ['#ffc928', '#cfd8e3', '#d98a4e'][pos]; return `<svg class="medal${big ? ' big' : ''}" viewBox="0 0 40 48" aria-hidden="true"><path d="M10 0h8l4 14-6 4zM30 0h-8l-4 14 6 4z" fill="#e5352b"/><circle cx="20" cy="30" r="15" fill="${c}" stroke="#16202e" stroke-width="2.5"/><text x="20" y="36" text-anchor="middle" font-size="16" font-weight="900" fill="#16202e">${pos + 1}</text></svg>`; };
+const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" fill="#fff"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function cupUi() {
   const on = !!CUP && !ONLINE;
   $('pistes').classList.toggle('hide', on); $('cupBar').classList.toggle('hide', !on); $('cupBtn').classList.toggle('hide', ONLINE || on);
+  $('cupBtn').classList.toggle('nieuw', !on && !ONLINE && BK.fresh(totalStars()).length > 0);   // er ging een beker open die je nog niet zag
   if (!on) return;
   const c = BK.cup(CUP.cup);
   $('cupBar').innerHTML = `<b style="--k:${c.kleur}">${c.naam}</b><span>${t('Race {0} van 4 · {1}', CUP.i + 1, W.name)}</span><div class="cupDots">${c.pistes.map((p, k) => `<i class="${k < CUP.i ? 'd' : k === CUP.i ? 'n' : ''}">${TRACKS[p] ? TRACKS[p].btn : p}</i>`).join('')}</div>` +
-    (CUP.i > 0 ? `<small>${t('Jij staat {0} met {1} punten', ord(BK.standings(CUP).findIndex(([id]) => id === String(player.id)) + 1), CUP.pts[player.id] || 0)}</small>` : `<small>${t('4 races. Na elke race punten: de meeste punten wint de beker.')}</small>`) + `<button id="cupStop" class="link">${t('stoppen met de beker')}</button>`;
+    (CUP.i > 0 ? `<small>${t('Jij staat {0} met {1} punten', ord(BK.standings(CUP).findIndex(([id]) => id === String(player.id)) + 1), CUP.pts[player.id] || 0)}</small>` : `<small>${c.snel ? t('4 races tegen de snelste sleeën. De meeste punten wint de beker.') : t('4 races. Na elke race punten: de meeste punten wint de beker.')}</small>`) + `<button id="cupStop" class="link">${t('stoppen met de beker')}</button>`;
   $('cupStop').addEventListener('click', () => { BK.stop(); CUP = null; cupUi(); });
 }
 function cupPop(on) {
   $('cupPop').classList.toggle('hide', !on); if (!on) return;
-  const b = BK.best();
-  $('cups').innerHTML = BK.CUPS.map((c) => `<button class="cupCard" data-c="${c.id}" style="--k:${c.kleur}"><div class="cupTop">${b[c.id] != null ? MEDAL(b[c.id]) : '<span class="cupNone"></span>'}<div><b>${c.naam}</b><small>${c.sub}</small></div></div><ol>${c.pistes.map((p) => `<li>${TRACKS[p] ? TRACKS[p].name : p}</li>`).join('')}</ol></button>`).join('');
+  // het pad: de eerste beker is open, een podium opent de volgende; de Sterrenbeker gaat open met sterren (beker.js)
+  const b = BK.best(), st = totalStars(), nieuw = BK.fresh(st);
+  $('cups').innerHTML = BK.CUPS.map((c, k) => {
+    const lijst = `<ol>${c.pistes.map((p) => `<li>${TRACKS[p] ? TRACKS[p].name : p}</li>`).join('')}</ol>`;
+    if (!BK.isOpen(c.id, st)) {
+      const hoe = c.sterren ? `<p class="cupHow">${STAR(true)}${t('{0} van {1} sterren', Math.min(st, c.sterren), c.sterren)}</p><div class="cupMeter"><i style="width:${Math.round(Math.min(1, st / c.sterren) * 100)}%"></i></div><p class="cupHint2">${t('Verdien sterren op de pistes: deze geheime beker gaat open bij {0}.', c.sterren)}</p>`
+        : `<p class="cupHow">${t('Haal het podium in de {0}', BK.CUPS[k - 1].naam)}</p>${lijst}`;
+      return `<button class="cupCard lock${c.sterren ? ' geheim' : ''}" disabled style="--k:${c.kleur}"><div class="cupTop"><span class="cupLock">${LOCK}</span><div><b>${c.naam}</b><small>${c.sterren ? t('geheime beker') : c.sub}</small></div></div>${hoe}</button>`;
+    }
+    return `<button class="cupCard${b[c.id] === 0 ? ' goud' : ''}" data-c="${c.id}" style="--k:${c.kleur}">${nieuw.includes(c.id) ? `<span class="nw">${t('NIEUW')}</span>` : ''}<div class="cupTop">${b[c.id] != null ? MEDAL(b[c.id]) : '<span class="cupNone"></span>'}<div><b>${c.naam}</b><small>${c.sub}</small></div></div>${lijst}</button>`;
+  }).join('');
+  BK.seen(st); $('cupBtn').classList.remove('nieuw');
 }
-$('cupBtn').addEventListener('click', () => cupPop(true)); $('cupClose').addEventListener('click', () => cupPop(false));
-$('cups').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; CUP = BK.begin(b.dataset.c); cupPop(false); if (BK.expected(CUP) !== PISTE) goPiste(BK.expected(CUP)); else cupUi(); });
+$('cupBtn').dataset.nw = t('NIEUW'); $('cupBtn').addEventListener('click', () => cupPop(true)); $('cupClose').addEventListener('click', () => cupPop(false));
+$('cups').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b || !BK.isOpen(b.dataset.c, totalStars())) return; CUP = BK.begin(b.dataset.c); cupPop(false); if (BK.expected(CUP) !== PISTE) goPiste(BK.expected(CUP)); else cupUi(); });
 function cupFinish(pts) {
   const order = (R.order || R.racers).map((r) => String(r.id));
   CUP = BK.scoreRace(CUP, order);
   const st = BK.standings(CUP), meId = String(player.id), myPos = st.findIndex(([id]) => id === meId), last = CUP.i >= 4;
   let head = t('{0} in de race', ord(place)), extra = '';
   if (last) {
-    const pos = BK.finishCup(CUP, meId), c = BK.cup(CUP.cup);
-    if (pos >= 0 && pos < 3) { earn(BK.TROPHY_BONUS[pos]); head = c.naam + ': ' + BK.TROPHY[pos] + '!'; extra = `<div class="cupWin">${MEDAL(pos, true)}<span>${t('+{0} punten voor je beker', BK.TROPHY_BONUS[pos])}</span></div>`; snd.ev('finish'); }
+    const c = BK.cup(CUP.cup), nxt = BK.opens(c.id), dicht = !!nxt && !BK.isOpen(nxt.id, totalStars()), pos = BK.finishCup(CUP, meId);
+    if (pos >= 0 && pos < 3) { earn(BK.TROPHY_BONUS[pos]); head = c.naam + ': ' + BK.TROPHY[pos] + '!'; extra = `<div class="cupWin">${MEDAL(pos, true)}<span>${t('+{0} punten voor je beker', BK.TROPHY_BONUS[pos])}${dicht ? `<b class="cupOpen">${t('{0} is nu open!', nxt.naam)}</b>` : ''}</span></div>`; snd.ev('finish'); }
     else head = c.naam + ': ' + ord(pos + 1);
   }
   $('resPlace').textContent = head;
@@ -201,7 +215,7 @@ $('pauseBtn').addEventListener('click', () => pauseOpen(true));
 $('psGo').addEventListener('click', () => pauseOpen(false));
 $('psAgain').addEventListener('click', () => { pauseOpen(false); start(); });
 $('psStop').addEventListener('click', () => {
-  pauseOpen(false); $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; coach.stop();
+  pauseOpen(false); $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; coach.stop(); goals.stop(); sterUi();
   if (ONLINE) toRoom(); else { gridRace(R); view.resetCamera(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !ONLINE && (state === 'race' || state === 'count')) pauseOpen(true); });   // app naar de achtergrond: pauze
@@ -216,12 +230,26 @@ function start() {
   state = 'count'; countT = 3;
   view.warm();   // tijdens het aftellen alle shaders klaarzetten: wat tijdens de race voor het eerst in beeld komt, hapert dan niet meer
   R.easy = !ONLINE && coach.first();   // de allereerste solorace: tegenstanders op traag, alleen die ene keer
+  R.hard = !!CUP && !!BK.cup(CUP.cup).snel;   // Sterrenbeker: altijd tegen de snelste sleeën, wat je ook instelde
   coach.start();   // tips op het moment zelf (coach.js); tijdens het aftellen de raketstart
+  goals.start(!auto && !W.free);
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
 // persoonlijke records per piste (alleen solo, alleen zelf gereden): sleerace.records = { piste: seconden }
 const records = () => { try { return JSON.parse(localStorage.getItem('sleerace.records')) || {}; } catch (e) { return {}; } };
+// de drie sterren van deze piste op het eindscherm; wat in deze race nieuw is, springt eruit
+function doelUi(gd) {
+  const el = $('resDoel'), show = !!gd && gd.active && goals.has;
+  el.classList.toggle('hide', !show); if (!show) return;
+  el.innerHTML = [0, 1, 2].map((k) => `<span class="${gd.now[k] ? 'on' : ''}${gd.fresh.includes(k) ? ' new' : ''}">${STAR(gd.now[k])}${goalText(PISTE, k, true)}</span>`).join('');
+  // met deze sterren ging de geheime beker open
+  const tot = totalStars(), was = tot - gd.fresh.length, geheim = BK.CUPS.find((c) => c.sterren && tot >= c.sterren && was < c.sterren);
+  if (geheim) el.innerHTML += `<span class="on new open">${t('{0} is nu open!', geheim.naam)}</span>`;
+  for (const [n, parts] of STAR_STEPS) if (tot >= n && was < n) el.innerHTML += `<span class="on new open">${t('Nieuwe kleuren: {0}!', parts.map((k) => LABEL[k]).join(' + '))}</span>`;
+  if (gd.fresh.length) sterUi();
+}
 function finish() {
+  doelUi(auto ? null : goals.finish(place, player.finished));
   let pts = auto ? null : racePoints(place, nTricks, nSlides);   // de stuurautomaat (tests, demo) verdient niets
   const nLines = W.free ? Object.values(R.lineN || {}).filter((n) => n >= 9).length : 0;   // hele slierten van 9 sterren
   if (pts && W.free) {   // free ride: geen plaats, je verdient met sterren en slierten
@@ -278,7 +306,7 @@ $('go').addEventListener('click', startAll);
 $('again').addEventListener('click', startAll);
 $('uitBack').addEventListener('click', () => toRoom());
 { const v = typeof __BUILD__ !== 'undefined' ? __BUILD__ : ''; if (v && $('verTxt')) $('verTxt').textContent = t('Versie {0}', v); }   // welke build draait er op dit toestel (zie build3d.mjs)
-$('menu').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); });
+$('menu').addEventListener('click', () => { $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; gridRace(R); view.resetCamera(); sterUi(); });
 
 // ---- online: de uitslag voor iedereen (stap 4, 17 dec). Wie binnen is, ziet meteen het hele veld met wie nog rijdt. Zodra alle kinderen binnen zijn,
 // of WAIT seconden na het eerste kind, komt het podium: alleen de kinderen, elk met zijn echte plaats in het veld. Wie dan nog rijdt, krijgt "TIJD!"
@@ -300,7 +328,7 @@ function resOff() {
 }
 // terug naar de kamer. missed = we hingen nog in een oude race terwijl de anderen al een nieuwe reden (app was even weg): dan rijd je de volgende mee.
 function toRoom(missed) {
-  resOff(); $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; coach.stop();
+  resOff(); $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; coach.stop(); goals.stop(); sterUi();
   if (missed) { setBots(0, false); raceHost = ''; }
   if (hostSince) { hostSince = 0; net.rename(); }
   lobbyUi();
@@ -571,7 +599,14 @@ const mkDraw = () => {
   $('mkMain').querySelector('[data-m]').classList.toggle('on', !sh);
   $('mkLookBox').classList.toggle('hide', sh); $('mkShopBox').classList.toggle('hide', !sh); $('mkRnd').classList.toggle('hide', sh);
   $('mkTabs').innerHTML = PARTS.map((k) => `<button data-k="${k}" class="${k === mkPart ? 'on' : ''}">${LABEL[k]}</button>`).join('');
-  $('mkSw').innerHTML = PALETTE[mkPart].map((c) => `<button data-c="${c}" aria-label="${c}" class="${mkLook[mkPart] === c ? 'on' : ''}" style="background:${c}"></button>`).join('');
+  // sterrenkleuren: twee extra kleuren per onderdeel, open vanaf een aantal sterren (look.js); dicht = slotje met het aantal
+  const need = starNeed(mkPart), st = totalStars();
+  $('mkSw').classList.toggle('tien', need > 0);
+  $('mkSw').innerHTML = PALETTE[mkPart].map((c) => `<button data-c="${c}" aria-label="${c}" class="${mkLook[mkPart] === c ? 'on' : ''}" style="background:${c}"></button>`).join('') +
+    (need ? STAR_COLORS.map((c) => (st >= need ? `<button data-c="${c}" aria-label="${c}" class="sk${mkLook[mkPart] === c ? ' on' : ''}" style="background:${c}">${STAR(true)}</button>` : `<button data-need="${need}" aria-label="${c}" class="sk dicht" style="background:${c}"><span>${STAR(true)}${need}</span></button>`)).join('') : '');
+  // op een laag scherm schuift de rij met kleuren: de gekozen kleur moet in beeld staan
+  { const sw = $('mkSw'), on = sw.querySelector('.on');
+    if (on && sw.scrollWidth > sw.clientWidth + 1) { const a = on.getBoundingClientRect(), b = sw.getBoundingClientRect(); if (a.left < b.left) sw.scrollLeft -= b.left - a.left + 6; else if (a.right > b.right) sw.scrollLeft += a.right - b.right + 6; } }
   shopDraw();
   if (prev) prev.set(mkLook);
 };
@@ -586,7 +621,11 @@ function openMaker(isNew, toShop) {
 }
 $('mkMain').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) mkMode = 'look'; else if (b.dataset.c) { mkMode = 'shop'; shopCat = b.dataset.c; $('shMsg').textContent = ''; } mkDraw(); });
 $('mkTabs').addEventListener('click', (e) => { const b = e.target.closest('button'), k = b && b.dataset.k; if (k) { mkPart = k; mkDraw(); } });
-$('mkSw').addEventListener('click', (e) => { const b = e.target.closest('button'), c = b && b.dataset.c; if (c) { mkLook[mkPart] = c; mkDraw(); } });
+$('mkSw').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), c = b && b.dataset.c;
+  if (c) { mkLook[mkPart] = c; $('mkErr').textContent = ''; mkDraw(); }
+  else if (b && b.dataset.need) { const n = Number(b.dataset.need) - totalStars(); $('mkErr').textContent = t(n === 1 ? 'Nog {0} ster voor deze kleur.' : 'Nog {0} sterren voor deze kleur.', n); }
+});
 $('mkRnd').addEventListener('click', () => { mkLook = randomLook(); mkDraw(); });
 $('mkOk').addEventListener('click', () => {
   const n = $('mkName').value; if (!nameOk(n)) { $('mkErr').textContent = t('Kies een naam van 2 tot 12 letters of cijfers.'); return; }
@@ -656,15 +695,33 @@ function miniMap(Wd) {
   for (let i = 1, from = 0; i < P.n; i++) if (i === P.n - 1 || P.col[i] !== P.col[from]) { out += `<path d="${seg(from, i)}" fill="none" stroke="${HEX[P.col[from]]}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; from = i; }
   return `<svg class="mm" viewBox="0 0 ${Wd2} ${H}" preserveAspectRatio="xMidYMid meet">${out}</svg>`;
 }
+let pisteRefresh = null;
+// het totaal aan sterren op het startscherm; de kaarten tonen de sterren per piste
+// het pad op één scherm: wat je met sterren opent (sterrenkleuren in Mijn sleeër, de geheime beker)
+const TROF = '<svg class="trof" viewBox="4 3 32 33" aria-hidden="true"><path d="M12 9H7a5.500 5.500 0 0 0 6.500 6M28 9h5a5.500 5.500 0 0 1-6.500 6" fill="none" stroke="#ffc928" stroke-width="2.6" stroke-linecap="round"/><path d="M12 6h16v8a8 8 0 0 1-16 0z" fill="#ffc928"/><path d="M18.500 21h3v7h-3z" fill="#e9a100"/><path d="M13 28h14a1 1 0 0 1 1 1v4H12v-4a1 1 0 0 1 1-1z" fill="#ffc928"/></svg>';
+function sterPop(on) {
+  $('sterPop').classList.toggle('hide', !on); if (!on) return;
+  const st = totalStars(), cupS = BK.CUPS.find((c) => c.sterren);
+  const steps = STAR_STEPS.map(([n, parts]) => ({ n, lbl: parts.map((k) => LABEL[k]).join(' + ') }));
+  if (cupS) steps.push({ n: cupS.sterren, lbl: cupS.naam, cup: true });
+  steps.sort((a, b) => a.n - b.n);
+  $('sterNu').innerHTML = `<b>${STAR(true)}${t('{0} van {1} sterren', st, STAR_MAX)}</b><div class="cupMeter"><i style="width:${Math.round(st / STAR_MAX * 100)}%"></i></div>`;
+  $('sterPad').innerHTML = steps.map((s) => `<div class="padStap${st >= s.n ? ' ok' : ''}"><em>${STAR(true)}${s.n}</em>${s.cup ? TROF : `<span class="dots">${STAR_COLORS.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`}<b>${s.lbl}</b><small>${s.cup ? t('geheime beker') : t('nieuwe kleuren')}</small></div>`).join('');
+}
+$('sterChip').addEventListener('click', () => sterPop(true)); $('sterOk').addEventListener('click', () => sterPop(false));
+function sterUi() { $('sterTxt').textContent = totalStars(); $('sterMax').textContent = '/' + STAR_MAX; $('sterChip').classList.remove('hide'); if (pisteRefresh && state === 'menu') pisteRefresh(); $('cupBtn').classList.toggle('nieuw', !CUP && !ONLINE && BK.fresh(totalStars()).length > 0); }
+const kaartVan = {};
 function pisteCards(kies) {
-  const host = $('pistes'), LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" fill="#fff"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const host = $('pistes');
   const squiggle = '<svg class="mm" viewBox="0 0 170 74"><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M10 37 C40 10 60 64 90 37 S140 12 160 37" fill="none" stroke="#8a97a6" stroke-width="5" stroke-linecap="round"/></svg>';
   const HEX = ['#2f7de1', '#e5352b', '#16181d'];
   let html = ''; const REC = records(), TH = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/pistes/';   // echte beelden uit elke piste (16 dec; /home/user/work/thumbs.mjs)
   for (const id of [...TRACK_IDS.filter((i) => TRACKS[i].free), ...TRACK_IDS.filter((i) => !TRACKS[i].free)]) {
     if (TRACKS[id].free) { html += `<button class="pk vrij${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`; continue; }
-    const Wd = id === PISTE ? W : buildWorld(id), cols = [...new Set(Wd.main.col)].sort();
-    html += `<button class="pk${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)">${miniMap(Wd)}</span><div class="lv">${cols.map((c) => `<i style="background:${HEX[c]}"></i>`).join('')}</div>${REC[id] ? `<span class="rec">${fmtTime(REC[id])}</span>` : ''}<div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`;
+    // het lijntje en de kleuren van een piste één keer uitrekenen: de kaarten worden opnieuw getekend telkens je sterren veranderen
+    if (!kaartVan[id]) { const Wd = id === PISTE ? W : buildWorld(id); kaartVan[id] = { mm: miniMap(Wd), cols: [...new Set(Wd.main.col)].sort() }; }
+    const { mm, cols } = kaartVan[id];
+    html += `<button class="pk${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)">${mm}${REC[id] ? `<span class="rec">${fmtTime(REC[id])}</span>` : ''}</span><div class="lv">${cols.map((c) => `<i style="background:${HEX[c]}"></i>`).join('')}</div>${GOALS[id] ? `<span class="sts">${starsOf(id).map(STAR).join('')}</span>` : ''}<div class="pt"><b>${TRACKS[id].name}</b>${id === PISTE && GOALS[id] ? `<small class="dl">${starsOf(id).map((on, k) => `<i class="${on ? 'on' : ''}">${STAR(on)}${goalText(id, k, true)}</i>`).join('')}</small>` : `<small>${TRACKS[id].hook}</small>`}</div></button>`;
   }
   for (const [name, hook, cols] of SOON) html += `<button class="pk lock" disabled><span class="th">${squiggle}</span><div class="lv">${cols.map((c) => `<i style="background:${c}"></i>`).join('')}</div><span class="lk">${LOCK}</span><div class="pt"><b>${name}</b><small>${t('Binnenkort: {0}', hook)}</small></div></button>`;
   host.innerHTML = html;
@@ -685,7 +742,7 @@ if (STAGE >= 5) {
     else goPiste(v);
   };
   // de piste kies je met de kaarten op het startscherm (de rij knoppen in de instellingen paste met elf pistes niet meer)
-  pisteCards(kies);
+  pisteCards(kies); pisteRefresh = () => pisteCards(kies); sterUi();
   seg(host, t('Stuurhulp'), [[t('Uit'), false], [t('Aan'), true]], () => S.assist, (v) => { S.assist = v; });
   seg(host, t('Tegenstanders'), [[t('Traag'), 0], [t('Normaal'), 1], [t('Snel'), 2]], () => S.ai, (v) => { S.ai = v; });
   seg(host, t('Rem laadt op'), [[t('Normaal'), false], [t('2x sneller'), true]], () => S.fastRegen, (v) => { S.fastRegen = v; });
@@ -725,7 +782,7 @@ function tick(dt) {
     raceT += hStep;
     stepRace(R, auto ? null : feet, hStep, T, S, raceT);
     for (const ev of player.ev) {
-      snd.ev(ev); coach.ev(ev, player);
+      snd.ev(ev); coach.ev(ev, player); if (!auto) goals.ev(ev);
       if (ev === 'crash') hud.banner(t('CRASH!'), 1.2, 'crash');
       else if (ev === 'fall') hud.banner(t('DE AFGROND IN!'), 1.6, 'crash');
       else if (ev === 'pushed') hud.banner(t('GEDUWD!'), 0.8, 'crash');
@@ -809,6 +866,7 @@ function frame(t) {
   W.paths[player.path].at(player.s, F);
   hud.update(R, state === 'race' && !auto ? feet : { l: player.footL, r: player.footR }, F, stop ? 0 : dt);
   coach.frame(stop ? 0 : dt, { state, auto, p: player, feet, F, W });
+  goals.frame(player);
   view.render(R, stop ? 0 : dt);
   if (splashN === 0 && view.quality().modellen !== 'laden') view.warm();   // onder het laadscherm: alle shaders vooraf
   if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
@@ -820,4 +878,4 @@ requestAnimationFrame(frame);
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire, snd, get cup() { return CUP; }, finish, coach, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };
+window.__game = { PISTE, W, T, S, R, player, start, tick, view, STAGE, remotes, bots, ONLINE, useItem, get net() { return net; }, get state() { return state; }, setAuto(o) { auto = !!o; }, feet, fire, snd, get cup() { return CUP; }, finish, coach, goals, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };
