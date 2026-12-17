@@ -1,4 +1,5 @@
 import { DS } from './track.js';
+import { feestWoord, koningZone, koningT, ringDs, KONING } from './feest.js';
 import { STAGE } from './tune.js';
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
@@ -31,7 +32,8 @@ export function createHud(W, R) {
   const HEX = ['#2f7de1', '#e5352b', '#16181d'], MF = {};
   const line = (P, a, b) => { let d = ''; for (let i = a; i <= b; i++) d += (i === a ? 'M' : 'L') + (ox + rx(P.x[i], P.z[i]) * sx).toFixed(1) + ' ' + (oy + ry(P.x[i], P.z[i]) * sy).toFixed(1); return d; };
   const dots = new Map();   // één bolletje per slee; mensen groter, in de kleur van hun jas en met hun beginletter
-  let spDot = null, spOn = false;   // de spookrijder (spook.js): een ijsblauw stipje met een witte rand, apart van het veld
+  let spDot = null, spOn = false;
+  let zoneEl = null, zoneI = -1;   // koning van de heuvel: de gouden zone als een stuk goud op de ring   // de spookrijder (spook.js): een ijsblauw stipje met een witte rand, apart van het veld
   function layout() {
     const stage = $('stage'); em = parseFloat(getComputedStyle(stage).fontSize) || 16;
     const hEm = stage.clientHeight / em, compact = stage.clientWidth >= stage.clientHeight * 2;   // laag scherm (iPhone): pistekleur verhuist naar het midden
@@ -45,7 +47,7 @@ export function createHud(W, R) {
     ox = (bw - (x1 - x0) * sx) / 2 - x0 * sx; if (!W.arena) oy = pad - y0 * sy;
     gTrack.textContent = '';
     const round = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-    if (W.arena) { mk('path', { ...round, d: line(mn, 0, nRing) + 'Z', stroke: '#fff', 'stroke-width': 0.95 * em }, gTrack); mk('path', { ...round, d: line(mn, 0, nRing) + 'Z', stroke: HEX[0], 'stroke-width': 0.55 * em }, gTrack); gDots.textContent = ''; dots.clear(); spDot = null; return; }
+    if (W.arena) { mk('path', { ...round, d: line(mn, 0, nRing) + 'Z', stroke: '#fff', 'stroke-width': 0.95 * em }, gTrack); mk('path', { ...round, d: line(mn, 0, nRing) + 'Z', stroke: HEX[0], 'stroke-width': 0.55 * em }, gTrack); zoneEl = W.spel === 'koning' ? mk('path', { ...round, stroke: '#ffc928', 'stroke-width': 0.8 * em }, gTrack) : null; zoneI = -1; gDots.textContent = ''; dots.clear(); spDot = null; return; }
     mk('path', { ...round, d: line(mn, 0, mn.n - 1), stroke: '#fff', 'stroke-width': 0.95 * em }, gTrack);
     const sh = W.short; if (sh) { mk('path', { ...round, d: line(sh, 0, sh.n - 1), stroke: '#fff', 'stroke-width': 0.6 * em }, gTrack); mk('path', { fill: 'none', d: line(sh, 0, sh.n - 1), stroke: '#16181d', 'stroke-width': 0.26 * em, 'stroke-dasharray': `${0.3 * em} ${0.3 * em}` }, gTrack); }
     for (let i = 1, from = 0; i < mn.n; i++) if (i === mn.n - 1 || mn.col[i] !== mn.col[from]) { mk('path', { ...round, d: line(mn, from, i), stroke: HEX[mn.col[from]], 'stroke-width': 0.55 * em }, gTrack); from = i; }
@@ -101,9 +103,19 @@ export function createHud(W, R) {
     const left = Math.max(0, Math.ceil(feest.left)); set('dist', el.dist, Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'));
     const laatst = left > 0 && left <= 10; if (last.laatst !== laatst) { last.laatst = laatst; el.dist.parentElement.classList.toggle('laatst', laatst); }
     if (set('rank', el.rank, String(r.pts || 0))) { const sp = el.rank.nextElementSibling; if (sp && sp.tagName === 'SUP') sp.textContent = ''; }
-    set('rankOf', el.rankOf, t((r.pts || 0) === 1 ? 'treffer' : 'treffers'));
-    const top = R.order && R.order[0], lead = !top || !(top.pts > 0) ? '' : top === r ? t('Jij staat voorop!') : t('Voorop: {0} ({1})', feest.name(top), top.pts);
-    if (last.lead !== lead) { last.lead = lead; el.gain.classList.toggle('hide', !lead); el.gain.classList.remove('down'); el.gain.textContent = lead; }
+    const [een, veel] = feestWoord(R.W.spel); set('rankOf', el.rankOf, t((r.pts || 0) === 1 ? een : veel));
+    const top = R.order && R.order[0];
+    let rood = false, lead = !top || !(top.pts > 0) ? '' : top === r ? t('Jij staat voorop!') : t('Voorop: {0} ({1})', feest.name(top), top.pts);
+    if (zoneEl) {   // de zone op het kaartje (alleen bijwerken als ze een stukje opgeschoven is)
+      const zc = koningZone(R.W.arena.L, koningT(R)), i0 = Math.floor((zc - KONING.ZL / 2) / DS);
+      if (i0 !== zoneI) { zoneI = i0; const n = Math.round(KONING.ZL / DS), a = ((i0 % nRing) + nRing) % nRing, b = a + n;
+        zoneEl.setAttribute('d', b <= nRing ? line(mn, a, b) : line(mn, a, nRing) + line(mn, 0, b - nRing)); }
+    }
+    if (R.W.spel === 'koning' && r.mode === 'race') {   // koning: zeg waar de zone is (voor je: doorglijden, achter je: remmen)
+      const z = ringDs(R.W.arena.L, r.s, koningZone(R.W.arena.L, koningT(R)));
+      lead = r.inZone ? t('In de zone!') : z > 0 ? t('Zone voor je: glijden!') : t('Zone achter je: remmen!'); rood = !r.inZone;
+    }
+    if (last.lead !== lead) { last.lead = lead; el.gain.classList.toggle('hide', !lead); el.gain.classList.toggle('down', rood); el.gain.textContent = lead; }
   }
   return {
     feest,

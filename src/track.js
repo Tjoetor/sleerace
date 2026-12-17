@@ -692,6 +692,17 @@ Object.assign(TRACKS, {
     course: FEEST, arena: true,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
+  // Koning van de heuvel en Sneeuwpoppenjacht (17 dec, Andy: "Die zijn OK."): dezelfde ring, ander spel (src/feest.js)
+  koning: {
+    name: t('Koning van de heuvel'), btn: t('Koning'), sub: t('blijf in de gouden zone'), hook: t('rem en blijf in de zone'),
+    course: FEEST, arena: true, spel: 'koning',
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
+  },
+  jacht: {
+    name: t('Sneeuwpoppenjacht'), btn: t('Jacht'), sub: t('rijd door de sneeuwpoppen of gooi ze om'), hook: t('goud is 3 punten'),
+    course: FEEST, arena: true, spel: 'jacht',
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
+  },
   vrij: {
     name: t('Free ride'), btn: t('Free ride'), sub: t('één open poederkom, geen piste, geen klok'), hook: t('gewoon losgaan in de poeder'), free: true,
     course: VRIJ,
@@ -790,6 +801,7 @@ export function buildWorld(id = 'flachau') {
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
     night: !!TR.night, free, lips,
     massa: !!TR.massa,
+    spel: TR.spel || null,   // feestspel in de ring: null = sneeuwbalfeest, 'koning' of 'jacht'
     arena: TR.arena ? (() => { const L = FEEST[0].len, R = L / (2 * Math.PI), A = {}; main.at(0, A); return { L, R, hw: FEEST[0].hw, x: A.x + Math.cos(A.th) * R, z: A.z + Math.sin(A.th) * R }; })() : null,
     stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big })),
     chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)

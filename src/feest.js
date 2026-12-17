@@ -30,17 +30,23 @@ export function ringDs(L, a, b) { let d = (b - a) % L; if (d > L / 2) d -= L; el
 export const wrapS = (L, s) => ((s % L) + L) % L;
 
 // stand: meeste punten eerst; bij gelijke stand wie zijn laatste punt het eerst had (wie er eerst stond, blijft staan)
-export function feestOrder(racers) {
-  return racers.slice().sort((a, b) => (b.pts || 0) - (a.pts || 0) || (a.ptsT || 0) - (b.ptsT || 0) || String(a.id).localeCompare(String(b.id)));
+// Online kent elk toestel alleen de tijd van zijn eigen punten: daar beslist bij gelijke stand een vaste sleutel (key = toestel-id, zie main.js),
+// zodat elk toestel hetzelfde podium toont.
+export function feestOrder(racers, net = false) {
+  const key = (r) => (r.key != null ? r.key : String(r.id));
+  return racers.slice().sort((a, b) => (b.pts || 0) - (a.pts || 0) || (net ? 0 : (a.ptsT || 0) - (b.ptsT || 0)) || key(a).localeCompare(key(b)));
 }
 
 // winkelpunten na een feest: meedoen + plaats + treffers (zelfde orde van grootte als een race: 30 tot 70)
 const PLEK = [30, 20, 14, 10, 6, 4];
-export function feestPunten(place, hits) {
+export function feestPunten(place, hits, spel) {
   const rows = [['Meegedaan', 20], ['{0} plaats', PLEK[place - 1] || 2]];
-  if (hits > 0) rows.push([hits === 1 ? '{0} treffer' : '{0} treffers', Math.min(hits, 15) * 2]);
+  const [een, veel] = feestWoord(spel);
+  if (hits > 0) rows.push(['{0} ' + (hits === 1 ? een : veel), spel === 'koning' ? Math.round(Math.min(hits, 45) * 2 / 3) : Math.min(hits, 15) * 2]);   // koning: een punt per seconde, dus minder per punt
   return rows;
 }
+// wat een punt heet: in het sneeuwbalfeest een treffer, in de andere feestspellen gewoon een punt
+export const feestWoord = (spel) => (spel ? ['punt', 'punten'] : ['treffer', 'treffers']);
 
 // Mikhulp: de bal kiest bij het gooien wie hij zoekt (de dichtste voor je, niet te ver opzij) ...
 export function aimTarget(L, racers, me, ball) {
@@ -70,7 +76,21 @@ export function feestPilot(r, R, T, F, kOf, dt = 1 / 120) {
   if (r.mode !== 'race') return out;
   const L = R.W.arena.L, ai = r.ai || (r.fp || (r.fp = {}));
   let target = null;
-  if (r.item === 'bal' || r.item === 'bal3') {
+  const spel = R.W.spel;
+  if (spel === 'jacht' && r.item !== 'bal' && r.item !== 'bal3' && R.pops) {   // sneeuwpoppenjacht: naar de dichtste sneeuwpop voor je (goud telt dubbel zo ver)
+    let bd = 40; for (const p of R.pops) { if (!p.up) continue; const ds = ringDs(L, r.s, p.s) / (p.gold ? 2 : 1); if (ds > 1.5 && ds < bd) { bd = ds; target = p.d; } }
+  }
+  if (spel === 'koning') {   // koning van de heuvel: in de zone blijven (remmen als je voor het midden zit), anders erheen
+    const z = ringDs(L, koningZone(L, koningT(R)), r.s);   // > 0: je zit voor het midden van de zone
+    if (Math.abs(z) < KONING.ZL / 2 && r.pushCd <= 0 && !r.calm) for (const o of R.racers) {   // in de zone: wie vlak naast je rijdt, duw je eruit
+      if (o === r || o.mode !== 'race' || o.inv > 0 || Math.abs(ringDs(L, r.s, o.s)) > 1.5) continue;
+      const dd = o.d - r.d; if (Math.abs(dd) > 0.4 && Math.abs(dd) < 2.4) { out.l = dd < 0; out.r = dd > 0; return out; }
+    }
+    if (z > -KONING.ZL / 4 + (ai.kz || 0)) { out.l = out.r = true; return out; }   // voor het midden (of voor de zone uit): remmen tot ze je inhaalt
+    if (ai.kz == null) ai.kz = (Math.random() - 0.5) * 6;   // elk een iets andere plek in de zone, anders kleven ze op één lijn
+  }
+  if (target != null) { /* al gekozen */ }
+  else if (r.item === 'bal' || r.item === 'bal3') {
     let best = null, bd = 45; for (const o of R.racers) { if (o === r || o.mode === 'grid') continue; const ds = ringDs(L, r.s, o.s); if (ds > 3 && ds < bd) { best = o; bd = ds; } }
     if (best) target = best.d;
   } else if (!r.item) {
@@ -87,4 +107,26 @@ export function feestPilot(r, R, T, F, kOf, dt = 1 / 120) {
   const cmd = need + Math.max(-1, Math.min(1, (target - r.d) / 2.5 - r.vd * 0.15));
   out.l = cmd < -0.3; out.r = cmd > 0.3;
   return out;
+}
+
+// ---------------- Koning van de heuvel (17 dec, Andy: ok) ----------------
+// Een gouden zone van ZL meter schuift traag rond de ring, net trager dan je vanzelf glijdt. Remmen = erin blijven. Elke seconde
+// in de zone is een punt. Duwen en sneeuwballen werken je eruit. De zone volgt de raceklok, dus op elk toestel ligt ze op dezelfde plek.
+export const KONING = { ZL: 24, V: 9, Z0: 40, KICK: 1.6, KICK_V: 68, VMIN: 20 };   // V in m/s (±32 km/u: tussen remmen VMIN 20 en glijden 41 km/u); KICK: zo lang schiet je vooruit na een duw of bal (aan KICK_V km/u)
+export const koningZone = (L, t) => wrapS(L, KONING.Z0 + KONING.V * Math.max(0, t - 3));   // t = tijd sinds GO (koningT); de eerste 3 s ligt ze stil, zodat iedereen op snelheid komt
+export const koningT = (R) => Math.max(0, (R.t || 0) - (R.t0 || 0));   // R.t0: de raceklok bij GO (goRace), want online loopt de klok al tijdens het aftellen
+export const inZone = (L, t, r) => Math.abs(ringDs(L, koningZone(L, t), r.s)) < KONING.ZL / 2;
+
+// ---------------- Sneeuwpoppenjacht (17 dec, Andy: ok) ----------------
+// N sneeuwpoppen verspreid in de ring. Rij erdoor of raak er een met een sneeuwbal: 1 punt, een gouden: 3. Een genomen sneeuwpop
+// komt na BACK seconden terug op een nieuwe plek. Plek en goud volgen uit (nummer, generatie): op elk toestel dezelfde.
+export const JACHT = { N: 8, BACK: 4, R: 1.4, GOLD: 0.14 };
+const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+export function jachtPlek(L, hw, k, gen) {
+  const u = hash(k + 1, gen + 1), v = hash(gen + 7, k + 31), w = hash(k * 13 + 5, gen * 17 + 3);
+  return { s: wrapS(L, (k + u * 0.8) * L / JACHT.N), d: (v * 2 - 1) * (hw - 1.8), gold: w < JACHT.GOLD };
+}
+export function jachtInit(R) {
+  const A = R.W.arena; R.pops = [];
+  for (let k = 0; k < JACHT.N; k++) R.pops.push({ k, gen: 0, up: true, back: 0, ...jachtPlek(A.L, A.hw, k, 0) });
 }

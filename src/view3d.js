@@ -15,6 +15,7 @@ import { PB, pbWanted, pbSeen, isFall, fallDur, pbVariant, pbAct, pbAlpha, pbCur
 import { PB_FILE, PB_LOOK, prepareBeheerder, bakeBeheerder } from './beheerder3d.js';
 
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
+import { KONING, JACHT, koningZone, koningT, wrapS } from './feest.js';
 // Sfeer (dec 2026): verre dingen worden eerst blauwer en pas dan wit in de nevel (luchtperspectief). Geldt voor alle materialen van deze versie;
 // de mistkleur blijft de basis, dus nacht en grot kleuren gewoon mee.
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
@@ -1020,6 +1021,56 @@ export function createView(canvas, W) {
     const fg = new THREE.ConeGeometry(0.32, 0.7, 3); fg.rotateX(Math.PI); const flags = new THREE.InstancedMesh(fg, lam(0xffffff), N * 14), M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), c4 = new THREE.Color(); let fi = 0;
     for (let i = 0; i < N; i++) { const a = tops[i], b = tops[(i + 1) % N]; for (let k = 1; k <= 14; k++) { const u = k / 15, sag = Math.sin(u * Math.PI) * 1.2; Q4.setFromAxisAngle(YAXIS, Math.atan2(b[0] - a[0], b[2] - a[2])); M4.compose(new THREE.Vector3(lerp(a[0], b[0], u), lerp(a[1], b[1], u) - sag - 0.35, lerp(a[2], b[2], u)), Q4, new THREE.Vector3(1, 1, 0.25)); flags.setMatrixAt(fi, M4); flags.setColorAt(fi, c4.setHex(cols[fi % cols.length])); fi++; } }
     scene.add(flags);
+  }
+  // Koning van de heuvel en sneeuwpoppenjacht (17 dec, Andy: ok). Alles staat van bij de bouw in de scène, zodat warm() de shaders vooraf maakt.
+  let koningV = null, jachtV = null;
+  const goldM = W.spel ? new THREE.MeshStandardMaterial({ color: 0xffc928, metalness: 0.75, roughness: 0.28, emissive: 0x6a4200, emissiveIntensity: 0.6 }) : null;
+  const crownOf = (sz) => {   // een gouden kroon met vijf punten en gekleurde steentjes
+    const c = new THREE.Group(), band = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * sz, 0.36 * sz, 0.32 * sz, 16, 1, true), goldM.clone()); band.material.side = THREE.DoubleSide; c.add(band);
+    const jm = [0xe5352b, 0x2f7de1, 0x3fb45a].map((h) => new THREE.MeshStandardMaterial({ color: h, roughness: 0.2, metalness: 0.3 }));
+    for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, tp = new THREE.Mesh(new THREE.ConeGeometry(0.11 * sz, 0.34 * sz, 6), goldM); tp.position.set(Math.cos(a) * 0.39 * sz, 0.3 * sz, Math.sin(a) * 0.39 * sz); c.add(tp);
+      const j = new THREE.Mesh(new THREE.SphereGeometry(0.07 * sz, 8, 6), jm[k % 3]); j.position.set(Math.cos(a) * 0.43 * sz, 0.02, Math.sin(a) * 0.43 * sz); c.add(j); }
+    c.rotation.z = 0.18; return c;
+  };
+  if (W.spel === 'koning') {   // een gouden zone over de hele breedte, gebouwd rond Z0 en elk beeld rond het midden van de ring gedraaid naar waar ze nu ligt
+    const A = W.arena, Fz = {}, hw = A.hw - 0.6, ND = 7, s0 = KONING.Z0 - KONING.ZL / 2, s1 = KONING.Z0 + KONING.ZL / 2;
+    const at = (s, d, h = 0) => { W.main.at(wrapS(A.L, s), Fz); return new THREE.Vector3(Fz.x + Math.cos(Fz.th) * d - A.x, Fz.y + bankY(Fz, d) + h, Fz.z + Math.sin(Fz.th) * d - A.z); };
+    const g = new THREE.Group(); g.position.set(A.x, 0, A.z);
+    const pos = [], idx = [], col = [];
+    for (let s2 = s0; s2 <= s1 + 1e-6; s2 += 1) for (let j = 0; j < ND; j++) { const d = -hw + j / (ND - 1) * 2 * hw, q = at(s2, d, 0.1); pos.push(q.x, q.y, q.z); const e = Math.min(1, Math.min(s2 - s0, s1 - s2) / 3); col.push(1, 0.74, 0.08, 0.2 + 0.26 * e); }
+    const ns = Math.round(s1 - s0) + 1; for (let i = 0; i < ns - 1; i++) for (let j = 0; j < ND - 1; j++) { const a = i * ND + j, b = a + ND; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx);
+    const zoneM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), zone = new THREE.Mesh(geo, zoneM); zone.renderOrder = 2; g.add(zone);
+    const banM = new THREE.MeshStandardMaterial({ color: 0xffd84a, emissive: 0x6a4200, emissiveIntensity: 0.4, roughness: 0.5 });
+    for (const sg of [s0, s1]) {   // poortjes: hoge gouden palen met een kroon erop, aan beide kanten van de baan (geen band erover: de camera rijdt erdoor)
+      for (const q of [at(sg, -hw - 0.5), at(sg, hw + 0.5)]) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 5.2, 8), goldM); pole.position.set(q.x, q.y + 2.6, q.z); pole.castShadow = true; g.add(pole);
+        const vl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.8, 1.3), banM); vl.position.set(q.x, q.y + 4.5, q.z); vl.rotation.y = -Fz.th; g.add(vl);
+        const cr = crownOf(1.1); cr.position.set(q.x, q.y + 5.35, q.z); g.add(cr);
+      }
+    }
+    scene.add(g);
+    const c0 = at(KONING.Z0, 0), crown = crownOf(0.8); crown.position.set(0, -50, 0); scene.add(crown);
+    koningV = { g, a0: Math.atan2(c0.z, c0.x), zoneM, crown, spin: 0 };
+  }
+  if (W.spel === 'jacht') {   // JACHT.N sneeuwpoppen (wit en goud allebei klaar), een wolkje bij het omgooien en een +1 / +3 dat opstijgt
+    const snowM2 = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.85 }), coal = lam(0x1b1b20), orange = lam(0xff7a1a);
+    const glowM = new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.2, depthWrite: false });
+    const scarfM = [0xe5352b, 0x2f7de1, 0x3fb45a, 0xffc928].map((h) => lam(h)), ballG = [[0.62, 0.55], [0.45, 1.42], [0.32, 2.05]].map(([r, y]) => [new THREE.SphereGeometry(r, 20, 14), y]);
+    const pops = [];
+    for (let k = 0; k < JACHT.N; k++) {
+      const g = new THREE.Group(), wit = new THREE.Group(), goud = new THREE.Group();
+      for (const [geo, y] of ballG) { const a = new THREE.Mesh(geo, snowM2), b = new THREE.Mesh(geo, goldM); a.position.y = b.position.y = y; a.castShadow = b.castShadow = true; wit.add(a); goud.add(b); }
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), glowM); glow.position.y = 1.3; goud.add(glow);
+      const n = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.42, 8), orange); n.rotation.x = Math.PI / 2; n.position.set(0, 2.05, 0.42); g.add(n);
+      for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), coal); e.position.set(sd * 0.12, 2.15, 0.28); g.add(e); }
+      const sj = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.09, 8, 18), scarfM[k % 4]); sj.rotation.x = Math.PI / 2; sj.position.y = 1.78; g.add(sj);
+      if (k % 3 === 0) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.36, 14), coal); h.position.y = 2.45; g.add(h); const rm = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 14), coal); rm.position.y = 2.28; g.add(rm); }
+      g.add(wit, goud); g.visible = false; scene.add(g); pops.push({ g, wit, goud, gen: -1, up: false, grow: 1 });
+    }
+    const label = (txt) => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const cx = cv.getContext('2d'); cx.font = '900 96px system-ui, sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 14; cx.strokeStyle = '#3a1d05'; cx.strokeText(txt, 128, 100); cx.fillStyle = '#ffd84a'; cx.fillText(txt, 128, 100);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true })); sp.scale.set(1.8, 0.9, 1); sp.renderOrder = 5; sp.visible = false; scene.add(sp); return { sp, life: 0 }; };
+    jachtV = { pops, spr: [label('+1'), label('+1'), label('+3')], Fp: {} };
   }
   W.paths.forEach((P) => { // brug: houten leuning aan beide kanten
     for (const side of [0, 1]) {
@@ -2064,6 +2115,26 @@ export function createView(canvas, W) {
         glows[i].visible = sc > 0.5 && Math.abs(b.w[2] - camera.position.z) < 320;
       });
       boxMesh.instanceMatrix.needsUpdate = true;
+    }
+    if (koningV) {   // de zone draait mee rond de ring; de kroon zweeft boven wie voorop staat
+      const A = W.arena; W.main.at(koningZone(A.L, koningT(R)), G); koningV.g.rotation.y = koningV.a0 - Math.atan2(G.z - A.z, G.x - A.x);
+      koningV.zoneM.opacity = player.inZone ? 0.95 + 0.05 * Math.sin(performance.now() / 120) : 0.75;
+      const top = R.order && R.order[0], o = top && top.pts > 0 && riders.get(top.id);
+      if (o) { const p = o.root.position; W.paths[top.path].at(top.s, G); koningV.spin += dt * 1.5; koningV.crown.position.set(p.x + Math.sin(G.th) * 0.25, p.y + 1.85 + Math.sin(koningV.spin * 2) * 0.05, p.z - Math.cos(G.th) * 0.25); koningV.crown.rotation.y = koningV.spin; }
+      else koningV.crown.position.y = -50;
+    }
+    if (jachtV && R.pops) {   // sneeuwpoppen: neerzetten waar ze staan; net genomen = een wolkje sneeuw en een +1 of +3
+      for (const p of R.pops) {
+        const o = jachtV.pops[p.k]; if (!o) continue;
+        if (p.up && o.gen !== p.gen) { W.main.at(p.s, G); o.g.position.set(G.x + Math.cos(G.th) * p.d, G.y + bankY(G, p.d), G.z + Math.sin(G.th) * p.d); o.g.rotation.y = -G.th - Math.PI / 2; o.wit.visible = !p.gold; o.goud.visible = p.gold; o.gen = p.gen; o.grow = o.up === false && p.gen > 0 ? 0 : 1; }
+        if (!p.up && o.up) {
+          const q = o.g.position; burst(q.x, q.y + 0.6, q.z, 16, 3.2, 1.1);
+          const sp = jachtV.spr.find((x, i) => (p.gold ? i === 2 : i < 2) && x.life <= 0) || jachtV.spr[p.gold ? 2 : 0]; sp.life = 1; sp.sp.position.set(q.x, q.y + 2.6, q.z); sp.sp.visible = true;
+        }
+        o.up = p.up; o.g.visible = p.up;
+        if (p.up && o.grow < 1) { o.grow = Math.min(1, o.grow + dt * 3); o.g.scale.setScalar(0.2 + 0.8 * o.grow * (1.15 - 0.15 * o.grow)); }
+      }
+      for (const x of jachtV.spr) if (x.life > 0) { x.life -= dt; x.sp.position.y += dt * 1.6; x.sp.material.opacity = Math.min(1, x.life * 2.5); if (x.life <= 0) x.sp.visible = false; }
     }
     if (R.stars && R.stars.length && !starList) setStars(R.stars);
     starFx(dt, player);

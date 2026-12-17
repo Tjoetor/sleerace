@@ -1,7 +1,7 @@
 // Trillen (haptics.js): waar het kan, wat een gebeurtenis wordt, en de grenzen (80 ms rust, hoogstens 6 per seconde, de zwaarste wint).
 // Onderaan rijdt een rijder elke piste uit en tellen we hoe vaak het trilt: te veel voelt als lawaai. node test/tril.mjs
 import { hapticOut, createHaptics, landKind, WEIGHT, VIB, GAP, PER_S } from '../src/haptics.js';
-import { buildWorld, TRACK_IDS } from '../src/track.js';
+import { buildWorld, TRACK_IDS, TRACKS } from '../src/track.js';
 import { createRace, gridRace, goRace, stepRace } from '../src/sim.js';
 import { T, S, SET_DEFAULTS } from '../src/tune.js';
 let fout = 0; const ok = (c, t) => { console.log((c ? 'ok   ' : 'FOUT ') + t); if (!c) fout++; };
@@ -79,7 +79,7 @@ ok(SET_DEFAULTS.tril === true && WEIGHT.boem > WEIGHT.bonk && WEIGHT.bonk > WEIG
 // ---- hele ritten: hoe vaak trilt het? (de computer rijdt jouw slee; aftellen 3-2-1-GO erbij geteld)
 { const rnd = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const rij = []; let ergst = 0, druk = '', dichtst = 9;
-  for (const id of TRACK_IDS.filter((x) => x !== 'feest')) {   // het sneeuwbalfeest heeft geen finish (test/feest.mjs)
+  for (const id of TRACK_IDS.filter((x) => !TRACKS[x].arena)) {   // het sneeuwbalfeest heeft geen finish (test/feest.mjs)
     Math.random = rnd(11); const W = buildWorld(id), R = createRace(W, id === 'vrij' ? 0 : 11); gridRace(R); goRace(R);
     const uit = []; let now = 0; const h = createHaptics({ soort: 'web', fire(k) { uit.push([now, k]); } }, () => true, () => now);
     const me = R.racers[0]; let t = 0;
