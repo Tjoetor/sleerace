@@ -1867,11 +1867,14 @@ export function createView(canvas, W) {
   const cam = { th: 0, sl: 0.06, init: false };
   const look = new THREE.Vector3();
   function follow(r, at, dt) {
-    const P = W.paths[r.path]; P.at(r.s + 9, G);
+    // ring (feestspellen, ballonnenberg): vooruit en achteruit kijken loopt rond de ring, niet de uitrijweg op of voor de start
+    const ringS = (sv) => (W.arena && r.path === 0 ? wrapS(W.arena.L, sv) : Math.max(0, sv));
+    const P = W.paths[r.path]; P.at(r.path === 0 && W.arena ? ringS(r.s + 9) : r.s + 9, G);
     const rel = at.rel || 0, ha = Math.max(0, r.h - rel);   // ha = hoogte boven de sneeuw (free ride: de deining telt niet als sprong)
     if (!cam.init) { cam.th = G.th; cam.sl = at.sl; cam.rel = rel; cam.init = true; }
     cam.rel += (rel - cam.rel) * (1 - Math.exp(-7 * dt));
-    cam.th += (G.th - cam.th) * (1 - Math.exp(-5 * dt));
+    let dth = G.th - cam.th; dth -= Math.round(dth / (Math.PI * 2)) * Math.PI * 2;   // de kortste kant op: rond de ring springt de koers 360° (anders draait de camera een hele toer rond het kind)
+    cam.th += dth * (1 - Math.exp(-5 * dt));
     // Aan een kam (de piste wordt plots steiler) blijft de blik even achter: je kijkt eerst het dal in en kantelt dan pas mee. Wordt het vlakker, dan volgt de camera vlug.
     cam.sl += (at.sl - cam.sl) * (1 - Math.exp(-(at.sl > cam.sl ? 1.8 : 3.5) * dt));
     const fx = Math.sin(cam.th), fz = -Math.cos(cam.th);
@@ -1879,11 +1882,11 @@ export function createView(canvas, W) {
     // terug op 5 m zoals vroeger, wel nog licht naar beneden kijkend (horizon hoog, veel sneeuw en dal zoals op de stills).
     const back = GOUD ? 5.0 : 5.0, up = GOUD ? 2.35 : 2.2, ahead = 14, lookY = GOUD ? -0.35 : 1.0;
     // De camera hangt 'up' boven de sneeuw 6 m achter de slee. Aan een kam ligt de piste achter je hoger dan de slee: dan telt die hoogte, anders zakt de camera in de rand.
-    P.at(Math.max(0, r.s - back), G);
+    P.at(ringS(r.s - back), G);
     // Een klein sprongetje zie je doordat de slee in beeld omhoog komt (de camera gaat maar voor een derde mee). Bij een lange vlucht
     // (meer dan 3 m boven de piste) vliegt de camera mee, anders verdwijnt de slee boven uit beeld.
     const hc = ha <= 3 ? ha * 0.35 : 1.05 + (ha - 3) * 0.95, hl = ha <= 3 ? ha * 0.3 : 0.9 + (ha - 3) * 0.95;
-    const relB = W.rel && r.path === 0 ? reliefH(W, Math.max(0, r.s - back), r.d) : 0;   // de sneeuw onder de camera kan hoger liggen dan onder de slee
+    const relB = W.rel && r.path === 0 ? reliefH(W, ringS(r.s - back), r.d) : 0;   // de sneeuw onder de camera kan hoger liggen dan onder de slee
     camera.position.set(at.x - fx * back, Math.max(at.y + cam.sl * back, G.y) + Math.max(cam.rel, relB) + up + hc, at.z - fz * back);
     // Tot 35% kantelt de blik helemaal mee (de piste lijkt vlak). Wat steiler is, volgt de blik maar voor 40%: zwart en zeker een muur vallen dan voor je weg.
     const cs = cam.sl <= 0.35 ? cam.sl : 0.35 + (cam.sl - 0.35) * 0.4;
