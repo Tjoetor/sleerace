@@ -19,7 +19,7 @@ import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
 import { MEDALS, medalOf, trickName } from './trick.js';
-import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX } from './feest.js';
+import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX, feestVeld } from './feest.js';
 const MASSA_N = 30;   // massastart: zoveel sleeën (ontwerpcheck: met 30 beginnen, pas naar 50 als het op de iPhone vlot blijft)
 
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
@@ -77,7 +77,7 @@ view.pb.snd = (n) => snd.ev(n);   // de pistebeheerder bij je eigen val: fluitje
   $('c').addEventListener('webglcontextrestored', opnieuw);
   document.addEventListener('visibilitychange', opnieuw); }
 const feet = createInput(stage);
-const R = createRace(W, ONLINE || W.free ? 0 : W.arena ? FEEST.FIELD - 1 : W.massa ? MASSA_N - 1 : 11); R.net = ONLINE;   // sneeuwbalfeest: jij + 5 computer-sleeën   // free ride: geen tegenstanders, alleen jij (en online je familie)
+const R = createRace(W, ONLINE || W.free ? 0 : W.arena ? feestVeld(W) - 1 : W.massa ? MASSA_N - 1 : 11); R.net = ONLINE;   // sneeuwbalfeest: jij + 5 computer-sleeën   // free ride: geen tegenstanders, alleen jij (en online je familie)
 const player = R.player;
 for (const r of R.racers) view.addRider(r);
 // spookrijder: je beste rit op deze piste rijdt mee (alleen solo, niet in free ride). Hij zit niet in R.racers: het spel zelf kent hem niet.
@@ -296,7 +296,7 @@ function start() {
     put(player, ids.indexOf(net.id)); bots.forEach((b, k) => { if (!b.remote) put(b, ids.length + k); });
   }
   if (ONLINE && W.spel === 'ballon') {   // ballonnengevecht: iedereen bovenop (mensen eerst, dan de computer-sleeën)
-    const ids = [net.id, ...remotes.keys()].sort(), put = (r, k) => { const q = ballonStart(k); r.s = r.prog = q.s; r.d = q.d; };
+    const ids = [net.id, ...remotes.keys()].sort(), put = (r, k) => { const q = ballonStart(k, W.arena); r.s = r.prog = q.s; r.d = q.d; };
     put(player, ids.indexOf(net.id)); bots.forEach((b, k) => { if (!b.remote) put(b, ids.length + k); });
   }
   feestLeft = W.arena ? FEEST_DUR : 0; feestTel = 0; dubbelGezegd = false;
@@ -502,7 +502,7 @@ try { if (ONLINE && sessionStorage.getItem('sleerace.host')) hostSince = Date.no
 // Computer-sleeën online: het veld wordt aangevuld tot FIELD. Het toestel van de starter (raceHost) simuleert ze en stuurt ze mee
 // in zijn eigen bericht; op de andere toestellen zijn het `remote`-sleeën. Valt de starter weg (kamer uit, app naar de achtergrond, geen bereik),
 // dan neemt een ander toestel ze over: zie hostGone. raceHost = het toestel dat ze nu rijdt.
-const FIELD = W.arena ? FEEST.FIELD : W.massa ? MASSA_N : 12, bots = [];   // sneeuwbalfeest: online aangevuld tot 6
+const FIELD = W.arena ? feestVeld(W) : W.massa ? MASSA_N : 12, bots = [];   // sneeuwbalfeest: online aangevuld tot 6
 let raceHost = '', hostSeen = 0;
 // raceNo = nummer van deze race (de starter kiest het, de anderen lezen het in zijn berichten): zo telt een toestel dat nog in een vorige race hangt niet mee.
 // botEpoch = hoe vaak de computer-sleeën al van toestel wisselden; het hoogste getal wint, bij gelijke stand het laagste toestelnummer. Zo springen ze nooit heen en weer.

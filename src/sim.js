@@ -200,7 +200,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (r.kick > 0) { r.kick -= dt; braking = false; }   // koning: net uit de zone gestoten, even niet remmen
     r.braking = braking;
     let steer = both ? (r.hold || 0) : (R ? 1 : 0) - (L ? 1 : 0);
-    if (r.air) steer *= W.free ? 0 : T.airSteer;   // free ride: in de lucht zijn de duimen voor tricks
+    if (!r.air) r.kanon = false;
+    if (r.air) steer *= W.free || r.kanon ? 0 : T.airSteer;   // in de boog van het kanon stuur je niet: je landt midden op de top   // free ride: in de lucht zijn de duimen voor tricks
     if (r.wob > 0) steer += Math.sin(r.time * 11) * 0.9;
     // ijsplek: even geen sturing, de slee tolt één keer rond (zelfde draai als een trick, dus ook te zien op de andere toestellen)
     if (r.ice > 0) { r.ice -= dt; steer = Math.sin(r.time * 9) * 0.7; r.spin = r.ice > 0 ? 1 - r.ice / T.iceTime : 0; }
@@ -254,7 +255,9 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (!r.air) { if (braking) { const vrij = steer !== 0 ? a - T.steerDrag : a; a = Math.min(a, 0) - T.brake; if (r.sw) r.sw.dv += (vrij - a) * dt; } else if (steer !== 0) a -= T.steerDrag; }
     if (bogged && r.v > vT) a -= T.snowDrag;
     // optakeling: iedereen wordt aan dezelfde trage snelheid omhoog getrokken, remmen of boosten doet niets
-    for (const l of W.lifts || []) if (l.path === r.path && r.s > l.s0 && r.s < l.s1) { a = ((T.liftV ?? 25) / 3.6 - r.v) * 4; r.boost = 0; }
+    for (const l of W.lifts || []) if (l.path === r.path && r.s > l.s0 && r.s < l.s1) { a = ((l.v || T.liftV || 25) / 3.6 - r.v) * 4; r.boost = 0; }   // l.v: een eigen snelheid (turbotapijt, de vlucht van het kanon)
+    // Sneeuwballenberg: na het kanon land je in verse sneeuw, die je snel terug naar plateausnelheid brengt
+    if (r.v > vT && !r.air) for (const z of W.softs || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) a = Math.min(a, -(r.v - vT) * 1.1);
 
     // zijwaarts: voet stuurt, bocht duwt naar buiten
     const fv = clamp(r.v / 8, 0.35, 1);
@@ -326,6 +329,10 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       // kanon: inrijden = weggeschoten worden
       for (const c of W.cannons || []) if (c.path === r.path && s0 < c.s && r.s >= c.s && Math.abs(r.d - c.d) < c.hw) {
         r.air = true; r.h = 1; r.v = T.cannonV; r.vh = T.cannonUp; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.sliding = false; r.ev.push('cannon');
+        if (c.s1 != null) {   // kanon voor een klim: de boog landt 12 m voorbij de top, aan de snelheid van de vlucht (de lift over de klim houdt die vast)
+          const l = (W.lifts || []).find((z) => z.path === r.path && c.s >= z.s0 && c.s < z.s1), vx = (l && l.v ? l.v : 90) / 3.6, y0 = FJ.y + 1, tf = (c.s1 + 12 - r.s) / vx;
+          P.at(c.s1 + 12, FJ); r.v = vx; r.wvy = (FJ.y - y0 + 0.5 * T.grav * tf * tf) / tf; r.vh = r.wvy; r.vd = 0; r.kanon = true;
+        }
       }
       // boostplaat en poortjes
       for (const p of W.pads || []) if (p.path === r.path && s0 < p.s && r.s >= p.s && Math.abs(r.d - p.d) < p.hw) { r.boost = Math.max(r.boost, T.padBoost); r.ev.push('pad'); }
@@ -456,7 +463,7 @@ function spelStep(R, dt) {
       if (r.remote) continue;
       if (r.stealCd > 0) r.stealCd -= dt; if (r.ramCd > 0) r.ramCd -= dt;
       if (r.out > 0) { r.out -= dt; if (r.out <= 0 && r.mode !== 'race') r.out = 0.1; else if (r.out <= 0) {   // alles kwijt (wie net valt, eerst rechtop): bovenaan terug met drie nieuwe ballonnen
-        const q = ballonStart(Math.floor(Math.random() * 6)); r.out = 0; r.s = r.prog = q.s + Math.random() * 20; r.d = q.d; r.vd = 0; r.v = 6; r.boost = 0; r.wob = 0; r.ice = 0; r.bal = BALLON.N; r.inv = 2; r.stealCd = 2; r.ev.push('ballonTerug'); } }
+        const q = ballonStart(Math.floor(Math.random() * 6), W.arena); r.out = 0; r.s = r.prog = wrapS(L, q.s + Math.random() * 20); r.d = q.d; r.vd = 0; r.v = 6; r.boost = 0; r.wob = 0; r.ice = 0; r.bal = BALLON.N; r.inv = 2; r.stealCd = 2; r.ev.push('ballonTerug'); } }
     }
   }
   if (W.spel === 'koning') {
@@ -611,7 +618,7 @@ export function gridRace(R) {
   }
   if (W.arena) R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const k = r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1; r.s = wrapS(W.arena.L, W.sStart + k * W.arena.L / all.length); r.d = [0, -4, 4][k % 3]; r.prog = r.s; r.delay = 0; });   // sneeuwbalfeest: verspreid rond de ring, zodat er meteen iemand voor je rijdt
   if (W.spel === 'koning') R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const q = koningStart(W, r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1); r.s = r.prog = q.s; r.d = q.d; });   // koning: iedereen samen net achter de zone
-  if (W.spel === 'ballon') R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const q = ballonStart(r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1); r.s = r.prog = q.s; r.d = q.d; });   // ballonnengevecht: iedereen bovenop
+  if (W.spel === 'ballon') R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const q = ballonStart(r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1, W.arena); r.s = r.prog = q.s; r.d = q.d; });   // ballonnengevecht: iedereen bovenop
   for (const r of R.racers) { r.bal = BALLON.N; r.out = 0; r.stealCd = 0; }
   if (W.spel === 'jacht') jachtInit(R); else R.pops = null;
   if (R.thrown) R.thrown.clear();

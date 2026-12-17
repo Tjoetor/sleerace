@@ -301,6 +301,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
 
   // ---- optakeling (IJsgrot): een ketting van donkere latjes in het midden en twee rails, zoals bij een rollercoaster
   for (const l of W.lifts || []) {
+    if (l.v || (W.arena && W.arena.berg)) continue;   // het turbotapijt en de vlucht van het kanon (Sneeuwballenberg) zijn geen optakeling
     const P = W.paths[l.path], lat = new THREE.BoxGeometry(1.6, 0.12, 0.28), rail = new THREE.BoxGeometry(0.22, 0.2, 2.05), lats = [], rails = [], dm = new THREE.Object3D();
     for (let s = l.s0; s < l.s1; s += 1) { const p = at(P, s, 0, 0.04); P.at(s, F); dm.position.set(p[0], p[1], p[2]); dm.rotation.set(-Math.atan(F.sl), -F.th, 0, 'YXZ'); dm.scale.set(1, 1, 1); dm.updateMatrix(); lats.push(dm.matrix.clone()); }
     for (let s = l.s0; s < l.s1; s += 2) for (const sd of [-1.1, 1.1]) { const p = at(P, s + 1, sd, 0.08); P.at(s + 1, F); dm.position.set(p[0], p[1], p[2]); dm.rotation.set(-Math.atan(F.sl), -F.th, 0, 'YXZ'); dm.updateMatrix(); rails.push(dm.matrix.clone()); }
@@ -343,12 +344,13 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
 
   // ---- kanon: een schuine loop waar je inrijdt
   for (const c of W.cannons || []) {
-    const P = W.paths[c.path], p = at(P, c.s, c.d), g = new THREE.Group();
+    const P = W.paths[c.path], p = at(P, c.s, c.d), g = new THREE.Group(), big = c.s1 != null;   // big: het reuzenkanon onderaan de Sneeuwballenberg, schiet je steil terug naar de top
     const tube = new THREE.CylinderGeometry(1.55, 1.8, 5.6, 18, 1, true), dark = mat(0x2b2f38); dark.side = THREE.DoubleSide;
     const barrel = new THREE.Mesh(tube, dark); barrel.position.set(0, 1.9, 0); barrel.rotation.x = -(Math.PI / 2 - 0.6); g.add(barrel);
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.5, 18, 1, true), mat(0xd8322a)); ring.material.side = THREE.DoubleSide; ring.position.set(0, 1.9 + Math.sin(0.6) * 2.5, -Math.cos(0.6) * 2.5); ring.rotation.x = barrel.rotation.x; g.add(ring);
     for (const sd of [-1, 1]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.35, 14), mat(0x4a3626)); wh.rotation.z = Math.PI / 2; wh.position.set(sd * 2.0, 1.2, 0.6); g.add(wh); }
-    g.position.set(p[0], p[1], p[2]); g.rotation.y = -F.th;
+    if (big) { barrel.rotation.x = ring.rotation.x = -(Math.PI / 2 - 1.15); ring.position.set(0, 1.9 + Math.sin(1.15) * 2.5, -Math.cos(1.15) * 2.5); g.scale.setScalar(3.4); }
+    g.position.set(p[0], p[1] + (big ? -1.2 : 0), p[2] + 0); g.rotation.y = -F.th;
     g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.userData.prop = true; } }); g.userData.prop = true; scene.add(g);
   }
 

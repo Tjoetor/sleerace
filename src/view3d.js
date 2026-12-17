@@ -54,10 +54,11 @@ export function createView(canvas, W) {
   const RAV = (W.gaps || []).map((g) => { const P = W.paths[g.path], i = Math.round((g.s0 + g.s1) / 2 / DS), fx = P.x[i + 1] - P.x[i - 1], fz = P.z[i + 1] - P.z[i - 1], l = Math.hypot(fx, fz);
     return { x: P.x[i], z: P.z[i], fx: fx / l, fz: fz / l, lx: Math.cos(P.th[i]), lz: Math.sin(P.th[i]), h: (g.s1 - g.s0) / 2, l0: P.wl[i] - RV_SIDE, l1: P.wr[i] + RV_SIDE }; });
   const inRavine = (x, z, pad = 0) => RAV.some((r) => { const dx = x - r.x, dz = z - r.z, a = dx * r.fx + dz * r.fz, b = dx * r.lx + dz * r.lz; return Math.abs(a) < r.h + pad && b > r.l0 - pad && b < r.l1 + pad; });
-  const gapAt = (pi, i) => (W.gaps || []).some((g) => g.path === pi && i * DS >= g.s0 - 0.1 && (i + 1) * DS <= g.s1 + 0.1);   // hier is de piste weg: het ravijn
+  const airAt = (pi, i) => (W.airs || []).some((g) => g.path === pi && i * DS >= g.s0 + 4 && i * DS <= g.s1 - 2);   // Sneeuwballenberg: de klim van het kanon is lucht (geen piste, het terrein volgt de berg)
+  const gapAt = (pi, i) => airAt(pi, i) || (W.gaps || []).some((g) => g.path === pi && i * DS >= g.s0 - 0.1 && (i + 1) * DS <= g.s1 + 0.1);   // hier is de piste weg: het ravijn
 
   const SMP = [];
-  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) SMP.push({ pi, i, x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); });
+  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) if (!airAt(pi, i)) SMP.push({ pi, i, x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); });
   const CELL = 50, cells = new Map();
   const ckey = (cx, cz) => cx * 100003 + cz;
   for (const q of SMP) { const k = ckey(Math.floor(q.x / CELL), Math.floor(q.z / CELL)); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(q); }
@@ -87,13 +88,14 @@ export function createView(canvas, W) {
   // 16 dec: in de gouden-uur-look staan de verre bergen in het panorama van de lucht; de grove bergen aan de overkant worden dan lage heuvels (FARK)
   const FARK = new URLSearchParams(location.search).get('look') === 'oud' ? 1 : 0.1;
   // Ballonnenberg (17 dec): rond de lus valt het terrein weg naar een dal, binnen de lus blijft de berg vol. BIN = binnen de lus (raster van 2 m).
-  const BERG = W.arena && W.arena.berg ? (() => {
+  const BERG = W.arena && W.arena.berg && !W.arena.lus ? (() => {
     const A = W.arena, poly = [], F = {}; for (let s = 0; s < A.L; s += 3) { MAIN.at(s, F); poly.push([F.x, F.z]); }
     const inside = (x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
     const G = 2, x0 = A.x - A.R - 4, z0 = A.z - A.R - 4, NX = Math.ceil((2 * A.R + 8) / G), grid = new Uint8Array(NX * NX);
     for (let i = 0; i < NX; i++) for (let k = 0; k < NX; k++) grid[k * NX + i] = inside(x0 + i * G, z0 + k * G) ? 1 : 0;
     MAIN.at(0, F);
-    return { top: F.y, floor: F.y - 34, x: A.x, z: A.z, R: A.R, in: (x, z) => { const i = Math.round((x - x0) / G), k = Math.round((z - z0) / G); return i >= 0 && k >= 0 && i < NX && k < NX && grid[k * NX + i] === 1; } };
+    let lo = F.y; for (let s = 0; s < A.L; s += 4) { MAIN.at(s, F); lo = Math.min(lo, F.y); } MAIN.at(0, F);
+    return { top: F.y, floor: lo - 34, drop: F.y - lo + 40, x: A.x, z: A.z, R: A.R, in: (x, z) => { const i = Math.round((x - x0) / G), k = Math.round((z - z0) / G); return i >= 0 && k >= 0 && i < NX && k < NX && grid[k * NX + i] === 1; } };
   })() : null;
   function macro(x, z) {
     if (BERG) { const m = macro0(x, z), d = Math.hypot(x - BERG.x, z - BERG.z); return lerp(Math.min(m, BERG.floor + (fbm(x / 90, z / 90) - 0.5) * 6), m, ss(BERG.R + 110, BERG.R + 420, d)); }
@@ -119,7 +121,7 @@ export function createView(canvas, W) {
   function profile(e, edge, x, z) {
     if (edge) return -62 * ss(0, 26, e) - e * 0.25;
     if (BERG) return BERG.in(x, z) ? 0.9 * ss(0, 1.5, e) + 0.12 * Math.min(e, 12) + (vnoise(x / 3.1, z / 3.1) - 0.5) * 0.5 * ss(0.5, 3, e)   // binnen de lus: de berg zelf, een lage wal en dan iets hoger
-      : 1.15 * ss(0, 1.7, e) - 0.45 * ss(1.7, 7, e) - Math.min(36, 0.7 * Math.max(0, e - 6)) + (vnoise(x / 3.1, z / 3.1) - 0.5) * 0.5 * ss(0.5, 3, e);   // buiten: na de wal valt de flank weg
+      : 1.15 * ss(0, 1.7, e) - 0.45 * ss(1.7, 7, e) - Math.min(BERG.drop, 0.7 * Math.max(0, e - 6)) + (vnoise(x / 3.1, z / 3.1) - 0.5) * 0.5 * ss(0.5, 3, e);   // buiten: na de wal valt de flank weg
     if (W.free) return 0.7 * ss(0, 9, e) + 0.11 * Math.min(e, 70) + (vnoise(x / 4.3, z / 4.3) - 0.5) * 0.7 * ss(1, 6, e);   // free ride: geen wal, de kom loopt glooiend op naar het bos
     return 1.15 * ss(0, 1.7, e) - 0.45 * ss(1.7, 7, e) + 0.05 * Math.min(e, 60) + (vnoise(x / 3.1, z / 3.1) - 0.5) * 0.5 * ss(0.5, 3, e);
   }
@@ -339,7 +341,10 @@ export function createView(canvas, W) {
       tmpC.copy(COL.snowLo).lerp(COL.snow, lo).lerp(COL.under, f * 0.55);
       return [x, y, z, tmpC.r, tmpC.g, tmpC.b];
     }, snowMat);
-    shadeBySlope(mesh, (x, y, z, ny, c) => { const r = ss(0.80, 0.62, ny); if (r > 0) c.lerp(tmpRock(x, y, z), r); });
+    // Sneeuwballenberg: de wand onder de vlucht van het kanon is steil, maar besneeuwd (anders een kale bruine plaat)
+    const airPts = []; for (const a of W.airs || []) if (a.s1 - a.s0 < 300) for (let sv = a.s0; sv <= a.s1; sv += 6) { MAIN.at(sv, F0); airPts.push([F0.x, F0.z]); }
+    const nearAir = (x, z) => airPts.length ? ss(70, 35, Math.min(...airPts.map(([ax, az]) => Math.hypot(x - ax, z - az)))) : 0;
+    shadeBySlope(mesh, (x, y, z, ny, c) => { const r = ss(0.80, 0.62, ny) * (1 - 0.8 * nearAir(x, z)); if (r > 0) c.lerp(tmpRock(x, y, z), r); });
     mesh.receiveShadow = true; splitMesh(mesh, (x, z) => (offAxis(x, z) > CORR || inRavine(x, z, 4.5) ? null : bandOf(z)), 'terrein dichtbij');
   }
   function tmpRock(x, y, z) { return _rk.copy(COL.rock).lerp(COL.rock2, fbm(x / 9, (z + y) / 9, 2)); }
@@ -658,7 +663,7 @@ export function createView(canvas, W) {
     // free ride: rond elke chalet naast de kom een open plek met een inham bergop, zodat je hem van ver ziet staan (een doel in free ride, vrij.js)
     const open = [];
     if (W.free) for (const c of W.chalets) { if (c.vast) continue; const pt = (sAt) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = c.side < 0 ? F0.wl - c.off : F0.wr + c.off; return [F0.x + Math.cos(F0.th) * d, F0.z + Math.sin(F0.th) * d]; }; open.push([pt(c.s), pt(c.s - 45)]); }
-    const AR = W.arena, inArena = (px, pz) => !!AR && Math.hypot(px - AR.x, pz - AR.z) < AR.R + AR.hw + 13;   // sneeuwbalfeest: het plein rond de ring blijft open
+    const AR = W.arena && !W.arena.lus ? W.arena : null, inArena = (px, pz) => !!AR && Math.hypot(px - AR.x, pz - AR.z) < AR.R + AR.hw + 13;   // sneeuwbalfeest: het plein rond de ring blijft open
     const inOpen = (px, pz) => open.some(([a, b]) => { const vx = b[0] - a[0], vz = b[1] - a[1], u = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / (vx * vx + vz * vz), 0, 1), dx = px - a[0] - vx * u, dz = pz - a[1] - vz * u; return dx * dx + dz * dz < 196; });
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += step) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += step) {
       const px = x + (r() - 0.5) * step * 0.95, pz = z + (r() - 0.5) * step * 0.95, pick = r(), sc = 0.7 + r() * 0.8, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
@@ -1061,7 +1066,7 @@ export function createView(canvas, W) {
     rods.forEach(([a, b], i) => { const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), dir = vb.clone().sub(va), l = dir.length(); Q4.setFromUnitVectors(UP, dir.normalize()); M4.compose(va, Q4, new THREE.Vector3(1, l, 1)); rim.setMatrixAt(i, M4); });
     rim.castShadow = true; scene.add(rim);
     // drie reuzenballonnen aan touwtjes in de binnenbocht van het plateau: van overal op de berg te zien
-    MAIN.at(30, Fb); const Rk = 60 / Math.PI, cx = Fb.x + Math.cos(Fb.th) * Rk, cz = Fb.z + Math.sin(Fb.th) * Rk, cy = Fb.y;
+    const A = W.arena; MAIN.at(A.top + A.topLen / 2, Fb); const Rk = A.topLen / Math.PI, cx = Fb.x + Math.cos(Fb.th) * Rk, cz = Fb.z + Math.sin(Fb.th) * Rk, cy = Fb.y;
     for (const [k, hex] of [[0, 0xe5352b], [1, 0xffc928], [2, 0x2f7de1]]) {
       const a = k / 3 * Math.PI * 2, bx = cx + Math.cos(a) * 2.2, bz = cz + Math.sin(a) * 2.2, by = cy + 9 + k * 1.4;
       const m = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.25, metalness: 0.05, emissive: hex, emissiveIntensity: 0.15 });
@@ -1298,7 +1303,8 @@ export function createView(canvas, W) {
     const putChalet = (sAt, side, off, size) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = side < 0 ? F0.wl - off : F0.wr + off, x = F0.x + Math.cos(F0.th) * d, z = F0.z + Math.sin(F0.th) * d; surface(x, z, s); if (s.cliff > 0.02 || inRavine(x, z, 14)) return; ch.push([x, s.h + size * 0.9, z, size, -F0.th + (side < 0 ? -Math.PI / 2 : Math.PI / 2)]); };
     if (!W.arena) { putChalet(W.sFinish + 22, 1, 17, 5.4); putChalet(W.sFinish - 60, -1, 19, 4.6); }
     if (W.free) { for (const c of W.chalets) if (!c.vast) putChalet(c.s, c.side, c.off, c.size); putChalet(W.sFinish + 70, -1, 24, 5); }
-    if (W.arena) for (const [sAt, size] of W.arena.berg ? [[168, 4.8], [196, 5.2]] : [[30, 4.6], [72, 5.2], [116, 4.8], [150, 5]]) putChalet(sAt, -1, 9, size);   // sneeuwbalfeest: chalets rond het plein
+    if (W.arena && W.arena.lus) { const b = W.lifts[0].s0 - W.arena.topLen; for (const [sAt, side, size] of [[b + 25, -1, 5.2], [b + 60, -1, 4.6], [b + 92, -1, 5], [W.sB + 14, 1, 4.8]]) putChalet(sAt, side, 10, size); }   // Sneeuwballenberg: een dorpje rond het dalplein, een hut op het plein halverwege
+    else if (W.arena) for (const [sAt, size] of W.arena.berg ? [[168, 4.8], [196, 5.2]] : [[30, 4.6], [72, 5.2], [116, 4.8], [150, 5]]) putChalet(sAt, -1, 9, size);   // sneeuwbalfeest: chalets rond het plein
     if (ch.length) load('chalet.glb').then((g) => { const [geo, mat] = first(g); mat.roughness = 0.85; const im = new THREE.InstancedMesh(geo, mat, ch.length); ch.forEach((t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.setScalar(t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); smokeSpots.push([t[0], t[1] + t[3] * 1.0, t[2]]); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'chalets'; scene.add(im); }).catch((e) => console.warn('chalet niet geladen:', e && e.message));
   }
   const modelFail = (e) => { console.warn('3D-modellen niet geladen, blokfiguren in de plaats:', e && e.message); MODEL.state = 'mislukt'; for (const o of riders.values()) buildFallback(o); };
@@ -1562,7 +1568,7 @@ export function createView(canvas, W) {
     const grab = W.free && r.air && (r.grab || (r.remote && r.footL && r.footR));   // free ride: twee duimen = grab, de neus van de slee omhoog
     o.grabK = (o.grabK || 0) + ((grab ? 1 : 0) - (o.grabK || 0)) * Math.min(1, dt * 14);
     o.root.rotation.y = -F.th - o.yaw + sp * Math.PI * 2;
-    o.root.rotation.x = -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0) + o.grabK * 0.45;
+    o.root.rotation.x = r.kanon && r.wvy != null ? clamp(Math.atan2(r.wvy, Math.max(4, r.v)), -0.8, 1.1) * 0.75 : -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0) + o.grabK * 0.45;   // kanon: de slee volgt de boog (neus omhoog, dan omlaag), niet de klim eronder
     const pg = W.pipes && r.path === 0 && !r.air ? (pipeH(W, r.s, r.d + 0.3) - pipeH(W, r.s, r.d - 0.3)) / 0.6 : 0;   // halfpipe: op de wand ligt de slee schuin
     o.root.rotation.z = o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0) + Math.atan(pg);
     if (o.bals) {   // ballonnengevecht: zoveel ballonnen als de slee heeft; wie er een verliest, ziet hem knallen
@@ -1893,6 +1899,14 @@ export function createView(canvas, W) {
     look.set(at.x + fx * ahead, at.y + cam.rel + lookY - cs * ahead * T.camSlope + hl, at.z + fz * ahead);
     // lawine vlak achter je: het beeld trilt, harder naarmate ze dichterbij komt
     if (r.av != null) { const c = clamp(1 - (r.s - r.av) / 45, 0.15, 1), tt = performance.now() / 1000; camera.position.y += Math.sin(tt * 47) * 0.2 * c; camera.position.x += Math.sin(tt * 39) * 0.14 * c; }
+    // Kanon (Sneeuwballenberg): in de boog hangt de camera achter en boven het kind en kijkt vooruit naar de top waar je landt (anders zie je
+    // alleen de lucht en de zolen van de slee). Erin en eruit glijdt ze in ±0,4 s.
+    cam.kb = clamp((cam.kb || 0) + (r.kanon ? dt * 2.5 : -dt * 2.5), 0, 1);
+    if (cam.kb > 0) {
+      const k = ss(0, 1, cam.kb), ry = at.y + Math.max(0, r.h);
+      camera.position.set(lerp(camera.position.x, at.x - fx * 10, k), lerp(camera.position.y, ry + 4.5, k), lerp(camera.position.z, at.z - fz * 10, k));
+      look.set(lerp(look.x, at.x + fx * 40, k), lerp(look.y, ry - 9, k), lerp(look.z, at.z + fz * 40, k));
+    }
     camera.lookAt(look);
     // snelheidsgevoel (7 dec): breder beeld, vanaf ±90 km/u een lichte tril en witte strepen aan de randen
     const fast = clamp((r.v * 3.6 - 85) / 50, 0, 1);

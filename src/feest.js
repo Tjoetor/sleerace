@@ -13,6 +13,7 @@ export const FEEST = {
   AIM_CONE: 6,       // ... als die bij het gooien hoogstens zoveel meter opzij rijdt
   AIM_FAR: 70,       // ... en hoogstens zoveel meter voor je
   FIELD: 6,          // zoveel sleeën in de arena (solo: jij + 5 computer-sleeën; online aangevuld tot 6)
+  FIELD_BERG: 8,     // ... op een grote berg (Sneeuwballenberg, 18 dec): 8, anders kom je elkaar te weinig tegen
   LAST: 10,          // de laatste seconden: groot aftellen
 };
 
@@ -25,6 +26,7 @@ export function feestItem(rank, n, x = Math.random()) {
   return FEEST_ITEMS[0];
 }
 
+export const feestVeld = (W) => (W.arena && W.arena.lus ? FEEST.FIELD_BERG : FEEST.FIELD);
 // afstand van a naar b vooruit in de ring, tussen -L/2 en L/2 (positief = b ligt voor a)
 export function ringDs(L, a, b) { let d = (b - a) % L; if (d > L / 2) d -= L; else if (d < -L / 2) d += L; return d; }
 export const wrapS = (L, s) => ((s % L) + L) % L;
@@ -74,7 +76,15 @@ export function aimStep(L, b, t, dt) {
 export function feestPilot(r, R, T, F, kOf, dt = 1 / 120) {
   const out = { l: false, r: false, auto: true };
   if (r.mode !== 'race') return out;
-  const L = R.W.arena.L, ai = r.ai || (r.fp || (r.fp = {}));
+  const L = R.W.arena.L, ai = r.ai || (r.fp || (r.fp = {})), W = R.W;
+  // Sneeuwballenberg: drie routes. Elk kiest bij elke afdaling opnieuw (gespreid): de tunnel links (pad 1), het midden of de halfpipe rechts.
+  if (W.arena.berg && W.short && r.path === 1) return laneSteer(out, r, T, F, kOf, (F.wl + F.wr) / 2);   // in de tunnel: gewoon het midden
+  let route = null;
+  if (W.arena.berg && W.short && r.path === 0) {
+    if (r.s < W.sA - 70 || r.s > W.sB + 20) ai.routeK = null;
+    else if (ai.routeK == null) ai.routeK = (ai.routeN = ((ai.routeN ?? Math.floor(Math.random() * 3)) + 1 + Math.floor(Math.random() * 2)) % 3);
+    if (ai.routeK != null) route = r.s < W.sA ? [W.dB0, -3, 7][ai.routeK] : [-3, -3, 8.5][ai.routeK];
+  }
   let target = null;
   const spel = R.W.spel;
   if (spel === 'jacht' && r.item !== 'bal' && r.item !== 'bal3' && R.pops) {   // sneeuwpoppenjacht: naar de dichtste sneeuwpop voor je (goud telt dubbel zo ver)
@@ -97,16 +107,22 @@ export function feestPilot(r, R, T, F, kOf, dt = 1 / 120) {
     let bd = 26; for (const b of R.boxes) { const ds = ringDs(L, r.s, b.s); if (ds > 2 && ds < bd && b.bcd <= 0) { bd = ds; target = b.d; } }
   }
   if (target == null && spel === 'ballon' && !(r.out > 0)) {   // ballonnengevecht: zonder item achter wie vlak voor je rijdt aan, om een ballon te stelen
-    let bd = 16; for (const o of R.racers) { if (o === r || o.mode !== 'race' || !(o.bal > 0) || o.out > 0) continue; const ds = ringDs(L, r.s, o.s); if (ds > 1 && ds < bd) { bd = ds; target = o.d; } }
+    let bd = W.arena.lus ? 30 : 16; for (const o of R.racers) { if (o === r || o.mode !== 'race' || o.path !== r.path || !(o.bal > 0) || o.out > 0) continue; const ds = ringDs(L, r.s, o.s); if (ds > 1 && ds < bd) { bd = ds; target = o.d; } }
   }
+  if (target == null && route != null) target = route;
   if (target == null) {
     ai.laneT = (ai.laneT || 0) - dt;
     if (ai.lane == null || ai.laneT <= 0) { ai.lane = (Math.random() * 2 - 1) * 0.7; ai.laneT = 2 + Math.random() * 3; }
     target = (F.wl + F.wr) / 2 + ai.lane * (F.wr - F.wl) / 2;
   }
-  target = Math.max(F.wl + 1.4, Math.min(F.wr - 1.4, target));
+  if (route != null && r.s < W.sA && ai.routeK === 0) return laneSteer(out, r, T, F, kOf, target, true);   // naar de tunnel: de trechter gaat pas vlak voor de splitsing open
+  return laneSteer(out, r, T, F, kOf, target);
+}
+// sturen naar een plek dwars op de piste, met de duw van de bocht (en de kombocht die die opvangt) erbij
+function laneSteer(out, r, T, F, kOf, target, open = false) {
+  if (!open) target = Math.max(F.wl + 1.4, Math.min(F.wr - 1.4, target));
   const fv = Math.max(0.35, Math.min(1, r.v / 8));
-  const need = T.drift * r.v * r.v * kOf / (T.steerSpeed * fv);
+  const need = T.drift * r.v * r.v * kOf * (F.bk ? 1 - Math.min(1, Math.abs(F.bk) / 0.3) * T.bankGrip : 1) / (T.steerSpeed * fv);
   const cmd = need + Math.max(-1, Math.min(1, (target - r.d) / 2.5 - r.vd * 0.15));
   out.l = cmd < -0.3; out.r = cmd > 0.3;
   return out;
@@ -146,11 +162,11 @@ export const BALLON = {
   DUBBEL: 30,      // de laatste seconden: elk punt telt dubbel
   STEAL_DV: 1.2,   // stelen: zoveel sneller (m/s) moet je zijn dan wie je van achteren ramt
   STEAL_CD: 1.5,   // na een diefstal of een knal: zo lang kan je er niet nog een verliezen (s)
-  V_VLAK: 36,      // glijsnelheid op het plateau en het plein (km/u)
-  V_AF: 62,        // ... en op de afdaling
+  V_VLAK: 60,      // glijsnelheid op het plateau en de pleinen (km/u)
+  V_AF: 115,       // ... en op de zwarte afdaling (45%); 18 dec, Andy: "Te traag." (was 36 tot 62 op de eerste, lage berg)
 };
-export const bergV = (sl) => BALLON.V_VLAK + (BALLON.V_AF - BALLON.V_VLAK) * Math.max(0, Math.min(1, sl / 0.2));   // km/u, volgt de helling
+export const bergV = (sl) => BALLON.V_VLAK + (BALLON.V_AF - BALLON.V_VLAK) * Math.max(0, Math.min(1, sl / 0.45));   // km/u, volgt de helling
 export const ballonLeft = (R) => (R.dur || BALLON.DUR) - koningT(R);   // hoeveel seconden het gevecht nog duurt
 export const ballonX = (R) => (ballonLeft(R) <= BALLON.DUBBEL ? 2 : 1);   // punten per knal of diefstal
 // startplek bovenop: twee rijen van drie over de breedte van het plateau (k = plek)
-export const ballonStart = (k) => ({ s: 4 + Math.floor(k / 3) * 6, d: [-5, 0, 5][k % 3] });
+export const ballonStart = (k, A) => ({ s: A.top + 30 + Math.floor(k / 3) * 7, d: [-5, 0, 5][k % 3] });   // A = W.arena: op het plateau bovenaan
