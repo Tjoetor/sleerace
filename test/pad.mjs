@@ -26,7 +26,7 @@ const fits = (p, sel) => p.evaluate((sel) => { const c = document.querySelector(
 // ---- nieuw toestel: alleen de Sneeuwbeker is open
 let P = await device({});
 ok(!(await nieuwBtn(P)), 'nieuw toestel: geen vlagje NIEUW op de knop KAMPIOENSCHAP');
-await P.click('#cupBtn'); await P.waitForTimeout(200);
+await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200);
 let c = await cards(P);
 ok(c.length === 4 && !c[0].dicht && c[1].dicht && c[2].dicht && c[3].dicht, 'vier bekers, alleen de eerste is open: ' + c.map((x) => (x.dicht ? 'dicht' : 'open')).join(' '));
 ok(c[1].txt.includes('Haal het podium in de Sneeuwbeker') && c[2].txt.includes('Haal het podium in de IJsbeker'), 'een dichte beker zegt hoe hij opengaat');
@@ -39,10 +39,10 @@ await P.context().close();
 // ---- brons in de Sneeuwbeker: de IJsbeker is open en nieuw
 P = await device({ 'sleerace.bekers': { sneeuw: 2 } });
 ok(await nieuwBtn(P), 'na een podium: vlagje NIEUW op de knop KAMPIOENSCHAP');
-await P.click('#cupBtn'); await P.waitForTimeout(200); c = await cards(P);
+await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200); c = await cards(P);
 ok(!c[1].dicht && c[1].nieuw && c[2].dicht && !c[0].goud, 'brons in de Sneeuwbeker opent de IJsbeker (met NIEUW), de Zwarte Beker blijft dicht');
 await P.click('#cupClose'); ok(!(await nieuwBtn(P)), 'eens gezien verdwijnt het vlagje');
-await P.click('#cupBtn'); await P.waitForTimeout(200); c = await cards(P);
+await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200); c = await cards(P);
 ok(!c[1].nieuw && !c[1].dicht, 'de tweede keer staat er geen NIEUW meer op de kaart');
 await P.click('[data-c="ijs"]'); await P.waitForURL(/p=ijsgrot/); await P.waitForFunction(() => window.__game, null, { timeout: 60000 });
 ok((await P.evaluate(() => window.__game.cup && window.__game.cup.cup)) === 'ijs', 'de IJsbeker start');
@@ -50,18 +50,18 @@ await P.context().close();
 
 // ---- wie al medailles had van vóór het pad houdt alles wat hij won; goud krijgt de gouden rand
 P = await device({ 'sleerace.bekers': { zwart: 0 } });
-await P.click('#cupBtn'); await P.waitForTimeout(200); c = await cards(P);
+await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200); c = await cards(P);
 ok(!c[0].dicht && !c[1].dicht && !c[2].dicht && c[2].goud && c[3].dicht, 'goud in de Zwarte Beker: alle drie open, gouden rand op de Zwarte Beker');
 await P.context().close();
 
 // ---- 24 sterren: de Sterrenbeker gaat open en rijdt tegen de snelste sleeën
 P = await device({ 'sleerace.doelen': stars(23) });
-await P.click('#cupBtn'); await P.waitForTimeout(200); c = await cards(P);
+await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200); c = await cards(P);
 ok(c[3].dicht && c[3].txt.includes('23 van 24 sterren'), '23 sterren: nog dicht');
 await P.context().close();
 P = await device({ 'sleerace.doelen': stars(24) });
 ok(await nieuwBtn(P), '24 sterren: vlagje NIEUW');
-await P.click('#cupBtn'); await P.waitForTimeout(200); c = await cards(P);
+await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200); c = await cards(P);
 ok(!c[3].dicht && c[3].nieuw && c[3].txt.includes('Zwarte Muur'), '24 sterren: de Sterrenbeker is open en toont zijn pistes');
 await P.click('[data-c="ster"]'); await P.waitForURL(/p=flachau/); await P.waitForFunction(() => window.__game, null, { timeout: 60000 }); await P.evaluate(() => { window.__game.view.render = () => {}; });
 ok((await P.textContent('#cupBar')).includes('snelste'), 'de balk zegt dat het tegen de snelste sleeën is');
@@ -85,7 +85,7 @@ ok((await P.textContent('#resPlace')).includes('GOUD') && (await P.textContent('
 ok(await P.evaluate(() => { const c = document.querySelector('#endScr .card'), b = c.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 1; }), 'dat eindscherm past op 696x323');
 await P.click('#cupNext'); await P.waitForTimeout(300);
 ok(await nieuwBtn(P), 'terug op het startscherm: vlagje NIEUW op KAMPIOENSCHAP');
-await P.click('#cupBtn'); await P.waitForTimeout(200); c = await cards(P);
+await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200); c = await cards(P);
 ok(c[0].goud && !c[1].dicht && c[1].nieuw, 'de Sneeuwbeker heeft de gouden rand, de IJsbeker is open');
 ok(await fits(P, '#cupPop .card'), 'het bekerscherm past op 696x323 zonder schuiven');
 await P.context().close();

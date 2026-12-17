@@ -27,7 +27,7 @@ const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), ev
 const missing = [...new Set(evs)].filter((e) => !names.includes(e));
 console.log('    gebeurtenissen zonder eigen geluid: ' + (missing.join(', ') || 'geen'));
 
-await page.click('#go');   // de eerste aanraking: start de race en het geluid
+await page.click('.hub .race'); await page.click('#go');   // de eerste aanraking: start de race en het geluid
 await page.waitForFunction(() => window.__game.snd.state() === 'running', null, { timeout: 5000 }).catch(() => {});
 ok(await page.evaluate(() => window.__game.snd.state()) === 'running', 'na een tik op START loopt het geluid');
 await page.evaluate(() => window.__game.setAuto(true));

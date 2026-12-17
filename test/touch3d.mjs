@@ -14,6 +14,7 @@ await page.waitForTimeout(500);
 const cdp = await ctx.newCDPSession(page);
 const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
 const feet = () => page.evaluate(() => ({ ...window.__game.feet, state: window.__game.state, mode: window.__game.player.mode }));
+await page.evaluate(() => document.querySelector('.hub .race').click()); await page.waitForTimeout(300);
 const b = await page.locator('#go').boundingBox();
 await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 await page.waitForTimeout(200); console.log('na tik op START   ', JSON.stringify(await feet()));

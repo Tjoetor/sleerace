@@ -84,7 +84,7 @@ ok(s0 === '★ SHORTCUT' && s1 === '★ SHORTCUT' && await pill(P) === '★ ✓'
 await P.close();
 
 // ---- Free ride: geen doelen
-P = await open('&p=vrij'); await P.click('#go'); await P.waitForFunction(() => window.__game.state === 'race', null, { timeout: 30000 });
+P = await open('&p=vrij'); await P.click('.hub .vrij'); await P.waitForFunction(() => window.__game.state === 'race', null, { timeout: 30000 });
 ok(await pill(P) === '', 'free ride: geen teller');
 console.log(errs.length ? 'PAGINAFOUTEN: ' + errs.join(' | ') : 'geen paginafouten');
 console.log(fails.length ? `${fails.length} FOUT` : 'alles ok');

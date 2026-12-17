@@ -55,7 +55,7 @@ ok((await info()).playing === null, 'voor de eerste aanraking speelt er nog niet
 await page.click('#helpBtn'); await page.click('#helpOk');   // eerste aanraking op het startscherm: de uitleg open en dicht (ze opent niet meer vanzelf: de coach leert het spel aan)
 await page.waitForFunction(() => window.__game.snd.music.info().playing === 'menu', null, { timeout: 5000 }).catch(() => {});
 ok((await info()).playing === 'menu', 'na de eerste aanraking speelt de menumuziek');
-await page.click('#go');
+await page.click('.hub .race'); await page.click('#go');
 await page.waitForTimeout(300);
 ok((await info()).playing === 'count', 'tijdens het aftellen: de aanloop naar de race');
 await page.evaluate(() => window.__game.setAuto(true));

@@ -15,7 +15,7 @@ const ready = () => page.waitForFunction(() => window.__game && window.__game.vi
 await page.goto(base + '?kw=0&p=boost&taal=nl'); await ready();
 if (await vis('#helpPop')) await page.click('#helpOk');
 ok(await vis('#cupBtn'), 'knop KAMPIOENSCHAP op het startscherm');
-await page.click('#cupBtn'); await page.waitForTimeout(300); await page.screenshot({ path: out + '/1-kies.png' });
+await page.evaluate(() => document.querySelector('.hub .cup').click()); await page.waitForTimeout(300); await page.screenshot({ path: out + '/1-kies.png' });
 await page.click('[data-c="sneeuw"]'); await page.waitForTimeout(300);
 ok(await vis('#cupBar') && !(await vis('#pistes')), 'beker loopt: balk in plaats van pistekeuze');
 await page.screenshot({ path: out + '/2-start.png' });
