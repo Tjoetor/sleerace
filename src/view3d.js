@@ -1870,7 +1870,7 @@ export function createView(canvas, W) {
     // ?fps: gemiddeld tempo, het traagste beeld van de laatste 2 seconden en hoe vaak een beeld bleef hangen (hik = meer dan 1,6x zo lang als gewoon)
     if (fpsEl && (fpsEl.n = (fpsEl.n || 0) + 1) % 20 === 0) {
       if (now - fpsEl.t0 > 2000) { fpsEl.shownWorst = fpsEl.worst; fpsEl.shownHik = fpsEl.hik; fpsEl.worst = 0; fpsEl.hik = 0; fpsEl.t0 = now; }
-      fpsEl.textContent = `${Math.round(1000 / ft)} beelden/s · traagste ${Math.round(fpsEl.shownWorst)} ms · hik ${fpsEl.shownHik} (samen ${fpsEl.hikAll}) · kw ${level} · ${Math.round(renderer.info.render.triangles / 1000)}k · ${renderer.info.render.calls} opdr · ${renderer.info.programs.length} shaders`;
+      fpsEl.textContent = `${Math.round(1000 / ft)} beelden/s · traagste ${Math.round(fpsEl.shownWorst)} ms · hik ${fpsEl.shownHik} (samen ${fpsEl.hikAll}) · kw ${level} · ${Math.round(renderer.info.render.triangles / 1000)}k · ${renderer.info.render.calls} opdr · ${renderer.info.programs.length} shaders${typeof __BUILD__ !== 'undefined' ? ' · v ' + __BUILD__ : ''}`;
     }
   }
 

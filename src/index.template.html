@@ -185,6 +185,7 @@
   #resPts div { display:flex; justify-content:space-between; padding:.22em 0; border-bottom:1px solid rgba(255,255,255,.15); } #resPts div b { color:var(--yellow); font-weight:900; }
   #resPts div.tot { border:0; font-size:1.3em; font-weight:900; align-items:center; } #resPts div.tot b { display:flex; align-items:center; gap:.3em; }
   /* online: de uitslag voor iedereen. Links het podium van de kinderen (met hun echte plaats in het veld), rechts het hele veld. */
+  #verTxt { margin:.5em 0 0; font-size:.85em; font-weight:700; opacity:.5; text-align:center; } #verTxt:empty { display:none; }
   #endScr.uit .card { width:min(64em, 96vw); max-width:none; padding:1em 1.6em 1.2em; }
   #endScr.uit h2 { font-size:3.2em; } #endScr.uit #resTime, #endScr.uit #resRec, #endScr.uit #resPts, #endScr.uit #menu, #endScr.uit #endShop { display:none; }
   #endScr.uit #resInfo { margin:.25em 0 .5em; font-weight:800; font-size:1.25em; }
@@ -524,6 +525,7 @@
       <h3>Instellingen</h3>
       <div id="settings" class="hide"></div>
       <div class="btns"><button id="setOk">KLAAR</button></div>
+      <p id="verTxt"></p>
     </div></div>
   </div>
   <div id="typ" class="hide"><div class="tb"><label id="typLbl" for="typIn"></label><input id="typIn" maxlength="16" autocomplete="off" spellcheck="false"><button id="typOk">OK</button><button id="typX" class="ghost">TERUG</button></div></div>

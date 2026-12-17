@@ -41,6 +41,7 @@ const EN = {
  "Pauze": "Paused",
  "STOPPEN": "QUIT",
  "OPNIEUW": "AGAIN",
+ "Versie {0}": "Version {0}",
  "NOG EEN RACE": "RACE AGAIN",
  "TERUG NAAR DE KAMER": "BACK TO THE ROOM",
  "Race bezig. Je rijdt de volgende mee!": "Race in progress. You're in the next one!",
