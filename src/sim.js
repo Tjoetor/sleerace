@@ -167,14 +167,9 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
         r.oneT = 0; r.oneFrom = n;
       }
     }
-    // Stuur je al met één voet en zet je de andere erbij, dan rem je en blijf je die kant op sturen ("links afremmen", een beetje als een drift).
-    // Landen beide voeten samen (binnen de speling), dan rem je rechtdoor. hold = de kant die je vasthoudt (-1 links, 1 rechts, 0 geen).
-    if (!inp.auto) {
-      const n = (L ? 1 : 0) + (R ? 1 : 0);
-      if (n === 2) { if (r.pn === 1) r.hold = r.pt > T.brakeGrace ? r.pdir : 0; else if (r.pn !== 2) r.hold = 0; }
-      else { r.hold = 0; if (n === 1) { const dir = R ? 1 : -1; r.pt = r.pn === 1 && r.pdir === dir ? r.pt + dt : dt; r.pdir = dir; } }
-      r.pn = n;
-    } else r.hold = 0;
+    // Twee voeten = altijd rechtdoor remmen (Andy, 17 dec: "links duwen en dan rechts erbij: dan blijf ik links uitgaan. Dat mag niet.").
+    // Vroeger (30 nov) bleef je de kant op sturen die je al vasthield; dat voelde als een rem die niet werkt.
+    r.hold = 0;
     const both = L && R && !r.air;
     const help = r.isPlayer && S.assist && STAGE >= 5 ? T.assist : 0;
 
@@ -268,7 +263,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.v = Math.max(T.vmin, r.v + a * dt);
     if (W.arena && braking) r.v = Math.max(r.v, FEEST.VMIN / 3.6);   // sneeuwbalfeest: remmen vertraagt, maar stilstaan kan niet
     if (r.v > r.topV) r.topV = r.v;
-    // Rechtdoor remmen zet de slee meteen recht (3x zo snel als bij sturen). Remmen terwijl je een kant vasthoudt, stuurt gewoon door.
+    // Remmen zet de slee meteen recht (3x zo snel als bij sturen).
     r.vd += (vdT - r.vd) * (1 - Math.exp(-(r.shove > 0 ? 1.2 : T.steerResp * (braking && steer === 0 ? 3 : 1)) * dt));
     r.d += r.vd * dt;
     adv();

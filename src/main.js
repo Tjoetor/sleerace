@@ -45,6 +45,9 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 const NIEUW = !store('sleerace.uitleg') && !store('sleerace.coach') && !store('sleerace.piste');
 const PISTE = TRACKS[Q.get('p')] ? Q.get('p') : TRACKS[store('sleerace.piste')] ? store('sleerace.piste') : NIEUW && !ONLINE ? 'boost' : 'flachau';
 store('sleerace.piste', PISTE);
+// Solo (Andy, 17 dec): een kaart aantikken kiest alleen (geen herladen). Pas START laadt de gekozen piste, en die start dan meteen.
+let gekozen = PISTE, METEEN = false;
+try { METEEN = sessionStorage.getItem('sleerace.meteen') === PISTE; sessionStorage.removeItem('sleerace.meteen'); } catch (e) { /* geen opslag */ }
 function goPiste(id, keepHost) {
   if (!TRACKS[id] || id === PISTE) return;
   store('sleerace.piste', id);
@@ -388,6 +391,7 @@ function finish() {
   $('endScr').classList.remove('hide');
 }
 const startAll = () => {
+  if (!ONLINE && gekozen !== PISTE && state === 'menu') { try { sessionStorage.setItem('sleerace.meteen', gekozen); } catch (e) { /* geen opslag */ } $('go').disabled = true; goPiste(gekozen); return; }   // andere piste gekozen: laden en meteen starten
   if (!ONLINE) return start();
   const h = starter();
   if (!h) { hostSince = Date.now(); net.rename(); lobbyUi(); }            // "Nieuwe race": jij wordt de starter
@@ -822,12 +826,12 @@ function pisteCards(kies) {
   const HEX = ['#2f7de1', '#e5352b', '#16181d'];
   let html = ''; const REC = records(), TH = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/pistes/';   // echte beelden uit elke piste (16 dec; /home/user/work/thumbs.mjs)
   for (const id of [...TRACK_IDS.filter((i) => TRACKS[i].free), ...TRACK_IDS.filter((i) => TRACKS[i].arena || TRACKS[i].massa), ...TRACK_IDS.filter((i) => !TRACKS[i].free && !TRACKS[i].arena && !TRACKS[i].massa)]) {
-    if (TRACKS[id].arena || TRACKS[id].massa) { html += `<button class="pk vrij ${id}${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`; continue; }   // sneeuwbalfeest: geen lijntje, geen sterren
-    if (TRACKS[id].free) { html += `<button class="pk vrij${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b>${id === PISTE && vrij ? `<small class="dl">${vrij.list().map((g) => `<i>${g.icon}${g.kort}</i>`).join('')}</small>` : `<small>${TRACKS[id].hook}</small>`}</div></button>`; continue; }
+    if (TRACKS[id].arena || TRACKS[id].massa) { html += `<button class="pk vrij ${id}${id === gekozen ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b><small>${TRACKS[id].hook}</small></div></button>`; continue; }   // sneeuwbalfeest: geen lijntje, geen sterren
+    if (TRACKS[id].free) { html += `<button class="pk vrij${id === gekozen ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)"></span><span class="nw">${t('NIEUW')}</span><div class="pt"><b>${TRACKS[id].name}</b>${id === PISTE && vrij ? `<small class="dl">${vrij.list().map((g) => `<i>${g.icon}${g.kort}</i>`).join('')}</small>` : `<small>${TRACKS[id].hook}</small>`}</div></button>`; continue; }
     // het lijntje en de kleuren van een piste één keer uitrekenen: de kaarten worden opnieuw getekend telkens je sterren veranderen
     if (!kaartVan[id]) { const Wd = id === PISTE ? W : buildWorld(id); kaartVan[id] = { mm: miniMap(Wd), cols: [...new Set(Wd.main.col)].sort() }; }
     const { mm, cols } = kaartVan[id];
-    html += `<button class="pk${id === PISTE ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)">${mm}${REC[id] ? `<span class="rec">${fmtTime(REC[id])}</span>` : ''}</span><div class="lv">${cols.map((c) => `<i style="background:${HEX[c]}"></i>`).join('')}</div>${GOALS[id] ? `<span class="sts">${starsOf(id).map(STAR).join('')}</span>` : ''}<div class="pt"><b>${TRACKS[id].name}</b>${id === PISTE && GOALS[id] ? `<small class="dl">${starsOf(id).map((on, k) => `<i class="${on ? 'on' : ''}">${STAR(on)}${goalText(id, k, true)}</i>`).join('')}</small>` : `<small>${TRACKS[id].hook}</small>`}</div></button>`;
+    html += `<button class="pk${id === gekozen ? ' sel' : ''}" data-id="${id}"><span class="th" style="background-image:url(${TH}${id}.webp)">${mm}${REC[id] ? `<span class="rec">${fmtTime(REC[id])}</span>` : ''}</span><div class="lv">${cols.map((c) => `<i style="background:${HEX[c]}"></i>`).join('')}</div>${GOALS[id] ? `<span class="sts">${starsOf(id).map(STAR).join('')}</span>` : ''}<div class="pt"><b>${TRACKS[id].name}</b>${id === gekozen && GOALS[id] ? `<small class="dl">${starsOf(id).map((on, k) => `<i class="${on ? 'on' : ''}">${STAR(on)}${goalText(id, k, true)}</i>`).join('')}</small>` : `<small>${TRACKS[id].hook}</small>`}</div></button>`;
   }
   for (const [name, hook, cols] of SOON) html += `<button class="pk lock" disabled><span class="th">${squiggle}</span><div class="lv">${cols.map((c) => `<i style="background:${c}"></i>`).join('')}</div><span class="lk">${LOCK}</span><div class="pt"><b>${name}</b><small>${t('Binnenkort: {0}', hook)}</small></div></button>`;
   host.innerHTML = html;
@@ -845,7 +849,8 @@ if (STAGE >= 5) {
   const host = $('settings'); host.classList.remove('hide');
   const kies = (v) => {
     if (ONLINE) { const h = starter(); if (h && h.id !== net.id) { $('roomTxt').textContent = t('{0} start de race en kiest de piste.', h.name); return; } goPiste(v, !!hostSince); }
-    else goPiste(v);
+    else if (v !== gekozen && !CUP) { gekozen = v; store('sleerace.piste', v); if (pisteRefresh) pisteRefresh(); }   // alleen kiezen; START laadt ze
+    else if (CUP) goPiste(v);
   };
   // de piste kies je met de kaarten op het startscherm (de rij knoppen in de instellingen paste met elf pistes niet meer)
   pisteCards(kies); pisteRefresh = () => pisteCards(kies); sterUi();
@@ -1001,7 +1006,7 @@ function frame(t) {
   if (vkOn && (state !== 'count' && (state !== 'race' || player.time > 4))) vrijKaart(false);   // het kaartje met de doelen: weg na de eerste tellen
   view.render(R, stop ? 0 : dt);
   if (splashN === 0 && view.quality().modellen !== 'laden') view.warm();   // onder het laadscherm: alle shaders vooraf
-  if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
+  if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; if (METEEN && !ONLINE && state === 'menu') { METEEN = false; start(); } const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
   snd.frame(player, state === 'race' && !stop);
   hap.frame();
   snd.music.update(state, player.rank, W.arena ? 1 - feestLeft / FEEST_DUR : player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)

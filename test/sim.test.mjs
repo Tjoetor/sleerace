@@ -63,8 +63,8 @@ if (W.jumps.length) {   // de Bobsleebaan heeft geen schans
   if (bad.length) process.exitCode = 1;
 }
 
-// Remmen terwijl je stuurt (Andy, 30 nov): stuur je al met één voet en zet je de andere erbij, dan rem je en blijf je die kant op sturen
-// ("links afremmen", een beetje als een drift). Landen beide voeten bijna samen, dan rem je rechtdoor. In een powerslide vertrekt er geen boost.
+// Remmen terwijl je stuurt (Andy, 17 dec): stuur je met één voet en zet je de andere erbij, dan rem je rechtdoor en glij je niet verder
+// opzij (vroeger, 30 nov, bleef je die kant op sturen). Landen beide voeten bijna samen: ook rechtdoor. In een powerslide vertrekt er geen boost.
 {
   const bad = [], F = {};
   const go = (s, v, foot, hold) => { const r = createRacer(0, true); resetRacer(r, W, 0, s); r.mode = 'race'; r.v = v; let boost = false; const st = (inp, n) => { for (let i = 0; i < n; i++) { stepRacer(r, inp, 1 / 120, W, T, S); if (r.ev.includes('boost')) boost = true; } }; st({ l: foot === 'l', r: foot === 'r' }, Math.round(hold * 120)); const vd0 = r.vd, slid = r.sliding, v0 = r.v, d0 = r.d; st({ l: true, r: true }, 18); return { r, vd0, slid, v0, d0, boost }; };
@@ -72,14 +72,14 @@ if (W.jumps.length) {   // de Bobsleebaan heeft geen schans
   let sR = 1236;
   if (W.id !== 'flachau') for (let s = 300; s < W.total - 100; s += 2) { let ok = true; for (let q = s; q < s + 40; q += 2) { W.main.at(q, F); if (Math.abs(F.k) > 1e-4 || F.wr - F.wl < 12 || F.eL || F.eR || [...(W.tunnels || []), ...(W.moguls || []), ...(W.stairs || []), ...W.jumps.map((j) => ({ path: j.path, s0: j.s - 25, s1: j.s + 40 }))].some((z) => z.path === 0 && q > z.s0 - 5 && q < z.s1 + 5)) { ok = false; break; } } if (ok) { sR = s; break; } }
   const a = go(sR, 20, 'l', 0.6);   // recht stuk, links sturen, dan rechts erbij
-  if (!(a.vd0 < -5 && a.r.vd < -5 && a.r.braking && a.r.v < a.v0 - 1)) bad.push(`recht stuk: zijwaarts ${a.vd0.toFixed(1)} → ${a.r.vd.toFixed(1)} m/s, remt ${a.r.braking}`);
+  if (!(a.vd0 < -5 && Math.abs(a.r.vd) < 0.5 && a.r.braking && a.r.v < a.v0 - 1 && a.r.d - a.d0 > -0.9)) bad.push(`recht stuk: zijwaarts ${a.vd0.toFixed(1)} → ${a.r.vd.toFixed(1)} m/s, nog ${(a.r.d - a.d0).toFixed(2)} m opzij, remt ${a.r.braking}`);
   const c = go(sR, 20, 'l', 0.08);  // beide voeten bijna samen
   if (!(Math.abs(c.r.vd) < 0.5 && c.r.braking)) bad.push(`samen: zijwaarts ${c.r.vd.toFixed(1)} m/s`);
   let sb = 0; for (let s = 800; s < W.total - 100; s += 2) { W.main.at(s, F); if (Math.abs(F.k) > 0.008 && !F.eL && !F.eR && Math.abs(F.bk) < 0.01) { sb = s; break; } }   // eerste gewone bocht (geen afgrond, geen kombocht)
   W.main.at(sb + 10, F);
   const b = go(sb, 24, F.k > 0 ? 'r' : 'l', 1.0);   // bocht: powerslide bezig
   if (!(b.slid && !b.boost && !b.r.boosting && b.r.boost === 0 && b.r.braking && b.r.v < b.v0 - 1 && Math.abs(b.r.d - b.d0) < 0.6)) bad.push(`bocht: slide ${b.slid}, boost vertrokken ${b.boost}, lading ${b.r.boost.toFixed(2)}, opzij ${(b.r.d - b.d0).toFixed(1)} m`);
-  console.log(`remmen terwijl je stuurt: recht stuk blijft ${a.r.vd.toFixed(1)} m/s opzij sturen; samen = rechtdoor (${c.r.vd.toFixed(1)}); in een bocht houdt de slee haar lijn (${(b.r.d - b.d0).toFixed(1)} m) zonder boost — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
+  console.log(`remmen terwijl je stuurt: recht stuk staat meteen recht (${a.r.vd.toFixed(1)} m/s, nog ${(a.r.d - a.d0).toFixed(2)} m opzij); samen = rechtdoor (${c.r.vd.toFixed(1)}); in een bocht houdt de slee haar lijn (${(b.r.d - b.d0).toFixed(1)} m) zonder boost — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
   if (bad.length) process.exitCode = 1;
 }
 
