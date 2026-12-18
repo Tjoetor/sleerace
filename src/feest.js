@@ -40,11 +40,11 @@ export function feestOrder(racers, net = false) {
 }
 
 // winkelpunten na een feest: meedoen + plaats + treffers (zelfde orde van grootte als een race: 30 tot 70)
-const PLEK = [30, 20, 14, 10, 6, 4];
+const PLEK = [30, 20, 14, 10, 6, 4, 3, 2];
 export function feestPunten(place, hits, spel) {
   const rows = [['Meegedaan', 20], ['{0} plaats', PLEK[place - 1] || 2]];
   const [een, veel] = feestWoord(spel);
-  if (hits > 0) rows.push(['{0} ' + (hits === 1 ? een : veel), spel === 'koning' ? Math.round(Math.min(hits, 45) * 2 / 3) : Math.min(hits, 15) * 2]);   // koning: een punt per seconde, dus minder per punt
+  if (hits > 0) rows.push(['{0} ' + (hits === 1 ? een : veel), spel === 'koning' || spel === 'kroon' ? Math.round(Math.min(hits, 45) * 2 / 3) : Math.min(hits, 15) * 2]);   // koning: een punt per seconde, dus minder per punt
   return rows;
 }
 // wat een punt heet: in het sneeuwbalfeest een treffer, in de andere feestspellen gewoon een punt
@@ -99,8 +99,16 @@ export function feestPilot(r, R, T, F, kOf, dt = 1 / 120) {
     if (z > -KONING.ZL / 4 + (ai.kz || 0)) { out.l = out.r = true; return out; }   // voor het midden (of voor de zone uit): remmen tot ze je inhaalt
     if (ai.kz == null) ai.kz = (Math.random() - 0.5) * 6;   // elk een iets andere plek in de zone, anders kleven ze op één lijn
   }
+  if (spel === 'kroon' && R.kroon) {   // kroon: naar de losse kroon, achter de drager aan (rammen of gooien), of als drager uitwijken
+    const K = R.kroon, bal = r.item === 'bal' || r.item === 'bal3';
+    if (K.r === r) { let near = null, nd = 16; for (const o of R.racers) { if (o === r || o.mode !== 'race' || o.path !== r.path) continue; const ds = ringDs(L, o.s, r.s); if (ds > 0.3 && ds < nd) { nd = ds; near = o; } } if (near) target = near.d > r.d ? F.wl + 2 : F.wr - 2; }
+    else if (!K.r) { const ds = ringDs(L, r.s, K.s); if (ds > -1.5 && ds < 90) target = K.d; }
+    else if (K.r.path === r.path) { const ds = ringDs(L, r.s, K.r.s);
+      if (ds > 0.5 && ds < (bal ? 60 : 45)) target = K.r.d;
+      else if (ds < -0.5 && ds > -90 && r.v > K.r.v * 0.85 && !(r.lift)) { out.l = out.r = true; return out; } }   // de drager zit achter je: remmen tot hij voorbij is, dan van achteren rammen
+  }
   if (target != null) { /* al gekozen */ }
-  else if (r.item === 'bal' || r.item === 'bal3') {
+  else if ((r.item === 'bal' || r.item === 'bal3') && spel !== 'kroon') {
     let best = null, bd = 45; for (const o of R.racers) { if (o === r || o.mode === 'grid') continue; const ds = ringDs(L, r.s, o.s); if (ds > 3 && ds < bd) { best = o; bd = ds; } }
     if (best) target = best.d;
   } else if (!r.item) {
@@ -120,7 +128,7 @@ export function feestPilot(r, R, T, F, kOf, dt = 1 / 120) {
 }
 // sturen naar een plek dwars op de piste, met de duw van de bocht (en de kombocht die die opvangt) erbij
 function laneSteer(out, r, T, F, kOf, target, open = false) {
-  if (!open) target = Math.max(F.wl + 1.4, Math.min(F.wr - 1.4, target));
+  if (!open) { const m = 1.4 + Math.max(0, Math.min(1.6, (r.v - 18) / 8)); target = Math.max(F.wl + m, Math.min(F.wr - m, target)); }   // hoe sneller, hoe verder van de rand (een bocht duwt je naar buiten)
   const fv = Math.max(0.35, Math.min(1, r.v / 8));
   const need = T.drift * r.v * r.v * kOf * (F.bk ? 1 - Math.min(1, Math.abs(F.bk) / 0.3) * T.bankGrip : 1) / (T.steerSpeed * fv);
   const cmd = need + Math.max(-1, Math.min(1, (target - r.d) / 2.5 - r.vd * 0.15));
@@ -170,3 +178,38 @@ export const ballonLeft = (R) => (R.dur || BALLON.DUR) - koningT(R);   // hoevee
 export const ballonX = (R) => (ballonLeft(R) <= BALLON.DUBBEL ? 2 : 1);   // punten per knal of diefstal
 // startplek bovenop: twee rijen van drie over de breedte van het plateau (k = plek)
 export const ballonStart = (k, A) => ({ s: A.top + 30 + Math.floor(k / 3) * 7, d: [-5, 0, 5][k % 3] });   // A = W.arena: op het plateau bovenaan
+
+// Wie heeft de kroon? (Kroonvallei, 18 dec; Andy: "De ideeën zijn wel goed … beter uitwerken"). Een diepe kom met een ijspaleis in het
+// midden en vier graten rondom; elke graat heeft een turbotapijt naar boven en een duik terug naar de bodem. Er is één kroon. Wie hem
+// draagt, krijgt een punt per seconde (de laatste 30 s twee), maar glijdt 8% trager en heeft een lichtstraal boven zich. Een sneeuwbal
+// of een ram van achteren en hij valt: dan rolt hij altijd naar beneden, naar de bodem bij het paleis. Niemand valt af; drie minuten.
+// Online beslist het toestel van wie de kroon draagt wanneer hij valt (zoals bij de ballonnen: dat toestel kent zijn eigen slee), en
+// het toestel dat startte wie een losse kroon pakt (zo kan hij nooit bij twee tegelijk zijn).
+export const KROON = {
+  DUR: 180,        // drie minuten
+  DUBBEL: 30,      // de laatste seconden: twee punten per seconde
+  SLOW: 0.92,      // de drager glijdt 8% trager: de anderen halen hem in
+  GRAB: 2.6,       // pakken: zo dicht (m) langs de baan ...
+  GRAB_D: 2.2,     // ... en dwars
+  CD: 1.6,         // wie hem net verloor, kan hem zo lang niet terugpakken (s)
+  SAFE: 2.0,       // na het pakken: zo lang kan niemand hem afpakken (s)
+  RAM_DV: 1.0,     // ram van achteren: zoveel sneller (m/s) dan de drager
+  START: 262,      // bij de start ligt de kroon hier: onderaan de eerste duik, naast het paleis
+  ROL: 0.6,        // hoe hard hij bergaf versnelt (deel van g * helling)
+  LUCHT: 0.025,    // luchtweerstand (per m/s, kwadratisch): bergaf hoogstens ±37 km/u
+  WRIJF: 1.4,      // op de bodem: zo snel komt hij tot stilstand (m/s²)
+};
+export const kroonLeft = (R) => (R.dur || KROON.DUR) - koningT(R);
+export const kroonX = (R) => (kroonLeft(R) <= KROON.DUBBEL ? 2 : 1);
+// startplek: twee rijen van vier op het laatste plein, net voor het eerste tapijt (A = W.arena)
+export const kroonStart = (k, A) => ({ s: wrapS(A.L, -44 + Math.floor(k / 4) * 9), d: [-7.5, -2.5, 2.5, 7.5][k % 4] });
+// de losse kroon rolt: bergaf (ook terug van een tapijt), op de bodem komt hij tot stilstand. F = W.main.at(K.s)
+export function kroonRol(K, F, L, dt, bodem = 2.5) {
+  const sl = F.sl || 0, laag = F.y < bodem;
+  let a = 9.8 * sl * KROON.ROL - KROON.LUCHT * K.v * Math.abs(K.v);
+  if (!laag && Math.abs(sl) < 0.06) a += (sl < -0.01 ? -1 : 1) * 2.5;   // bovenop een graat: hij blijft niet liggen, hij rolt verder de duik in
+  if (laag) { K.v += 9.8 * sl * KROON.ROL * dt; const f = KROON.WRIJF * dt; K.v = Math.abs(K.v) <= f ? 0 : K.v - Math.sign(K.v) * f; }   // op de bodem: tot stilstand (een flauwe helling houdt hem niet aan het rollen)
+  else K.v += a * dt;
+  K.s = wrapS(L, K.s + K.v * dt);
+  K.d = Math.max(F.wl + 1, Math.min(F.wr - 1, K.d));
+}

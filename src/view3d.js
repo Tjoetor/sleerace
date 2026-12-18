@@ -663,7 +663,7 @@ export function createView(canvas, W) {
     // free ride: rond elke chalet naast de kom een open plek met een inham bergop, zodat je hem van ver ziet staan (een doel in free ride, vrij.js)
     const open = [];
     if (W.free) for (const c of W.chalets) { if (c.vast) continue; const pt = (sAt) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = c.side < 0 ? F0.wl - c.off : F0.wr + c.off; return [F0.x + Math.cos(F0.th) * d, F0.z + Math.sin(F0.th) * d]; }; open.push([pt(c.s), pt(c.s - 45)]); }
-    const AR = W.arena && !W.arena.lus ? W.arena : null, inArena = (px, pz) => !!AR && Math.hypot(px - AR.x, pz - AR.z) < AR.R + AR.hw + 13;   // sneeuwbalfeest: het plein rond de ring blijft open
+    const AR = W.arena && !W.arena.lus ? W.arena : null, inArena = (px, pz) => (!!AR && Math.hypot(px - AR.x, pz - AR.z) < AR.R + AR.hw + 13) || (W.spel === 'kroon' && Math.hypot(px - W.arena.x, pz - W.arena.z) < 27);   // kroonvallei: geen bomen rond het paleis   // sneeuwbalfeest: het plein rond de ring blijft open
     const inOpen = (px, pz) => open.some(([a, b]) => { const vx = b[0] - a[0], vz = b[1] - a[1], u = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / (vx * vx + vz * vz), 0, 1), dx = px - a[0] - vx * u, dz = pz - a[1] - vz * u; return dx * dx + dz * dz < 196; });
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += step) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += step) {
       const px = x + (r() - 0.5) * step * 0.95, pz = z + (r() - 0.5) * step * 0.95, pick = r(), sc = 0.7 + r() * 0.8, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
@@ -1045,7 +1045,7 @@ export function createView(canvas, W) {
   }
   let bergTap = null;   // de band van de tovertapijten schuift mee naar boven (render)
   if (W.arena && W.arena.berg) { // Ballonnengevecht (17 dec): drie tovertapijten naar boven, drie reuzenballonnen op het plateau, vlaggetjes tussen de banen
-    const L0 = W.lifts[0], Fb = {}, at = (sv, d, h = 0) => { MAIN.at(sv, Fb); return [Fb.x + Math.cos(Fb.th) * d, Fb.y + bankY(Fb, d) + reliefH(W, sv, d) + h, Fb.z + Math.sin(Fb.th) * d]; };
+    const Fb = {}, at = (sv, d, h = 0) => { MAIN.at(sv, Fb); return [Fb.x + Math.cos(Fb.th) * d, Fb.y + bankY(Fb, d) + reliefH(W, sv, d) + h, Fb.z + Math.sin(Fb.th) * d]; };
     const band = (s0, s1, d0, d1, h, mat) => {   // een vlakke strook op de piste
       const pos = [], idx = [], uv = [], NS = Math.ceil((s1 - s0) / 1);
       for (let i = 0; i <= NS; i++) { const sv = s0 + (s1 - s0) * i / NS; for (const [j, d] of [[0, d0], [1, d1]]) { pos.push(...at(sv, d, h)); uv.push(j, sv / 2.2); } }
@@ -1057,7 +1057,7 @@ export function createView(canvas, W) {
     tapTex.wrapS = tapTex.wrapT = THREE.RepeatWrapping; bergTap = tapTex;
     const tapM = new THREE.MeshStandardMaterial({ map: tapTex, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }), railM = new THREE.MeshStandardMaterial({ color: 0xffc928, roughness: 0.4, metalness: 0.3 });
     const rods = [], rod = (a, b) => rods.push([a, b]);
-    for (const dc of [-6, 0, 6]) {
+    for (const L0 of W.lifts.filter((l) => !(W.airs || []).some((a) => a.path === l.path && l.s0 < a.s1 && l.s1 > a.s0))) for (const dc of [-6, 0, 6]) {   // elk tapijt (de kroonvallei heeft er vier)
       band(L0.s0 - 3, L0.s1 + 2, dc - 1.15, dc + 1.15, 0.05, tapM);
       for (const sd of [-1.5, 1.5]) { let prev = null; for (let sv = L0.s0 - 3; sv <= L0.s1 + 2.01; sv += 3) { const top = at(sv, dc + sd, 0.75); rod(at(sv, dc + sd, 0), top); if (prev) rod(prev, top); prev = top; } }
     }
@@ -1066,6 +1066,7 @@ export function createView(canvas, W) {
     rods.forEach(([a, b], i) => { const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), dir = vb.clone().sub(va), l = dir.length(); Q4.setFromUnitVectors(UP, dir.normalize()); M4.compose(va, Q4, new THREE.Vector3(1, l, 1)); rim.setMatrixAt(i, M4); });
     rim.castShadow = true; scene.add(rim);
     // drie reuzenballonnen aan touwtjes in de binnenbocht van het plateau: van overal op de berg te zien
+    if (W.spel === 'ballon') {
     const A = W.arena; MAIN.at(A.top + A.topLen / 2, Fb); const Rk = A.topLen / Math.PI, cx = Fb.x + Math.cos(Fb.th) * Rk, cz = Fb.z + Math.sin(Fb.th) * Rk, cy = Fb.y;
     for (const [k, hex] of [[0, 0xe5352b], [1, 0xffc928], [2, 0x2f7de1]]) {
       const a = k / 3 * Math.PI * 2, bx = cx + Math.cos(a) * 2.2, bz = cz + Math.sin(a) * 2.2, by = cy + 9 + k * 1.4;
@@ -1075,9 +1076,10 @@ export function createView(canvas, W) {
       const str = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, by - 2.8 - cy, 4), lam(0xf2f2f2)); str.position.set((bx + cx) / 2, (by - 2.8 + cy) / 2, (bz + cz) / 2); str.lookAt(cx, cy, cz); str.rotateX(Math.PI / 2); scene.add(str);
     }
     const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 0.8, 10), lam(0x8a5a2b)); peg.position.set(cx, cy + 0.4, cz); scene.add(peg);
+    }
   }
   // Koning van de heuvel en sneeuwpoppenjacht (17 dec, Andy: ok). Alles staat van bij de bouw in de scène, zodat warm() de shaders vooraf maakt.
-  let koningV = null, jachtV = null;
+  let koningV = null, jachtV = null, kroonV = null;
   const goldM = W.spel ? new THREE.MeshStandardMaterial({ color: 0xffc928, metalness: 0.75, roughness: 0.28, emissive: 0x6a4200, emissiveIntensity: 0.6 }) : null;
   const crownOf = (sz) => {   // een gouden kroon met vijf punten en gekleurde steentjes
     const c = new THREE.Group(), band = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * sz, 0.36 * sz, 0.32 * sz, 16, 1, true), goldM.clone()); band.material.side = THREE.DoubleSide; c.add(band);
@@ -1086,6 +1088,29 @@ export function createView(canvas, W) {
       const j = new THREE.Mesh(new THREE.SphereGeometry(0.07 * sz, 8, 6), jm[k % 3]); j.position.set(Math.cos(a) * 0.43 * sz, 0.02, Math.sin(a) * 0.43 * sz); c.add(j); }
     c.rotation.z = 0.18; return c;
   };
+  if (W.spel === 'kroon') {   // Kroonvallei: een ijspaleis in het midden van de kom, de kroon met een lichtstraal (van ver te zien, ook achter een graat)
+    const A = W.arena, S0 = {}; surface(A.x, A.z, S0);
+    const ice = new THREE.MeshStandardMaterial({ color: 0xcfeaff, roughness: 0.14, metalness: 0.05, emissive: 0x2f5f9e, emissiveIntensity: 0.45 });
+    const roof = new THREE.MeshStandardMaterial({ color: 0x8fc4ff, roughness: 0.2, metalness: 0.1, emissive: 0x24508a, emissiveIntensity: 0.5 });
+    const win = new THREE.MeshBasicMaterial({ color: 0xffcf73 });
+    const pal = new THREE.Group(); pal.position.set(A.x, S0.h - 0.4, A.z);
+    const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; pal.add(o); return o; };
+    add(new THREE.BoxGeometry(30, 2.4, 30), ice, 0, 1.2, 0);                                   // sokkel
+    add(new THREE.BoxGeometry(19, 10, 19), ice, 0, 7.4, 0);                                    // grote zaal
+    add(new THREE.CylinderGeometry(4.2, 4.6, 22, 12), ice, 0, 13.4, 0);                        // middentoren
+    add(new THREE.ConeGeometry(5.4, 10, 12), roof, 0, 29.4, 0);
+    for (const [x, z] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) { add(new THREE.CylinderGeometry(2.6, 3, 16, 10), ice, x, 10.4, z); add(new THREE.ConeGeometry(3.4, 7, 10), roof, x, 21.9, z); }
+    const wg = new THREE.BoxGeometry(1.3, 2.4, 0.3);
+    for (let k = 0; k < 4; k++) for (const u of [-5, 0, 5]) { const o = add(wg, win, 0, 7.6, 0), a = k * Math.PI / 2; o.position.set(Math.cos(a) * 9.6 - Math.sin(a) * u, 7.6, Math.sin(a) * 9.6 + Math.cos(a) * u); o.rotation.y = -a + Math.PI / 2; o.castShadow = false; }
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, o = add(wg, win, Math.cos(a) * 4.5, 17, Math.sin(a) * 4.5); o.rotation.y = -a + Math.PI / 2; o.castShadow = false; }
+    const top = crownOf(2.2); top.position.set(0, 35.6, 0); top.rotation.z = 0; pal.add(top);
+    scene.add(pal);
+    const crown = crownOf(1); scene.add(crown);
+    const beamG = new THREE.CylinderGeometry(1.5, 0.7, 70, 16, 1, true); beamG.translate(0, 35, 0);
+    const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    beam.frustumCulled = false; beam.renderOrder = 20; scene.add(beam);
+    kroonV = { crown, beam, spin: 0, pal };
+  }
   if (W.spel === 'koning') {   // een gouden zone over de hele breedte, gebouwd rond Z0 en elk beeld rond het midden van de ring gedraaid naar waar ze nu ligt
     const A = W.arena, Fz = {}, hw = A.hw - 0.6, ND = 7, s0 = KONING.Z0 - KONING.ZL / 2, s1 = KONING.Z0 + KONING.ZL / 2;
     const at = (s, d, h = 0) => { W.main.at(wrapS(A.L, s), Fz); return new THREE.Vector3(Fz.x + Math.cos(Fz.th) * d - A.x, Fz.y + bankY(Fz, d) + h, Fz.z + Math.sin(Fz.th) * d - A.z); };
@@ -1303,7 +1328,7 @@ export function createView(canvas, W) {
     const putChalet = (sAt, side, off, size) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = side < 0 ? F0.wl - off : F0.wr + off, x = F0.x + Math.cos(F0.th) * d, z = F0.z + Math.sin(F0.th) * d; surface(x, z, s); if (s.cliff > 0.02 || inRavine(x, z, 14)) return; ch.push([x, s.h + size * 0.9, z, size, -F0.th + (side < 0 ? -Math.PI / 2 : Math.PI / 2)]); };
     if (!W.arena) { putChalet(W.sFinish + 22, 1, 17, 5.4); putChalet(W.sFinish - 60, -1, 19, 4.6); }
     if (W.free) { for (const c of W.chalets) if (!c.vast) putChalet(c.s, c.side, c.off, c.size); putChalet(W.sFinish + 70, -1, 24, 5); }
-    if (W.arena && W.arena.lus) { const b = W.lifts[0].s0 - W.arena.topLen; for (const [sAt, side, size] of [[b + 25, -1, 5.2], [b + 60, -1, 4.6], [b + 92, -1, 5], [W.sB + 14, 1, 4.8]]) putChalet(sAt, side, 10, size); }   // Sneeuwballenberg: een dorpje rond het dalplein, een hut op het plein halverwege
+    if (W.spel === 'ballon') { const b = W.lifts[0].s0 - W.arena.topLen; for (const [sAt, side, size] of [[b + 25, -1, 5.2], [b + 60, -1, 4.6], [b + 92, -1, 5], [W.sB + 14, 1, 4.8]]) putChalet(sAt, side, 10, size); }   // Sneeuwballenberg: een dorpje rond het dalplein, een hut op het plein halverwege
     else if (W.arena) for (const [sAt, size] of W.arena.berg ? [[168, 4.8], [196, 5.2]] : [[30, 4.6], [72, 5.2], [116, 4.8], [150, 5]]) putChalet(sAt, -1, 9, size);   // sneeuwbalfeest: chalets rond het plein
     if (ch.length) load('chalet.glb').then((g) => { const [geo, mat] = first(g); mat.roughness = 0.85; const im = new THREE.InstancedMesh(geo, mat, ch.length); ch.forEach((t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.setScalar(t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); smokeSpots.push([t[0], t[1] + t[3] * 1.0, t[2]]); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'chalets'; scene.add(im); }).catch((e) => console.warn('chalet niet geladen:', e && e.message));
   }
@@ -2212,6 +2237,13 @@ export function createView(canvas, W) {
       if (o) { const p = o.root.position; W.paths[top.path].at(top.s, G); koningV.spin += dt * 1.5; koningV.crown.position.set(p.x + Math.sin(G.th) * 0.25, p.y + 1.85 + Math.sin(koningV.spin * 2) * 0.05, p.z - Math.cos(G.th) * 0.25); koningV.crown.rotation.y = koningV.spin; }
       else koningV.crown.position.y = -50;
     }
+    if (kroonV && R.kroon) {   // de kroon: boven het hoofd van wie hem draagt, anders groot en draaiend op de sneeuw waar hij rolt
+      const K = R.kroon, o = K.r && riders.get(K.r.id); kroonV.spin += dt * (K.r ? 1.5 : 2.4); let x, y, z;
+      if (o) { const p = o.root.position; W.paths[K.r.path].at(K.r.s, G); x = p.x + Math.sin(G.th) * 0.25; y = p.y + 1.85 + Math.sin(kroonV.spin * 2) * 0.05; z = p.z - Math.cos(G.th) * 0.25; kroonV.crown.scale.setScalar(1); kroonV.crown.rotation.set(0, kroonV.spin, 0.18); }
+      else { W.paths[K.path || 0].at(K.s, G); x = G.x + Math.cos(G.th) * K.d; z = G.z + Math.sin(G.th) * K.d; y = G.y + bankY(G, K.d) + reliefH(W, K.s, K.d) + 0.55 + Math.abs(Math.sin(kroonV.spin * 1.5)) * 0.25; kroonV.crown.scale.setScalar(1.9); kroonV.crown.rotation.set(0, kroonV.spin, 0.12); }
+      kroonV.crown.position.set(x, y, z); kroonV.beam.position.set(x, y - 0.5, z);
+      kroonV.beam.material.opacity = 0.16 + 0.06 * Math.sin(performance.now() / 260);
+    }
     if (jachtV && R.pops) {   // sneeuwpoppen: neerzetten waar ze staan; net genomen = een wolkje sneeuw en een +1 of +3
       for (const p of R.pops) {
         const o = jachtV.pops[p.k]; if (!o) continue;
@@ -2273,5 +2305,5 @@ export function createView(canvas, W) {
     }
   }
 
-  return { three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

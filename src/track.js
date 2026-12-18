@@ -725,9 +725,9 @@ const BERG = lus([
 // duik aan zodat ook de hoogte sluit. Wat een blad anders maakt (schans, buckels, halfpipe, poortjes) verandert de vorm niet.
 function klaver(bladen, o) {
   const blad = (b, sl) => [
-    { len: o.tapijt, c: 'blue', hw: 10, slope: o.tapijtSl, lift: 60, items: [3], ring: true },
-    { len: 14, c: 'blue', hw: 11, slope: 0, ring: true, items: [8] },
-    { len: o.graat, turn: 180, c: 'blue', hw: 11, slope: 0.03, bank: 0.3, ring: true },
+    { len: o.tapijt, c: 'blue', hw: 12.5, slope: o.tapijtSl, lift: 60, items: [3], ring: true },   // even breed als het plein ervoor: wie aan de rand rijdt, botst niet tegen de hoek
+    { len: 14, c: 'blue', hw: 12.5, slope: 0, ring: true, items: [8] },
+    { len: o.graat, turn: 180, c: 'blue', hw: 12, slope: 0.03, bank: 0.3, ring: true },
     { len: 20, c: 'red', hw: 12, slope: 0.25, ring: true },
     { len: o.duik, c: 'black', hw: 12, slope: sl, ring: true, ...b },
     { len: o.bodem, turn: -90, c: 'blue', hw: 13, slope: 0.02, bank: 0.35, ring: true },
@@ -738,7 +738,8 @@ function klaver(bladen, o) {
     const p = build(bladen.flatMap((b) => blad(b, sl)), { x: 0, y: 0, z: 0, th: 0 }).path; sl += p.y[p.n - 1] / (4 * o.duik);
   }
   const ring = bladen.flatMap((b) => blad(b, sl)); ring[0].mark = 'start';
-  return [...ring, { len: 20, c: 'blue', hw: 10, slope: 0, mark: 'finish', air: true }, { len: 400, c: 'blue', slope: 0.45, air: true }];
+  // geen shortcut in de kom: de vork ligt op de uitrijweg, diep onder de grond en zonder piste (lucht; zie SC.weg in buildWorld)
+  return [...ring, { len: 20, c: 'blue', hw: 10, slope: 0, mark: 'finish', air: true }, { len: 60, c: 'blue', slope: 0.9, air: true }, ...forkLoop({ slope: 0.9, air: true }), { len: 100, c: 'blue', slope: 0.45, air: true }];
 }
 const KROON = klaver([
   { pads: [[20, 0]], jump: 46, jumpD: 0 },                                         // graat 1: boost en een schans
@@ -785,7 +786,7 @@ Object.assign(TRACKS, {
   kroon: {
     name: t('Wie heeft de kroon?'), btn: t('Kroon'), sub: t('één kroon, vier graten, drie minuten'), hook: t('pak de kroon en hou hem vast'),
     course: KROON, arena: true, spel: 'kroon', berg: true, kom: true, night: true,
-    short: { mid: [{ len: 30, c: 'black' }], halfN: 3.6, trees: [], snow: [], item: null },
+    short: { mid: [{ len: 30, c: 'black' }], halfN: 3.6, trees: [], snow: [], item: null, weg: true },   // weg: geen shortcut (hij ligt onder de grond en telt als lucht)
   },
   vrij: {
     name: t('Free ride'), btn: t('Free ride'), sub: t('snelle poederkom vol sprongen en halfpipes'), hook: t("tricks, combo's en een medaille"), free: true,
@@ -793,14 +794,14 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
 });
-export const TRACK_IDS = Object.keys(TRACKS);
+export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw);   // een arena in aanbouw staat niet in het menu (wel met ?p=)
 
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
   const { path: main, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
-  if (TR.berg && softs.length) {   // de lus sluit op een paar decimeter na (alles ligt op een raster van 2 m): die rest verdwijnt over de uitloop
-    const iL = TR.course.filter((g) => g.ring).reduce((a, g) => a + Math.round(g.len / DS), 0), i0 = Math.round(softs[softs.length - 1].s0 / DS);
+  if (TR.berg) {   // de lus sluit op een paar decimeter na (alles ligt op een raster van 2 m): die rest verdwijnt over de uitloop (of het laatste plein)
+    const ring = TR.course.filter((g) => g.ring), iL = ring.reduce((a, g) => a + Math.round(g.len / DS), 0), i0 = softs.length ? Math.round(softs[softs.length - 1].s0 / DS) : iL - Math.round(ring[ring.length - 1].len / DS);
     const ex = main.x[0] - main.x[iL], ez = main.z[0] - main.z[iL], ey = main.y[0] - main.y[iL];
     for (let i = i0 + 1; i < main.n; i++) { const f = Math.min(1, (i - i0) / (iL - i0)); main.x[i] += ex * f; main.z[i] += ez * f; main.y[i] += ey * f; }
   }
@@ -907,7 +908,7 @@ export function buildWorld(id = 'flachau') {
       .concat(SC.cave ? [{ path: 1, s0: 0, s1: sh.len, cave: true }] : [])
       .concat(chutes.map((c) => ({ path: 0, s0: c.s0, s1: c.s1, chute: true })))
       .concat(SC.goot ? [{ path: 1, s0: 0, s1: sh.len, chute: true }] : []),   // bobsleegoot: ijswanden zonder dak, tegen de wand botsen is geen crash   // grot = een lange ijskoker: tegen de wand rijden is geen crash
-    lifts: lifts.map((l) => ({ path: 0, s0: l.s0, s1: l.s1, v: l.v })), airs: airs.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })), softs: softs.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })),
+    lifts: lifts.map((l) => ({ path: 0, s0: l.s0, s1: l.s1, v: l.v })), airs: airs.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })).concat(SC.weg ? [{ path: 1, s0: -20, s1: 1e5 }] : []), softs: softs.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })),
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),

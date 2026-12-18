@@ -1,5 +1,5 @@
 import { DS } from './track.js';
-import { feestWoord, koningZone, koningT, ringDs, KONING } from './feest.js';
+import { feestWoord, koningZone, koningT, ringDs, KONING, kroonX } from './feest.js';
 import { STAGE } from './tune.js';
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
@@ -79,7 +79,7 @@ export function createHud(W, R) {
   function ghostDot(g) {
     const on = !!(g && g.on);
     if (!on) { if (spOn) { spOn = false; if (spDot) spDot.setAttribute('display', 'none'); } return; }
-    if (!spDot) { spDot = mk('g', {}, null); mk('circle', { r: 0.46 * em, fill: '#7de8ff', stroke: '#fff', 'stroke-width': 0.16 * em }, spDot); gDots.insertBefore(spDot, meG()); spOn = false; }
+    if (!spDot) { const kr = W.spel === 'kroon'; spDot = mk('g', {}, null); mk('circle', { r: (kr ? 0.62 : 0.46) * em, fill: kr ? '#ffc928' : '#7de8ff', stroke: kr ? '#7a4a00' : '#fff', 'stroke-width': 0.16 * em }, spDot); if (kr) gDots.appendChild(spDot); else gDots.insertBefore(spDot, meG()); spOn = false; }   // kroon: een gouden bol bovenop
     if (!spOn) { spOn = true; spDot.removeAttribute('display'); }
     const P = W.paths[g.path]; P.at(g.s, MF);
     const wx = MF.x + Math.cos(MF.th) * g.d, wz = MF.z + Math.sin(MF.th) * g.d;
@@ -115,6 +115,13 @@ export function createHud(W, R) {
       const z = ringDs(R.W.arena.L, r.s, koningZone(R.W.arena.L, koningT(R)));
       lead = r.inZone ? t('In de zone!') : z > 0 ? t('Zone voor je: glijden!') : t('Zone achter je: remmen!'); rood = !r.inZone;
     }
+    if (R.W.spel === 'kroon' && R.kroon && r.mode === 'race') {   // wie heeft de kroon: waar hij is (afstand vooruit langs de baan), en remmen als de drager achter je zit
+      const K = R.kroon, L = R.W.arena.L, ds = ringDs(L, r.s, K.s), m = Math.round(((ds % L) + L) % L / 5) * 5;
+      if (K.r === r) lead = t('Jij hebt de kroon! +{0} per seconde', kroonX(R));
+      else if (!K.r) lead = t('Pak de kroon! {0} m', m);
+      else if (ds < -1 && ds > -90) { lead = t('{0} heeft de kroon, achter je: remmen!', feest.name(K.r)); rood = true; }
+      else lead = t('{0} heeft de kroon: {1} m', feest.name(K.r), m);
+    }
     if (R.W.spel === 'ballon') {   // ballonnengevecht: je ballonnen als icoontjes; alles kwijt = drie doorzichtige (zo terug)
       const n = r.out > 0 ? -1 : (r.bal ?? 3);
       if (last.bal !== n) { last.bal = n; const b = document.getElementById('balHud'), cols = ['#e5352b', '#ffc928', '#2f7de1', '#3fb45a', '#ff7a1a'];
@@ -146,7 +153,7 @@ export function createHud(W, R) {
       }
       else set('dist', el.dist, dec(Math.max(0, W.total - r.prog) / 1000) + ' km');
       // het kaartje 10x per seconde bijwerken is genoeg: elk beeld 12 bolletjes verplaatsen laat Safari het hele kaartje telkens opnieuw tekenen
-      if ((mapT -= dt) <= 0 || dots.size !== R.racers.length) { mapT = 0.1; dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o); ghostDot(R.ghost); }
+      if ((mapT -= dt) <= 0 || dots.size !== R.racers.length) { mapT = 0.1; dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o); ghostDot(R.kroon ? { on: true, path: R.kroon.path || 0, s: R.kroon.s, d: R.kroon.d } : R.ghost); }   // kroon: waar hij ligt of wie hem draagt
       if (dots.size > R.racers.length) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.g.remove(); dots.delete(id); }
       if (last.col !== P.col) { last.col = P.col; el.piste.textContent = NAME[P.col]; el.piste.style.background = CSSCOL[P.col]; }
       el.footL.classList.toggle('on', feet.l); el.footR.classList.toggle('on', feet.r);
