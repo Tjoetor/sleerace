@@ -1,5 +1,5 @@
 import { DS } from './track.js';
-import { feestWoord, koningZone, koningT, ringDs, KONING, kroonX } from './feest.js';
+import { feestWoord, koningZone, koningT, ringDs, KONING, kroonX, BOWL } from './feest.js';
 import { STAGE } from './tune.js';
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
@@ -121,6 +121,11 @@ export function createHud(W, R) {
       else if (!K.r) lead = t('Pak de kroon! {0} m', m);
       else if (ds < -1 && ds > -90) { lead = t('{0} heeft de kroon, achter je: remmen!', feest.name(K.r)); rood = true; }
       else lead = t('{0} heeft de kroon: {1} m', feest.name(K.r), m);
+    }
+    if (R.W.spel === 'bowling' && R.pops && r.mode === 'race') {   // bowling: de reeks, en de reus voor je
+      const tt = R.t || 0, rs = R.pops.find((p) => p.reus), ds = rs ? ringDs(R.W.arena.L, r.s, rs.s) : -1;
+      if (r.reeks >= 1 && tt - r.reeksT <= BOWL.REEKS && r.reeks >= 2) lead = r.reeks >= 3 ? t('Reeks {0}: x2!', r.reeks) : t('Reeks {0}: nog {1} voor x2!', r.reeks, 3 - r.reeks);
+      else if (rs && rs.up && ds > 0 && ds < 90) { const b = r.boosting || r.star > 0; lead = b ? t('Boost! Ram de reuzensneeuwpop!') : t('Reuzensneeuwpop: eerst een boostplaat!'); rood = !b; }
     }
     if (R.W.spel === 'ballon') {   // ballonnengevecht: je ballonnen als icoontjes; alles kwijt = drie doorzichtige (zo terug)
       const n = r.out > 0 ? -1 : (r.bal ?? 3);

@@ -25,7 +25,7 @@ const eindOf = (P) => P.evaluate(() => ({ cls: document.getElementById('endScr')
 
 // ---- 1. Koning van de heuvel, alleen
 let P = await solo('koning');
-ok(await P.evaluate(() => { const c = document.querySelector('.pk.koning'), j = document.querySelector('.pk.jacht'); return !!c && c.classList.contains('sel') && c.textContent.includes('Koning van de heuvel') && !!j && j.textContent.includes('Sneeuwpoppenjacht') && !!document.querySelector('.pk.feest'); }), 'startscherm: kaarten Koning van de heuvel (gekozen), Sneeuwpoppenjacht en Sneeuwbalfeest');
+ok(await P.evaluate(() => !document.querySelector('.pk.koning') && !document.querySelector('.pk.jacht') && !!document.querySelector('.pk.feest') && !!document.querySelector('.pk.kroon') && !!document.querySelector('.pk.bowling')), 'startscherm: de ringversies van Koning en Jacht staan niet meer in het menu (wel Kroon en Bowling); met ?p= speel je ze nog');
 await P.evaluate(() => { const g = window.__game; g.start(); for (let i = 0; i < 3.2 * 120; i++) g.tick(1 / 120); }); await P.waitForTimeout(100);
 ok((await txt(P, 'dist')) === '2:00' && (await txt(P, 'rankOf')) === 'punten', `scherm bij de start: klok ${await txt(P, 'dist')}, "${await txt(P, 'rankOf')}"`);
 await P.evaluate(() => window.__rij(20)); await P.waitForTimeout(100);
@@ -75,8 +75,8 @@ await P.context().close();
 // ---- 4. Engels
 P = await solo('jacht', 'en');
 await P.evaluate(() => { const g = window.__game; g.start(); for (let i = 0; i < 3.2 * 120; i++) g.tick(1 / 120); }); await P.waitForTimeout(100);
-const en = await P.evaluate(() => ({ k: document.querySelector('.pk.koning').textContent, j: document.querySelector('.pk.jacht').textContent, of: document.getElementById('rankOf').textContent }));
-ok(en.k.includes('King of the Hill') && en.j.includes('Snowman Hunt') && en.of === 'points', `Engels: ${en.k} · ${en.j} · ${en.of}`);
+const en = await P.evaluate(() => ({ of: document.getElementById('rankOf').textContent }));
+ok(en.of === 'points', `Engels: ${en.of}`);
 await P.context().close();
 
 // ---- 5. online met twee tabbladen: koning (start samen achter de zone) en jacht (een sneeuwpop verdwijnt bij allebei)

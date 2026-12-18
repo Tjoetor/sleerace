@@ -54,7 +54,7 @@ export class Path {
 function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
   const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [];
-  const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [], stars = [];
+  const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [], stars = [], pins = [], reus = [];
   let s = 0; const ring = [];
   for (const g of segs) {
     if (g.mark) marks[g.mark] = s;
@@ -72,12 +72,14 @@ function build(segs, start) {
     if (g.trap) stairs.push({ s0: s + 2, s1: s + n * DS - 2 });   // trap: treden van steen, je stuitert ervan af
     if (g.brug != null) overpasses.push({ s: s + g.brug });       // stenen brug over de piste: je rijdt eronderdoor
     for (const [flag, list] of [[g.cave, caves], [g.lift, lifts], [g.goot, chutes], [g.dorp, dorp], [g.air, airs], [g.zacht, softs]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01 && last.v === (typeof flag === 'number' ? flag : null)) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS, v: typeof flag === 'number' ? flag : null }); }   // lift: true of een snelheid (km/u); air: daar vlieg je (kanon), geen piste; zacht: verse sneeuw die remt
-    if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2), lane: g.lane || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
+    if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2), lane: g.lane || null, div: g.div || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
     if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1], hw: g.cannon[2] || 1.5, s1: g.air ? s + n * DS : null });   // een kanon voor een klim (air): het schiet je tot over de top
     if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
     for (const [o, d] of g.trees || []) trees.push({ s: s + o, d });
+    for (const [o, d] of g.pins || []) pins.push({ s: s + o, d });   // sneeuwpoppen-bowling: vaste plekken
+    if (g.reus != null) reus.push({ s: s + g.reus, d: 0 });
     for (const o of g.items || []) items.push(s + o);
-    for (const [o, d] of g.pads || []) pads.push({ s: s + o, d });
+    for (const [o, d, hw] of g.pads || []) pads.push({ s: s + o, d, hw });   // hw: een brede boostbalk (bowling: voor de reus)
     for (const [o, d] of g.gates || []) gates.push({ s: s + o, d });
     for (const [o, d] of g.stars || []) stars.push({ s: s + o, d });
     for (const [o, d, text] of g.warn || []) signs.push({ s: s + o, d, text });
@@ -102,7 +104,7 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs };
+  return { path: p, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus };
 }
 
 // ---------------------------------------------------------------------------
@@ -687,8 +689,8 @@ const FEEST = [
 const LUS_TOP = 110;   // de halve draai bovenaan en onderaan (m): straal ±35 m, een kombocht (je komt er aan 100+ km/u in)
 function lus(daling, o) {
   const top = { len: LUS_TOP, turn: 180, c: 'blue', hw: 12, slope: 0.05, bank: 0.3, mark: 'top', items: o.topItems, ring: true };
-  const bodem = { len: LUS_TOP, turn: 180, c: 'blue', hw: 13, slope: 0, bank: 0.35, items: o.bodemItems, ring: true };
-  const tapijt = { len: o.tapijt, c: 'blue', hw: 11, slope: o.tapijtSl, lift: o.tapijtV, items: [3], ring: true };
+  const bodem = { len: LUS_TOP, turn: 180, c: 'blue', hw: o.bodemHw || 13, slope: 0, bank: 0.35, items: o.bodemItems, ring: true };
+  const tapijt = { len: o.tapijt, c: 'blue', hw: o.tapijtHw || 11, slope: o.tapijtSl, lift: o.tapijtV, items: [3], ring: true };
   const uitloop = (n) => ({ len: n, c: 'red', hw: 12, slope: o.uitloopSl, ring: true, zacht: true });   // landing van het kanon in verse sneeuw (remt), licht dalend naar het plateau
   const kanon = (len, sl) => ({ len, c: 'red', hw: 12, slope: sl, lift: 110, air: true, cannon: [1, 0, 13], ring: true });   // lift: zo snel vlieg je (vooruit) in de boog van het kanon
   // De afdaling komt eerst (s = 0 is de top van de afdaling): zo loopt ze, zoals elke piste, naar -z en past de wereld eromheen
@@ -701,6 +703,7 @@ function lus(daling, o) {
   for (let n = 0; n < 3; n++) {   // de helling wordt afgevlakt in build(): bijsturen tot de lus ook in de hoogte sluit
     const p = build(ring(k, u, sl), { x: 0, y: 0, z: 0, th: 0 }).path; sl += p.y[p.n - 1] / k;
   }
+  if (o.weg) return [...ring(k, u, sl), { len: 20, c: 'blue', hw: 10, slope: 0, mark: 'finish', air: true }, { len: 60, c: 'blue', slope: 0.9, air: true }, ...forkLoop({ slope: 0.9, air: true }), { len: 100, c: 'blue', slope: 0.45, air: true }];   // geen shortcut: de vork ligt diep onder de grond (SC.weg)
   return [...ring(k, u, sl), { len: 20, c: 'blue', hw: 10, slope: 0, mark: 'finish', air: true }, { len: 400, c: 'blue', slope: 0.45, air: true }];   // de uitrijweg (niemand rijdt hem, niet getekend) daalt het dal in: daar legt de wereld haar dal
 }
 const BERG = lus([
@@ -719,6 +722,21 @@ const BERG = lus([
   { len: 36, c: 'black', hw: 9, slope: 0.42, ring: true, bridge: true },             // brug met leuningen
   { len: 30, c: 'red', hw: 12, slope: 0.3, ring: true, pads: [[10, 3]] },
 ], { topItems: [20, 55, 90], bodemItems: [40, 80], tapijt: 66, tapijtSl: -0.3, tapijtV: 60, kanonDeel: 0.55, uitloopSl: 0.25 });
+// Sneeuwpoppenwand (18 dec, ontwerpcheck game-developer-thread): één brede, steile bergwand (48 m breed, 45%) met bosgangen: rijen bomen
+// delen de wand in drie en later vier gangen, met daartussen een open stuk om van gang te wisselen. In elke gang staan sneeuwpoppen als
+// kegels (drie dicht bij elkaar = een reeks). Onderaan een dorpsplein met de reuzensneeuwpop (alleen met boost kapot), dan om het dorp
+// heen, het turbotapijt en het kanon terug naar de top. Overdag, met lichte sneeuwval.
+const rij = (len, ds, step = 5) => ds.flatMap((d) => Array.from({ length: Math.floor((len - 8) / step) + 1 }, (_, i) => [4 + i * step, d]));
+const kegels = (o, d) => [[o, d], [o + 3.5, d - 1.7], [o + 3.5, d + 1.7]];   // drie sneeuwpoppen in een driehoek: rijd erdoor voor een reeks
+const WAND = lus([
+  { len: 30, c: 'red', hw: 16, slope: 0.25, ring: true, pins: [[16, -6], [16, 6]] },
+  { len: 30, c: 'black', hw: 24, slope: 0.4, ring: true, pins: [[18, -16], [18, 0], [18, 16]] },
+  { len: 84, c: 'black', hw: 24, slope: 0.45, ring: true, zone: 'bos', div: [-8, 8], trees: rij(84, [-8, 8]), pins: [...kegels(14, -16), ...kegels(14, 0), ...kegels(14, 16), [52, -18], [56, -14], [52, 2], [60, 16]] },
+  { len: 34, c: 'black', hw: 24, slope: 0.42, ring: true, pads: [[12, -12], [12, 12]], pins: [[22, -4], [22, 4], [26, 0]] },
+  { len: 84, c: 'black', hw: 24, slope: 0.45, ring: true, zone: 'bos', div: [-12, 0, 12], trees: rij(84, [-12, 0, 12]), pins: [...kegels(16, -18), ...kegels(16, -6), ...kegels(16, 6), ...kegels(16, 18), [58, -6], [62, 18]] },
+  { len: 40, c: 'red', hw: 22, slope: 0.25, ring: true, pins: [[10, -12], [10, 12], [24, -6], [24, 6]] },
+  { len: 56, c: 'blue', hw: 16, slope: 0.02, ring: true, reus: 26, pads: [[10, 0, 5]] },   // het dorpsplein met de reuzensneeuwpop, en recht ervoor een brede boostbalk
+], { topItems: [20, 55, 90], bodemItems: [40, 80], bodemHw: 16, tapijt: 66, tapijtSl: -0.3, tapijtV: 60, tapijtHw: 15, kanonDeel: 0.55, uitloopSl: 0.25, weg: true });
 // Kroonvallei (18 dec, ontwerpcheck game-developer-thread): een diepe kom met een ijspaleis op de bodem en vier graten rondom. Je duikt van
 // een graat naar de bodem, draait om het paleis en een turbotapijt brengt je de volgende graat op: vier bladen van een klaver. Elk blad
 // draait 90° (halve draai rechts op de graat, kwart draai links om het paleis): na vier bladen sluit de lus vanzelf. klaver() past de helling van de
@@ -770,18 +788,23 @@ Object.assign(TRACKS, {
   // Koning van de heuvel en Sneeuwpoppenjacht (17 dec, Andy: "Die zijn OK."): dezelfde ring, ander spel (src/feest.js)
   koning: {
     name: t('Koning van de heuvel'), btn: t('Koning'), sub: t('blijf in de gouden zone'), hook: t('rem en blijf in de zone'),
-    course: FEEST, arena: true, spel: 'koning',
+    course: FEEST, arena: true, spel: 'koning', uit: true,   // uit (18 dec): vervangen door Wie heeft de kroon? (Kroonvallei); met ?p=koning speel je hem nog
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
   jacht: {
     name: t('Sneeuwpoppenjacht'), btn: t('Jacht'), sub: t('rijd door de sneeuwpoppen of gooi ze om'), hook: t('goud is 3 punten'),
-    course: FEEST, arena: true, spel: 'jacht',
+    course: FEEST, arena: true, spel: 'jacht', uit: true,   // uit (18 dec): vervangen door Sneeuwpoppen-bowling (Sneeuwpoppenwand)
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
   ballon: {
     name: t('Ballonnengevecht'), btn: t('Ballon'), sub: t('drie ballonnen, één berg, drie minuten'), hook: t('knal ballonnen, steel er van achteren'),
     course: BERG, arena: true, spel: 'ballon', berg: true,
     short: { mid: [{ len: 30, turn: -20, c: 'black' }, { len: 60, turn: 40, c: 'black' }, { len: 30, turn: -20, c: 'black' }], halfN: 4.2, trees: [], snow: [], item: null, cave: true },   // de linkerroute: een ijstunnel
+  },
+  bowling: {
+    name: t('Sneeuwpoppen-bowling'), btn: t('Bowling'), sub: t('één wand, drie minuten, gooi ze om'), hook: t('drie in een reeks telt dubbel'),
+    course: WAND, arena: true, spel: 'bowling', berg: true,
+    short: { mid: [{ len: 30, c: 'black' }], halfN: 3.6, trees: [], snow: [], item: null, weg: true },
   },
   kroon: {
     name: t('Wie heeft de kroon?'), btn: t('Kroon'), sub: t('één kroon, vier graten, drie minuten'), hook: t('pak de kroon en hou hem vast'),
@@ -794,11 +817,11 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
 });
-export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw);   // een arena in aanbouw staat niet in het menu (wel met ?p=)
+export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !TRACKS[k].uit);   // een arena in aanbouw (bouw) of vervangen (uit) staat niet in het menu (wel met ?p=)
 
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
-  const { path: main, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
   if (TR.berg) {   // de lus sluit op een paar decimeter na (alles ligt op een raster van 2 m): die rest verdwijnt over de uitloop (of het laatste plein)
     const ring = TR.course.filter((g) => g.ring), iL = ring.reduce((a, g) => a + Math.round(g.len / DS), 0), i0 = softs.length ? Math.round(softs[softs.length - 1].s0 / DS) : iL - Math.round(ring[ring.length - 1].len / DS);
@@ -924,10 +947,12 @@ export function buildWorld(id = 'flachau') {
     stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big })),
     chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)
     avalanches: [avZone(zones, TR.lawine)].filter(Boolean),
-    cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: c.hw, s1: c.s1 })),   // s1: een kanon dat je tot over een klim schiet (Sneeuwballenberg): de sim rekent de boog uit
+    cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: c.hw, s1: c.s1 })),
+    pins, reus: reus[0] || null,   // sneeuwpoppen-bowling: de vaste plekken van de sneeuwpoppen en de reuzensneeuwpop op het dorpsplein
+    lanes: zones.filter((z) => z.kind === 'bos').map((z) => ({ s0: z.s0, s1: z.s1, div: z.div })),   // bosgangen: rijen bomen die de wand in gangen delen   // s1: een kanon dat je tot over een klim schiet (Sneeuwballenberg): de sim rekent de boog uit
     obstacles,
     // boostplaat: eroverheen rijden geeft boost. De laatste ligt in de mond van de shortcut, vlak voor de diepe sneeuw, over de volle breedte: je kan ze niet missen.
-    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: free ? 3 : 1.7, len: free ? 8 : 6 })).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
+    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: p.hw || (free ? 3 : 1.7), len: free ? 8 : 6 })).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
     // poortje: ertussendoor rijden geeft een beetje boost
     gates: gates.map((g) => ({ path: 0, s: g.s, d: g.d, hw: 1.6 })),
     // diepe sneeuw (de shortcut is een ongeprepareerde zwarte piste): zonder boost zak je naar T.snowV. Door het eerste veld draagt de boostplaat je;

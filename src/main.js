@@ -19,7 +19,7 @@ import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
 import { MEDALS, medalOf, trickName } from './trick.js';
-import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX, feestVeld, KROON, kroonStart, kroonX } from './feest.js';
+import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX, feestVeld, KROON, kroonStart, kroonX, BOWL } from './feest.js';
 const MASSA_N = 30;   // massastart: zoveel sleeën (ontwerpcheck: met 30 beginnen, pas naar 50 als het op de iPhone vlot blijft)
 
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
@@ -44,7 +44,7 @@ const ROOM = roomOf((Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').s
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { /* geen opslag */ } return ''; };
 // Wie het spel voor het eerst opent en alleen speelt, begint op de Blauwe Boostbaan: breed, lange bochten, weinig dat je straft (advies game-developer-thread, 16 dec).
 const NIEUW = !store('sleerace.uitleg') && !store('sleerace.coach') && !store('sleerace.piste');
-const PISTE = TRACKS[Q.get('p')] ? Q.get('p') : TRACKS[store('sleerace.piste')] ? store('sleerace.piste') : NIEUW && !ONLINE ? 'boost' : 'flachau';
+const PISTE = TRACKS[Q.get('p')] ? Q.get('p') : TRACK_IDS.includes(store('sleerace.piste')) ? store('sleerace.piste') : NIEUW && !ONLINE ? 'boost' : 'flachau';   // een bewaarde piste die niet meer in het menu staat (koning, jacht): de gewone
 store('sleerace.piste', PISTE);
 // Solo (Andy, 17 dec): een kaart aantikken kiest alleen (geen herladen). Pas START laadt de gekozen piste, en die start dan meteen.
 let gekozen = PISTE, METEEN = false;
@@ -136,7 +136,7 @@ function vrijPauze() {   // in de pauze: de drie doelen met hoe ver je staat
 }
 // een browser laat pas geluid toe na een aanraking of toets
 for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { capture: true, passive: true });
-const FEEST_DUR = Number(Q.get('feestduur')) || (W.spel === 'ballon' ? BALLON.DUR : W.spel === 'kroon' ? KROON.DUR : FEEST.DUR); R.dur = FEEST_DUR;   // ballonnengevecht: drie minuten   // ?feestduur=20: alleen voor tests
+const FEEST_DUR = Number(Q.get('feestduur')) || (W.spel === 'ballon' ? BALLON.DUR : W.spel === 'kroon' ? KROON.DUR : W.spel === 'bowling' ? BOWL.DUR : FEEST.DUR); R.dur = FEEST_DUR;   // ballonnengevecht: drie minuten   // ?feestduur=20: alleen voor tests
 let feestLeft = 0, feestTel = 0, dubbelGezegd = false;   // sneeuwbalfeest: hoeveel seconden het nog duurt; feestTel = de laatste seconde die groot getoond werd
 let state = 'menu', countT = 0, endT = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
 
@@ -299,7 +299,7 @@ function start() {
     const ids = [net.id, ...remotes.keys()].sort(), put = (r, k) => { const q = kroonStart(k, W.arena); r.s = r.prog = q.s; r.d = q.d; };
     put(player, ids.indexOf(net.id)); bots.forEach((b, k) => { if (!b.remote) put(b, ids.length + k); });
   }
-  if (ONLINE && W.spel === 'ballon') {   // ballonnengevecht: iedereen bovenop (mensen eerst, dan de computer-sleeën)
+  if (ONLINE && (W.spel === 'ballon' || W.spel === 'bowling')) {   // ballonnengevecht: iedereen bovenop (mensen eerst, dan de computer-sleeën)
     const ids = [net.id, ...remotes.keys()].sort(), put = (r, k) => { const q = ballonStart(k, W.arena); r.s = r.prog = q.s; r.d = q.d; };
     put(player, ids.indexOf(net.id)); bots.forEach((b, k) => { if (!b.remote) put(b, ids.length + k); });
   }
@@ -883,7 +883,7 @@ function hubSet(m) {
   sc.classList.toggle('hubOn', m === 'hub'); sc.classList.toggle('sub', m !== 'hub');
   $('sTitle').textContent = m === 'race' ? t('RACE') : m === 'feest' ? t('FEEST') : m === 'cup' ? t('KAMPIOENSCHAP') : 'SLEERACE';
   if (m === 'race' && !isRace(gekozen)) { const v = store('sleerace.race'); gekozen = isRace(v) ? v : NIEUW ? 'boost' : 'flachau'; }
-  if (m === 'feest' && !isFeest(gekozen)) { const v = store('sleerace.feest'); gekozen = isFeest(v) ? v : TRACK_IDS.find(isFeest); }
+  if (m === 'feest' && !isFeest(gekozen)) { const v = store('sleerace.feest'); gekozen = isFeest(v) && TRACK_IDS.includes(v) ? v : TRACK_IDS.find(isFeest); }
   if (pisteRefresh) pisteRefresh();
   if (m === 'hub') hubPaint();
 }
@@ -1051,6 +1051,10 @@ function tick(dt) {
       else if (ev === 'kroonPak') { hud.banner(t('DE KROON!'), 1.2, 'go', t('+{0} per seconde, hou hem vast', kroonX(R))); snd.ev('starline'); }   // wie heeft de kroon?
       else if (ev === 'kroonKwijt') { hud.banner(t('KROON KWIJT!'), 1.1, 'crash', t('hij rolt naar beneden')); snd.ev('knal'); }
       else if (ev === 'kroonAnder' && R.kroon && R.kroon.r) hud.banner(t('{0} HEEFT DE KROON', hud.feest.name(R.kroon.r).toUpperCase()), 0.9, 'crash');
+      else if (ev === 'reeks') { hud.banner(t('REEKS! x2'), 1.1, 'go', t('elke sneeuwpop telt nu 2')); snd.ev('starline'); }   // sneeuwpoppen-bowling
+      else if (ev === 'pop2') { hud.banner(t('SNEEUWPOP! +2'), 0.7, 'go'); snd.ev('raak'); }
+      else if (ev === 'reus') { hud.banner(t('REUZENSNEEUWPOP! +{0}', BOWL.REUS_PTS), 1.5, 'go'); snd.ev('knal'); }
+      else if (ev === 'reusBots') { hud.banner(t('BOTS!'), 0.9, 'crash', t('de reus gaat alleen met boost om')); snd.ev('hit'); }
       else if (ev === 'popGold') { hud.banner(t('GOUDEN SNEEUWPOP! +3'), 1.2, 'go'); snd.ev('starline'); }
       else if (ev === 'shieldOff') hud.banner(t('SCHILD OP'), 0.8, 'crash');
       else if (ev === 'hit') hud.banner(t('GERAAKT!'), 1.0, 'crash');

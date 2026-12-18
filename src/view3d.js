@@ -1079,7 +1079,7 @@ export function createView(canvas, W) {
     }
   }
   // Koning van de heuvel en sneeuwpoppenjacht (17 dec, Andy: ok). Alles staat van bij de bouw in de scène, zodat warm() de shaders vooraf maakt.
-  let koningV = null, jachtV = null, kroonV = null;
+  let koningV = null, jachtV = null, kroonV = null, bowlV = null;
   const goldM = W.spel ? new THREE.MeshStandardMaterial({ color: 0xffc928, metalness: 0.75, roughness: 0.28, emissive: 0x6a4200, emissiveIntensity: 0.6 }) : null;
   const crownOf = (sz) => {   // een gouden kroon met vijf punten en gekleurde steentjes
     const c = new THREE.Group(), band = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * sz, 0.36 * sz, 0.32 * sz, 16, 1, true), goldM.clone()); band.material.side = THREE.DoubleSide; c.add(band);
@@ -1110,6 +1110,27 @@ export function createView(canvas, W) {
     const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     beam.frustumCulled = false; beam.renderOrder = 20; scene.add(beam);
     kroonV = { crown, beam, spin: 0, pal };
+  }
+  if (W.spel === 'bowling') {   // Sneeuwpoppenwand: alle sneeuwpoppen in één getekende vorm (één tekenopdracht), de reuzensneeuwpop apart, '+1/+2/+5' dat opstijgt
+    const kleur = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+    const parts = [];
+    for (const [r, y] of [[0.62, 0.55], [0.45, 1.42], [0.32, 2.05]]) { const g = new THREE.SphereGeometry(r, 16, 12); g.translate(0, y, 0); parts.push(kleur(g, 0xf4f8ff)); }
+    { const g = new THREE.ConeGeometry(0.07, 0.42, 8); g.rotateX(Math.PI / 2); g.translate(0, 2.05, 0.42); parts.push(kleur(g, 0xff7a1a)); }
+    for (const sd of [-1, 1]) { const g = new THREE.SphereGeometry(0.05, 8, 6); g.translate(sd * 0.12, 2.15, 0.28); parts.push(kleur(g, 0x1b1b20)); }
+    { const g = new THREE.TorusGeometry(0.36, 0.09, 8, 18); g.rotateX(Math.PI / 2); g.translate(0, 1.78, 0); parts.push(kleur(g, 0xe5352b)); }
+    { const g = new THREE.CylinderGeometry(0.2, 0.2, 0.36, 14); g.translate(0, 2.45, 0); parts.push(kleur(g, 0x1b1b20)); const h = new THREE.CylinderGeometry(0.32, 0.32, 0.04, 14); h.translate(0, 2.28, 0); parts.push(kleur(h, 0x1b1b20)); }
+    const geo = mergeGeometries(parts.map((g) => g.toNonIndexed())), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+    const N = W.pins.length, inst = new THREE.InstancedMesh(geo, mat, Math.max(1, N)); inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false; scene.add(inst);
+    const Fp = {}, plek = (q) => { W.main.at(q.s, Fp); return { x: Fp.x + Math.cos(Fp.th) * q.d, y: Fp.y + bankY(Fp, q.d) + reliefH(W, q.s, q.d) - 0.05, z: Fp.z + Math.sin(Fp.th) * q.d, ry: -Fp.th - Math.PI / 2 }; };
+    const st = W.pins.map((q) => ({ ...plek(q), sc: 1, up: true }));
+    const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V4 = new THREE.Vector3(), S4 = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0);
+    const zet = (k) => { const o = st[k]; Q4.setFromAxisAngle(YA, o.ry); const sc = o.up ? 0.2 + 0.8 * o.sc * (1.15 - 0.15 * o.sc) : 0.0001; M4.compose(V4.set(o.x, o.y, o.z), Q4, S4.setScalar(sc)); inst.setMatrixAt(k, M4); };
+    st.forEach((_, k) => zet(k)); inst.instanceMatrix.needsUpdate = true;
+    let reus = null;
+    if (W.reus) { const q = plek(W.reus); reus = new THREE.Mesh(geo, mat); reus.position.set(q.x, q.y, q.z); reus.rotation.y = q.ry; reus.scale.setScalar(3.4); reus.castShadow = true; scene.add(reus); reus.userData = { sc: 1, up: true }; }
+    const label = (txt, kl) => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const cx = cv.getContext('2d'); cx.font = '900 96px system-ui, sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 14; cx.strokeStyle = '#16202e'; cx.strokeText(txt, 128, 100); cx.fillStyle = kl; cx.fillText(txt, 128, 100);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true })); sp.scale.set(1.8, 0.9, 1); sp.renderOrder = 5; sp.visible = false; scene.add(sp); return { sp, life: 0, txt }; };
+    bowlV = { inst, st, zet, reus, spr: [label('+1', '#ffffff'), label('+1', '#ffffff'), label('+2', '#ffc928'), label('+2', '#ffc928'), label('+5', '#ffc928')] };
   }
   if (W.spel === 'koning') {   // een gouden zone over de hele breedte, gebouwd rond Z0 en elk beeld rond het midden van de ring gedraaid naar waar ze nu ligt
     const A = W.arena, Fz = {}, hw = A.hw - 0.6, ND = 7, s0 = KONING.Z0 - KONING.ZL / 2, s1 = KONING.Z0 + KONING.ZL / 2;
@@ -1328,6 +1349,7 @@ export function createView(canvas, W) {
     const putChalet = (sAt, side, off, size) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = side < 0 ? F0.wl - off : F0.wr + off, x = F0.x + Math.cos(F0.th) * d, z = F0.z + Math.sin(F0.th) * d; surface(x, z, s); if (s.cliff > 0.02 || inRavine(x, z, 14)) return; ch.push([x, s.h + size * 0.9, z, size, -F0.th + (side < 0 ? -Math.PI / 2 : Math.PI / 2)]); };
     if (!W.arena) { putChalet(W.sFinish + 22, 1, 17, 5.4); putChalet(W.sFinish - 60, -1, 19, 4.6); }
     if (W.free) { for (const c of W.chalets) if (!c.vast) putChalet(c.s, c.side, c.off, c.size); putChalet(W.sFinish + 70, -1, 24, 5); }
+    if (W.spel === 'bowling' && W.reus) { const r0 = W.reus.s; for (const [sAt, side, size] of [[r0 - 30, -1, 5.2], [r0 - 8, -1, 4.6], [r0 + 16, -1, 5.4], [r0 - 22, 1, 4.8], [r0 + 4, 1, 5.2], [r0 + 26, 1, 4.6], [r0 + 70, -1, 5], [r0 + 100, -1, 4.8]]) putChalet(sAt, side, 8, size); }   // Sneeuwpoppenwand: een dorp rond het plein
     if (W.spel === 'ballon') { const b = W.lifts[0].s0 - W.arena.topLen; for (const [sAt, side, size] of [[b + 25, -1, 5.2], [b + 60, -1, 4.6], [b + 92, -1, 5], [W.sB + 14, 1, 4.8]]) putChalet(sAt, side, 10, size); }   // Sneeuwballenberg: een dorpje rond het dalplein, een hut op het plein halverwege
     else if (W.arena) for (const [sAt, size] of W.arena.berg ? [[168, 4.8], [196, 5.2]] : [[30, 4.6], [72, 5.2], [116, 4.8], [150, 5]]) putChalet(sAt, -1, 9, size);   // sneeuwbalfeest: chalets rond het plein
     if (ch.length) load('chalet.glb').then((g) => { const [geo, mat] = first(g); mat.roughness = 0.85; const im = new THREE.InstancedMesh(geo, mat, ch.length); ch.forEach((t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.setScalar(t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); smokeSpots.push([t[0], t[1] + t[3] * 1.0, t[2]]); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'chalets'; scene.add(im); }).catch((e) => console.warn('chalet niet geladen:', e && e.message));
@@ -2243,6 +2265,22 @@ export function createView(canvas, W) {
       else { W.paths[K.path || 0].at(K.s, G); x = G.x + Math.cos(G.th) * K.d; z = G.z + Math.sin(G.th) * K.d; y = G.y + bankY(G, K.d) + reliefH(W, K.s, K.d) + 0.55 + Math.abs(Math.sin(kroonV.spin * 1.5)) * 0.25; kroonV.crown.scale.setScalar(1.9); kroonV.crown.rotation.set(0, kroonV.spin, 0.12); }
       kroonV.crown.position.set(x, y, z); kroonV.beam.position.set(x, y - 0.5, z);
       kroonV.beam.material.opacity = 0.16 + 0.06 * Math.sin(performance.now() / 260);
+    }
+    if (bowlV && R.pops) {   // bowling: omgereden = wolkje en '+1/+2/+5', terug = groeit weer op
+      let vuil = false;
+      for (const p of R.pops) {
+        const o = p.reus ? (bowlV.reus && bowlV.reus.userData) : bowlV.st[p.k]; if (!o) continue;
+        if (!p.up && o.up) {
+          const q = p.reus ? bowlV.reus.position : o; burst(q.x, q.y + (p.reus ? 2.5 : 0.6), q.z, p.reus ? 60 : 16, p.reus ? 6 : 3.2, p.reus ? 2.2 : 1.1);
+          const t2 = p.reus ? '+5' : (R.racers.find((r) => !r.remote && r.reeks >= 3 && (R.t || 0) - r.reeksT < 0.1) ? '+2' : '+1'), sp = bowlV.spr.find((x) => x.txt === t2 && x.life <= 0) || bowlV.spr.find((x) => x.txt === t2);
+          sp.life = 1; sp.sp.position.set(q.x, q.y + (p.reus ? 8.5 : 2.6), q.z); sp.sp.scale.set(p.reus ? 4 : 1.8, p.reus ? 2 : 0.9, 1); sp.sp.visible = true; o.up = false; o.sc = 0; vuil = true;
+        } else if (p.up && !o.up) { o.up = true; o.sc = 0; vuil = true; }
+        if (p.up && o.sc < 1) { o.sc = Math.min(1, o.sc + dt * 3); vuil = true; }
+        if (vuil && p.reus) { const r = bowlV.reus; r.visible = o.up; r.scale.setScalar(3.4 * (o.up ? 0.2 + 0.8 * o.sc : 0.0001)); }
+        else if (vuil) bowlV.zet(p.k);
+      }
+      if (vuil) bowlV.inst.instanceMatrix.needsUpdate = true;
+      for (const x of bowlV.spr) if (x.life > 0) { x.life -= dt; x.sp.position.y += dt * 1.6; x.sp.material.opacity = Math.min(1, x.life * 2.5); if (x.life <= 0) x.sp.visible = false; }
     }
     if (jachtV && R.pops) {   // sneeuwpoppen: neerzetten waar ze staan; net genomen = een wolkje sneeuw en een +1 of +3
       for (const p of R.pops) {

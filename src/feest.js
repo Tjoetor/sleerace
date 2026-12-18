@@ -107,6 +107,14 @@ export function feestPilot(r, R, T, F, kOf, dt = 1 / 120) {
       if (ds > 0.5 && ds < (bal ? 60 : 45)) target = K.r.d;
       else if (ds < -0.5 && ds > -90 && r.v > K.r.v * 0.85 && !(r.lift)) { out.l = out.r = true; return out; } }   // de drager zit achter je: remmen tot hij voorbij is, dan van achteren rammen
   }
+  if (spel === 'bowling' && R.pops) {   // bowling: door de sneeuwpoppen voor je, in je eigen bosgang; de reus alleen met boost (anders eromheen)
+    const boost = r.boosting || r.star > 0; let bd = 45;
+    for (const p of R.pops) { if (!p.up || (p.reus && !boost)) continue; const ds = ringDs(L, r.s, p.s); if (ds < 1.5 || ds > (p.reus ? 70 : bd)) continue;
+      const g = bosGang(W, r.s, r.d, 10); if (g && !p.reus && (p.d < g.lo + 1 || p.d > g.hi - 1)) continue; bd = ds; target = p.d; if (p.reus) break; }
+    const rs = W.reus && R.pops.find((p) => p.reus); if (rs && rs.up && !boost) { const ds = ringDs(L, r.s, rs.s); if (ds > 0 && ds < 45 && Math.abs(r.d - rs.d) < 5) target = r.d < rs.d ? rs.d - 6 : rs.d + 6; }
+    if (target == null) { const g = bosGang(W, r.s, r.d, 25); if (g) target = Math.max(g.lo, F.wl) / 2 + Math.min(g.hi, F.wr) / 2; }
+    const g = bosGang(W, r.s, r.d, 8); if (g && target != null) target = Math.max(g.lo + 1.8, Math.min(g.hi - 1.8, target));   // in een bosgang: tussen de bomen blijven
+  }
   if (target != null) { /* al gekozen */ }
   else if ((r.item === 'bal' || r.item === 'bal3') && spel !== 'kroon') {
     let best = null, bd = 45; for (const o of R.racers) { if (o === r || o.mode === 'grid') continue; const ds = ringDs(L, r.s, o.s); if (ds > 3 && ds < bd) { best = o; bd = ds; } }
@@ -212,4 +220,27 @@ export function kroonRol(K, F, L, dt, bodem = 2.5) {
   else K.v += a * dt;
   K.s = wrapS(L, K.s + K.v * dt);
   K.d = Math.max(F.wl + 1, Math.min(F.wr - 1, K.d));
+}
+
+// Sneeuwpoppen-bowling op de Sneeuwpoppenwand (18 dec). Rijd door een sneeuwpop: een punt. Drie binnen 2 s (een reeks): de derde en wat
+// volgt telt dubbel. De reuzensneeuwpop op het dorpsplein gaat alleen met boost (boostplaat of ster) kapot: 5 punten; zonder boost bots je
+// ertegen. Sneeuwpoppen zijn van iedereen: wie er eerst is. Een omgereden sneeuwpop staat na BACK s weer recht. Online beslist het toestel
+// van wie erdoor rijdt en meldt het (bericht 'j', zoals de sneeuwpoppenjacht).
+export const BOWL = {
+  DUR: 180,        // drie minuten
+  R: 1.5,          // zo dicht (m) moet je langs een sneeuwpop
+  BACK: 10,        // na zoveel seconden staat hij er weer
+  REEKS: 2.0,      // binnen zoveel seconden na de vorige: de reeks loopt door
+  REUS_R: 2.6,     // de reuzensneeuwpop is breder
+  REUS_PTS: 5,
+  REUS_BACK: 12,
+};
+// de gang waarin d ligt op plek s (bosgangen: rijen bomen op vaste d), of null buiten een bosstuk. voor = zoveel meter ervoor telt al mee
+export function bosGang(W, s, d, voor = 0) {
+  for (const z of W.lanes || []) {
+    if (s < z.s0 - voor || s > z.s1) continue;
+    let lo = -1e9, hi = 1e9; for (const v of z.div) { if (v <= d && v > lo) lo = v; if (v > d && v < hi) hi = v; }
+    return { lo, hi, z };
+  }
+  return null;
 }

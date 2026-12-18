@@ -4,7 +4,7 @@ import { progress, DS, mogulH, shapedAt, pipeH } from './track.js';
 import { STAGE, AI_LEVEL, AI_EASY, T as TUNE } from './tune.js';
 import { botGear } from './gear.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
-import { FEEST, feestItem, feestOrder, feestPilot, ringDs, wrapS, aimTarget, aimStep, KONING, inZone, koningT, JACHT, jachtPlek, jachtInit, BALLON, bergV, ballonX, ballonStart, KROON, kroonX, kroonStart, kroonRol } from './feest.js';
+import { FEEST, feestItem, feestOrder, feestPilot, ringDs, wrapS, aimTarget, aimStep, KONING, inZone, koningT, JACHT, jachtPlek, jachtInit, BALLON, bergV, ballonX, ballonStart, KROON, kroonX, kroonStart, kroonRol, BOWL } from './feest.js';
 const VRIJ_V = [96, 110, 124];    // free ride: topsnelheid per kleur (km/u), sneller dan een piste (17 dec: "enkel leuk als het snel gaat")
 const VRIJ_PIPE_PUSH = 9;          // halfpipe: zo hard (m/s) duwt de steilste wand je terug
 
@@ -431,16 +431,25 @@ export function scorePoint(r) { r.pts = (r.pts || 0) + 1; r.ptsT = r.time; r.ev.
 export function koningStart(W, k) { const L = W.arena.L; return { s: wrapS(L, KONING.Z0 - KONING.ZL / 2 - 3 - Math.floor(k / 3) * 5), d: [0, -4, 4][k % 3] }; }
 // Een sneeuwpop pakken: een punt (goud: drie) voor wie hem nam. Online meldt main.js het aan de rest (R.out 'j').
 export function takePop(R, p, r) {
-  p.up = false; p.back = (R.t || 0) + JACHT.BACK;
-  if (r) { r.pts = (r.pts || 0) + (p.gold ? 3 : 1); r.ptsT = r.time; r.ev.push(p.gold ? 'popGold' : 'pop'); R.out.push(['j', p.k, p.gen]); }
+  const bowl = R.W.spel === 'bowling', t = R.t || 0;
+  p.up = false; p.back = t + (bowl ? (p.reus ? BOWL.REUS_BACK : BOWL.BACK) : JACHT.BACK);
+  if (r) {
+    let n = p.gold ? 3 : 1, ev = p.gold ? 'popGold' : 'pop';
+    if (bowl && p.reus) { n = BOWL.REUS_PTS; ev = 'reus'; }
+    else if (bowl) { r.reeks = t - (r.reeksT ?? -99) <= BOWL.REEKS ? (r.reeks || 0) + 1 : 1; r.reeksT = t; if (r.reeks >= 3) { n = 2; ev = r.reeks === 3 ? 'reeks' : 'pop2'; } }   // bowling: drie binnen 2 s = een reeks, dan telt elke sneeuwpop dubbel
+    r.pts = (r.pts || 0) + n; r.ptsT = r.time; r.ev.push(ev); R.out.push(['j', p.k, p.gen]);
+  }
 }
-function popUp(R, p) { const A = R.W.arena; Object.assign(p, { gen: p.gen + 1, up: true, back: 0 }, jachtPlek(A.L, A.hw, p.k, p.gen + 1)); }
+function popUp(R, p) { const A = R.W.arena; Object.assign(p, { gen: p.gen + 1, up: true, back: 0 }, R.W.spel === 'bowling' ? {} : jachtPlek(A.L, A.hw, p.k, p.gen + 1)); }   // bowling: vaste plekken
+// Sneeuwpoppen-bowling: de vaste plekken van de wand, de reuzensneeuwpop als laatste
+export function bowlInit(R) { const W = R.W; R.pops = W.pins.map((q, k) => ({ k, gen: 0, up: true, back: 0, s: q.s, d: q.d, gold: false })); if (W.reus) R.pops.push({ k: R.pops.length, gen: 0, up: true, back: 0, s: W.reus.s, d: W.reus.d, gold: false, reus: true }); for (const r of R.racers) { r.reeks = 0; r.reeksT = -99; r.reusCd = 0; } }
 // een ander toestel nam sneeuwpop k (generatie gen): hier ook weg, als we niet al verder zijn
 export function popTaken(R, k, gen) { const p = R.pops && R.pops[k]; if (p && p.gen === gen && p.up) takePop(R, p, null); }
 function ballPop(R, b) {
   const L = R.W.arena.L;
   for (const p of R.pops) {
-    if (!p.up || Math.abs(ringDs(L, b.s, p.s)) > 1.7 || Math.abs(b.d - p.d) > JACHT.R) continue;
+    if (!p.up || Math.abs(ringDs(L, b.s, p.s)) > (p.reus ? 2.6 : 1.7) || Math.abs(b.d - p.d) > (p.reus ? BOWL.REUS_R : JACHT.R)) continue;
+    if (p.reus) return true;   // de reuzensneeuwpop: een sneeuwbal spat erop kapot, de reus blijft staan
     const ow = R.racers.find((o) => o.id === b.owner);
     if (ow && !ow.remote) takePop(R, p, ow);   // de bal van een ander toestel: dat toestel meldt het zelf
     return true;
@@ -521,6 +530,20 @@ function spelStep(R, dt) {
       if (!r.inZone) continue;
       r.zAcc = (r.zAcc || 0) + dt;
       if (r.zAcc >= 1) { r.zAcc -= 1; scorePoint(r); }
+    }
+  } else if (W.spel === 'bowling' && R.pops) {
+    for (const r of R.racers) if (r.reusCd > 0) r.reusCd -= dt;
+    for (const p of R.pops) {
+      if (!p.up) { if (t >= p.back) popUp(R, p); continue; }
+      const rad = p.reus ? BOWL.REUS_R : BOWL.R;
+      for (const r of R.racers) {
+        if (r.remote || r.mode !== 'race' || r.path !== 0 || r.h > (p.reus ? 3 : 1.2) || Math.abs(ringDs(L, r.s, p.s)) > rad || Math.abs(r.d - p.d) > rad) continue;
+        if (p.reus && !(r.boosting || r.star > 0)) {   // de reus zonder boost: je botst ertegen en schuift opzij
+          if (!(r.reusCd > 0)) { r.reusCd = 1; r.v = Math.min(r.v, 6); r.boost = 0; r.wob = 0.8; r.ev.push('reusBots'); }
+          r.d = p.d + (r.d < p.d ? -1 : 1) * (rad + 0.1); continue;
+        }
+        takePop(R, p, r); break;
+      }
     }
   } else if (W.spel === 'jacht' && R.pops) {
     for (const p of R.pops) {
@@ -665,11 +688,11 @@ export function gridRace(R) {
   }
   if (W.arena) R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const k = r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1; r.s = wrapS(W.arena.L, W.sStart + k * W.arena.L / all.length); r.d = [0, -4, 4][k % 3]; r.prog = r.s; r.delay = 0; });   // sneeuwbalfeest: verspreid rond de ring, zodat er meteen iemand voor je rijdt
   if (W.spel === 'koning') R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const q = koningStart(W, r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1); r.s = r.prog = q.s; r.d = q.d; });   // koning: iedereen samen net achter de zone
-  if (W.spel === 'ballon') R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const q = ballonStart(r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1, W.arena); r.s = r.prog = q.s; r.d = q.d; });   // ballonnengevecht: iedereen bovenop
+  if (W.spel === 'ballon' || W.spel === 'bowling') R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const q = ballonStart(r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1, W.arena); r.s = r.prog = q.s; r.d = q.d; });   // ballonnengevecht: iedereen bovenop
   for (const r of R.racers) { r.bal = BALLON.N; r.out = 0; r.stealCd = 0; }
   for (const r of R.racers) r.heeftKroon = false;
   if (W.spel === 'kroon') { R.racers.filter((r) => !r.remote).forEach((r, i, all) => { const q = kroonStart(r === R.player ? 0 : all.filter((o) => o !== R.player).indexOf(r) + 1, W.arena); r.s = r.prog = q.s; r.d = q.d; }); kroonInit(R); } else R.kroon = null;   // kroon: iedereen op het laatste plein, de kroon bij het paleis
-  if (W.spel === 'jacht') jachtInit(R); else R.pops = null;
+  if (W.spel === 'jacht') jachtInit(R); else if (W.spel === 'bowling') bowlInit(R); else R.pops = null;
   if (R.thrown) R.thrown.clear();
   R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) { b.cd = 0; b.bcd = 0; }
   for (const q of R.stars) q.got = false; R.starN = 0; R.bigN = 0; R.lineN = {}; R.player.stars = 0;
