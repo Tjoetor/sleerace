@@ -721,7 +721,7 @@ let guest = false, acMode = '';   // acMode: '' (spel), 'welkom', 'maak'
 const portrait = () => stage.clientHeight > stage.clientWidth * 1.05;
 const ART = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/art/';
 function acRender() {
-  const p = portrait(), mode = acMode || (p && ACCOUNT ? 'draai' : '');
+  const p = portrait(), mode = acMode;
   $('acct').classList.toggle('hide', !mode); $('acct').classList.toggle('maak', mode === 'maak');
   for (const [s, m] of [['acWelkom', 'welkom'], ['acMaak', 'maak'], ['acDraai', 'draai']]) $(s).classList.toggle('hide', m !== mode);
   if (mode) $('acArt').style.backgroundImage = `url(${ART}${p ? 'start-p' : 'start-l'}.webp)`;
@@ -831,9 +831,10 @@ window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') re
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight;
   // De HUD schaalt op wat echt zichtbaar is. Safari op iOS rekent 'vh' zonder adresbalk en tabbladen: dan was de HUD te groot en schoof het itemvak over de snelheid.
-  stage.style.fontSize = Math.min(w * 0.0125, h * 0.025) + 'px';
+  // Staand (20 dec, Andy: "dan portrait zetten"): het spel speelt ook rechtop. De maat rekent dan op de breedte: 40 em breed, zoals de hoogte van een liggende iPhone.
+  const st = h > w * 1.05; stage.classList.toggle('staand', st); document.documentElement.classList.toggle('staand', st);
+  stage.style.fontSize = (st ? Math.min(w * 0.025, h * 0.0135) : Math.min(w * 0.0125, h * 0.025)) + 'px';
   view.resize(w, h); hud.layout();
-  paused = h > w * 1.05;
   acRender();
 }
 window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 250));

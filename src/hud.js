@@ -38,7 +38,8 @@ export function createHud(W, R) {
     const stage = $('stage'); em = parseFloat(getComputedStyle(stage).fontSize) || 16;
     const hEm = stage.clientHeight / em, compact = stage.clientWidth >= stage.clientHeight * 2;   // laag scherm (iPhone): pistekleur verhuist naar het midden
     const pill = $('piste'), home = compact ? $('fin') : pill0; if (pill.parentElement !== home) { const dl = compact && $('doel'); if (dl) home.insertBefore(pill, dl); else home.appendChild(pill); }   // de pistekleur komt vóór de teller van het pistedoel
-    const top = compact ? 11.2 : 15.2, w = compact ? 10 : 12, h = Math.max(9, hEm - top - 13.9);
+    const staand = stage.clientHeight > stage.clientWidth * 1.05;   // rechtop: een smal kaartje links, het midden van het beeld blijft vrij
+    const top = compact ? 11.2 : staand ? 14.6 : 15.2, w = compact ? 10 : staand ? 6.4 : 12, h = staand ? Math.min(30, hEm - top - 22) : Math.max(9, hEm - top - 13.9);
     mapEl.style.top = top + 'em'; mapEl.style.width = w + 'em'; mapEl.style.height = h + 'em';
     const bw = w * em, bh = h * em, pad = 1.3 * em;
     svg.setAttribute('width', bw); svg.setAttribute('height', bh);

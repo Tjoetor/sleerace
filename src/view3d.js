@@ -1933,7 +1933,9 @@ export function createView(canvas, W) {
     const fx = Math.sin(cam.th), fz = -Math.cos(cam.th);
     // 16 dec nacht: vlak achter het kind (3 m). 16 dec middag, Andy: "het mannetje komt dichter bij het camerastandpunt, ik zou dat terug verder doen":
     // terug op 5 m zoals vroeger, wel nog licht naar beneden kijkend (horizon hoog, veel sneeuw en dal zoals op de stills).
-    const back = GOUD ? 5.0 : 5.0, up = GOUD ? 2.35 : 2.2, ahead = 14, lookY = GOUD ? -0.35 : 1.0;
+    // Staand (20 dec): het beeld is hoog en smal. De camera blijft op 5 m, kijkt iets hoger (het kind zakt naar het onderste derde, je ziet ver de piste af) en het beeld is breder.
+    const ST = camera.aspect < 0.95;
+    const back = GOUD ? 5.0 : 5.0, up = (GOUD ? 2.35 : 2.2) + (ST ? 0.45 : 0), ahead = 14, lookY = (GOUD ? -0.35 : 1.0) + (ST ? 1.5 : 0);
     // De camera hangt 'up' boven de sneeuw 6 m achter de slee. Aan een kam ligt de piste achter je hoger dan de slee: dan telt die hoogte, anders zakt de camera in de rand.
     P.at(ringS(r.s - back), G);
     // Een klein sprongetje zie je doordat de slee in beeld omhoog komt (de camera gaat maar voor een derde mee). Bij een lange vlucht
@@ -1961,7 +1963,7 @@ export function createView(canvas, W) {
     if (camKick > 0.002) { const tt = performance.now() / 1000; camera.position.y += Math.sin(tt * 38) * camKick * 0.45; camera.position.x += Math.sin(tt * 29 + 1) * camKick * 0.25; camKick *= Math.exp(-7 * dt); }
     speedFx(fast + (r.boosting ? 0.35 : 0));
     windK = clamp((r.v * 3.6 - 55) / 50, 0, 1) * 0.8 + (r.boosting ? 0.5 : 0); windV = r.v + (r.boosting ? 8 : 0);
-    const fov = GOUD ? 55 + clamp(r.v / 32, 0, 1.3) * 13 + (r.boosting ? 7 : 0) : 60 + clamp(r.v / 32, 0, 1.3) * 20 + (r.boosting ? 8 : 0);
+    const fov = ST ? 80 + clamp(r.v / 32, 0, 1.3) * 9 + (r.boosting ? 5 : 0) : GOUD ? 55 + clamp(r.v / 32, 0, 1.3) * 13 + (r.boosting ? 7 : 0) : 60 + clamp(r.v / 32, 0, 1.3) * 20 + (r.boosting ? 8 : 0);
     // in de grot: blauwe mist, minder zon; buiten weer de gewone lucht
     let caveIn = 0; for (const z of W.tunnels || []) if (z.cave && z.path === r.path && r.s > z.s0 + 2 && r.s < z.s1 - 8) caveIn = 1;
     caveK = cam.snapCave ? caveIn : caveK + (caveIn - caveK) * (1 - Math.exp(-3 * dt)); cam.snapCave = false;

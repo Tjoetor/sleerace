@@ -8,7 +8,7 @@ export function createInput(stage) {
   const ptr = new Map(), keys = { l: false, r: false }, sw = new Map();
   let lastDown = -1e9;
   const now = (e) => e.timeStamp || performance.now();
-  const need = () => Math.max(45, innerHeight * 0.08);   // iPhone liggend: 45 px; iPad: 61 px
+  const need = () => Math.max(45, Math.min(innerHeight, innerWidth) * 0.08);   // iPhone liggend: 45 px; iPad: 61 px
   const swipe = (e) => {
     const g = sw.get(e.pointerId); if (!g) return;
     if (g.no || now(e) - g.t > SWIPE_MS) { sw.delete(e.pointerId); return; }
