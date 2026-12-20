@@ -15,7 +15,7 @@ import { createView } from './view.js';
 import { createInput } from './input.js';
 import { createHud, fmtTime } from './hud.js';
 import { createCoach } from './coach.js';
-import { createSpook } from './spook.js';
+import { createSpook, trackKey } from './spook.js';
 import { createPrijzen } from './prijzen.js';
 import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
@@ -55,7 +55,7 @@ function goPiste(id, keepHost) {
   if (!TRACKS[id] || id === PISTE) return;
   store('sleerace.piste', id);
   if (keepHost) try { sessionStorage.setItem('sleerace.host', '1'); } catch (e) { /* geen opslag */ }
-  const q = new URLSearchParams(location.search); q.set('p', id); if (!keepHost || keepHost !== 'duel') q.delete('duel'); nav('?' + q.toString());
+  const q = new URLSearchParams(location.search); q.set('p', id); if (keepHost !== 'duel') q.delete('duel'); q.delete('rk'); if (typeof keepHost === 'string' && keepHost.startsWith('rk:')) q.set('rk', keepHost.slice(3)); nav('?' + q.toString());
 }
 // kampioenschap: de lopende beker bepaalt de piste (solo). Staat de verkeerde piste open, dan meteen naar de juiste.
 let CUP = ONLINE ? null : BK.current();
@@ -92,9 +92,14 @@ const prijsTel = () => { const n = prijs.aantal(); $('prijsN').textContent = n; 
 const DUEL_API = Q.get('duelapi') || 'https://sleddor.andy-636.workers.dev/api/duel/';
 let DUEL = null;   // { naam, t, p } van de uitdaging die nu meerijdt
 const duelPaint = () => { const b = $('duelBox'); if (!b) return; b.classList.toggle('hide', !DUEL); if (DUEL) b.innerHTML = t('<b>{0}</b> daagt je uit: {1} op {2}', esc(DUEL.naam), fmtTime(DUEL.t), esc(W.name)) + '<small>' + t('Druk op START en versla de blauwe slee!') + '</small>'; };
-if (Q.get('duel') && /^[a-z0-9]{8}$/.test(Q.get('duel')) && !ONLINE) {
-  fetch(DUEL_API + Q.get('duel')).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
-    if (d.p !== PISTE && TRACKS[d.p]) { goPiste(d.p, 'duel'); return; }
+// Rankings (20 dec): per piste de beste tijd van elk toestel, met de rit erbij (sleddor-worker, /api/sbord/). Een rij aantikken = tegen die rit rijden.
+const RANK_API = Q.get('rankapi') || 'https://sleddor.andy-636.workers.dev/api/sbord/';
+const DEV = (() => { let d = ''; try { d = localStorage.getItem('sleerace.dev') || ''; } catch (e) { /* geen opslag */ } if (!/^[a-f0-9]{20}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('sleerace.dev', d); } catch (e) { /* geen opslag */ } } return d; })();
+const RK = Q.get('rk') && /^[a-f0-9]{20}$/.test(Q.get('rk')) ? Q.get('rk') : '';
+const duelUrl = Q.get('duel') && /^[a-z0-9]{8}$/.test(Q.get('duel')) ? DUEL_API + Q.get('duel') : RK ? RANK_API + PISTE + '/' + RK : '';
+if (duelUrl && !ONLINE) {
+  fetch(duelUrl).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
+    if (d.p !== PISTE && TRACKS[d.p] && !RK) { goPiste(d.p, 'duel'); return; }
     if (!spook || !spook.setDuel(d.g)) { hud.banner(t('Deze piste is veranderd: de uitdaging past niet meer'), 2.5, 'crash'); return; }
     DUEL = { naam: String(d.naam).slice(0, 16), t: d.t, p: d.p }; spook.racer.name = DUEL.naam; duelPaint();
   }).catch(() => { hud.banner(t('Uitdaging niet gevonden'), 2, 'crash'); });
@@ -405,6 +410,7 @@ function finish() {
     recWas = old || 0;
   }
   prijsUi(auto || W.arena || W.free ? [] : prijs.einde({ piste: PISTE, place, of: R.racers.length, finished: player.finished, crashes: player.crashes, topKmh: player.topV * 3.6, jump: player.bestJump || 0, short: usedShort, spook: spookEnd }));
+  if (spookEnd && spookEnd.nieuw && !auto) rankPost();
   if (CUP && !W.arena) return cupFinish(pts);
   if (W.arena && !ONLINE) return feestEind(pts);
   if (W.free && !ONLINE) {   // free ride (trickrun, 17 dec): het eindscherm telt je trickpunten en toont je medaille; je record is je hoogste score
@@ -457,6 +463,31 @@ const startAll = () => {
 };
 $('go').addEventListener('click', startAll);
 $('duelBtn').addEventListener('click', duelShare);
+// je nieuwe beste rit gaat stil naar de ranking (alleen een eigen rit, solo, met een naam)
+function rankPost() {
+  const o = spook && spook.raw(), naam = lsGet('sleerace.naam'); if (!o || !naam || ONLINE) return;
+  fetch(RANK_API + PISTE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev: DEV, naam: naam.slice(0, 16), t: o.t, g: o }) }).catch(() => {});
+}
+let rankFor = '';
+async function rankOpen() {
+  const id = isRace(gekozen) ? gekozen : PISTE; rankFor = id;
+  const key = id === PISTE && spook ? spook.key : trackKey(buildWorld(id));
+  $('rankTitle').textContent = t('Ranking · {0}', TRACKS[id].name); $('rankList').innerHTML = `<p class="cupHint">${t('laden…')}</p>`; $('rankPop').classList.remove('hide');
+  try {
+    const rows = await (await fetch(RANK_API + id + '?k=' + encodeURIComponent(key))).json(); if (rankFor !== id) return;
+    if (!Array.isArray(rows) || !rows.length) { $('rankList').innerHTML = `<p class="cupHint">${t('Nog niemand. Rij een rit uit en jij staat bovenaan!')}</p>`; return; }
+    $('rankList').innerHTML = rows.map((r, i) => `<button class="rk${r.dev === DEV ? ' me' : ''}" data-dev="${r.dev}"><span>${i + 1}</span><b>${esc(r.naam)}</b><em>${fmtTime(r.ms / 1000)}</em>${r.dev === DEV ? '' : `<i>${t('RIJ TEGEN')}</i>`}</button>`).join('');
+  } catch (e) { $('rankList').innerHTML = `<p class="cupHint">${t('Ranking niet bereikbaar. Probeer straks opnieuw.')}</p>`; }
+}
+$('rankBtn').addEventListener('click', rankOpen); $('rankOk').addEventListener('click', () => $('rankPop').classList.add('hide'));
+$('rankList').addEventListener('click', (e) => {
+  const b = e.target.closest('.rk'); if (!b || b.dataset.dev === DEV) return;
+  if (rankFor !== PISTE) { goPiste(rankFor, 'rk:' + b.dataset.dev); return; }
+  fetch(RANK_API + PISTE + '/' + b.dataset.dev).then((r) => r.json()).then((d) => {
+    if (!spook || !spook.setDuel(d.g)) return;
+    DUEL = { naam: String(d.naam).slice(0, 16), t: d.t, p: PISTE }; spook.racer.name = DUEL.naam; duelPaint(); $('rankPop').classList.add('hide');
+  }).catch(() => {});
+});
 // prijzenkast: de knop met de beker bovenaan het startscherm, een venster met alle prijzen (gewonnen in goud, de rest met hoe en hoe ver)
 function prijsOpen() {
   const rows = prijs.rijen(), n = rows.filter((r) => r.won).length;
@@ -938,7 +969,7 @@ var HUB = ONLINE ? 'online' : CUP ? 'cup' : METEEN || Q.has('p') ? kindOf(PISTE)
 function hubSet(m) {
   if (ONLINE) return;
   HUB = m; const sc = $('startScr');
-  sc.classList.toggle('hubOn', m === 'hub'); sc.classList.toggle('sub', m !== 'hub');
+  sc.classList.toggle('hubOn', m === 'hub'); sc.classList.toggle('sub', m !== 'hub'); $('rankBtn').classList.toggle('hide', m !== 'race');
   $('sTitle').textContent = m === 'race' ? t('RACE') : m === 'feest' ? t('FEEST') : m === 'cup' ? t('KAMPIOENSCHAP') : 'SLEERACE';
   if (m === 'race' && !isRace(gekozen)) { const v = store('sleerace.race'); gekozen = isRace(v) ? v : NIEUW ? 'boost' : 'flachau'; }
   if (m === 'feest' && !isFeest(gekozen)) { const v = store('sleerace.feest'); gekozen = isFeest(v) && TRACK_IDS.includes(v) ? v : TRACK_IDS.find(isFeest); }

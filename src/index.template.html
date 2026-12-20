@@ -636,6 +636,13 @@
   .pz.won { opacity:1; background:linear-gradient(#ffe38a, #ffb92e); color:#3a2205; border-color:#fff; } .pz.won i { filter:none; }
   #resPrijs { margin:.4em auto 0; padding:.35em .9em; border-radius:1em; background:linear-gradient(#ffe38a, #ffb92e); color:#3a2205; font-weight:800; font-size:1.1em; display:inline-block; }
   #resPrijs.hide { display:none; }
+  #rankPop .card { width:min(40em, 94vw); max-height:92%; overflow-y:auto; }
+  #rankList { display:flex; flex-direction:column; gap:.35em; margin-bottom:.4em; }
+  .rk { display:flex; align-items:center; gap:.7em; margin:0; padding:.5em .8em; border-radius:.8em; font-size:1.15em; text-align:left; color:#fff; background:rgba(255,255,255,.08); border:.1em solid rgba(255,255,255,.2); box-shadow:none; }
+  .rk span { width:1.8em; font-weight:900; opacity:.8; } .rk b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rk em { font-style:normal; font-weight:900; font-variant-numeric:tabular-nums; }
+  .rk i { font-style:normal; font-size:.7em; font-weight:900; padding:.25em .6em; border-radius:1em; background:#45d2ff; color:#06263a; }
+  .rk.me { background:linear-gradient(#ffe38a, #ffb92e); color:#3a2205; }
+  .rk:nth-child(1) span { color:#ffd23a; opacity:1; } .rk.me span { color:#3a2205; }
   .staand #prijsList { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .staand .cups { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 </style>
@@ -692,7 +699,8 @@
       <button class="t feest" data-t="feest"><span class="nw">NIEUW</span><span class="inset"></span><span class="tx"><b>FEEST</b><span id="hubFeest">Ballonnen, de kroon, bowling en meer</span></span></button>
       <button class="t vrij" data-t="vrij"><span class="tx"><b>FREE RIDE</b><span id="hubVrij">Snelle trickrun</span></span></button>
     </div>
-    <div class="s-bottom"><button id="cupBtn" class="ghost">KAMPIOENSCHAP</button><button id="online" class="ghost hide">ONLINE SPELEN</button><button id="go">START</button><button id="solo" class="ghost hide">SOLO</button></div>
+    <div class="s-bottom"><button id="cupBtn" class="ghost">KAMPIOENSCHAP</button><button id="online" class="ghost hide">ONLINE SPELEN</button><button id="rankBtn" class="ghost hide">RANKING</button><button id="go">START</button><button id="solo" class="ghost hide">SOLO</button></div>
+    <div class="pop hide" id="rankPop"><div class="card panel"><h3 id="rankTitle">Ranking</h3><div id="rankList"></div><div class="btns"><button id="rankOk">OK</button></div></div></div>
     <div class="pop hide" id="prijsPop"><div class="card panel"><h3>Prijzenkast</h3><p class="cupHint" id="prijsSub"></p><div id="prijsList"></div><div class="btns"><button id="prijsOk">OK</button></div></div></div>
     <div class="pop hide" id="helpPop"><div class="card panel">
       <h3>Zo speel je</h3>
