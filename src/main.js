@@ -54,7 +54,7 @@ function goPiste(id, keepHost) {
   if (!TRACKS[id] || id === PISTE) return;
   store('sleerace.piste', id);
   if (keepHost) try { sessionStorage.setItem('sleerace.host', '1'); } catch (e) { /* geen opslag */ }
-  const q = new URLSearchParams(location.search); q.set('p', id); nav('?' + q.toString());
+  const q = new URLSearchParams(location.search); q.set('p', id); if (!keepHost || keepHost !== 'duel') q.delete('duel'); nav('?' + q.toString());
 }
 // kampioenschap: de lopende beker bepaalt de piste (solo). Staat de verkeerde piste open, dan meteen naar de juiste.
 let CUP = ONLINE ? null : BK.current();
@@ -83,6 +83,31 @@ const player = R.player;
 for (const r of R.racers) view.addRider(r);
 // spookrijder: je beste rit op deze piste rijdt mee (alleen solo, niet in free ride). Hij zit niet in R.racers: het spel zelf kent hem niet.
 const spook = !ONLINE && !W.free && !W.arena ? createSpook(W) : null; if (spook) { R.ghost = spook.racer; spook.racer.name = t('SPOOK'); view.addRider(spook.racer); }
+// ---- Versla mij (20 dec, uit Sleddor): je beste rit op deze piste delen als link. Wie hem opent, rijdt dezelfde piste met jouw rit als spookslee
+// erbij, met jouw naam erboven. De rit staat op de server (sleddor-worker, /api/duel/) onder een korte code: zo blijft de WhatsApp-link kort.
+const DUEL_API = Q.get('duelapi') || 'https://sleddor.andy-636.workers.dev/api/duel/';
+let DUEL = null;   // { naam, t, p } van de uitdaging die nu meerijdt
+const duelPaint = () => { const b = $('duelBox'); if (!b) return; b.classList.toggle('hide', !DUEL); if (DUEL) b.innerHTML = t('<b>{0}</b> daagt je uit: {1} op {2}', esc(DUEL.naam), fmtTime(DUEL.t), esc(W.name)) + '<small>' + t('Druk op START en versla de blauwe slee!') + '</small>'; };
+if (Q.get('duel') && /^[a-z0-9]{8}$/.test(Q.get('duel')) && !ONLINE) {
+  fetch(DUEL_API + Q.get('duel')).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
+    if (d.p !== PISTE && TRACKS[d.p]) { goPiste(d.p, 'duel'); return; }
+    if (!spook || !spook.setDuel(d.g)) { hud.banner(t('Deze piste is veranderd: de uitdaging past niet meer'), 2.5, 'crash'); return; }
+    DUEL = { naam: String(d.naam).slice(0, 16), t: d.t, p: d.p }; spook.racer.name = DUEL.naam; duelPaint();
+  }).catch(() => { hud.banner(t('Uitdaging niet gevonden'), 2, 'crash'); });
+}
+async function duelShare() {
+  const b = $('duelBtn'), o = spook && spook.raw(); if (!o) return;
+  const naam = (lsGet('sleerace.naam') || t('Iemand')).slice(0, 16), was = b.textContent; b.disabled = true; b.textContent = '…';
+  try {
+    const r = await fetch(DUEL_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: PISTE, naam, t: o.t, g: o }) });
+    const j = await r.json(); if (!j.id) throw new Error(j.error || 'fout');
+    const root = location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://tjoetor.github.io/sleddor/sleerace/';
+    const url = root + '?p=' + PISTE + '&duel=' + j.id, text = t('Ik reed {0} op {1} in Sleerace. Versla mij!', fmtTime(o.t), W.name);
+    if (navigator.share) { try { await navigator.share({ title: 'Sleerace', text: text + ' ' + url + ' ' }); } catch (e) { /* geannuleerd */ } }
+    else { await navigator.clipboard.writeText(text + ' ' + url); b.textContent = t('GEKOPIEERD!'); setTimeout(() => { b.textContent = was; }, 1600); b.disabled = false; return; }
+  } catch (e) { b.textContent = t('NIET GELUKT'); setTimeout(() => { b.textContent = was; }, 1600); b.disabled = false; return; }
+  b.textContent = was; b.disabled = false;
+}
 let spookEnd = null, autoRace = false, autoZelf = false;   // autoZelf: alleen voor de testen (setAuto(true, true)): de automaat stuurt, maar de rit telt als een eigen rit
 const spookTxt = (d) => { const a = Math.round(Math.abs(d) * 10) / 10; return (a === 0 ? '' : d < 0 ? '−' : '+') + dec(a) + ' s'; };
 view.setBoxes(R.boxes);
@@ -401,9 +426,11 @@ function finish() {
   let recTxt = newRec ? (recWas ? t('NIEUW RECORD! (was {0})', fmtTime(recWas)) : t('EERSTE RECORD OP DEZE PISTE!')) : records()[PISTE] ? t('Record: {0}', fmtTime(records()[PISTE])) : '';
   const se = spookEnd, sa = se ? spookTxt(Math.abs(se.d)).replace('+', '') : '';
   if (se && se.toonde) recTxt = se.versla ? (newRec ? t('NIEUW RECORD! Spook verslagen met {0}', sa) : t('SPOOK VERSLAGEN met {0}!', sa)) : recTxt + (recTxt ? ' · ' : '') + t('{0} achter je spook', sa);
+  if (se && se.duel && DUEL) recTxt = se.versla ? t('{0} VERSLAGEN met {1}!', DUEL.naam.toUpperCase(), sa) : t('{0} achter {1}', sa, DUEL.naam);
   else if (se && se.nieuw && S.spook) recTxt += (recTxt ? ' · ' : '') + t('Volgende keer rijdt je spook mee!');
   $('resRec').textContent = recTxt;
   $('resRec').classList.toggle('new', newRec || !!(se && se.versla));
+  $('duelBtn').classList.toggle('hide', !(spook && !CUP && !ONLINE && spook.raw()));
   // Andy, 17 dec: aan het einde je cijfers groot: topsnelheid, langste sprong, hoeveel je van de berg duwde (je plaats staat erboven)
   $('resStats').innerHTML = [[Math.round(player.topV * 3.6) + `<i>${t('km/u')}</i>`, t('topsnelheid')], [Math.round(player.bestJump || 0) + '<i>m</i>', t('langste sprong')], [String(player.pushOff || 0), t('van de berg geduwd')]].map(([v, l]) => `<div class="st"><b>${v}</b><small>${l}</small></div>`).join('');
   const bits = [t(player.crashes === 1 ? '{0} crash' : '{0} crashes', player.crashes) + (player.falls ? ' ' + t('({0}x de afgrond in)', player.falls) : '')];
@@ -422,6 +449,7 @@ const startAll = () => {
   else if (h.id === net.id) { raceNo = seenNo = Math.max(Date.now(), seenNo + 1); botEpoch = 0; net.send('n', raceNo); net.send('go', PISTE); raceHost = goFrom = net.id; start(); }   // alleen de starter start, voor iedereen; zijn toestel stuurt ook de computer-sleeën
 };
 $('go').addEventListener('click', startAll);
+$('duelBtn').addEventListener('click', duelShare);
 { const b = $('snd'), paint = () => { b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/>' + (snd.isOn() ? '<path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + '</svg>'; }; b.addEventListener('click', () => { snd.setOn(!snd.isOn()); paint(); if (snd.isOn()) snd.ev('item'); }); paint(); }
 $('again').addEventListener('click', startAll);
 $('uitBack').addEventListener('click', () => toRoom());
@@ -940,7 +968,7 @@ function pisteCards(kies) {
   if (HUB !== 'feest') for (const [name, hook, cols] of SOON) html += `<button class="pk lock" disabled><span class="th">${squiggle}</span><div class="lv">${cols.map((c) => `<i style="background:${c}"></i>`).join('')}</div><span class="lk">${LOCK}</span><div class="pt"><b>${name}</b><small>${t('Binnenkort: {0}', hook)}</small></div></button>`;
   host.innerHTML = html;
   host.querySelectorAll('.pk[data-id]').forEach((b) => b.addEventListener('click', () => kies(b.dataset.id)));
-  const sel = host.querySelector('.pk.sel'); if (sel) requestAnimationFrame(() => { host.scrollLeft = sel.offsetLeft - (host.clientWidth - sel.offsetWidth) / 2; });
+  const sel = host.querySelector('.pk.sel'); if (sel) requestAnimationFrame(() => { host.scrollLeft = sel.offsetLeft - (host.clientWidth - sel.offsetWidth) / 2; const sm = host.parentElement; if (sm && !DUEL && sm.scrollHeight > sm.clientHeight + 4 && stage.classList.contains('staand')) sm.scrollTop = Math.max(0, sel.offsetTop - sm.clientHeight / 2 + sel.offsetHeight / 2); });   // rechtop: de gekozen kaart in beeld scrollen
 }
 function seg(host, label, opts, get, setv) {
   const row = document.createElement('div'); row.className = 'seg';
@@ -1081,7 +1109,7 @@ function tick(dt) {
         state = 'end'; endT = 1.6; endAt = performance.now(); place = player.rank;
         spookEnd = spook ? spook.finish(player, !auto && !autoRace) : null;
         if (spookEnd && spookEnd.toonde) hud.split(t('SPOOK {0}', spookTxt(spookEnd.d)), spookEnd.d <= 0, 5);
-        if (spookEnd && spookEnd.versla) { hud.banner(t('SPOOK VERSLAGEN!'), 1.6, 'go'); snd.ev('starline'); } else hud.banner(t('FINISH!'), 1.6, 'go');
+        if (spookEnd && spookEnd.versla) { hud.banner(spookEnd.duel && DUEL ? t('{0} VERSLAGEN!', DUEL.naam.toUpperCase()) : t('SPOOK VERSLAGEN!'), 1.6, 'go'); snd.ev('starline'); } else hud.banner(t('FINISH!'), 1.6, 'go');
       }
     }
     if (vrij && state === 'race') { W.paths[player.path].at(player.s, F); const got = vrij.step(player, R, F, hStep); if (got) vrijHit(got); }

@@ -44,11 +44,11 @@ export function createSpook(W, store = (typeof localStorage !== 'undefined' ? lo
   const key = trackKey(W), G = createRacer('spook');
   G.ghost = true; G.on = false; G.look = SPOOK_LOOK; G.mode = 'race';
   const MARKS = [0.25, 0.5, 0.75].map((f) => W.sFinish * f);
-  let run = null, rec = null, show = false, mark = 0, markT = [];
+  let run = null, rec = null, show = false, mark = 0, markT = [], duel = null, cur = null;   // duel: de rit van wie je uitdaagde (Versla mij-link); cur: wat nu meerijdt
   const load = () => { try { const o = JSON.parse(store.getItem(KEY(W.id))); if (o && o.v === 1 && o.k === key && o.n > 20 && o.S.length === o.n && o.D.length === o.n) return decode(o, W); } catch (e) { /* geen of kapotte opslag: geen spook */ } return null; };
   run = load();
   function move(t) {
-    const x = Math.max(0, t) * HZ, last = run.n - 1;
+    const run = cur, x = Math.max(0, t) * HZ, last = run.n - 1;
     if (x > last + 4) { G.on = false; return; }   // de spookrit is binnen: kort daarna verdwijnt hij
     const i = Math.min(last, Math.floor(x)), j = Math.min(last, i + 1), f = Math.min(1, x - i), same = run.p[i] === run.p[j], fl = run.f[i];
     G.path = same || f < 0.5 ? run.p[i] : run.p[j];
@@ -64,11 +64,15 @@ export function createSpook(W, store = (typeof localStorage !== 'undefined' ? lo
     racer: G, key,
     has: () => !!run,
     time: () => (run ? run.t : 0),
+    // jouw beste opgenomen rit zoals bewaard (om te delen), en een rit van iemand anders laden als uitdaging (alleen als de baan dezelfde is)
+    raw() { try { const o = JSON.parse(store.getItem(KEY(W.id))); return o && o.k === key ? o : null; } catch (e) { return null; } },
+    setDuel(o) { try { if (o && o.v === 1 && o.k === key && o.n > 20 && o.S.length === o.n && o.D.length === o.n) { duel = decode(o, W); return true; } } catch (e) { /* kapotte rit */ } duel = null; return false; },
+    duel: () => !!duel,
     showing: () => show,
     // bij de start van elke race. tonen = solo, geen beker, geen free ride, niet de stuurautomaat en de instelling staat aan
     start(tonen, opnemen) {
       rec = opnemen ? { s: [], d: [], h: [], f: [], c: [], was: false, pt: -1, ps: 0, pd: 0, ph: 0, pp: 0 } : null;
-      show = !!(tonen && run); mark = 0; markT = show ? MARKS.map((m) => timeAt(run, m)) : [];
+      cur = duel || run; show = !!((tonen || duel) && cur); mark = 0; markT = show ? MARKS.map((m) => timeAt(cur, m)) : [];
       G.on = false; if (show) { move(0); G.v = 0; G.vd = 0; }
     },
     // na elke simulatiestap van de race: jouw rit opnemen en de spookrijder verzetten
@@ -94,7 +98,7 @@ export function createSpook(W, store = (typeof localStorage !== 'undefined' ? lo
     },
     // aan de finish: verschil met de spookrit, en deze rit bewaren als ze de beste opgenomen rit is
     finish(p, zelf) {
-      const out = { toonde: show, d: run ? p.time - run.t : 0, versla: !!(show && run && p.time < run.t), nieuw: false };
+      const out = { toonde: show, duel: !!(show && duel), d: cur ? p.time - cur.t : 0, versla: !!(show && cur && p.time < cur.t), nieuw: false };
       if (zelf && rec && p.finished && p.time > 5 && rec.s.length > 20 && (!run || p.time < run.t)) {
         rec.s.push(p.s); rec.d.push(p.d); rec.h.push(p.h || 0); rec.f.push((p.path & 7) << 2);   // het laatste punt: op de finish
         const o = encode(rec, p.time, key);

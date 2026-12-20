@@ -620,6 +620,11 @@
   .staand .pop .card, .staand .card { max-width:37em; box-sizing:border-box; padding:1.2em 1.3em 1.4em; }
   .staand #tips { grid-template-columns:repeat(2, 1fr); }
   .staand #settings { display:block; }
+  /* Versla mij: wie je uitdaagt, boven de pistes; de knop op het eindscherm in het groen van WhatsApp */
+  #duelBox { margin:0 auto .6em; width:min(36em, 90%); padding:.6em 1em; border-radius:1em; background:linear-gradient(#45d2ff, #1d8fd0); color:#fff; border:.15em solid #fff; font-size:1.3em; font-weight:800; text-align:center; box-shadow:0 .3em .8em rgba(0,0,0,.3); }
+  #duelBox small { display:block; font-size:.8em; font-weight:700; opacity:.92; margin-top:.15em; }
+  #duelBtn { background:linear-gradient(#5fe08a, #25b45a); color:#fff; }
+  .staand #endScr .btns { flex-wrap:wrap; gap:.6em; } .staand #endScr .btns button { margin-top:.4em; } .staand #endScr #duelBtn { order:-1; flex:1 0 100%; }
   .staand .cups { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 </style>
 </head>
@@ -664,6 +669,7 @@
     </div>
     <div class="logo" id="logo"><svg viewBox="0 0 518 144" role="img" aria-label="Sleddor"><defs> <linearGradient id="snowcap" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#bcdeff"/></linearGradient> <linearGradient id="amber" x2="0" y2="1"><stop stop-color="#fff89b"/><stop offset=".38" stop-color="#ffce1d"/><stop offset="1" stop-color="#ff9512"/></linearGradient> <path id="letters" fill-rule="evenodd" d="M79 26H37Q20 26 20 44V61Q20 73 32 76L57 82V92H19V114H61Q81 114 81 96V78Q81 67 69 63L44 57V48H79Z M89 26H114V92H139V114H89Z M146 26H202V47H170V59H197V79H170V93H202V114H146Z M210 26H247Q274 26 274 52V88Q274 114 247 114H210Z M234 48V92H242Q250 92 250 83V57Q250 48 242 48Z M282 26H319Q346 26 346 52V88Q346 114 319 114H282Z M306 48V92H314Q322 92 322 83V57Q322 48 314 48Z M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z M428 26H468Q492 26 492 48V64Q492 77 481 81L498 114H470L456 84H452V114H428Z M452 47V65H463Q469 65 469 59V53Q469 47 463 47Z"/></defs><g transform="translate(14 0) skewX(-10)" stroke-linejoin="round"> <use href="#letters" y="11" stroke="#101f46" stroke-width="15" fill="#101f46"/> <use href="#letters" y="7" stroke="#254571" stroke-width="11" fill="#17315e"/> <use href="#letters" stroke="#192e56" stroke-width="12" fill="#16284d"/> <use href="#letters" y="4" fill="#6ba6de" stroke="#6ba6de" stroke-width="2"/> <use href="#letters" fill="url(#snowcap)" stroke="white" stroke-width="1.4"/> <path fill-rule="evenodd" d="M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z" fill="url(#amber)" stroke="#fff1a7" stroke-width="2"/> <path d="M362 55Q360 33 385 32" stroke="#fffad5" stroke-width="4" fill="none" stroke-linecap="round"/></g></svg></div>
     <div class="s-mid">
+      <div id="duelBox" class="hide"></div>
       <div class="pistes" id="pistes"></div><div id="cupBar" class="hide"></div><small id="sub" class="hide"></small>
       <div id="lobby" class="hide ui"><p id="lastTxt"></p><p id="roomTxt"></p><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p><div class="room"><div class="rname"><b id="roomName"></b><small id="roomCode"></small></div><button id="favAdd" class="ghost">BEWAAR</button><button id="roomOther" class="ghost">ANDERE KAMER</button><button id="share">DEEL LINK</button></div></div>
     </div>
@@ -721,7 +727,7 @@
       <div id="resDoel" class="hide"></div>
       <div id="resPts"></div>
       <div id="uit" class="hide"><div id="uitPod"></div><div id="uitList"></div></div>
-      <div class="btns" style="justify-content:center"><button id="menu" class="ghost">INSTELLEN</button><button id="endShop" class="ghost">WINKEL</button><button id="uitBack" class="ghost hide">TERUG NAAR DE KAMER</button><button id="again">OPNIEUW</button><button id="cupNext" class="hide">VOLGENDE RACE</button></div>
+      <div class="btns" style="justify-content:center"><button id="menu" class="ghost">INSTELLEN</button><button id="endShop" class="ghost">WINKEL</button><button id="uitBack" class="ghost hide">TERUG NAAR DE KAMER</button><button id="duelBtn" class="hide">VERSLA MIJ</button><button id="again">OPNIEUW</button><button id="cupNext" class="hide">VOLGENDE RACE</button></div>
     </div>
     <div id="konf" aria-hidden="true"></div>
   </div>
