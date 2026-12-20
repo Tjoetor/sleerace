@@ -1668,6 +1668,7 @@ export function createView(canvas, W) {
       let want = (down[0] && down[1]) || r.braking ? 'B' : down[0] ? 'L' : down[1] ? 'R' : 'S';
       if (r.mode === 'crash') {
         const u = r.crashT / (r.crashDur || 2), fall = r.crashCause === 'afgrond' || r.crashCause === 'ravijn';
+        if (r.lost && o.pose.X) want = r.lost.t < 0.4 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : LIEPOSE[Math.floor(r.crashT / 0.19) % 4]; else
         want = !o.pose.X ? 'S' : fall || u < 0.5 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : u < 0.84 ? LIEPOSE[Math.floor(r.crashT / 0.19) % 4] : 'S';
       }
       if (want !== o.poseNow) { for (const key in o.pose) o.pose[key].visible = key === want; o.poseNow = want; }
@@ -1722,7 +1723,16 @@ export function createView(canvas, W) {
     o.wasAir = r.air; o.wasMode = r.mode;
     // crash: figuur tuimelt van de slee, slee glijdt door
     const f = o.fig;
-    if (r.mode === 'crash' && (r.crashCause === 'afgrond' || r.crashCause === 'ravijn')) {
+    o.sled.position.x = 0; o.sled.position.z = 0;
+    if (r.mode === 'crash' && r.lost && o.pose && o.pose.X) {
+      // Slee kwijt (20 dec): het kind tuimelt van de slee en glijdt plat op zijn buik; de slee glijdt los voor hem uit (r.lost uit de sim) tot hij ze pakt.
+      const lo = r.lost, seat = o.seat, LIE = 0.15, q = clamp(lo.t / 0.4, 0, 1), e = Math.sin(q * Math.PI / 2);
+      f.position.set(seat.x, lerp(0.06 + seat.y, LIE, q) + 4 * 0.5 * q * (1 - q), seat.z);
+      f.rotation.set(-(Math.PI / 2 + Math.PI * 2) * e, 0, q < 1 ? r.crashDir * 0.5 * Math.sin(q * Math.PI) : Math.sin(r.crashT * 13) * 0.07 - clamp(r.vd / 5.5, -1, 1) * 0.28);
+      o.sled.position.x = (lo.x - r.d) / RS; o.sled.position.z = -lo.gap / RS;
+      o.sled.rotation.y = Math.sin(r.crashT * 7) * 0.35 * (0.4 + 0.6 * (1 - q));
+      o.ragBack = 1; o.ragP.set(0, LIE, 0); o.ragZ = 0;
+    } else if (r.mode === 'crash' && (r.crashCause === 'afgrond' || r.crashCause === 'ravijn')) {
       o.root.position.y -= Math.min(70, r.crashT * r.crashT * 10); o.root.rotation.x += r.crashT * 2.2; o.root.rotation.z += r.crashDir * -r.crashT * 1.5;
       if (o.pose && o.pose.X) {   // het kind komt los van de slee en spartelt
         const k = Math.min(1, r.crashT * 1.4);

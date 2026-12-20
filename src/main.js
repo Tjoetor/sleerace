@@ -1006,7 +1006,8 @@ function tick(dt) {
     } else player.rankWas = 99;
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
       snd.ev(ev); coach.ev(ev, player); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); } if (vrij) vrij.ev(ev);
-      if (ev === 'crash') { if (player.crashCause === 'landing') hud.banner(t('NIET GELOST!'), 1.4, 'crash', t('los je duimen vóór de landing')); else hud.banner(t('CRASH!'), 1.2, 'crash'); }
+      if (ev === 'crash') { if (player.crashCause === 'landing') hud.banner(t('NIET GELOST!'), 1.4, 'crash', t('los je duimen vóór de landing')); else if (player.lostNew || player.lost) hud.banner(t('PAK JE SLEE!'), 1.3, 'crash', t('stuur erachteraan')); else hud.banner(t('CRASH!'), 1.2, 'crash'); }
+      else if (ev === 'gepakt') hud.banner(t('HEBBES!'), 0.9, 'go');
       else if (ev === 'spin180') { const h = Math.round(Math.abs(player.spin) * 2); hud.banner(String(h * 180), 0.7, 'go'); snd.ev('gate'); }   // free ride: elke halve draai
       else if (ev === 'grab') hud.banner(t('GRAB!'), 0.7, 'go');
       else if (ev === 'tricknet') { const k = player.trickLast; nTricks++; hud.banner(t('NETTE LANDING!'), 1.2, 'go', trickName(k) + ' +' + big(k.pts) + (k.mult > 1 ? ' · x' + k.mult : '')); snd.ev(k.mult >= 3 ? 'starline' : 'raak'); }

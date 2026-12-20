@@ -44,6 +44,8 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
 
 function startCrash(r, cause, dir) {
   r.mode = 'crash'; r.crashT = 0; r.crashCause = cause; r.crashDir = dir; r.crashes++;
+  // Slee kwijt (20 dec, uit Sleddor): bij een botsing of een slechte landing schiet de slee door en glij je op je buik erachteraan (zie stepRacer).
+  r.lost = null; r.lostNew = cause === 'wand' || cause === 'boom' || cause === 'landing';
   r.crashShort = r.path === 1;
   r.vd = 0; r.air = false; r.h = 0; r.vh = 0; r.sliding = false; r.slideT = 0; r.boost = 0; r.boosting = false; r.wob = 0;
   r.shove = 0; r.spin = 0; r.trick = false; r.trickArm = false; r.draft = 0; r.sw = null;
@@ -112,7 +114,31 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
   // koning van de heuvel: elke baan even snel rond (anders haal je de zone aan de buitenkant nooit in en houdt remmen aan de binnenkant niets tegen)
   const adv = W.spel === 'koning' ? () => { r.s += r.v * dt; } : () => { r.s += r.v * dt / clamp(1 - F.k * r.d, 0.6, 1.6); };
 
-  if (r.mode === 'crash') {
+  if (r.mode === 'crash' && r.lostNew) {
+    r.lostNew = false;
+    if (T.buik >= 0.5 && !W.arena && !W.free) r.lost = { t: 0, d0: r.d, dir: r.crashDir || (r.id % 2 ? 1 : -1), x: r.d, gap: 0, ph: (r.s * 0.37) % 6.28, skill: 0.5 + ((r.id * 7) % 5) * 0.1 };
+  }
+  if (r.mode === 'crash' && r.lost) {
+    // Slee kwijt: de slee schiet een paar meter vooruit en zwalkt weg van waar je botste, daarna zakt ze terug tot vlak voor je. Jij glijdt op je buik
+    // en stuurt met je voeten. Lig je achter de slee als ze bij je is, dan zit je er meteen weer op, met meer vaart dan na een gewone crash.
+    // Mis je ze, dan brengt de piste ze terug zoals vroeger (iets later dan een gewone crash).
+    const lo = r.lost; lo.t += dt; r.crashT += dt; r.time += dt; r.crashDur = T.crashTime + T.buikExtra;
+    r.v += (T.buikV - r.v) * (1 - Math.exp(-1.8 * dt));
+    const k = clamp(lo.t / 1.1, 0, 1), e = k * k * (3 - 2 * k);
+    lo.x = clamp(lo.d0 - lo.dir * T.buikDrift * e + Math.sin(lo.t * 2.3 + lo.ph) * 0.7 * e, F.wl + 1.2, F.wr - 1.2);
+    lo.gap = lo.t < 0.5 ? T.buikGap * Math.sin(lo.t / 0.5 * Math.PI / 2) : Math.max(0, T.buikGap * (1 - (lo.t - 0.5) / 0.9));
+    if (lo.t > 0.4) {
+      let dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
+      if (inp.auto || !r.isPlayer) dir = clamp((lo.x - r.d) / 0.5, -1, 1) * (r.isPlayer ? 1 : lo.skill);
+      r.vd += (dir * T.buikSteer - r.vd) * (1 - Math.exp(-10 * dt));
+      r.d = clamp(r.d + r.vd * dt, F.wl + 0.7, F.wr - 0.7);
+      r.footL = !!inp.l; r.footR = !!inp.r;
+    }
+    adv();
+    if (lo.t >= T.buikFrom && lo.gap < 1.5 && Math.abs(r.d - lo.x) < T.buikReach) {
+      r.lost = null; r.mode = 'race'; r.inv = T.invTime * 0.6; r.vd = 0; r.crashShort = false; r.ev.push('gepakt');
+    } else if (lo.t >= T.crashTime + T.buikExtra) { r.lost = null; r.vd = 0; r.crashT = 99; }   // gemist: de gewone afloop hieronder (slee teruggebracht, in de shortcut opnieuw kiezen)
+  } else if (r.mode === 'crash') {
     r.crashT += dt; r.time += dt;
     r.v += (T.crashSlide - r.v) * (1 - Math.exp(-2.5 * dt));
     const fall = r.crashCause === 'afgrond' || r.crashCause === 'ravijn', m = Math.min(2.2, (F.wr - F.wl) * 0.3);

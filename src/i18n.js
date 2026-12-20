@@ -119,6 +119,7 @@ const EN = {
  "Sterren": "Stars", "Elke piste heeft 3 sterren: eindig in de top 3, haal het pistedoel en win de race.": "Every piste has 3 stars: finish in the top 3, reach the piste goal and win the race.",
  "nieuwe kleuren": "new colours", "Nieuwe kleuren: {0}!": "New colours: {0}!", "Nog {0} ster voor deze kleur.": "{0} more star for this colour.", "Nog {0} sterren voor deze kleur.": "{0} more stars for this colour.",
  "TERUG": "BACK",
+ "PAK JE SLEE!": "GRAB YOUR SLED!", "stuur erachteraan": "steer after it", "HEBBES!": "GOT IT!",
  "Kies een kamer": "Pick a room",
  "CODE INTIKKEN": "ENTER CODE",
  "NIEUWE KAMER": "NEW ROOM",
