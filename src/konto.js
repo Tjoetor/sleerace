@@ -135,8 +135,8 @@ export function kontoScherm(host, { t, nameOk, cleanName, logo }) {
     <h3 class="kH hide"></h3>
     <div class="kTabs"><button data-k="nieuw">${t('NIEUW ACCOUNT')}</button><button data-k="in">${t('INLOGGEN')}</button></div>
     <div class="kNames hide"></div>
-    <label for="kName">${t('Naam')}</label><input id="kName" maxlength="12" autocomplete="username" autocapitalize="words" spellcheck="false" placeholder="${t('bv. Lotte')}">
-    <label for="kPw" class="kPwL"></label><div class="kPw"><input id="kPw" type="password" maxlength="64" autocomplete="new-password" spellcheck="false" autocapitalize="off"><button class="ghost kEye" type="button">${t('TOON')}</button></div>
+    <label for="kName">${t('Naam')}</label><input id="kName" maxlength="12" autocomplete="username" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="${t('bv. Lotte')}">
+    <label for="kPw" class="kPwL"></label><div class="kPw"><input id="kPw" type="password" maxlength="64" autocomplete="new-password" spellcheck="false" autocapitalize="none" autocorrect="off"><button class="ghost kEye" type="button">${t('TOON')}</button></div>
     <p class="err kErr"></p><p class="ok kOk"></p>
     <button class="kGo"></button>
     <p class="sm kTip"></p>
