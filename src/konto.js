@@ -136,7 +136,7 @@ export function kontoScherm(host, { t, nameOk, cleanName, logo }) {
     <div class="kTabs"><button data-k="nieuw">${t('NIEUW ACCOUNT')}</button><button data-k="in">${t('INLOGGEN')}</button></div>
     <div class="kNames hide"></div>
     <label for="kName">${t('Naam')}</label><input id="kName" maxlength="12" autocomplete="username" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="${t('bv. Lotte')}">
-    <label for="kPw" class="kPwL"></label><div class="kPw"><input id="kPw" type="password" maxlength="64" autocomplete="new-password" spellcheck="false" autocapitalize="none" autocorrect="off"><button class="ghost kEye" type="button">${t('TOON')}</button></div>
+    <label for="kPw" class="kPwL"></label><div class="kPw"><input id="kPw" type="password" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off"><button class="ghost kEye" type="button">${t('TOON')}</button></div>
     <p class="err kErr"></p><p class="ok kOk"></p>
     <button class="kGo"></button>
     <p class="sm kTip"></p>
@@ -151,8 +151,11 @@ export function kontoScherm(host, { t, nameOk, cleanName, logo }) {
     q('.kTabs').classList.toggle('hide', reset); q('.kH').classList.toggle('hide', !reset); q('.kNames').classList.toggle('hide', !reset);
     q('.kH').textContent = t('Wachtwoord resetten');
     q('.kPwL').textContent = reset ? t('Nieuw wachtwoord') : t('Wachtwoord');
-    pw.autocomplete = mode === 'in' ? 'current-password' : 'new-password';
-    if (reset) pw.type = 'text';
+    // Nieuw account: het wachtwoord staat zichtbaar en zonder 'new-password', anders vult de iPhone zelf een sterk wachtwoord in
+    // (gele balk) en klopt het wachtwoord dat je onthoudt niet. Inloggen: verborgen, de sleutelhanger mag invullen.
+    pw.autocomplete = mode === 'in' ? 'current-password' : 'off';
+    pw.type = mode === 'in' ? 'password' : 'text';
+    q('.kEye').classList.toggle('hide', mode !== 'in'); q('.kEye').textContent = t('TOON');
     go.textContent = reset ? t('ZET NIEUW WACHTWOORD') : mode === 'in' ? t('INLOGGEN') : t('MAAK ACCOUNT');
     q('.kTip').textContent = reset ? t('Tik een naam aan of tik hem in. De speler logt daarna in met het nieuwe wachtwoord.')
       : mode === 'in' ? t('Wachtwoord vergeten? Vraag Papandy om een nieuw.')
@@ -182,7 +185,7 @@ export function kontoScherm(host, { t, nameOk, cleanName, logo }) {
   q('.kLater').addEventListener('click', () => { name.blur(); pw.blur(); window.scrollTo(0, 0); if (api.onClose) api.onClose(inGame || mode === 'reset'); });
   // mode: 'nieuw', 'in' of 'reset'; fromGame: geopend vanuit Instellingen (dan is "terug" gewoon terug naar het spel)
   api.open = (m, fromGame, msg) => {
-    mode = m; inGame = !!fromGame; err.textContent = msg || ''; ok.textContent = ''; pw.value = ''; pw.type = 'password'; q('.kEye').textContent = t('TOON');
+    mode = m; inGame = !!fromGame; err.textContent = msg || ''; ok.textContent = ''; pw.value = '';
     name.value = m === 'reset' ? '' : (konto.me && konto.me.name) || cleanName(get('sleerace.naam') || '');
     q('.kNames').innerHTML = '';
     if (m === 'reset') konto.list().then((l) => { q('.kNames').innerHTML = ''; for (const a of l) { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.name; q('.kNames').appendChild(b); } }).catch((e) => { err.textContent = t(e.message); });
