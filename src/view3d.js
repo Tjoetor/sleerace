@@ -1668,7 +1668,7 @@ export function createView(canvas, W) {
       let want = (down[0] && down[1]) || r.braking ? 'B' : down[0] ? 'L' : down[1] ? 'R' : 'S';
       if (r.mode === 'crash') {
         const u = r.crashT / (r.crashDur || 2), fall = r.crashCause === 'afgrond' || r.crashCause === 'ravijn';
-        if (r.lost && o.pose.X) want = r.lost.t < 0.4 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : LIEPOSE[Math.floor(r.crashT / 0.19) % 4]; else
+        if (r.hitch) want = 'S'; else if (r.lost && o.pose.X) want = r.lost.t < 0.4 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : LIEPOSE[Math.floor(r.crashT / 0.19) % 4]; else
         want = !o.pose.X ? 'S' : fall || u < 0.5 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : u < 0.84 ? LIEPOSE[Math.floor(r.crashT / 0.19) % 4] : 'S';
       }
       if (want !== o.poseNow) { for (const key in o.pose) o.pose[key].visible = key === want; o.poseNow = want; }
@@ -1723,8 +1723,10 @@ export function createView(canvas, W) {
     o.wasAir = r.air; o.wasMode = r.mode;
     // crash: figuur tuimelt van de slee, slee glijdt door
     const f = o.fig;
-    o.sled.position.x = 0; o.sled.position.z = 0;
-    if (r.mode === 'crash' && r.lost && o.pose && o.pose.X) {
+    o.sled.position.x = 0; o.sled.position.z = 0; if (o.noSled) { o.sled.visible = true; o.noSled = false; }
+    if (r.mode === 'crash' && r.hitch) {   // achterop: het kind zit laag achter op de slee voor hem, zijn eigen slee is even weg
+      f.position.set(0, 0.2, 0.15); f.rotation.set(0.12, 0, Math.sin(r.crashT * 11) * 0.05); o.sled.visible = false; o.noSled = true; o.ragBack = 1; if (o.ragP) o.ragP.set(0, 0.2, 0);
+    } else if (r.mode === 'crash' && r.lost && o.pose && o.pose.X) {
       // Slee kwijt (20 dec): het kind tuimelt van de slee en glijdt plat op zijn buik; de slee glijdt los voor hem uit (r.lost uit de sim) tot hij ze pakt.
       const lo = r.lost, seat = o.seat, LIE = 0.15, q = clamp(lo.t / 0.4, 0, 1), e = Math.sin(q * Math.PI / 2);
       f.position.set(seat.x, lerp(0.06 + seat.y, LIE, q) + 4 * 0.5 * q * (1 - q), seat.z);

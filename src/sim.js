@@ -45,7 +45,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
 function startCrash(r, cause, dir) {
   r.mode = 'crash'; r.crashT = 0; r.crashCause = cause; r.crashDir = dir; r.crashes++;
   // Slee kwijt (20 dec, uit Sleddor): bij een botsing of een slechte landing schiet de slee door en glij je op je buik erachteraan (zie stepRacer).
-  r.lost = null; r.lostNew = cause === 'wand' || cause === 'boom' || cause === 'landing';
+  r.hitch = null; r.lost = null; r.lostNew = cause === 'wand' || cause === 'boom' || cause === 'landing';
   r.crashShort = r.path === 1;
   r.vd = 0; r.air = false; r.h = 0; r.vh = 0; r.sliding = false; r.slideT = 0; r.boost = 0; r.boosting = false; r.wob = 0;
   r.shove = 0; r.spin = 0; r.trick = false; r.trickArm = false; r.draft = 0; r.sw = null;
@@ -122,7 +122,9 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // Slee kwijt: de slee schiet een paar meter vooruit en zwalkt weg van waar je botste, daarna zakt ze terug tot vlak voor je. Jij glijdt op je buik
     // en stuurt met je voeten. Lig je achter de slee als ze bij je is, dan zit je er meteen weer op, met meer vaart dan na een gewone crash.
     // Mis je ze, dan brengt de piste ze terug zoals vroeger (iets later dan een gewone crash).
-    const lo = r.lost; lo.t += dt; r.crashT += dt; r.time += dt; r.crashDur = T.crashTime + T.buikExtra;
+    const lo = r.lost; r.crashT += dt; r.time += dt; r.crashDur = T.crashTime + T.buikExtra;
+    if (r.hitch) adv(); else {   // achterop een andere slee: stepRace zet je elke stap achter die slee
+    lo.t += dt;
     r.v += (T.buikV - r.v) * (1 - Math.exp(-1.8 * dt));
     const k = clamp(lo.t / 1.1, 0, 1), e = k * k * (3 - 2 * k);
     lo.x = clamp(lo.d0 - lo.dir * T.buikDrift * e + Math.sin(lo.t * 2.3 + lo.ph) * 0.7 * e, F.wl + 1.2, F.wr - 1.2);
@@ -138,6 +140,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (lo.t >= T.buikFrom && lo.gap < 1.5 && Math.abs(r.d - lo.x) < T.buikReach) {
       r.lost = null; r.mode = 'race'; r.inv = T.invTime * 0.6; r.vd = 0; r.crashShort = false; r.ev.push('gepakt');
     } else if (lo.t >= T.crashTime + T.buikExtra) { r.lost = null; r.vd = 0; r.crashT = 99; }   // gemist: de gewone afloop hieronder (slee teruggebracht, in de shortcut opnieuw kiezen)
+    }
   } else if (r.mode === 'crash') {
     r.crashT += dt; r.time += dt;
     r.v += (T.crashSlide - r.v) * (1 - Math.exp(-2.5 * dt));
@@ -827,6 +830,21 @@ export function stepRace(R, inp, dt, T, S, t) {
       stepRacer(r, arenaPilot(R, r, T, dt), dt, W, T, S); continue; }   // sneeuwbalfeest: geen elastiek, iedereen glijdt even snel rond
     stepRacer(r, autopilot(r, W, T, r.ai), dt, W, T, S);
     if (r.ev.includes('finish')) r.finishT = R.net ? r.time : t;   // online telt ieders eigen racetijd: zo staat op elk toestel dezelfde volgorde, en ze klopt met de tijden in de uitslag
+  }
+  // Achterop (20 dec, uit Sleddor): lig je op je buik en komt er een slee vlak voor je langs, dan grijp je ze vast en lift je mee.
+  // Na T.liftTime s (of als die slee crasht) spring je over op je eigen slee, iets sneller dan je lift.
+  if (T.lift >= 0.5) for (const r of R.racers) {
+    if (r.remote || r.mode !== 'crash' || !r.lost) continue;
+    if (r.hitch) {
+      const f = R.racers.find((x) => x.id === r.hitch.id), h = r.hitch; h.t += dt;
+      if (f && f.mode === 'race' && !f.finished && f.path === r.path && h.t < T.liftTime) { r.s = f.s - 1.25; r.d = f.d; r.v = f.v; r.vd = 0; continue; }
+      r.hitch = null; r.lost = null; r.mode = 'race'; r.inv = T.invTime * 0.6; r.v = Math.max(r.v, (f ? f.v : r.v) + T.liftKick); r.d += (r.d > 0 ? -1 : 1) * 1.1; r.crashShort = false; r.ev.push('gepakt'); continue;
+    }
+    if (!r.isPlayer || r.lost.t < 0.5) continue;
+    for (const f of R.racers) {
+      if (f === r || f.mode !== 'race' || f.air || f.path !== r.path || f.finished) continue;
+      const ds = f.s - r.s; if (ds > 0.2 && ds < 2.6 && Math.abs(f.d - r.d) < 1.0) { r.hitch = { id: f.id, t: 0 }; r.ev.push('achterop'); break; }
+    }
   }
   // sleeën duwen elkaar zacht opzij (echt duwen komt later)
   if (R.racers.length > 1) {
