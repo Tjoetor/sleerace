@@ -8,6 +8,7 @@ import { t } from './i18n.js';
 export const GOALS = {
   boost: ['pad', 6], flachau: ['short', 1], bob: ['boost', 3], dorp: ['item', 5], ijsgrot: ['short', 1],
   lawine: ['lawine', 1], nacht: ['draft', 5], vlieg: ['trick', 2], duwgraat: ['push', 8], muur: ['boost', 4],
+  noord: ['boost', 3], japan: ['item', 5], vulkaan: ['push', 6],   // 20 dec: Lapland, Japan, Vulkaan
 };
 // soort -> [volle zin, kort voor de teller tijdens de race, kort voor het eindscherm]; EV = de gebeurtenis van de slee die telt
 const TXT = {

@@ -1,0 +1,64 @@
+// Prijzenkast (20 dec, uit Sleddor): grappige prestaties die je verdient door te spelen. Niets te koop, niets te verliezen: een prijs blijft,
+// en geen enkele maakt je slee sneller. Bewaard per toestel in localStorage sleerace.prijzen = { won: { id: 1 }, n: { teller: aantal }, p: [pistes] }
+// (de accounts sturen een kopie naar de server, zoals alle sleutels 'sleerace.*').
+import { t } from './i18n.js';
+
+const KEY = 'sleerace.prijzen';
+export const WERELDEN = ['noord', 'japan', 'vulkaan'];
+// [id, naam, hoe, teller (optioneel), doel]
+export const PRIJZEN = [
+  ['eerste', 'Eerste afdaling', 'Kom één keer over de finish.'],
+  ['winst', 'Eerste overwinning', 'Win een race.'],
+  ['comeback', 'Van laatste naar eerste', 'Lig ergens laatste en win toch.'],
+  ['schoon', 'Foutloos', 'Win zonder één crash.'],
+  ['raket', 'Raket', 'Haal 150 km/u.'],
+  ['vlieger', 'Vliegenier', 'Spring 100 meter ver.'],
+  ['duwer', 'Bergbewaker', 'Duw 10 sleeën van de berg.', 'duw', 10],
+  ['werper', 'Scherpschutter', 'Raak 10 sleeën met een sneeuwbal.', 'raak', 10],
+  ['vanger', 'Sleevanger', 'Pak 5 keer je weggeschoten slee terug.', 'gepakt', 5],
+  ['lifter', 'Liftje', 'Lift 3 keer mee achterop een andere slee.', 'achterop', 3],
+  ['durfal', 'Durfal', 'Neem 10 keer de shortcut.', 'short', 10],
+  ['spook', 'Spookjager', 'Versla je eigen spookrit.'],
+  ['duel', 'Uitdaging gewonnen', 'Versla de rit die een vriend je stuurde.'],
+  ['beker', 'Bekerwinnaar', 'Win een beker in het kampioenschap.'],
+  ['reiziger', 'Wereldreiziger', 'Finish in Lapland, Japan en op de Vulkaan.', 'werelden', 3],
+  ['kenner', 'Pistekenner', 'Finish op elke piste.', 'pistes', 0],
+];
+const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o === 'object') return { won: o.won && typeof o.won === 'object' ? o.won : {}, n: o.n && typeof o.n === 'object' ? o.n : {}, p: Array.isArray(o.p) ? o.p : [] }; } catch (e) { /* kapot */ } return { won: {}, n: {}, p: [] }; };
+const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* geen opslag */ } };
+const count = (o, k, ids) => (k === 'werelden' ? WERELDEN.filter((w) => o.p.includes(w)).length : k === 'pistes' ? o.p.filter((p) => ids.includes(p)).length : o.n[k] || 0);
+
+// raceIds: alle racepistes (voor Pistekenner). Tijdens een race: ev(naam) bij elke gebeurtenis van de speler; aan de finish: einde(ctx).
+export function createPrijzen(raceIds) {
+  const ids = () => (typeof raceIds === 'function' ? raceIds() : raceIds), doel = (id, g) => (id === 'kenner' ? ids().length : g);
+  let race = null;
+  return {
+    start() { race = { duw: 0, raak: 0, gepakt: 0, achterop: 0, laatst: false }; },
+    ev(e) { if (!race) return; if (e === 'pushOff') race.duw++; else if (e === 'raak') race.raak++; else if (e === 'gepakt') race.gepakt++; else if (e === 'achterop') race.achterop++; },
+    // elk beeld tijdens de race: lag je ergens laatste (voor Van laatste naar eerste)
+    plaats(rank, of, sec) { if (race && sec > 3 && of > 2 && rank >= of) race.laatst = true; },
+    // ctx: { piste, place, of, finished, crashes, topKmh, jump, short, spook: spookEnd, cupWon }. Geeft de namen van de nieuwe prijzen.
+    einde(c) {
+      if (!race) return [];
+      const o = load(), r = race, fresh = []; race = null;
+      for (const k of ['duw', 'raak', 'gepakt', 'achterop']) o.n[k] = (o.n[k] || 0) + r[k];
+      if (c.short) o.n.short = (o.n.short || 0) + 1;
+      if (c.finished && c.piste && !o.p.includes(c.piste)) o.p.push(c.piste);
+      const won = c.finished && c.place === 1 && c.of > 1;
+      const now = { eerste: c.finished, winst: won, comeback: won && r.laatst, schoon: won && !c.crashes, raket: c.topKmh >= 150, vlieger: c.jump >= 100,
+        spook: !!(c.spook && c.spook.versla && !c.spook.duel), duel: !!(c.spook && c.spook.versla && c.spook.duel), beker: !!c.cupWon };
+      for (const [id, naam, , k, g] of PRIJZEN) {
+        if (o.won[id]) continue;
+        if (k ? count(o, k, ids()) >= doel(id, g) : now[id]) { o.won[id] = Date.now(); fresh.push(t(naam)); }
+      }
+      save(o); return fresh;
+    },
+    // één prijs los geven (de beker: pas bekend na de laatste race van het kampioenschap)
+    geef(id) { const o = load(), pr = PRIJZEN.find((x) => x[0] === id); if (!pr || o.won[id]) return null; o.won[id] = Date.now(); save(o); return t(pr[1]); },
+    aantal: () => { const o = load(); return PRIJZEN.filter(([id]) => o.won[id]).length; },
+    rijen() {
+      const o = load();
+      return PRIJZEN.map(([id, naam, hoe, k, g]) => ({ id, naam: t(naam), hoe: t(hoe), won: !!o.won[id], stand: k && !o.won[id] ? Math.min(doel(id, g), count(o, k, ids())) + '/' + doel(id, g) : '' }));
+    },
+  };
+}

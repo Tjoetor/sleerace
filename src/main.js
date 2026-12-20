@@ -16,6 +16,7 @@ import { createInput } from './input.js';
 import { createHud, fmtTime } from './hud.js';
 import { createCoach } from './coach.js';
 import { createSpook } from './spook.js';
+import { createPrijzen } from './prijzen.js';
 import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, GOALS, starsOf, totalStars, MAX as STAR_MAX, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
@@ -85,6 +86,9 @@ for (const r of R.racers) view.addRider(r);
 const spook = !ONLINE && !W.free && !W.arena ? createSpook(W) : null; if (spook) { R.ghost = spook.racer; spook.racer.name = t('SPOOK'); view.addRider(spook.racer); }
 // ---- Versla mij (20 dec, uit Sleddor): je beste rit op deze piste delen als link. Wie hem opent, rijdt dezelfde piste met jouw rit als spookslee
 // erbij, met jouw naam erboven. De rit staat op de server (sleddor-worker, /api/duel/) onder een korte code: zo blijft de WhatsApp-link kort.
+const prijs = createPrijzen(() => TRACK_IDS.filter((id) => isRace(id)));   // prijzenkast (prijzen.js)
+const prijsUi = (namen) => { const el = $('resPrijs'); el.classList.toggle('hide', !namen.length); if (namen.length) { el.innerHTML = `<b>${t(namen.length === 1 ? 'NIEUWE PRIJS!' : '{0} NIEUWE PRIJZEN!', namen.length)}</b> ` + namen.map(esc).join(' · '); snd.ev('starline'); } prijsTel(); };
+const prijsTel = () => { const n = prijs.aantal(); $('prijsN').textContent = n; };
 const DUEL_API = Q.get('duelapi') || 'https://sleddor.andy-636.workers.dev/api/duel/';
 let DUEL = null;   // { naam, t, p } van de uitdaging die nu meerijdt
 const duelPaint = () => { const b = $('duelBox'); if (!b) return; b.classList.toggle('hide', !DUEL); if (DUEL) b.innerHTML = t('<b>{0}</b> daagt je uit: {1} op {2}', esc(DUEL.naam), fmtTime(DUEL.t), esc(W.name)) + '<small>' + t('Druk op START en versla de blauwe slee!') + '</small>'; };
@@ -264,6 +268,7 @@ function cupFinish(pts) {
   let head = t('{0} in de race', ord(place)), extra = '';
   if (last) {
     const c = BK.cup(CUP.cup), nxt = BK.opens(c.id), dicht = !!nxt && !BK.isOpen(nxt.id, totalStars()), pos = BK.finishCup(CUP, meId);
+    if (pos === 0) { const nm = prijs.geef('beker'); if (nm) prijsUi([nm]); }
     if (pos >= 0 && pos < 3) { earn(BK.TROPHY_BONUS[pos]); head = c.naam + ': ' + BK.TROPHY[pos] + '!'; extra = `<div class="cupWin">${MEDAL(pos, true)}<span>${t('+{0} punten voor je beker', BK.TROPHY_BONUS[pos])}${dicht ? `<b class="cupOpen">${t('{0} is nu open!', nxt.naam)}</b>` : ''}</span></div>`; snd.ev('finish'); hap.ask('goed'); }
     else head = c.naam + ': ' + ord(pos + 1);
   }
@@ -338,6 +343,7 @@ function start() {
   coach.start();   // tips op het moment zelf (coach.js); tijdens het aftellen de raketstart
   goals.start(!auto && !W.free && !W.arena);
   if (vrij) { vrijPay(); vrij.start(!auto); if (!auto) vrijKaart(true); }
+  if (!auto) prijs.start(); else prijs.einde({});   // een rit van de stuurautomaat telt niet
   spookEnd = null; autoRace = auto; hud.splitOff(); if (spook) spook.start(!CUP && !auto && S.spook, !auto);   // in een beker rijdt hij niet mee, maar je rit telt wel
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
@@ -398,6 +404,7 @@ function finish() {
     if (!old || player.time < old) { newRec = true; rc[PISTE] = +player.time.toFixed(2); try { localStorage.setItem('sleerace.records', JSON.stringify(rc)); } catch (e) { /* geen opslag */ } }
     recWas = old || 0;
   }
+  prijsUi(auto || W.arena || W.free ? [] : prijs.einde({ piste: PISTE, place, of: R.racers.length, finished: player.finished, crashes: player.crashes, topKmh: player.topV * 3.6, jump: player.bestJump || 0, short: usedShort, spook: spookEnd }));
   if (CUP && !W.arena) return cupFinish(pts);
   if (W.arena && !ONLINE) return feestEind(pts);
   if (W.free && !ONLINE) {   // free ride (trickrun, 17 dec): het eindscherm telt je trickpunten en toont je medaille; je record is je hoogste score
@@ -450,6 +457,15 @@ const startAll = () => {
 };
 $('go').addEventListener('click', startAll);
 $('duelBtn').addEventListener('click', duelShare);
+// prijzenkast: de knop met de beker bovenaan het startscherm, een venster met alle prijzen (gewonnen in goud, de rest met hoe en hoe ver)
+function prijsOpen() {
+  const rows = prijs.rijen(), n = rows.filter((r) => r.won).length;
+  $('prijsSub').textContent = t('{0} van {1} gewonnen. Ze blijven voor altijd, en geen enkele maakt je sneller.', n, rows.length);
+  $('prijsList').innerHTML = rows.map((r) => `<div class="pz${r.won ? ' won' : ''}"><i>${r.won ? '🏆' : '🔒'}</i><b>${esc(r.naam)}</b><small>${esc(r.hoe)}</small>${r.stand ? `<em>${r.stand}</em>` : ''}</div>`).join('');
+  $('prijsPop').classList.remove('hide');
+}
+$('prijsBtn').addEventListener('click', prijsOpen); $('prijsOk').addEventListener('click', () => $('prijsPop').classList.add('hide'));
+prijsTel();
 { const b = $('snd'), paint = () => { b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/>' + (snd.isOn() ? '<path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + '</svg>'; }; b.addEventListener('click', () => { snd.setOn(!snd.isOn()); paint(); if (snd.isOn()) snd.ev('item'); }); paint(); }
 $('again').addEventListener('click', startAll);
 $('uitBack').addEventListener('click', () => toRoom());
@@ -1044,10 +1060,10 @@ function tick(dt) {
       else { spook.step(player); if (state === 'race') { const sd = spook.split(player); if (sd != null) hud.split(t('SPOOK {0}', spookTxt(sd)), sd <= 0); } }
     }
     if (state === 'race' && !W.arena && !W.free) {   // iemand ingehaald (één plaats beter dan net): alleen voor de ho-ho-ho van het kerstmanpak
-      if (player.rank < (player.rankWas || 99) && raceT > 4) snd.ev('inhaal'); player.rankWas = player.rank;
+      if (player.rank < (player.rankWas || 99) && raceT > 4) snd.ev('inhaal'); player.rankWas = player.rank; prijs.plaats(player.rank, R.racers.length, raceT);
     } else player.rankWas = 99;
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
-      snd.ev(ev); coach.ev(ev, player); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); } if (vrij) vrij.ev(ev);
+      snd.ev(ev); coach.ev(ev, player); prijs.ev(ev); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); } if (vrij) vrij.ev(ev);
       if (ev === 'crash') { if (player.crashCause === 'landing') hud.banner(t('NIET GELOST!'), 1.4, 'crash', t('los je duimen vóór de landing')); else if (player.lostNew || player.lost) hud.banner(t('PAK JE SLEE!'), 1.3, 'crash', t('stuur erachteraan')); else hud.banner(t('CRASH!'), 1.2, 'crash'); }
       else if (ev === 'achterop') hud.banner(t('ACHTEROP!'), 1.0, 'go');
       else if (ev === 'gepakt') hud.banner(t('HEBBES!'), 0.9, 'go');
