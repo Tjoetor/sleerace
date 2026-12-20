@@ -37,6 +37,7 @@ export const DEFAULTS = {
   crashTime: 2.0, invTime: 1.5, respawnV: 9, crashSlide: 4,
   // slee kwijt (20 dec): 1 = aan. Op je buik glij je door met buikV (m/s) en stuur je met buikSteer (m/s opzij); de slee schiet buikGap m vooruit en
   // zwalkt buikDrift m opzij; pakken kan vanaf buikFrom s als je binnen buikReach m achter de slee ligt; mis = buikExtra s later dan een gewone crash.
+  ijsGrip: 0.3,       // op een bevroren meer reageert de slee zoveel trager op sturen (1 = gewoon)
   lift: 1, liftTime: 2.2, liftKick: 3,   // achterop een andere slee: 1 = aan, zo lang lift je mee (s), zoveel sneller spring je over (m/s)
   buik: 1, buikV: 11, buikSteer: 5.5, buikDrift: 2.4, buikGap: 5, buikFrom: 0.8, buikReach: 0.9, buikExtra: 0.6,
   jumpK: 0.3, jumpBoost: 1.5, grav: 16, airSteer: 0.3,

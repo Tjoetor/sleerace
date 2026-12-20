@@ -844,6 +844,15 @@ export function createView(canvas, W) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       const st = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85, depthWrite: false }));
       st.renderOrder = -9; st.frustumCulled = false; sky.add(st); }
+    // noorderlicht (Lapland): een band van groen en paars licht rond de hemel die traag golft, en een iets lichtere nacht met een groene zweem
+    if (W.aurora) {
+      if (hemi0) { hemi0.intensity = 0.5; hemi0.color.setHex(0x74cfae); }
+      const au = { uT: { value: 0 } };
+      const am = new THREE.Mesh(new THREE.CylinderGeometry(15000, 15000, 9000, 96, 1, true), new THREE.ShaderMaterial({ uniforms: au, side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec2 vUv; uniform float uT; void main(){ float x = vUv.x * 6.2832; float w = sin(x * 3.0 + uT * 0.11) * 0.5 + sin(x * 7.0 - uT * 0.07) * 0.25; float y = vUv.y - 0.18 - w * 0.12; float band = smoothstep(0.0, 0.07, y) * pow(max(0.0, 1.0 - y / 0.7), 2.2); float rays = 0.55 + 0.45 * sin(x * 61.0 + sin(x * 9.0 + uT * 0.3) * 3.0 + uT * 0.5); float env = 0.35 + 0.65 * smoothstep(-0.2, 0.6, sin(x * 2.0 + uT * 0.05) + 0.4 * sin(x * 5.0 - uT * 0.08)); vec3 c = mix(vec3(0.15, 1.0, 0.5), vec3(0.6, 0.25, 1.0), smoothstep(0.1, 0.6, y)); gl_FragColor = vec4(c * band * rays * env * 0.9, 1.0); }' }));
+      am.position.y = 5200; am.renderOrder = -8; am.frustumCulled = false; am.onBeforeRender = () => { au.uT.value = performance.now() / 1000; }; sky.add(am);
+    }
     // koplamp
     headlamp = new THREE.SpotLight(0xfff1d6, 260, 130, 0.55, 0.6, 1.4); headlamp.castShadow = false; scene.add(headlamp, headlamp.target);
     // fakkels: om de 22 m aan beide kanten, om en om verschoven
@@ -905,11 +914,14 @@ export function createView(canvas, W) {
   }
 
   // ---- boostplaten, poortjes en diepe sneeuw (eenvoudige vormen, in beide tekenlagen gelijk)
+  const iceMat = new THREE.MeshPhongMaterial({ color: 0x8fd6f4, emissive: 0x0d3a52, specular: 0xffffff, shininess: 90 });
   const strip = (P, s, d, w, len, h, hex) => {
     P.at(s, F); const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), lam(hex));
     m.position.set(F.x + Math.cos(F.th) * d, F.y + h / 2 + (W.rel && P === W.main ? reliefH(W, s, d) + 0.12 : 0), F.z + Math.sin(F.th) * d);
     m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); scene.add(m); return m;
   };
+  // bevroren meer (Noorderlicht): platen van blauw ijs over de hele breedte van de piste
+  for (const z of W.ijs || []) for (let sv = z.s0; sv < z.s1; sv += 4) { W.main.at(sv + 2, F); const m = strip(W.main, sv + 2, (F.wl + F.wr) / 2, F.wr - F.wl + 1.5, 4.4, 0.07, 0x7fd2f2); m.material = iceMat; m.receiveShadow = true; }
   // boostplaat (16 dec, naar still 2): een plaat van blauw ijs met een gouden rand die op de sneeuw ligt en de grond volgt (ook de duinen van de
   // free ride), met gouden pijlen die naar voren lopen en een warme gloed eromheen. Geen licht, geen schaduw: het kost het toestel bijna niets.
   const padFlow = []; let padT = 0, flowTexRef = null;

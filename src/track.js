@@ -614,6 +614,47 @@ const VRIJ_BOS = [[1310, 150, 1], [2000, 140, -1]];
 export const BERG_PIPE = { h: 2.4, flat: 1.2, back: 2.2 };   // ballonnenberg: halfpipe in de rechterbaan (hoogte, halve vlakke bodem, afloop achter de wand)
 export const PIPE = { h: 5, w: 11 };
 
+// ---------------------------------------------------------------------------
+// Noorderlicht (20 dec, Lapland, baanideeën uit Sleddor): een nachtpiste onder het noorderlicht met drie bevroren meren. Op het ijs heeft de slee
+// weinig grip: je glijdt door de bocht (zone 'ijs', zie stepRacer) en je powerslide laadt er sneller. Tussen de meren: een muur met een haarspeld
+// waar je moet remmen. Eén splitsing zoals overal.
+// ---------------------------------------------------------------------------
+const NOORD = [
+  { len: 60, c: 'blue', mark: 'start' },
+  { len: 90, turn: 35, c: 'blue', items: [45] },
+  { len: 80, c: 'red', slope: 0.45, trees: [[40, -3]] },
+  { len: 40, c: 'blue', slope: 0.12, hw: 9, warn: [[4, 0, t('IJS!')]] },
+  { len: 140, turn: -70, c: 'blue', slope: 0.14, hw: 10, zone: 'ijs', items: [70] },
+  { len: 60, c: 'blue', slope: 0.14, hw: 10, zone: 'ijs', pads: [[30, 0]] },
+  { len: 120, turn: 60, c: 'blue', slope: 0.14, hw: 10, zone: 'ijs', items: [60] },
+  { len: 50, c: 'red', slope: 0.4 },
+  { len: 36, c: 'red', slope: 0, jump: 30 },
+  { len: 80, c: 'black', slope: 0.9 },
+  { len: 40, c: 'black', slope: 0.4, warn: [[4, 0, t('REMMEN!')]] },
+  { len: 60, turn: 100, c: 'black', slope: 0.15, cliff: 'L' },
+  { len: 60, c: 'blue', slope: 0.12, items: [30] },
+  { len: 100, turn: -70, c: 'red', trees: [[30, 3], [75, -3]] },
+  { len: 60, c: 'red', zone: 'moguls' },
+  ...forkLoop(),
+  { len: 40, c: 'blue', slope: 0.12, hw: 9, warn: [[4, 0, t('IJS!')]] },
+  { len: 90, turn: 45, c: 'blue', slope: 0.14, hw: 9, zone: 'ijs', items: [45] },
+  { len: 90, turn: -80, c: 'blue', slope: 0.14, hw: 9, zone: 'ijs', gates: [[20, -2.5], [60, 2.5]] },
+  { len: 90, turn: 60, c: 'blue', slope: 0.14, hw: 9, zone: 'ijs', items: [45] },
+  { len: 70, c: 'red', slope: 0.5 },
+  { len: 36, c: 'red', slope: 0, jump: 30 },
+  { len: 90, c: 'black', slope: 1.0 },
+  { len: 40, c: 'black', slope: 0.4, warn: [[4, 0, t('REMMEN!')]] },
+  { len: 60, turn: -100, c: 'black', slope: 0.15, cliff: 'R', items: [50] },
+  { len: 60, c: 'blue', slope: 0.12 },
+  { len: 120, turn: 70, c: 'red', items: [60], trees: [[40, -3], [90, 3]] },
+  { len: 80, c: 'red', slope: 0.5 },
+  { len: 160, turn: -50, c: 'blue', slope: 0.14, hw: 10, zone: 'ijs', items: [80], pads: [[120, 0]] },
+  { len: 100, turn: 40, c: 'red', items: [50] },
+  { len: 60, c: 'red' },
+  { len: 40, c: 'blue' },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
 // Elke piste: de baan (segmenten) plus hoe de shortcut eruitziet. buildWorld(id) bouwt er één; de rest van het spel leest alleen W.
@@ -662,6 +703,11 @@ Object.assign(TRACKS, {
   dorp: {
     name: t('Dorpsafdaling'), btn: t('Dorp'), sub: t('straatjes, trappen en over de daken'), hook: t('door het dorp, over het plein'),
     course: DORP,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  noord: {
+    name: t('Noorderlicht'), btn: t('Noorderlicht'), sub: t('Lapland: bevroren meren onder het noorderlicht'), hook: t('glij door de bocht op het ijs'), night: true, aurora: true,
+    course: NOORD,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   boost: {
@@ -935,6 +981,7 @@ export function buildWorld(id = 'flachau') {
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
+    aurora: !!TR.aurora, ijs: zones.filter((z) => z.kind === 'ijs').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),   // bevroren meren: weinig grip
     night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1, lane: z.lane })), rel: free || !!TR.berg,   // rel: de piste heeft eigen vormen (reliefH): free ride en de ballonnenberg
     massa: !!TR.massa,
     spel: TR.spel || null,   // feestspel in de ring: null = sneeuwbalfeest, 'koning' of 'jacht'

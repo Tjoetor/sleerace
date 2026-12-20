@@ -235,6 +235,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // ijsplek: even geen sturing, de slee tolt één keer rond (zelfde draai als een trick, dus ook te zien op de andere toestellen)
     if (r.ice > 0) { r.ice -= dt; steer = Math.sin(r.time * 9) * 0.7; r.spin = r.ice > 0 ? 1 - r.ice / T.iceTime : 0; }
     if (r.shove > 0) steer *= 0.25;   // net geduwd: even geen grip
+    // bevroren meer (Noorderlicht): de slee heeft weinig grip en glijdt door de bocht
+    r.onIce = false; if (W.ijs && W.ijs.length && r.path === 0 && !r.air) for (const z of W.ijs) if (r.s > z.s0 && r.s < z.s1) { r.onIce = true; break; }
 
     // powerslide: voet lang houden in de bocht laadt de boost; loslaten = boost
     if (STAGE >= 2) {
@@ -313,7 +315,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (W.arena && braking) r.v = Math.max(r.v, (W.spel === 'koning' ? KONING.VMIN : FEEST.VMIN) / 3.6);   // sneeuwbalfeest: remmen vertraagt, maar stilstaan kan niet
     if (r.v > r.topV) r.topV = r.v;
     // Remmen zet de slee meteen recht (3x zo snel als bij sturen).
-    r.vd += (vdT - r.vd) * (1 - Math.exp(-(r.shove > 0 ? 1.2 : T.steerResp * (braking && steer === 0 ? 3 : 1)) * dt));
+    r.vd += (vdT - r.vd) * (1 - Math.exp(-(r.shove > 0 ? 1.2 : T.steerResp * (r.onIce ? T.ijsGrip : 1) * (braking && steer === 0 ? 3 : 1)) * dt));
     r.d += r.vd * dt;
     adv();
 
