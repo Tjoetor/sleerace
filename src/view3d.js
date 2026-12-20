@@ -831,6 +831,16 @@ export function createView(canvas, W) {
 
   // ---------- Nachtpiste (8 dec): donkere lucht met sterren en een maan, mist die alles verder dan een bocht inslikt,
   // een koplamp die met de camera meedraait en fakkels langs de piste (vlam + gloed op de sneeuw, geen echte lampen: dat blijft vlot op een iPad)
+  // ---------- werelden (20 dec, uit Sleddor): een eigen lucht en licht per wereld, op dezelfde bergen ----------
+  if (W.mood === 'japan') {   // Japan: een roze ochtend
+    HAZE.setHex(0xf2cbd9); scene.fog.color.copy(HAZE); const u = sky.material.uniforms;
+    u.cHor.value = new THREE.Color(0xffb9c9); u.cMid.value.setHex(0xf0a8d2); u.cZen.value.setHex(0x7a6fd2); u.uPanoTint.value.setRGB(1.0, 0.84, 0.92); sun.color.setHex(0xffddd2);
+  }
+  if (W.mood === 'vulkaan') {   // Vulkaan: schemer onder een gloeiende lucht
+    HAZE.setHex(0x54262a); scene.fog.color.copy(HAZE); scene.fog.density = 0.0011; const u = sky.material.uniforms;
+    u.cHor.value = new THREE.Color(0xff6a1e); u.cMid.value.setHex(0x7c2434); u.cZen.value.setHex(0x1b0e1c); u.uWarm.value = 0.6; u.uPanoTint.value.setRGB(0.6, 0.32, 0.3); sun.color.setHex(0xff9a5c); sun.intensity *= 0.85;
+    scene.traverse((o) => { if (o.isHemisphereLight) { o.color.setHex(0xffa27a); o.groundColor.setHex(0x3a1a20); o.intensity *= 0.8; } });
+  }
   let headlamp = null, hemi0 = null;
   if (W.night) {
     HAZE.setHex(0x101a33); scene.fog.color.copy(HAZE); scene.fog.density = 0.0034;
@@ -922,6 +932,17 @@ export function createView(canvas, W) {
   };
   // bevroren meer (Noorderlicht): platen van blauw ijs over de hele breedte van de piste
   for (const z of W.ijs || []) for (let sv = z.s0; sv < z.s1; sv += 4) { W.main.at(sv + 2, F); const m = strip(W.main, sv + 2, (F.wl + F.wr) / 2, F.wr - F.wl + 1.5, 4.4, 0.07, 0x7fd2f2); m.material = iceMat; m.receiveShadow = true; }
+  // Japan: rode poorten over de piste. De palen staan buiten de rand, de balken hangen 5 m hoog: je rijdt er altijd onderdoor.
+  for (const sv of W.torii || []) {
+    W.main.at(sv, F); const wl = F.wl - 1.1, wr = F.wr + 1.1, mid = (wl + wr) / 2, w = wr - wl, RED = 0xd23a2e;
+    strip(W.main, sv, wl, 0.6, 0.6, 6.2, RED); strip(W.main, sv, wr, 0.6, 0.6, 6.2, RED);
+    strip(W.main, sv, mid, w + 0.8, 0.5, 0.45, RED).position.y += 4.6;
+    strip(W.main, sv, mid, w + 3.2, 0.7, 0.55, RED).position.y += 5.7;
+    strip(W.main, sv, mid, w + 3.8, 0.9, 0.25, 0x23191c).position.y += 6.25;
+  }
+  // Vulkaan: een stroom gloeiende lava langs beide randen van de piste (buiten de baan: je kan er niet in rijden)
+  if (W.lava && W.lava.length) { const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff7a1a, fog: false });
+    for (const z of W.lava) for (let sv = z.s0; sv < z.s1; sv += 4) { W.main.at(sv + 2, F); for (const d of [F.wl - 1.9, F.wr + 1.9]) { const m = strip(W.main, sv + 2, d, 2.2 + Math.sin(sv * 0.37 + d) * 0.6, 4.4, 1.3, 0xff7a1a); m.material = lavaMat; } } }
   // boostplaat (16 dec, naar still 2): een plaat van blauw ijs met een gouden rand die op de sneeuw ligt en de grond volgt (ook de duinen van de
   // free ride), met gouden pijlen die naar voren lopen en een warme gloed eromheen. Geen licht, geen schaduw: het kost het toestel bijna niets.
   const padFlow = []; let padT = 0, flowTexRef = null;

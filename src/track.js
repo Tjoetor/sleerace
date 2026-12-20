@@ -70,6 +70,7 @@ function build(segs, start) {
     if (g.gap) { const o = g.big ? 10 : 4; gaps.push({ s0: s + g.jump + o, s1: s + g.jump + o + g.gap }); }   // ravijn vlak achter de lip van de schans (een reuzenschans is langer)
     // grot en optakeling: aansluitende segmenten vormen één stuk (een grot van 1 km is één buis, zonder naden)
     if (g.trap) stairs.push({ s0: s + 2, s1: s + n * DS - 2 });   // trap: treden van steen, je stuitert ervan af
+    for (const o of g.torii || []) zones.push({ kind: 'torii', s0: s + o, s1: s + o });   // Japan: een rode poort over de piste
     if (g.brug != null) overpasses.push({ s: s + g.brug });       // stenen brug over de piste: je rijdt eronderdoor
     for (const [flag, list] of [[g.cave, caves], [g.lift, lifts], [g.goot, chutes], [g.dorp, dorp], [g.air, airs], [g.zacht, softs]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01 && last.v === (typeof flag === 'number' ? flag : null)) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS, v: typeof flag === 'number' ? flag : null }); }   // lift: true of een snelheid (km/u); air: daar vlieg je (kanon), geen piste; zacht: verse sneeuw die remt
     if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2), lane: g.lane || null, div: g.div || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
@@ -649,8 +650,120 @@ const NOORD = [
   { len: 120, turn: 70, c: 'red', items: [60], trees: [[40, -3], [90, 3]] },
   { len: 80, c: 'red', slope: 0.5 },
   { len: 160, turn: -50, c: 'blue', slope: 0.14, hw: 10, zone: 'ijs', items: [80], pads: [[120, 0]] },
+  { len: 70, c: 'red', slope: 0.5 },
+  { len: 110, turn: 60, c: 'red', bank: 0.3, items: [55] },
+  { len: 36, c: 'red', slope: 0, jump: 30 },
+  { len: 90, c: 'black', slope: 1.0 },
+  { len: 40, c: 'black', slope: 0.4, warn: [[4, 0, t('REMMEN!')]] },
+  { len: 60, turn: -100, c: 'black', slope: 0.15, cliff: 'R' },
+  { len: 60, c: 'blue', slope: 0.12, items: [30] },
+  { len: 40, c: 'blue', slope: 0.12, hw: 9, warn: [[4, 0, t('IJS!')]] },
+  { len: 130, turn: 70, c: 'blue', slope: 0.14, hw: 10, zone: 'ijs', items: [65] },
+  { len: 110, turn: -60, c: 'blue', slope: 0.14, hw: 10, zone: 'ijs', gates: [[30, 2.5], [80, -2.5]] },
+  { len: 80, c: 'red', slope: 0.45, trees: [[40, 3]] },
+  { len: 100, turn: 50, c: 'red', items: [50] },
   { len: 100, turn: 40, c: 'red', items: [50] },
   { len: 60, c: 'red' },
+  { len: 40, c: 'blue' },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
+// ---------------------------------------------------------------------------
+// Kersenbloesem (20 dec, Japan): een ochtend met een roze lucht. Rode poorten (torii) over de piste, twee dorpjes met straatjes, trappen
+// en een brug, een reuzenschans over de daken, en lange snelle bochten ertussen.
+// ---------------------------------------------------------------------------
+const JAPAN = [
+  { len: 60, c: 'blue', mark: 'start' },
+  { len: 90, turn: -30, c: 'blue', items: [45], torii: [20, 50, 80] },
+  { len: 70, c: 'red', slope: 0.5 },
+  { len: 110, turn: 65, c: 'red', items: [55], trees: [[30, -3], [80, 3]] },
+  { len: 60, c: 'red', gates: [[15, -2.5], [45, 2.5]] },
+  { len: 100, turn: -55, c: 'red', bank: 0.3, items: [50] },
+  { len: 70, c: 'red', hw: 5, dorp: true, torii: [6] },
+  { len: 60, turn: 60, c: 'red', hw: 5, dorp: true, items: [30] },
+  { len: 40, c: 'red', slope: 0.5, hw: 5, dorp: true, trap: true, warn: [[0, 0, t('TRAP!')]] },
+  { len: 60, c: 'red', hw: 6, dorp: true, brug: 30 },
+  { len: 80, turn: -70, c: 'red', hw: 5, dorp: true, items: [40] },
+  { len: 56, c: 'red', slope: 0, hw: 6, dorp: true, pads: [[18, 0]], jump: 46, big: true, gap: 30, warn: [[2, 0, t('OVER DE DAKEN!')]] },
+  { len: 140, c: 'black', slope: 0.8, items: [100] },
+  { len: 90, turn: 50, c: 'red', items: [45], torii: [30, 60] },
+  { len: 60, c: 'red' },
+  ...forkLoop(),
+  { len: 80, c: 'blue', pads: [[40, 0]], torii: [10, 40, 70] },
+  { len: 120, turn: -75, c: 'red', bank: 0.3, items: [60] },
+  { len: 36, c: 'red', slope: 0, jump: 30 },
+  { len: 80, c: 'black', slope: 0.9 },
+  { len: 100, turn: 70, c: 'red', items: [50], trees: [[40, 3]] },
+  { len: 60, c: 'red', hw: 5, dorp: true, torii: [6], items: [30] },
+  { len: 50, c: 'red', slope: 0.5, hw: 5, dorp: true, trap: true, warn: [[0, 0, t('TRAP!')]] },
+  { len: 70, turn: -70, c: 'red', hw: 5, dorp: true, brug: 35 },
+  { len: 60, c: 'red', hw: 6, dorp: true, trees: [[30, 0]] },
+  { len: 90, turn: 45, c: 'red', items: [45], torii: [20, 50, 80] },
+  { len: 80, c: 'black', slope: 0.8 },
+  { len: 120, turn: -70, c: 'red', bank: 0.3, items: [60] },
+  { len: 60, c: 'red', gates: [[15, 2.5], [45, -2.5]] },
+  { len: 36, c: 'red', slope: 0, jump: 30 },
+  { len: 90, c: 'black', slope: 0.9 },
+  { len: 110, turn: 65, c: 'red', items: [55], trees: [[40, -3], [90, 3]] },
+  { len: 70, c: 'blue', pads: [[35, 0]], torii: [10, 35, 60] },
+  { len: 110, turn: -60, c: 'red', items: [55] },
+  { len: 80, c: 'red', zone: 'moguls' },
+  { len: 90, turn: 40, c: 'red', items: [45] },
+  { len: 100, turn: 55, c: 'black', items: [50] },
+  { len: 100, turn: -50, c: 'red', items: [50], trees: [[70, -3]] },
+  { len: 80, turn: 40, c: 'black', slope: 0.6 },
+  { len: 90, turn: -40, c: 'red', items: [45], torii: [30, 60] },
+  { len: 60, c: 'red', items: [30] },
+  { len: 40, c: 'blue', torii: [20] },
+  { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
+];
+
+// ---------------------------------------------------------------------------
+// Vulkaan (20 dec): schemer onder een gloeiende lucht, lava langs de randen. Steil en snel: ravijnen waar je over moet springen,
+// smalle graten met afgronden, muren met haarspelden waar je moet remmen, en een kloof met een reuzenschans.
+// ---------------------------------------------------------------------------
+const VULKAAN = [
+  { len: 60, c: 'blue', mark: 'start' },
+  { len: 80, turn: 30, c: 'red', items: [40] },
+  { len: 90, c: 'black', slope: 0.9, zone: 'lava' },
+  { len: 100, turn: -60, c: 'red', items: [50], zone: 'lava' },
+  { len: 70, c: 'red', pads: [[20, 0]], jump: 50, gap: 14, warn: [[2, 0, t('LAVA! SPRINGEN')]] },
+  { len: 80, c: 'red', items: [40] },
+  { len: 120, turn: 70, c: 'red', hw: 5, cliff: 'LR', slope: 0.4 },
+  { len: 60, c: 'blue', slope: 0.12, items: [30] },
+  { len: 36, c: 'black', slope: 0, warn: [[2, 0, t('REMMEN!')]] },
+  { len: 100, c: 'black', slope: 1.2, zone: 'lava' },
+  { len: 40, c: 'black', slope: 0.4 },
+  { len: 60, turn: -100, c: 'black', slope: 0.15, cliff: 'R' },
+  { len: 60, c: 'blue', slope: 0.12, items: [30] },
+  { len: 100, turn: 60, c: 'red', trees: [[50, -3]], zone: 'lava' },
+  { len: 60, c: 'red', zone: 'moguls' },
+  ...forkLoop(),
+  { len: 90, turn: -50, c: 'red', items: [45], zone: 'lava' },
+  { len: 70, c: 'red', pads: [[20, 0]], jump: 56, gap: 40, big: true, warn: [[4, 0, t('KLOOF: VOLLE BOOST!')]] },
+  { len: 150, c: 'black', slope: 0.8, items: [110] },
+  { len: 100, turn: 75, c: 'red', bank: 0.3, items: [50] },
+  { len: 36, c: 'black', slope: 0 },
+  { len: 100, c: 'black', slope: 1.15, zone: 'lava' },
+  { len: 40, c: 'black', slope: 0.4, warn: [[4, 0, t('REMMEN!')]] },
+  { len: 60, turn: 100, c: 'black', slope: 0.15, cliff: 'L', items: [50] },
+  { len: 50, c: 'blue', slope: 0.12 },
+  { len: 140, turn: -80, c: 'black', slope: 0.6, hw: 5, cliff: 'LR' },
+  { len: 70, c: 'red', jump: 30, gap: 16, pads: [[12, 0]] },
+  { len: 80, c: 'red', items: [40] },
+  { len: 100, turn: -60, c: 'red', items: [50], zone: 'lava' },
+  { len: 80, c: 'black', slope: 0.9 },
+  { len: 110, turn: 70, c: 'red', bank: 0.3, items: [55] },
+  { len: 70, c: 'red', pads: [[20, 0]], jump: 50, gap: 14, warn: [[2, 0, t('LAVA! SPRINGEN')]] },
+  { len: 80, c: 'red', items: [40] },
+  { len: 130, turn: -75, c: 'black', slope: 0.5, hw: 5, cliff: 'LR' },
+  { len: 60, c: 'blue', slope: 0.12, items: [30] },
+  { len: 100, turn: 60, c: 'red', zone: 'lava', trees: [[50, 3]] },
+  { len: 60, c: 'red', zone: 'moguls' },
+  { len: 90, turn: -40, c: 'red', items: [45] },
+  { len: 110, turn: 55, c: 'red', items: [55], zone: 'lava' },
+  { len: 100, turn: -45, c: 'red', items: [50] },
+  { len: 60, c: 'red', items: [30] },
   { len: 40, c: 'blue' },
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
 ];
@@ -709,6 +822,16 @@ Object.assign(TRACKS, {
     name: t('Noorderlicht'), btn: t('Noorderlicht'), sub: t('Lapland: bevroren meren onder het noorderlicht'), hook: t('glij door de bocht op het ijs'), night: true, aurora: true,
     course: NOORD,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  japan: {
+    name: t('Kersenbloesem'), btn: t('Japan'), sub: t('Japan: rode poorten, dorpjes en een roze ochtend'), hook: t('onder de poorten door, over de daken'), mood: 'japan',
+    course: JAPAN,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  vulkaan: {
+    name: t('Vulkaan'), btn: t('Vulkaan'), sub: t('lava, ravijnen en een gloeiende lucht'), hook: t('spring over de lava'), mood: 'vulkaan',
+    course: VULKAAN,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)].map((g) => ({ ...g, cliff: 'LR' })), halfN: 2.6, trees: [], snow: [], item: null },
   },
   boost: {
     name: t('Blauwe Boostbaan'), btn: 'Boost', sub: t('lange golven, boostplaten en poortjes'), hook: t('lang en snel: boost is alles'),
@@ -981,6 +1104,7 @@ export function buildWorld(id = 'flachau') {
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
+    mood: TR.mood || null, torii: zones.filter((z) => z.kind === 'torii').map((z) => z.s0), lava: zones.filter((z) => z.kind === 'lava').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),
     aurora: !!TR.aurora, ijs: zones.filter((z) => z.kind === 'ijs').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),   // bevroren meren: weinig grip
     night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1, lane: z.lane })), rel: free || !!TR.berg,   // rel: de piste heeft eigen vormen (reliefH): free ride en de ballonnenberg
     massa: !!TR.massa,
