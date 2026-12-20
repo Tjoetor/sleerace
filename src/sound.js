@@ -209,6 +209,7 @@ export function createSound() {
       const layer = (kind, f, q) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = S.noiseBuf; s.loop = true; fl.type = kind; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(master); s.start(0, Math.random()); return { f: fl, g }; };
       loops = { wind: layer('bandpass', 500, 0.6), glide: layer('lowpass', 500, 0.5), slide: layer('highpass', 2600, 0.7), roar: layer('bandpass', 260, 1.4), rumble: layer('lowpass', 110, 0.7) };
     }
+    if (asleep) { if (typeof document !== 'undefined' && document.hidden) return; wake(); }
     if (ctx.state !== 'running') ctx.resume().catch(() => {});   // ook 'interrupted' (iOS na een oproep of het slot)
     // oudere iOS zonder audioSession: een stil <audio>-fragment zet het toestel in afspeelstand, zodat de stilschakelaar het spel niet dempt
     if (!silentTag && typeof Audio !== 'undefined' && !(typeof navigator !== 'undefined' && navigator.audioSession)) {
@@ -216,9 +217,33 @@ export function createSound() {
     }
   }
 
+  // Vergrendeld scherm of een andere app (20 dec, Andy: "als ik de iPhone lock, dan blijven de geluidjes spelen"): als 'playback' speelt
+  // iOS gewoon door op de achtergrond. Daarom: meteen stil, de lagen op nul en de AudioContext gepauzeerd. Terug in beeld: weer aan
+  // (en anders bij de eerste aanraking via unlock()).
+  let asleep = false;
+  function sleep() {
+    if (asleep) return; asleep = true;
+    if (silentTag) { try { silentTag.pause(); } catch (e) { /* niets */ } }
+    if (!ctx) return;
+    try { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = 0; if (loops) for (const l of Object.values(loops)) { l.g.gain.cancelScheduledValues(ctx.currentTime); l.g.gain.value = 0; } } catch (e) { /* niets */ }
+    if (ctx.state === 'running') ctx.suspend().catch(() => {});
+  }
+  function wake() {
+    if (!asleep) return; asleep = false;
+    if (silentTag) { try { const pr = silentTag.play(); if (pr) pr.catch(() => {}); } catch (e) { /* niets */ } }
+    if (!ctx) return;
+    master.gain.value = on ? 0.8 : 0;
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); else wake(); });
+    window.addEventListener('pagehide', sleep); window.addEventListener('pageshow', () => { if (!document.hidden) wake(); });
+    document.addEventListener('freeze', sleep);
+  }
+
   // kort geluid bij een gebeurtenis; dezelfde gebeurtenis niet vaker dan om de 60 ms (een rij bobbels, twee treffers in één stap)
   function ev(name) {
-    if (!ctx || !on || ctx.state !== 'running') return;
+    if (!ctx || !on || asleep || ctx.state !== 'running') return;
     const fn = S.SHOTS[name]; if (!fn && !(santa && KERST_OF[name])) return;
     const t = ctx.currentTime; if (lastEv[name] != null && t - lastEv[name] < 0.06) return;
     lastEv[name] = t; if (fn) fn(t + 0.005);
