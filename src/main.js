@@ -3,6 +3,7 @@ import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, 
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
+import { konto, kontoScherm } from './konto.js';
 import { roomOf, aliasOf } from './kamers.js';
 import { gearCode, gearFromCode, gearKey } from './gear.js';
 import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey, STAR_COLORS, STAR_STEPS, starNeed } from './look.js';
@@ -723,7 +724,7 @@ const ART = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/art/'
 function acRender() {
   const p = portrait(), mode = acMode;
   $('acct').classList.toggle('hide', !mode); $('acct').classList.toggle('maak', mode === 'maak');
-  for (const [s, m] of [['acWelkom', 'welkom'], ['acMaak', 'maak'], ['acDraai', 'draai']]) $(s).classList.toggle('hide', m !== mode);
+  for (const [s, m] of [['acWelkom', 'welkom'], ['acMaak', 'maak'], ['acDraai', 'draai'], ['acKonto', 'konto']]) $(s).classList.toggle('hide', m !== mode);
   if (mode) $('acArt').style.backgroundImage = `url(${ART}${p ? 'start-p' : 'start-l'}.webp)`;
   if (mode === 'draai') $('drTxt').textContent = state === 'race' || state === 'count' ? t('Draai je toestel om verder te racen') : t('Draai je toestel om te racen');
 }
@@ -795,6 +796,8 @@ $('drLook').addEventListener('click', () => openMaker(false));
 // jouw naam linksboven: meteen naar Mijn sleeër (geen tussenstap meer)
 $('meChip').addEventListener('click', () => openMaker(false));
 // welkom: de eerste keer naam intikken, daarna meteen je sleeër kiezen
+const ks = kontoScherm($('acct'), { t, nameOk, cleanName, logo: ($('logo') || {}).innerHTML || '<h1>SLEERACE</h1>' });
+let kontoOpen = () => {}, kontoPaint = null;
 {
   for (const b of document.querySelectorAll('.langSw button')) { b.classList.toggle('on', b.dataset.lang === LANG); b.addEventListener('click', () => setLang(b.dataset.lang)); }
   if (LINKROOM) $('acInvTip').classList.remove('hide');
@@ -806,8 +809,18 @@ $('meChip').addEventListener('click', () => openMaker(false));
     if (first) { const keep = LINKROOM; LINKROOM = ''; asGuest(n); LINKROOM = keep; openMaker(true); } else asGuest(n);
   };
   $('gsGo').addEventListener('click', gsGo); $('gsName').addEventListener('keydown', (e) => { if (e.key === 'Enter') gsGo(); });
-  const known = nameOk(lsGet('sleerace.naam'));
-  if (!ACCOUNT) { /* tests */ } else if (known) asGuest(lsGet('sleerace.naam')); else { acMode = 'welkom'; acRender(); }
+  // accounts (20 dec, konto.js): naam + wachtwoord. Ingelogd = meteen spelen; anders eerst het accountscherm (of "spelen zonder account").
+  const goOn = () => { const known = nameOk(lsGet('sleerace.naam')); if (known) asGuest(lsGet('sleerace.naam')); else { acMode = 'welkom'; acRender(); } };
+  kontoOpen = (m, fromGame, msg) => { $('setPop').classList.add('hide'); ks.open(m, fromGame, msg); acMode = 'konto'; acRender(); };
+  const back = () => { acMode = ''; acRender(); layout(); if (kontoPaint) kontoPaint(); };
+  ks.onDone = (r, inGame) => {
+    if (r.reload) { location.reload(); return; }
+    if (kontoPaint) kontoPaint();
+    if (inGame) { back(); return; }
+    if (!nameOk(lsGet('sleerace.naam'))) { $('gsName').value = konto.me.name; gsGo(); } else goOn();
+  };
+  ks.onClose = (inGame) => { if (inGame) back(); else { konto.later(); goOn(); } };
+  if (!ACCOUNT) { /* tests */ } else if (Q.get('account') === 'nep') goOn(); else konto.start({ ready: goOn, show: () => kontoOpen('nieuw'), lost: () => kontoOpen('in', acMode === '', t('Log opnieuw in.')) });
 }
 
 // De app op het beginscherm herlaadt nooit vanzelf: wie na 10 minuten terugkomt en niet midden in een race zit, begint vers op het startscherm
@@ -952,6 +965,7 @@ if (STAGE >= 5) {
   seg(host, t('Muziek'), [[t('Uit'), false], [t('Aan'), true]], () => snd.music.isOn(), (v) => snd.music.setOn(v));
   if (hap.kan) seg(host, t('Trillen'), [[t('Uit'), false], [t('Aan'), true]], () => S.tril, (v) => { S.tril = v; hap.ask('goed'); });   // alleen waar het toestel kan trillen; los van het geluid
   seg(host, t('Taal'), [['Nederlands', 'nl'], ['English', 'en']], () => LANG, (v) => setLang(v));
+  kontoPaint = ks.row(host, (m) => kontoOpen(m, true));   // accounts (konto.js): inloggen, account maken, uitloggen; de beheerder zet hier ook een nieuw wachtwoord
 
   const list = $('tuneList'), rows = [];
   for (const [k, label, min, max, step] of FIELDS) {
