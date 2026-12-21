@@ -300,6 +300,8 @@ const EN = {
  "om te leren": "to learn the ropes",
  "grotten, nacht en vliegen": "caves, night and flying",
  "voor de durvers": "for the brave",
+ "Wereldbeker": "World Cup",
+ "Lapland, Japan en de vulkaan": "Lapland, Japan and the volcano",
  "GOUD": "GOLD",
  "ZILVER": "SILVER",
  "BRONS": "BRONZE",

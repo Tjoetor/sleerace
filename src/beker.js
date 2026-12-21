@@ -6,6 +6,8 @@ export const CUPS = [
   { id: 'sneeuw', naam: t('Sneeuwbeker'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp'] },
   { id: 'ijs', naam: t('IJsbeker'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'lawine', 'nacht', 'vlieg'] },
   { id: 'zwart', naam: t('Zwarte Beker'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'vlieg', 'nacht', 'muur'] },
+  // de vierde beker (21 dec): de drie werelden uit Sleddor (Lapland, Japan, de vulkaan) en als finale de lawine
+  { id: 'wereld', naam: t('Wereldbeker'), sub: t('Lapland, Japan en de vulkaan'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan', 'lawine'] },
   // de geheime vierde beker (17 dec): gaat open met sterren (doelen.js), de vier zwaarste pistes tegen de snelste computer-sleeën
   { id: 'ster', naam: t('Sterrenbeker'), sub: t('tegen de snelste sleeën'), kleur: '#ffc928', pistes: ['flachau', 'duwgraat', 'lawine', 'muur'], snel: true, sterren: 24 },
 ];

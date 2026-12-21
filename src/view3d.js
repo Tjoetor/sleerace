@@ -637,7 +637,40 @@ export function createView(canvas, W) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2).fill(0.05), 2)); g.setIndex(idx); g.computeVertexNormals();
     return g;
   }
-  const STY = QS.get('boom') === 'glad', heroGeo = STY ? styTreeGeo(21) : heroTreeGeo(21), pisteTreeGeo = STY ? styTreeGeo(21, true) : heroTreeGeo(21, true);   // Andy 16 dec: de echte bomen blijven (gladde boom alleen met ?boom=glad)
+  // 21 dec: eigen bomen per wereld. Japan: kersenbloesem (roze bollen op een donkere stam), Vulkaan: verbrande kale bomen met as op de takken.
+  // Allebei beginnen de takken pas boven 3,4 m, dus dezelfde boom staat ook óp de piste (je rijdt eronderdoor tot tegen de valmat).
+  function partsGeo(parts) {   // [geo, kleur(y, ny) -> [r,g,b]] samen tot één boom met vertexkleuren en een uv in het effen hoekje van de takkentextuur
+    const gs = parts.map(([g, col]) => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); const P = g.attributes.position, N = g.attributes.normal, c = [];
+      for (let i = 0; i < P.count; i++) c.push(...col(P.getY(i), N.getY(i)));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.count * 2).fill(0.05), 2)); return g; });
+    return mergeGeometries(gs);
+  }
+  const limb = (x0, y0, z0, x1, y1, z1, r0, r1) => { const L = Math.hypot(x1 - x0, y1 - y0, z1 - z0), g = new THREE.CylinderGeometry(r1, r0, L, 5, 1, true); g.translate(0, L / 2, 0);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0).normalize())); g.translate(x0, y0, z0); return g; };
+  function sakuraGeo(seed) {
+    const r = rng(seed), parts = [], bark = () => [0.22, 0.12, 0.12];
+    parts.push([limb(0, -0.5, 0, 0.15, 3.6, 0.1, 0.36, 0.24), bark]);
+    const tips = [];
+    for (let k = 0; k < 4; k++) { const a = k / 4 * 6.283 + r() * 0.8, L = 2.4 + r() * 0.8, x = Math.cos(a) * L, z = Math.sin(a) * L, y = 5.6 + r() * 1.2; parts.push([limb(0.15, 3.4, 0.1, x, y, z, 0.2, 0.08), bark]); tips.push([x, y, z]); }
+    tips.push([0, 7.6, 0]);
+    for (const [x, y, z] of tips) for (let j = 0; j < 3; j++) {
+      const rad = 1.3 + r() * 0.9, g = new THREE.IcosahedronGeometry(rad, 1), pk = r();
+      g.scale(1, 0.78, 1); g.translate(x + (r() - 0.5) * 1.8, y + (r() - 0.2) * 1.2, z + (r() - 0.5) * 1.8);
+      const base = pk < 0.3 ? [1.0, 0.8, 0.88] : pk < 0.75 ? [0.98, 0.64, 0.78] : [0.93, 0.52, 0.7];
+      parts.push([g, (yy, ny) => { const k = 0.62 + 0.38 * (ny * 0.5 + 0.5); return [Math.min(1, base[0] * k + 0.04), base[1] * k, base[2] * k]; }]);
+    }
+    return partsGeo(parts);
+  }
+  function deadTreeGeo(seed) {
+    const r = rng(seed), parts = [], burnt = (y, ny) => ny > 0.55 ? [0.62, 0.6, 0.6] : [0.09, 0.06, 0.06];   // as op alles wat naar boven kijkt
+    parts.push([limb(0, -0.5, 0, 0.2, 9.5, -0.1, 0.42, 0.06), burnt]);
+    for (let k = 0; k < 7; k++) { const y0 = 3.6 + k * 0.8 + r() * 0.4, a = k * 2.4 + r(), L = 2.6 - k * 0.25 + r() * 0.6, x = Math.cos(a) * L, z = Math.sin(a) * L, y1 = y0 + 1.1 + r() * 1.4;
+      parts.push([limb(0, y0, 0, x, y1, z, 0.16 - k * 0.012, 0.03), burnt]);
+      if (k < 4) parts.push([limb(x * 0.6, y0 + (y1 - y0) * 0.6, z * 0.6, x * 0.6 + Math.cos(a + 1) * 0.9, y1 + 0.9, z * 0.6 + Math.sin(a + 1) * 0.9, 0.06, 0.02), burnt]); }
+    return partsGeo(parts);
+  }
+  const STY = QS.get('boom') === 'glad', WT = W.mood === 'japan' ? sakuraGeo : W.mood === 'vulkaan' ? deadTreeGeo : null;
+  const heroGeo = WT ? WT(21) : STY ? styTreeGeo(21) : heroTreeGeo(21), pisteTreeGeo = WT ? heroGeo : STY ? styTreeGeo(21, true) : heroTreeGeo(21, true);   // Andy 16 dec: de echte bomen blijven (gladde boom alleen met ?boom=glad)
   // plaatje van de boom voor de verre bomen
   const impostorTex = (() => {
     const rt = new THREE.WebGLRenderTarget(256, 512, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
@@ -764,9 +797,9 @@ export function createView(canvas, W) {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(24000, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { sunDir: { value: sunDir }, cHor: { value: GOUD ? new THREE.Color(0xffc49a) : HAZE }, cMid: { value: new THREE.Color(GOUD ? 0x8fb0f0 : 0x5ea2ea) }, cZen: { value: new THREE.Color(GOUD ? 0x2f58c4 : 0x0e3f9e) }, uWarm: { value: 1 },
-        tPano: { value: null }, uPano: { value: 0 }, uPanoTint: { value: new THREE.Color(0xffffff) }, cMist: { value: HAZE }, tNoise: { value: null }, uCloud: { value: GOUD && !W.night ? 1 : 0 } },
+        tPano: { value: null }, uPano: { value: 0 }, uPanoTint: { value: new THREE.Color(0xffffff) }, cMist: { value: HAZE }, tNoise: { value: null }, uCloud: { value: GOUD && !W.night ? 1 : 0 }, uWorld: { value: 0 }, uLmAz: { value: 0 } },
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec3 vDir; uniform vec3 sunDir, cHor, cMid, cZen, uPanoTint, cMist; uniform float uWarm, uPano, uCloud; uniform sampler2D tPano, tNoise;
+      fragmentShader: `varying vec3 vDir; uniform vec3 sunDir, cHor, cMid, cZen, uPanoTint, cMist; uniform float uWarm, uPano, uCloud, uWorld, uLmAz; uniform sampler2D tPano, tNoise;
         float cl(vec2 p) { return texture2D(tNoise, p).r * 0.55 + texture2D(tNoise, p * 2.17 + 0.37).r * 0.3 + texture2D(tNoise, p * 4.9 + 0.11).r * 0.15; }
         void main(){ vec3 d = normalize(vDir); float h = d.y;
           // heldere nevel aan de horizon, diep blauw naar boven; aan de kant van de zon een warme gloed laag bij de horizon
@@ -793,6 +826,34 @@ export function createView(canvas, W) {
               c = mix(c, pc, uPano * px.a) + glow * 0.45 * px.a * uPano;
             }
           }
+          // 21 dec: eigen bergen per wereld in plaats van de Alpen. Twee lagen heuvelkammen en één grote berg voor je uit:
+          // Japan = een Fuji met sneeuwkap, Vulkaan = een donkere vulkaan met een gloeiende krater, lavastromen en een rookpluim.
+          if (uWorld > 0.5) {
+            float el = asin(clamp(h, -1.0, 1.0)), a = atan(d.z, d.x), J = uWorld < 1.5 ? 1.0 : 0.0;
+            float da = abs(mod(a - uLmAz + 3.14159, 6.28318) - 3.14159);
+            vec3 cFar = J > 0.5 ? vec3(0.78, 0.66, 0.86) : vec3(0.3, 0.1, 0.12), cNear = J > 0.5 ? vec3(0.56, 0.48, 0.74) : vec3(0.1, 0.04, 0.06);
+            float r1 = 0.04 + 0.022 * sin(a * 5.0 + 1.3) + 0.014 * sin(a * 11.0 + 0.4) + 0.006 * sin(a * 23.0 + 2.0);
+            if (el < r1) c = mix(c, mix(cHor, cFar, 0.75), smoothstep(-0.03, 0.03, el) * 0.95 + 0.05);
+            // de grote berg
+            float top = J > 0.5 ? 0.15 : 0.14, w = J > 0.5 ? 0.42 : 0.4, pk = (J > 0.5 ? 0.2 : 0.19) * pow(max(0.0, 1.0 - da / w), J > 0.5 ? 1.7 : 1.25), lm = min(pk, top);
+            if (el < lm) {
+              vec3 body = J > 0.5 ? vec3(0.42, 0.42, 0.7) : vec3(0.08, 0.035, 0.045);
+              body = mix(mix(cHor, cFar, 0.6), body, smoothstep(0.0, 0.07, el));
+              if (J > 0.5) { float sn = lm - 0.05 - 0.018 * sin(da * 90.0) * smoothstep(0.0, 0.2, da) - 0.012 * sin(da * 37.0); body = mix(body, vec3(0.98, 0.95, 1.0), smoothstep(sn - 0.004, sn + 0.004, el)); }
+              else { float cr = smoothstep(top * 0.97, top, pk), st = pow(max(0.0, sin(da * 90.0 + sin(el * 160.0) * 0.8 + 1.0)), 40.0) * smoothstep(lm - 0.07, lm, el) * smoothstep(0.14, 0.03, da) + smoothstep(lm - 0.01, lm, el) * cr;
+                body += vec3(1.0, 0.36, 0.08) * st * 1.6; }
+              c = body;
+            }
+            if (J < 0.5) {   // gloed boven de krater en een rookpluim die naar rechts waait
+              float up = el - top; c += vec3(1.0, 0.4, 0.12) * exp(-da * da * 600.0) * exp(-max(up, 0.0) * 30.0) * step(0.0, up) * 0.8;
+              float wid = 0.05 + max(up, 0.0) * 0.8, off = a - uLmAz - max(up, 0.0) * 1.2;
+              float pl = smoothstep(wid, wid * 0.3, abs(off)) * step(0.0, up) * smoothstep(0.5, 0.05, up);
+              float n = texture2D(tNoise, vec2(off * 2.0, up * 3.0)).r;
+              c = mix(c, mix(vec3(0.16, 0.08, 0.09), vec3(0.5, 0.22, 0.16), exp(-up * 25.0)), pl * smoothstep(0.25, 0.65, n) * 0.92);
+            }
+            float r2 = 0.018 + 0.013 * sin(a * 7.0 + 2.1) + 0.009 * sin(a * 17.0 + 0.9) + 0.004 * sin(a * 41.0);
+            if (el < r2) c = mix(c, mix(cHor, cNear, 0.85), smoothstep(-0.03, 0.02, el) * 0.9 + 0.1);
+          }
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -801,7 +862,7 @@ export function createView(canvas, W) {
     sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); skyRef = sky;
     { const nt = canvasTex(256, 256, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, n = tileNoise(x / w, y / h, 5) * 0.6 + tileNoise(x / w, y / h, 11) * 0.4; img.data[o] = img.data[o + 1] = img.data[o + 2] = n * 255; img.data[o + 3] = 255; } g.putImageData(img, 0, 0); }, { srgb: false });
       nt.wrapS = nt.wrapT = THREE.RepeatWrapping; sky.material.uniforms.tNoise.value = nt; }
-    if (GOUD) new THREE.TextureLoader().load('assets/art/pano.webp', (tx) => { tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; sky.material.uniforms.tPano.value = tx; sky.material.uniforms.uPano.value = 1; });
+    if (GOUD && W.mood !== 'japan' && W.mood !== 'vulkaan') new THREE.TextureLoader().load('assets/art/pano.webp', (tx) => { tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; sky.material.uniforms.tPano.value = tx; sky.material.uniforms.uPano.value = 1; });
   }
   const sky = skyRef;
 
@@ -832,6 +893,10 @@ export function createView(canvas, W) {
   // ---------- Nachtpiste (8 dec): donkere lucht met sterren en een maan, mist die alles verder dan een bocht inslikt,
   // een koplamp die met de camera meedraait en fakkels langs de piste (vlam + gloed op de sneeuw, geen echte lampen: dat blijft vlot op een iPad)
   // ---------- werelden (20 dec, uit Sleddor): een eigen lucht en licht per wereld, op dezelfde bergen ----------
+  if (W.mood === 'japan' || W.mood === 'vulkaan') {   // de grote berg staat een beetje rechts van de richting van start naar finish
+    const P = W.paths[0], A = {}, B = {}; P.at(0, A); P.at(P.len - 1, B); const u = sky.material.uniforms;
+    u.uWorld.value = W.mood === 'japan' ? 1 : 2; u.uLmAz.value = Math.atan2(B.z - A.z, B.x - A.x) - 0.12;
+  }
   if (W.mood === 'japan') {   // Japan: een roze ochtend
     HAZE.setHex(0xf2cbd9); scene.fog.color.copy(HAZE); const u = sky.material.uniforms;
     u.cHor.value = new THREE.Color(0xffb9c9); u.cMid.value.setHex(0xf0a8d2); u.cZen.value.setHex(0x7a6fd2); u.uPanoTint.value.setRGB(1.0, 0.84, 0.92); sun.color.setHex(0xffddd2);
@@ -2150,20 +2215,21 @@ export function createView(canvas, W) {
   // Lichtende sneeuwkristallen in de lucht (diamantstof) die fonkelen in de zon; 's nachts vallende vlokken in het licht van de koplamp.
   // Een doos van 26 m die met de camera meeschuift: elke vlok komt aan de andere kant terug.
   const dust = (() => {
-    const N = W.night ? 700 : 320, pos = new Float32Array(N * 3), rr = rng(57), B = 26;
+    const N = W.night ? 700 : W.mood ? 520 : 320, pos = new Float32Array(N * 3), rr = rng(57), B = 26;
     for (let i = 0; i < N * 3; i++) pos[i] = rr() * B;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uB: { value: B }, uSun: { value: sunDir }, uNight: { value: W.night ? 1 : 0 }, uPx: { value: 1 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `uniform float uT, uB, uNight, uPx, uK; uniform vec3 uSun; varying float vA;
-        void main(){ vec3 s = position / uB, drift = uNight > 0.5 ? vec3(sin(uT * 0.7 + s.x * 9.0) * 0.4, -1.3 - s.y * 0.6, 0.3) : vec3(0.35 + sin(uT * 0.3 + s.z * 7.0) * 0.25, -0.12 + sin(uT * 0.5 + s.x * 11.0) * 0.12, 0.2);
+      uniforms: { uT: { value: 0 }, uB: { value: B }, uSun: { value: sunDir }, uNight: { value: W.night ? 1 : W.mood === 'japan' ? 2 : W.mood === 'vulkaan' ? 3 : 0 }, uPx: { value: 1 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `uniform float uT, uB, uNight, uPx, uK; uniform vec3 uSun; varying float vA; varying vec3 vC;
+        void main(){ vec3 s = position / uB, drift = uNight > 2.5 ? vec3(sin(uT * 0.9 + s.x * 13.0) * 0.3, 0.9 + s.y * 0.7, 0.2) : uNight > 1.5 ? vec3(0.7 + sin(uT * 0.8 + s.z * 9.0) * 0.6, -0.55 - s.y * 0.3, 0.3 + cos(uT * 0.6 + s.x * 7.0) * 0.4) : uNight > 0.5 ? vec3(sin(uT * 0.7 + s.x * 9.0) * 0.4, -1.3 - s.y * 0.6, 0.3) : vec3(0.35 + sin(uT * 0.3 + s.z * 7.0) * 0.25, -0.12 + sin(uT * 0.5 + s.x * 11.0) * 0.12, 0.2);
           vec3 w = mod(position + drift * uT - cameraPosition + uB * 0.5, uB) + cameraPosition - uB * 0.5;
           vec4 mv = viewMatrix * vec4(w, 1.0); float d = -mv.z; gl_Position = projectionMatrix * mv;
           vec3 V = normalize(w - cameraPosition); float back = pow(max(dot(V, uSun), 0.0), 3.0);
           float tw = pow(0.5 + 0.5 * sin(uT * (2.0 + s.y * 5.0) + s.x * 40.0), 10.0);
-          vA = uK * smoothstep(1.0, 2.5, d) * smoothstep(uB * 0.5, uB * 0.3, d) * (uNight > 0.5 ? 0.85 * smoothstep(18.0, 4.0, d) : (0.15 + tw * 0.9 + back * 0.8));
-          gl_PointSize = uPx * (uNight > 0.5 ? clamp(70.0 / d, 2.0, 16.0) : clamp(9.0 / d, 1.0, 3.2) * (1.0 + tw)); }`,
-      fragmentShader: `varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; float r = length(c) * 2.0; float a = vA * (1.0 - smoothstep(0.3, 1.0, r)); if (a < 0.01) discard; gl_FragColor = vec4(vec3(1.0, 0.98, 0.94) * a, 1.0); }`,
+          vC = uNight > 2.5 ? vec3(1.0, 0.45 + 0.25 * s.x, 0.12) : uNight > 1.5 ? vec3(1.0, 0.62 + 0.2 * s.y, 0.78) : vec3(1.0, 0.98, 0.94);
+          vA = uK * smoothstep(1.0, 2.5, d) * smoothstep(uB * 0.5, uB * 0.3, d) * (uNight > 2.5 ? (0.5 + tw * 0.8) * smoothstep(20.0, 4.0, d) : uNight > 1.5 ? 0.75 * smoothstep(20.0, 4.0, d) : uNight > 0.5 ? 0.85 * smoothstep(18.0, 4.0, d) : (0.15 + tw * 0.9 + back * 0.8));
+          gl_PointSize = uPx * (uNight > 2.5 ? clamp(26.0 / d, 1.5, 5.0) : uNight > 1.5 ? clamp(44.0 / d, 2.0, 8.0) : uNight > 0.5 ? clamp(70.0 / d, 2.0, 16.0) : clamp(9.0 / d, 1.0, 3.2) * (1.0 + tw)); }`,
+      fragmentShader: `varying float vA; varying vec3 vC; void main(){ vec2 c = gl_PointCoord - 0.5; float r = length(c) * 2.0; float a = vA * (1.0 - smoothstep(0.3, 1.0, r)); if (a < 0.01) discard; gl_FragColor = vec4(vC * a, 1.0); }`,
     }));
     m.frustumCulled = false; m.renderOrder = 4; scene.add(m); return m;
   })();

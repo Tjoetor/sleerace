@@ -970,7 +970,7 @@ function hubSet(m) {
   if (ONLINE) return;
   HUB = m; const sc = $('startScr');
   sc.classList.toggle('hubOn', m === 'hub'); sc.classList.toggle('sub', m !== 'hub'); $('rankBtn').classList.toggle('hide', m !== 'race');
-  $('sTitle').textContent = m === 'race' ? t('RACE') : m === 'feest' ? t('FEEST') : m === 'cup' ? t('KAMPIOENSCHAP') : 'SLEERACE';
+  $('sTitle').textContent = m === 'race' ? t('RACE') : m === 'feest' ? t('FEEST') : m === 'cup' ? t('KAMPIOENSCHAP') : 'SLEDDOR';
   if (m === 'race' && !isRace(gekozen)) { const v = store('sleerace.race'); gekozen = isRace(v) ? v : NIEUW ? 'boost' : 'flachau'; }
   if (m === 'feest' && !isFeest(gekozen)) { const v = store('sleerace.feest'); gekozen = isFeest(v) && TRACK_IDS.includes(v) ? v : TRACK_IDS.find(isFeest); }
   if (pisteRefresh) pisteRefresh();

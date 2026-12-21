@@ -28,9 +28,10 @@ let P = await device({});
 ok(!(await nieuwBtn(P)), 'nieuw toestel: geen vlagje NIEUW op de knop KAMPIOENSCHAP');
 await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200);
 let c = await cards(P);
-ok(c.length === 4 && !c[0].dicht && c[1].dicht && c[2].dicht && c[3].dicht, 'vier bekers, alleen de eerste is open: ' + c.map((x) => (x.dicht ? 'dicht' : 'open')).join(' '));
+ok(c.length === 5 && !c[0].dicht && c[1].dicht && c[2].dicht && c[3].dicht && c[4].dicht, 'vijf bekers, alleen de eerste is open: ' + c.map((x) => (x.dicht ? 'dicht' : 'open')).join(' '));
 ok(c[1].txt.includes('Haal het podium in de Sneeuwbeker') && c[2].txt.includes('Haal het podium in de IJsbeker'), 'een dichte beker zegt hoe hij opengaat');
-ok(c[3].txt.includes('0 van 24 sterren') && !c[3].txt.includes('Zwarte Muur'), 'de geheime beker toont de sterren en verklapt zijn pistes niet: ' + c[3].txt);
+ok(c[3].txt.includes('Haal het podium in de Zwarte Beker'), 'de Wereldbeker gaat open met een podium in de Zwarte Beker');
+ok(c[4].txt.includes('0 van 24 sterren') && !c[4].txt.includes('Zwarte Muur'), 'de geheime beker toont de sterren en verklapt zijn pistes niet: ' + c[4].txt);
 ok(await fits(P, '#cupPop .card'), 'het bekerscherm past op 852x393 zonder schuiven');
 await P.evaluate(() => document.querySelector('#cups .cupCard.lock').click()); await P.waitForTimeout(150);
 ok((await P.evaluate(() => window.__game.cup)) === null && await P.isVisible('#cupPop'), 'tikken op een dichte beker doet niets');
@@ -51,18 +52,18 @@ await P.context().close();
 // ---- wie al medailles had van vóór het pad houdt alles wat hij won; goud krijgt de gouden rand
 P = await device({ 'sleerace.bekers': { zwart: 0 } });
 await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200); c = await cards(P);
-ok(!c[0].dicht && !c[1].dicht && !c[2].dicht && c[2].goud && c[3].dicht, 'goud in de Zwarte Beker: alle drie open, gouden rand op de Zwarte Beker');
+ok(!c[0].dicht && !c[1].dicht && !c[2].dicht && c[2].goud && !c[3].dicht && c[4].dicht, 'goud in de Zwarte Beker: alle vier open (ook de Wereldbeker), gouden rand op de Zwarte Beker');
 await P.context().close();
 
 // ---- 24 sterren: de Sterrenbeker gaat open en rijdt tegen de snelste sleeën
 P = await device({ 'sleerace.doelen': stars(23) });
 await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200); c = await cards(P);
-ok(c[3].dicht && c[3].txt.includes('23 van 24 sterren'), '23 sterren: nog dicht');
+ok(c[4].dicht && c[4].txt.includes('23 van 24 sterren'), '23 sterren: nog dicht');
 await P.context().close();
 P = await device({ 'sleerace.doelen': stars(24) });
 ok(await nieuwBtn(P), '24 sterren: vlagje NIEUW');
 await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200); c = await cards(P);
-ok(!c[3].dicht && c[3].nieuw && c[3].txt.includes('Zwarte Muur'), '24 sterren: de Sterrenbeker is open en toont zijn pistes');
+ok(!c[4].dicht && c[4].nieuw && c[4].txt.includes('Zwarte Muur'), '24 sterren: de Sterrenbeker is open en toont zijn pistes');
 await P.click('[data-c="ster"]'); await P.waitForURL(/p=flachau/); await P.waitForFunction(() => window.__game, null, { timeout: 60000 }); await P.evaluate(() => { window.__game.view.render = () => {}; });
 ok((await P.textContent('#cupBar')).includes('snelste'), 'de balk zegt dat het tegen de snelste sleeën is');
 await P.evaluate(() => { const g = window.__game; g.S.ai = 0; g.setAuto(true); g.start(); for (let i = 0; i < 600; i++) g.tick(1 / 120); });
