@@ -15,7 +15,8 @@ export const CUPS = [
   { id: 'ster', naam: t('Sterrenbeker'), sub: t('tegen de snelste sleeën'), kleur: '#ffc928', pistes: ['flachau', 'duwgraat', 'lawine', 'muur'], snel: true, sterren: 24 },
 ];
 export const RACE_PTS = [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0];
-export const BOT_NAMES = ['Lotte', 'Finn', 'Mila', 'Noah', 'Zoë', 'Lars', 'Emma', 'Bram', 'Sofie', 'Jules', 'Nina', 'Rik', 'Fien', 'Stan'];
+// Bijnamen, geen echte kindernamen (22 dec): Andy zag "Jules" in een race en dacht dat die echt meespeelde. Het was de computer. Ze werken ook in het Engels.
+export const BOT_NAMES = ['Yeti', 'Husky', 'Turbo', 'Wolf', 'Panda', 'Puma', 'Tornado', 'Kiwi', 'Ninja', 'Zigzag', 'Bandit', 'Lynx', 'Koala', 'Viking'];
 export const TROPHY = [t('GOUD'), t('ZILVER'), t('BRONS')], TROPHY_BONUS = [60, 40, 25];
 const KEY = 'sleerace.beker', BEST = 'sleerace.bekers';
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
