@@ -56,6 +56,7 @@ function hek({ THREE, W, scene, F, bankY }, { hout, sneeuw, over = () => false }
 const planken = (g, w, h) => { const r = toeval(5); for (let i = 0; i < 16; i++) { const k = 0.78 + r() * 0.35; g.fillStyle = `rgb(${134 * k | 0},${82 * k | 0},${42 * k | 0})`; g.fillRect(i * w / 16, 0, w / 16 + 1, h); g.fillStyle = 'rgba(40,20,8,0.75)'; g.fillRect(i * w / 16, 0, 3, h); if (r() < 0.3) { g.fillStyle = 'rgba(255,226,150,0.9)'; g.fillRect(i * w / 16 + 1, h * r() * 0.6, 2, h * 0.35); } g.fillStyle = 'rgba(60,30,12,0.5)'; g.fillRect(i * w / 16, h * r(), w / 16, 3); } };
 
 export const WERELDEN = {
+  woestijn: { kl: {}, lucht: { dag: {} } },
   // ------------------------------------------------------------------------------------------- Boerenberg
   boer: {
     kl: { snow: 0x93c95c, snowLo: 0x6fae45, under: 0x5b8f3c, rock: 0x7a7468, rock2: 0x948d7e, forest: 0x3f7a35, forestFar: 0x4b8a3e, field: 0xa5d468 },

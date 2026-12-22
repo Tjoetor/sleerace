@@ -49,6 +49,14 @@ export const railstuk = (vorm, k, turn, tekst, x = {}, na = {}) => [
   { len: 194, turn, c: 'red', slope: 0.43, bank: 0.2, items: [96], pads: [[60, -k * 3.2], [138, -k * 3.2]], rail: [4, 182, RAILS[vorm](k)], ...x },
   { len: 60, c: 'red', ...na },
 ];
+// duinen (Woestijn): n golven zand. Over de top kom je los; duik (twee voeten) en land op de helling die naar beneden loopt, dan surf je. x = extra's op elk stuk, per = extra's per golf
+export const duinen = (n, turn = 0, x = {}, per = []) => Array.from({ length: n }, (_, i) => [{ len: 28, c: 'red', slope: -0.1, turn: turn / n * 0.4, zone: 'duin', ...x, ...((per[i] || [])[0] || {}) }, { len: 52, c: 'red', slope: 0.72, turn: turn / n * 0.6, zone: 'duin', ...x, ...((per[i] || [])[1] || {}) }]).flat();
+// een rail met een wissel: eerst samen omhoog, dan kiezen tussen links en rechts, en allebei weer samen (stunts.js). l en r = de punten van de twee sporen
+export const wissels = (id, k, tekst, aan, l, r, x = {}, na = {}) => [
+  { len: 40, c: 'blue', slope: 0.12, warn: [[4, k * 3.5, tekst]] },
+  { len: 260, c: 'red', slope: 0.43, bank: 0.2, items: [120], pads: [[70, -k * 3.2], [150, -k * 3.2]], rails: [[4, 90, aan, { id: id + 'a', naar: [id + 'l', id + 'r'] }], [94, 154, l, { id: id + 'l', hang: true, kar: [5, 0] }], [94, 154, r, { id: id + 'r', hang: true, kar: [5, 0.5] }]], ...x },
+  { len: 60, c: 'red', ...na },
+];
 // turn: 'recht' = draai terug tot de baan weer recht naar beneden wijst
 export function recht(course) {
   let h = 0; if (!course.some((g) => g.turn === 'recht')) return course;

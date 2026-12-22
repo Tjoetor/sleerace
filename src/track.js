@@ -8,6 +8,8 @@ import { val, kuip, ketting, splits, wig } from './bouwstenen.js';
 import { virtueel } from './virtueel.js';
 import { geheimeWeg } from './geheim.js';
 import { boerPistes } from './boerpistes.js';
+import { woestijnPistes } from './woestijnpistes.js';
+import { schijnbrug } from './stunts.js';
 
 export const DS = 2;          // afstand tussen samples (m)
 export const HW = 7;          // halve pistebreedte (m)
@@ -60,7 +62,7 @@ export class Path {
 // Bouwt een pad uit segmenten {len, turn (graden, + = rechts), c, hw?, mark?, jump?}
 function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
-  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [], vallen = [], rails = [], hopen = [], dieren = [];
+  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [], vallen = [], rails = [], hopen = [], dieren = [], schijn = [], planken = [];
   const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [], stars = [], pins = [], reus = [];
   let s = 0; const ring = [];
   for (const g of segs) {
@@ -79,15 +81,17 @@ function build(segs, start) {
     if (g.trap) stairs.push({ s0: s + 2, s1: s + n * DS - 2 });   // trap: treden van steen, je stuitert ervan af
     for (const o of g.torii || []) zones.push({ kind: 'torii', s0: s + o, s1: s + o });   // Japan: een rode poort over de piste
     if (g.brug != null) overpasses.push({ s: s + g.brug });       // stenen brug over de piste: je rijdt eronderdoor
-    if (g.rail) rails.push({ s0: s + g.rail[0], s1: s + g.rail[0] + g.rail[1], pts: g.rail[2] });   // rail: [begin, lengte, [[zijwaarts, hoogte, toeren], ...]]
-    for (const [flag, list] of [[g.val, vallen], [g.cave, caves], [g.lift, lifts], [g.goot, chutes], [g.dorp, dorp], [g.air, airs], [g.zacht, softs]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01 && last.v === (typeof flag === 'number' ? flag : null)) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS, v: typeof flag === 'number' ? flag : null }); }   // lift: true of een snelheid (km/u); air: daar vlieg je (kanon), geen piste; zacht: verse sneeuw die remt
-    if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2), lane: g.lane || null, div: g.div || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
+    for (const q of g.rail ? [g.rail] : g.rails || []) rails.push({ ...(q[3] || {}), s0: s + q[0], s1: s + q[0] + q[1], pts: q[2] });   // vierde waarde: extra's, zie stunts.js (wissel, karretje, eigen snelheid)
+    // rail: [begin, lengte, [[zijwaarts, hoogte, toeren], ...], extra's]
+    for (const [flag, list] of [[g.val, vallen], [g.cave, caves], [g.lift, lifts], [g.goot, chutes], [g.dorp, dorp], [g.air, airs], [g.zacht, softs], [g.planken, planken]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01 && last.v === (typeof flag === 'number' ? flag : null)) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS, v: typeof flag === 'number' ? flag : null }); }   // lift: true of een snelheid (km/u); air: daar vlieg je (kanon), geen piste; zacht: verse sneeuw die remt
+    for (const zone of g.zone ? g.zone.split(' ') : []) zones.push({ kind: zone, s0: s + (zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (zone === 'tunnel' ? 6 : 2), lane: g.lane || null, div: g.div || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
     if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1], hw: g.cannon[2] || 1.5, s1: g.air ? s + n * DS : null });   // een kanon voor een klim (air): het schiet je tot over de top
     if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
     // sneeuwhoop (22 dec, Andy: "in het begin kan je een tijdje gewoon loslaten"): een berg losse sneeuw op de baan [plek, lengte, zijwaarts, halve breedte].
     // Je botst er niet, maar je zakt erin en verliest vaart; met een boost knal je erdoor. In een kuip ligt de sneeuw vanzelf hoog tegen de buitenwand.
     for (const [o, l, d, w, soort] of g.hoop || []) hopen.push({ s0: s + o, s1: s + o + l, d, hw: w, soort });   // soort 'modder': een vlakke poel in plaats van een berg sneeuw
     if ((g.goot || g.cave) && g.bank && Math.abs(g.turn || 0) >= 40) hopen.push({ s0: s + g.len * 0.15, s1: s + g.len - 4, d: -Math.sign(g.turn) * ((g.hw || HW) - 1.1), hw: 1.1, wal: true });
+    for (const z of g.schijn || []) hopen.push(...schijnbrug(s, z, g.hw || HW, schijn));   // schijnbruggen over drijfzand (stunts.js)
     for (const [o, d] of g.trees || []) trees.push({ s: s + o, d });
     for (const [o, d] of g.pins || []) pins.push({ s: s + o, d });   // sneeuwpoppen-bowling: vaste plekken
     if (g.reus != null) reus.push({ s: s + g.reus, d: 0 });
@@ -118,7 +122,7 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen };
+  return { path: p, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen, schijn, planken };
 }
 
 
@@ -1042,12 +1046,12 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
 });
-Object.assign(TRACKS, boerPistes());   // de werelden van 22 dec: elk in een eigen bestand
+Object.assign(TRACKS, boerPistes(), woestijnPistes());   // de werelden van 22 dec: elk in een eigen bestand
 export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !TRACKS[k].uit);   // een arena in aanbouw (bouw) of vervangen (uit) staat niet in het menu (wel met ?p=)
 
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
-  const { path: main, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen, schijn, planken } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
   if (TR.berg) {   // de lus sluit op een paar decimeter na (alles ligt op een raster van 2 m): die rest verdwijnt over de uitloop (of het laatste plein)
     const ring = TR.course.filter((g) => g.ring), iL = ring.reduce((a, g) => a + Math.round(g.len / DS), 0), i0 = softs.length ? Math.round(softs[softs.length - 1].s0 / DS) : iL - Math.round(ring[ring.length - 1].len / DS);
@@ -1170,6 +1174,8 @@ export function buildWorld(id = 'flachau') {
     geheim: geheim ? geheim.muur : null, mood: TR.mood || null, wereld: WERELDEN[TR.mood] || null, licht: TR.licht || 'dag', jager: TR.jager || null, jagerMaat: TR.jagerMaat || 0, mais: zones.filter((z) => z.kind === 'mais'), grav: TR.grav || 1,   // grav: op de maan weeg je de helft
     torii: zones.filter((z) => z.kind === 'torii').map((z) => z.s0), lava: zones.filter((z) => z.kind === 'lava').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),
     aurora: !!TR.aurora, ijs: zones.filter((z) => z.kind === 'ijs').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),   // bevroren meren: weinig grip
+    // eigen kicks (stunts.js): duinvelden en water als aaneengesloten stukken, schijnbruggen, een houten brug die achter je instort, en een zandstorm
+    duinen: aaneen(zones, 'duin'), water: aaneen(zones, 'water'), zand: aaneen(zones, 'zandstorm'), hal: aaneen(zones, 'hal'), schijn, planken,
     night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1, lane: z.lane })), rel: free || !!TR.berg,   // rel: de piste heeft eigen vormen (reliefH): free ride en de ballonnenberg
     massa: !!TR.massa,
     spel: TR.spel || null,   // feestspel in de ring: null = sneeuwbalfeest, 'koning' of 'jacht'
@@ -1202,6 +1208,8 @@ export function buildWorld(id = 'flachau') {
   };
 }
 
+// stukken met dezelfde zone die op elkaar aansluiten, worden één stuk. zone kan ook een lijst zijn: zone: 'lawine duin'
+function aaneen(zones, kind) { const uit = []; for (const z of zones) if (z.kind === kind) { const l = uit[uit.length - 1]; if (l && z.s0 - l.s1 < 14) l.s1 = z.s1 + 2; else uit.push({ s0: z.s0 - 2, s1: z.s1 + 2 }); } return uit; }
 // De lawine loopt over alle aaneengesloten stukken met zone 'lawine'
 // lawine: van de eerste tot de laatste lawinezone. Lawinevlucht (all): ook de computer-sleeën worden achtervolgd, en wie bedolven is, krijgt ze opnieuw achter zich
 function avZone(zones, all) { const a = zones.filter((z) => z.kind === 'lawine'); return a.length ? { path: 0, s0: a[0].s0 + 6, s1: a[a.length - 1].s1 - 6, all: !!all, v: all ? 75 : 0 } : null; }   // Lawinevlucht: duidelijk trager dan rood (100), anders haalt ze je bij elk foutje in

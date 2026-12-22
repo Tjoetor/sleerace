@@ -2,6 +2,7 @@
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
 import { progress, railAt, DS, mogulH, shapedAt, pipeH } from './track.js';
 import { zetDier } from './dieren.js';
+import { DUIN, KAR, opStuk, duinLanding, wissel } from './stunts.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
@@ -235,11 +236,13 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
         if (r.brakeLock && r.brakeE >= T.brakeUnlock) r.brakeLock = false;
       }
     }
+    const duin = opStuk(W.duinen, r.path === 0 ? r.s : -1); if (r.surfT > 0) r.surfT -= dt;
+    if (duin && (r.air || r.surfT > 0)) braking = false;   // duinsurfen: in de lucht is twee voeten duiken, geen remmen
     if (r.kick > 0) { r.kick -= dt; braking = false; }   // koning: net uit de zone gestoten, even niet remmen
     r.braking = braking;
     let steer = both ? (r.hold || 0) : (R ? 1 : 0) - (L ? 1 : 0);
     if (!r.air) r.kanon = false;
-    if (r.air) steer *= W.free || r.kanon ? 0 : r.zweef ? T.veerSteer : inVal(W, r) ? T.valSteer : T.airSteer;   // in de boog van het kanon stuur je niet: je landt midden op de top   // free ride: in de lucht zijn de duimen voor tricks
+    if (r.air) steer *= W.free || (r.kanon && !W.wereld) ? 0 : r.kanon ? 1 : r.zweef ? T.veerSteer : inVal(W, r) ? T.valSteer : T.airSteer;   // in de boog van het kanon stuur je niet: je landt midden op de top   // free ride: in de lucht zijn de duimen voor tricks
     if (r.vuur > 0) steer *= r.vk === 4 ? 0.62 : r.vk === 1 ? 1.15 : 1;   // raket: stuurt zwaar; ijs: bijt in de sneeuw
     if (r.wob > 0) steer += Math.sin(r.time * 11) * 0.9;
     // ijsplek: even geen sturing, de slee tolt één keer rond (zelfde draai als een trick, dus ook te zien op de andere toestellen)
@@ -247,6 +250,8 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (r.shove > 0) steer *= 0.25;   // net geduwd: even geen grip
     // bevroren meer (Noorderlicht): de slee heeft weinig grip en glijdt door de bocht
     r.onIce = false; if (W.ijs && W.ijs.length && r.path === 0 && !r.air) for (const z of W.ijs) if (r.s > z.s0 && r.s < z.s1) { r.onIce = true; break; }
+    r.nat = r.path === 0 && !r.air && !!opStuk(W.water, r.s); if (r.nat && !r.ai) r.onIce = true;   // water: je drijft, dus wat minder grip
+    if (r.isPlayer && r.path === 0 && opStuk(W.zand, r.s)) r.storm = Math.max(r.storm || 0, 0.42);
 
     // powerslide: voet lang houden in de bocht laadt de boost; loslaten = boost
     if (STAGE >= 2) {
@@ -362,6 +367,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       P.at(r.s, FJ);
       if (r.vuur > 0 && r.vk === 3) { r.wy = FJ.y + r.h + (3.2 + Math.sin(r.time * 3.1) * 0.3 - r.h) * (1 - Math.exp(-3.2 * dt)); r.wvy = -FJ.sl * r.v; }   // vleugels: je zweeft op een vaste hoogte boven de piste
       else r.wy += r.wvy * dt; r.wvy -= T.grav * (W.grav || 1) * (r.zweef ? T.veerGrav : 1) * dt;
+      if (duin) { if (r.ai) r.wvy -= T.grav * dt; else if (inp.auto ? r.airT > 0.2 && FJ.sl > 0.4 : L && R) { r.wvy -= DUIN.duik * dt; if (!r.duik) { r.duik = 1; r.ev.push('duik'); } } }
       const h = r.wy - FJ.y; r.vh = (h - r.h) / dt; r.h = h;   // h en vh blijven "boven de piste": zo tekenen de tekenlagen en de andere toestellen de slee
       // Trick: tik met een voet op de schans of net na het vertrek. De slee draait een rondje in de lucht en je krijgt een boost bij de landing.
       r.airT = (r.airT || 0) + dt;
@@ -379,7 +385,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
         r.spin = 0;
       }
       else if (r.h <= 0) {
-        r.h = 0; r.vh = 0; r.air = false; r.ev.push('land'); landJump(r); if (r.zweef) { r.zweef = false; r.boost = Math.max(r.boost, 0.6); r.bk = 4; }
+        r.h = 0; r.vh = 0; r.air = false; r.ev.push('land'); landJump(r); if (duin) duinLanding(r, FJ.sl); if (r.zweef) { r.zweef = false; r.boost = Math.max(r.boost, 0.6); r.bk = 4; }
         if (r.tk) { if (trickLand(r)) { startCrash(r, 'landing', r.vd < 0 ? -1 : 1); return; } if (r.trickLast && r.ev.includes('tricknet')) r.boost = Math.max(r.boost, T.trickBoost); }
         for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // te kort gesprongen
         if (r.trick) { r.trick = false; r.boost = Math.max(r.boost, T.trickBoost); r.ev.push('trickland'); }
@@ -411,7 +417,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
           r.boost = Math.max(r.boost, T.padBoost); r.boostK = Math.max(r.boostK, 1 + (r.ketN - 1) * T.kettingV); r.ev.push(r.ketN > 1 ? 'pad' + r.ketN : 'pad'); if (r.ketN > 1) r.ev.push('pad');
         }
       }
-      for (const q of W.rails) if (!r.air && q.path === r.path && s0 < q.s0 && r.s >= q.s0 && Math.abs(r.d - q.pts[0][0]) < T.railGreep) { r.rail = q; r.bk = 4; r.sliding = false; r.lading = 0; r.slipN = 0; r.vd = 0; r.ev.push(q.geheim ? 'geheim' : 'rail'); break; }
+      for (const q of W.rails) if (!r.air && !q.hang && q.path === r.path && s0 < q.s0 && r.s >= q.s0 && Math.abs(r.d - q.pts[0][0]) < (q.greep || T.railGreep)) { r.rail = q; r.bk = 4; r.sliding = false; r.lading = 0; r.slipN = 0; r.vd = 0; r.ev.push(q.geheim ? 'geheim' : 'rail'); break; }
       for (const q of W.gates || []) {
         if (q.path !== r.path || !(s0 < q.s && r.s >= q.s)) continue;
         const dd = r.d - q.d, pole = Math.abs(Math.abs(dd) - q.hw) < 0.45 && r.h < 2.3;   // de stokken van het poortje zijn echt: erop botsen kost snelheid (geen crash)
@@ -475,6 +481,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     }
 
     // bomen en andere vaste hindernissen
+    if (r.mode === 'race' && r.kanon && r.isPlayer) for (const o of buurt(W, r.path, r.s)) { if (o.dier && o.dier.raak === 'pluk' && !(o.weg > (W.t || 0)) && Math.abs(r.s - o.s) < 1.6 && Math.abs(r.d - o.d) < 1.9) { const h = r.h; r.h = 0; raakDier(r, o, s0, W); r.h = h; } }   // in de boog van het kanon pluk je ballonnen
     if (r.mode === 'race' && r.inv <= 0 && r.h < 1) {
       for (const o of buurt(W, r.path, r.s)) {
         if (o.dier) { if (o.path === r.path && raakDier(r, o, s0, W)) break; continue; }
@@ -522,10 +529,17 @@ function raakDier(r, o, s0, W) {
   const q = o.dier; if ((o.weg > (W.t || 0) && o.wegT <= (W.t || 0)) || q.uit > 1) return false;
   const ds = r.s - o.s, dd = r.d - o.d, dwars = Math.abs(dd) - q.r - 0.5;
   const voorbij = s0 < (o.sWas ?? o.s) && ds >= 0;   // net gepasseerd (allebei kunnen ze bewegen)
+  if (q.gedrag === 'luik' && !q.open) return false;
+  if (q.gedrag === 'hef') { if (r.ai) return false; if (q.op > 1.9 + r.h) { if (voorbij && r.isPlayer && dwars < 0 && q.op < 3.6) { r.rakS = q.soort; rakelings(r, 0.1); } return false; } }
+  if ((q.gedrag === 'val' || q.gedrag === 'slinger') && q.op > 1.7 + r.h) return false;
+  if (q.gedrag === 'straal' && !q.aan) return false;
   if (r.h > q.h) return false;
   if (Math.abs(ds) >= q.l + 0.85 || dwars >= 0) { if (voorbij && r.isPlayer) { r.rakS = q.soort; rakelings(r, dwars); } return false; }
   if (r.ai && q.raak !== 'zwaar') return false;   // een computer-slee rijdt niet door de kippen: dat zou je alleen maar wegkapen wat jij wilde raken
   const sterk = r.boosting || r.vuur > 0 || r.star > 0;
+  if (q.raak === 'pluk') { o.weg = (W.t || 0) + 6; o.wegT = W.t || 0; o.wegV = r.v * 0.2; o.wegD = 0.2; r.dierS = q.soort; r.boost = Math.min(1, r.boost + 0.4); r.boostK = Math.max(r.boostK, 1); r.plukN = (r.plukN || 0) + 1; r.ev.push('pluk'); return false; }
+  if (q.raak === 'stuiter' || q.raak === 'nat') { if (r.stuitT > r.time) return false; r.stuitT = r.time + 0.6; r.dierS = q.soort; r.vd = (q.raak === 'nat' ? (q.kant || 1) : Math.sign(dd || 1)) * 8; if (!sterk) r.v *= 0.9; if (q.raak === 'stuiter') r.boost = Math.min(1, r.boost + 0.15); r.ev.push(q.raak); return false; }
+  if (q.raak === 'val' && !(r.vuur > 0)) { if (r.inv > 0) return false; r.dierS = q.soort; startCrash(r, 'ravijn', 0); return true; }
   if (q.raak === 'licht' || q.raak === 'zacht' || (q.raak === 'breek' && sterk)) {
     o.weg = (W.t || 0) + 4; o.wegT = W.t || 0; o.wegV = r.v; o.wegD = Math.sign(-dd || 1); r.dierN = (r.dierN || 0) + 1; r.dierS = q.soort;
     if (sterk) { r.boost = Math.min(1, r.boost + 0.2); r.ev.push('beuk'); } else { r.v *= q.raak === 'zacht' ? 0.6 : 0.82; r.wob = Math.max(r.wob, 0.35); r.ev.push('dier'); }
@@ -546,12 +560,14 @@ function railRit(r, inp, dt, W, T, P, adv) {
   let kant = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); const st = q.sterren || [];
   if (inp.auto) { const n = st[r.railI]; kant = r.ai || !n || n.s - r.s > 16 ? 0 : (r.railI * 7 + Math.round(q.s0)) % 5 ? n.kant : 0; }   // de stuurautomaat pakt er vier op de vijf; computer-sleeën leunen niet
   r.leun += clamp(kant - r.leun, -dt * 7, dt * 7);
-  const vT = (T.railV + Math.min(8, r.railN) * T.railSter) / 3.6 * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * 2, -6, 16) * dt; if (r.v > r.topV) r.topV = r.v;
+  const vT = (q.v || T.railV + Math.min(8, r.railN) * T.railSter) / 3.6 * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * (q.v ? 6 : 2), q.v ? -60 : -6, 16) * dt; if (r.v > r.topV) r.topV = r.v;
   const h0 = r.h; adv(); railAt(q, r.s, RA); r.d += (RA.d - r.d) * (1 - Math.exp(-14 * dt)); r.h = RA.h; r.rol = RA.rol - r.leun * 0.075; r.vd = 0; r.vh = (r.h - h0) / dt;
   while (r.railI < st.length && r.s >= st[r.railI].s) { const n = st[r.railI++]; if (r.leun * n.kant > 0.35) { r.railN++; r.v += 1.2; r.railPak = n; r.ev.push('railster'); } }
   r.footL = !!inp.l; r.footR = !!inp.r; r.braking = false; r.boosting = true; r.wob = 0; r.shove = 0; r.ice = 0;
+  if (r.karRaak && r.s > q.s0 + (q.s1 - q.s0) * KAR - 2) { r.karRaak = false; r.v *= 0.5; r.railMis = true; r.ev.push('kar'); }   // op het verkeerde spoor: tegen het karretje
   if (r.s < q.s1) return;
-  const top = st.length > 0 && r.railN >= st.length;
+  if (q.naar) { wissel(W, r, inp); return; }
+  const top = st.length > 0 && r.railN >= st.length && !r.railMis; r.railMis = false; if (q.uitV) r.v = Math.max(r.v, q.uitV / 3.6);
   r.vd = r.leun * 7; if (!r.noShort && inp.auto && inp.kort && W.sA - r.s < 70 && W.sA > r.s) r.vd = -3.5;   // wie op het einde leunt, landt aan die kant (zo kies je na een rail ook nog je weg)
   r.railN = null; r.leun = 0; r.rail = null; r.rol = 0; r.boost = 1; r.boostK = top ? 1.7 : 1.2; r.bk = 4; if (top) r.v += 4; P.at(r.s, FJ); r.air = true; r.wy = FJ.y + r.h; r.vh = 4; r.wvy = r.vh - FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.jumpS = r.s; r.ev.push(top ? 'railtop' : 'railuit');
 }
@@ -690,6 +706,7 @@ function arenaPilot(R, r, T, dt) { R.W.paths[r.path].at(r.s, FA); return feestPi
 
 // Stuurautomaat: test het parcours in Node en bestuurt de tegenstanders.
 export const MASSA_WEIDE = 260;   // massastart: tot hier loopt de startweide met de trechter
+const ZACHT = new Set(['pluk', 'stuiter', 'nat']);   // hier wijkt de automaat niet voor uit
 export function autopilot(r, W, T, o = {}) {
   const out = { l: false, r: false, auto: true, kort: !!o.shortcut };   // auto: de automaat drukt altijd precies gelijk, dus geen speling nodig
   if (r.mode !== 'race') return out;
@@ -705,8 +722,8 @@ export function autopilot(r, W, T, o = {}) {
   // Alleen de dichtste boom telt. Vroeger won de laatste in de lijst: met twee bomen in zicht (shortcut: om de 34 m)
   // stuurde de automaat om de verste heen en recht in de dichtste.
   let near = null;
-  for (const ob of buurt(W, r.path, r.s)) if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && (!near || ob.s < near.s)) near = ob;
-  if (near && Math.abs(target - near.d) < 2.4) target = near.d + (near.d > c ? -2.6 : 2.6);
+  for (const ob of buurt(W, r.path, r.s)) if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && (!near || ob.s < near.s) && !(ob.dier && ZACHT.has(ob.dier.raak))) near = ob;
+  if (near) { const w = Math.max(2.4, (near.r || 0) + 1.3); if (Math.abs(target - near.d) < w) target = near.d + (near.d > c ? -w - 0.2 : w + 0.2); }
   // om de sneeuwhoop heen, langs de kant waar je al rijdt; van de losse sneeuw in een kuip blijf je gewoon weg
   for (const z of W.hopen || []) if (z.path === r.path && z.s1 > r.s && z.s0 < r.s + 8 + r.v * 1.1 && Math.abs(target - z.d) < z.hw + 1) {
     let sg = z.wal ? -Math.sign(z.d) : Math.sign(r.d - z.d || o.bias || 1); if (z.d + sg * (z.hw + 1.2) > G.wr - 0.8 || z.d + sg * (z.hw + 1.2) < G.wl + 0.8) sg = -sg; target = z.d + sg * (z.hw + 1.2); break; }
