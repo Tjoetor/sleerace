@@ -49,3 +49,5 @@ export function zetDier(o, t) {
     const u = frac(t / q.period + q.phase), A = q.hw - 1.2; o.d = Math.sin(u * 6.283) * A * 0.5 + Math.sin(u * 12.566 + q.i) * A * 0.4; q.op = Math.abs(Math.sin(u * 40)) * 0.35;
   }
 }
+// wie er achter je aan zit (TR.jager): de naam in het vakje bovenaan, wat er staat als hij vertrekt, en als hij je heeft
+export const JAGERS = { stier: ['STIER', 'DE STIER!', 'OP DE HOORNS!'] };

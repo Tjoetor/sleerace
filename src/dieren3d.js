@@ -58,9 +58,9 @@ export function modellen(THREE) {
       // de kar met hooi erachter
       [doos(2.6, 0.18, 1.9, -3.2, 0.85, 0), 0x8a5a34], [doos(0.9, 0.1, 0.12, -1.6, 0.7, 0), 0x3a3d44], ...[-1, 1].flatMap((k) => wiel(0.42, 0.25, -3.4, 0.42, k * 0.95)), ...[[-3.8, 1.35], [-2.7, 1.35], [-3.25, 2.15]].map(([x, y]) => [zet(new THREE.CylinderGeometry(0.52, 0.52, 1.7, 16), x, y, 0, Math.PI / 2), hooiKl])]),
     // de muur voor de geheime weg: blokken ijs met een barst en een gouden ster
-    muur: () => { const st = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.2 : 0.46; st[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } st.closePath(); const g = new THREE.ExtrudeGeometry(st, { depth: 0.12, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(-0.42, 1.25, 0);
+    muur: () => { const st = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.2 : 0.46; st[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } st.closePath(); const g = new THREE.ExtrudeGeometry(st, { depth: 0.12, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.scale(9, 1, 1); g.translate(0.54, 1.25, 0);
       const w = [[g, 0xffc928]]; for (let r = 0; r < 4; r++) for (let k = -1; k < 2; k++) { const z = k * 0.8 + (r % 2 ? 0.2 : -0.2); w.push([doos(0.72, 0.54, 0.76, (r * k) % 2 * 0.05, 0.3 + r * 0.58, z, 0, r * 0.05 * k, k * 0.03), [0xa9e2f8, 0x8fd2f2, 0xc6efff][(r + k + 4) % 3]]); }
-      for (const [y, z, a] of [[1.9, 0.75, 0.5], [1.45, 0.62, -0.7], [0.75, -0.7, 0.6], [0.4, -0.55, -0.5]]) w.push([doos(0.05, 0.62, 0.06, -0.4, y, z, a), 0x2a6f9a]); return lijm(w); },
+      for (const [y, z, a] of [[1.9, 0.75, 0.5], [1.45, 0.62, -0.7], [0.75, -0.7, 0.6], [0.4, -0.55, -0.5]]) w.push([doos(0.86, 0.6, 0.07, 0, y, z, a), 0x2a6f9a]); return lijm(w); },
     baal: () => lijm([[zet(new THREE.CylinderGeometry(0.88, 0.88, 1.35, 22, 3), 0, 0.88, 0, Math.PI / 2), hooiKl]]),   // rolt om z
     hooi: () => lijm([[0, 0.32, 0], [0.02, 0.96, 0.08], [0, 0.32, 0.86], [0, 0.32, -0.86], [0.03, 0.96, -0.62], [0, 0.96, 0.78]].map(([x, y, z], i) => [doos(1.1, 0.6, 0.8, x, y, z, 0, (i % 3 - 1) * 0.08), hooiKl])),
     bus: () => lijm([[rol(0.26, 0.62, 0, 0.31, 0, 0, 0, 0, 0.26, 14), 0xc9d3de], [rol(0.26, 0.16, 0, 0.7, 0, 0, 0, 0, 0.15, 14), 0xaeb9c6], [rol(0.18, 0.12, 0, 0.83, 0, 0, 0, 0, 0.18, 14), 0xdfe7ef], [rol(0.24, 0.5, 0.2, 0.25, 0.5, 0, 0, 0, 0.24, 14), 0xb9c4d0], [rol(0.16, 0.12, 0.2, 0.58, 0.5, 0, 0, 0, 0.13, 12), 0xdfe7ef]]),
@@ -83,7 +83,7 @@ export function dierenBeeld({ THREE, W, scene, F, bankY }) {
     m.castShadow = true; m.frustumCulled = false; m.userData.prop = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < l.length; i++) m.setMatrixAt(i, NUL); scene.add(m); sets.push({ m, l, soort, kijk: l.map(() => 0) });
   }
   // de jager (stier, T-rex, ...): rent achter jou aan op de plek van de lawine (r.av in sim.js)
-  let jager = null, jd = 0, jn = 0, jk = 1; if (W.jager && M[W.jager]) { jager = new THREE.Mesh(M[W.jager](), mat); jager.castShadow = true; jager.userData.prop = true; jager.visible = false; jager.frustumCulled = false; jager.rotation.order = 'YXZ'; scene.add(jager); }
+  let jager = null, jd = 0, jn = 0, jk = 1, jt = 0; if (W.jager && M[W.jager]) { jager = new THREE.Mesh(M[W.jager](), mat); jager.castShadow = true; jager.userData.prop = true; jager.visible = false; jager.frustumCulled = false; jager.rotation.order = 'YXZ'; scene.add(jager); }
   // levende trampolines (een varken, een paddenstoel, ...): boostplaten met een vel. Ze worden platgedrukt als jij erop springt.
   const vel = {}; for (const p of W.pads || []) if (p.vel && M[p.vel]) (vel[p.vel] = vel[p.vel] || []).push(p);
   const springers = Object.entries(vel).map(([k, l]) => { const m = new THREE.InstancedMesh(M[k](), mat, l.length); m.castShadow = true; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return { m, l, plat: l.map(() => 0) }; });
@@ -93,9 +93,9 @@ export function dierenBeeld({ THREE, W, scene, F, bankY }) {
     if (jager) {
       const val = pl.mode === 'crash' && pl.crashCause === 'lawine'; jager.visible = pl.av != null || val; jn = val ? jn + dt * 14 : 0;
       if (jager.visible) { 
-        // hij zit achter je, dus je ziet hem niet: om de acht tellen rent hij even naast je mee, snuift, en valt weer terug
-        const u = (t % 8) / 2.6, naast = pl.av == null || val || u > 1 ? 0 : Math.sin(u * Math.PI) ** 0.7, K = W.jagerMaat || 1.5, g = t * 11, P = W.paths[pl.path]; if (u < 0.1) jk = pl.d > 0 ? -1 : 1;
-        const s0 = (pl.av != null ? pl.av : pl.s - 3) + jn, s = Math.max(0, s0 + (pl.s + 2.5 - s0) * naast); P.at(s, F); jd += (Math.min(F.wr - 1, Math.max(F.wl + 1, pl.d)) - jd) * Math.min(1, dt * 2.2); const dd = jd + (Math.min(F.wr + 1, Math.max(F.wl - 1, pl.d + jk * 4)) - jd) * naast; jager.position.set(F.x + Math.cos(F.th) * dd, F.y + bankY(F, dd) + Math.abs(Math.sin(g)) * 0.45 * K, F.z + Math.sin(F.th) * dd); jager.rotation.set(Math.sin(g * 0.5) * 0.05, -F.th + Math.PI / 2, -Math.atan(F.sl) + Math.sin(g) * 0.13); jager.scale.setScalar(K); }
+        // hij zit achter je, dus je ziet hem niet: om de negen tellen rent hij even naast je mee, snuift, en valt weer terug
+        jt = pl.av == null ? 0 : jt + dt; const u = (jt % 9) / 4, naast = pl.av == null || val || u > 1 ? 0 : Math.sin(u * Math.PI) ** 0.35, K = W.jagerMaat || 1.5, g = t * 11, P = W.paths[pl.path]; if (u < 0.1) jk = pl.d > 0 ? -1 : 1;
+        const s0 = (pl.av != null ? pl.av : pl.s - 3) + jn, s = Math.max(0, s0 + (pl.s + 10 - s0) * naast); P.at(s, F); jd += (Math.min(F.wr - 1, Math.max(F.wl + 1, pl.d)) - jd) * Math.min(1, dt * 2.2); const dd = jd + (Math.min(F.wr + 1, Math.max(F.wl - 1, pl.d + jk * 3)) - jd) * naast; jager.position.set(F.x + Math.cos(F.th) * dd, F.y + bankY(F, dd) + Math.abs(Math.sin(g)) * 0.45 * K, F.z + Math.sin(F.th) * dd); jager.rotation.set(Math.sin(g * 0.5) * 0.05, -F.th + Math.PI / 2, -Math.atan(F.sl) + Math.sin(g) * 0.13); jager.scale.setScalar(K); }
     }
     for (const { m, l, plat } of springers) {
       l.forEach((p, i) => {

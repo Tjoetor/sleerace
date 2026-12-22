@@ -24,6 +24,7 @@ import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, starsOf, totalStars, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
 import * as KR from './kristal.js';
+import { JAGERS } from './dieren.js';
 import { geheimVind } from './geheim.js';
 import { MEDALS, medalOf, trickName } from './trick.js';
 import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX, feestVeld, KROON, kroonStart, kroonX, BOWL } from './feest.js';
@@ -276,7 +277,7 @@ function maakSpel() {
   maakSpook(); view.setBoxes(R.boxes); view.pb.snd = (n) => snd.ev(n);   // de pistebeheerder bij je eigen val: fluitje, gemopper, motor
   gridRace(R); hud = createHud(W, R); groot = hud.banner;
   RUSTIG = !W.arena && !W.free; stage.classList.toggle('rustig', RUSTIG); stage.classList.toggle('vrijP', VRIJP);
-  if (RUSTIG) hud.banner = (txt, secs, cls, sub) => (GROOT.has(txt) || cls === 'count' || state === 'end' ? groot(txt, secs, cls, sub) : hud.klein(txt, secs, cls));
+  if (RUSTIG) hud.banner = (txt, secs, cls, sub) => (GROOT.has(txt) || (W.jager && JAGERS[W.jager].some((x) => t(x) === txt)) || cls === 'count' || state === 'end' ? groot(txt, secs, cls, sub) : hud.klein(txt, secs, cls));
   hud.op = (wat) => {   // je plaats en de laatste meters: ook te horen (en te voelen waar het toestel kan trillen)
     if (auto && !autoZelf) return; snd.ev(wat);
     if (wat === 'kop') { groot(t('EERSTE!'), 1, 'go'); hap.ask('goed'); } else if (wat === 'eind') groot(t('LAATSTE STUK!'), 1, 'go');
@@ -1122,7 +1123,6 @@ let kontoOpen = () => {}, kontoPaint = null;
   }); }
 
 // in een gewone race zeggen het beeld en het geluid genoeg: hier komt geen tekst meer bij
-const JAGERTXT = { stier: ['DE STIER!', 'OP DE HOORNS!'] };   // wat er staat als de jager vertrekt, en als hij je heeft
 const VELTXT = { varken: 'KNOR!' };   // wat er staat als je op een levende trampoline springt
 const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken: 'KNOR!', bus: 'KLETTER!', pop: 'ZOEF!', mais: 'KRAAK!' };
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
@@ -1348,9 +1348,9 @@ function tick(dt) {
       else if (ev === 'bigstar' && VRIJP) krisPak();
       else if (ev === 'bigstar') hud.banner(t('GROTE STER!'), 0.9, 'go');
       else if (ev === 'cannon') hud.banner(t('KANON!'), 1.0, 'go');
-      else if (ev === 'avalanche') hud.banner(t(W.jager ? JAGERTXT[W.jager][0] : 'LAWINE!'), 1.4, 'crash'), W.jager && snd.ev('dier:' + W.jager);
+      else if (ev === 'avalanche') { $('av').firstChild.nodeValue = t(W.jager ? JAGERS[W.jager][0] : 'LAWINE') + ' '; hud.banner(t(W.jager ? JAGERS[W.jager][1] : 'LAWINE!'), 1.4, 'crash'); if (W.jager) snd.ev('dier:' + W.jager); }
       else if (ev === 'avEnd') hud.banner(t('ONTSNAPT!'), 1.0, 'go');
-      else if (ev === 'buried') hud.banner(t(W.jager ? JAGERTXT[W.jager][1] : 'BEDOLVEN!'), 1.4, 'crash');
+      else if (ev === 'buried') hud.banner(t(W.jager ? JAGERS[W.jager][2] : 'BEDOLVEN!'), 1.4, 'crash');
       else if (ev === 'rock') hud.banner(t('SNEEUWBROK!'), 0.9, 'crash');
       else if (ev === 'ravine') hud.banner(t('IN HET RAVIJN!'), 1.6, 'crash');
       else if (ev === 'cave') hud.banner(t('DE GROT IN!'), 1.1, 'go');

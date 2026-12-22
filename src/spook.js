@@ -12,7 +12,7 @@ const KEY = (id) => 'sleerace.spook.' + id;
 const lerp = (a, b, f) => a + (b - a) * f;
 
 // Spelregels tellen mee in de sleutel: met de voetslip van 22 dec rijd je sneller, dus oude spookritten en rankings zijn niet meer te vergelijken.
-const REGELS = 'd';   // d: alle pistes hertekend (22 dec avond)
+const REGELS = 'e';   // e: kicks, binnenwegen en rails winnen tijd (22 dec nacht)
 // sleutel van de baan: verandert zodra het pad anders loopt of de finish verschuift
 export function trackKey(W) {
   let h = 7;

@@ -1,3 +1,4 @@
+import { EN2 } from './en2.js';
 // Talen (16 dec 2026): Nederlands is de brontaal, Engels staat in EN (sleutel = de Nederlandse tekst, {0} {1} = invulplekken).
 // t('tekst', a, b) geeft de tekst in de gekozen taal. De taal volgt het toestel (nl* = Nederlands, de rest Engels) of je keuze (sleerace.taal).
 // Vaste teksten in de pagina worden bij het laden vertaald (trDom); een andere taal kiezen laadt de pagina opnieuw.
@@ -610,6 +611,7 @@ const EN = {
  "topsnelheid": "top speed", "langste sprong": "longest jump", "van de berg geduwd": "pushed off the mountain",
  "{0} keer van de berg geduwd": "{0}x pushed off the mountain", "VAN DE BERG GEDUWD!": "PUSHED OFF!", "SCHILD OP": "SHIELD GONE",
 };
+Object.assign(EN, EN2);
 const hasDom = typeof document !== 'undefined';
 function pick() {
   try { const q = new URLSearchParams(location.search).get('taal'); if (q === 'nl' || q === 'en') return q; const s = localStorage.getItem('sleerace.taal'); if (s === 'nl' || s === 'en') return s; } catch (e) { /* geen opslag */ }
