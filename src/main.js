@@ -473,7 +473,6 @@ function start() {
   goals.start(!auto && !W.free && !W.arena && !VRIJP); krisUi();
   if (vrij) { vrijPay(); vrij.start(!auto); if (!auto) vrijKaart(true); }
   if (!auto && !VRIJP) prijs.start(); else prijs.einde({});   // een rit van de stuurautomaat telt niet
-  if (R.rivaal) { R.rivaal.name = racerName(R.rivaal.id); hud.klein(t('Je rivaal: {0}', R.rivaal.name), 2.8, 'go'); }
   val.nieuw(); eerst(false); krisRit = 0; krisSpoor = '';
   if (VRIJP) { for (const q of R.stars) if (KR.heeft(PISTE, q.nr)) q.got = true; hud.klein(R.stars.some((q) => !q.got) ? t('Zoek de kristallen!') : t('Alles gevonden: geniet van de rit'), 2.8, 'go'); }
   spookEnd = null; autoRace = auto; hud.splitOff(); if (spook) spook.start(!CUP && !auto && S.spook, !auto);   // in een beker rijdt hij niet mee, maar je rit telt wel
@@ -575,12 +574,12 @@ function finish() {
   }
   eindPlaats(place); $('resTime').textContent = fmtTime(player.time);
   // één regel: het belangrijkste nieuws van deze rit
-  const se = spookEnd, sa = se ? spookTxt(Math.abs(se.d)).replace('+', '') : '', rv = R.rivaal;
+  const se = spookEnd, sa = se ? spookTxt(Math.abs(se.d)).replace('+', '') : '';
   if (se && se.duel && DUEL) eindRegel(se.versla ? t('{0} VERSLAGEN met {1}!', DUEL.naam.toUpperCase(), sa) : t('{0} achter {1}', sa, DUEL.naam), se.versla);
   else if (newRec && recWas) eindRegel(t('NIEUW RECORD!') + ' −' + dec(Math.max(0.1, Math.round((recWas - player.time) * 10) / 10)) + ' s', true);
   else if (newRec) eindRegel(t('EERSTE RECORD!'), true);
   else if (records()[PISTE] && player.time - records()[PISTE] < 3) eindRegel(t('Net geen record: {0}', '+' + dec(Math.max(0.1, Math.round((player.time - records()[PISTE]) * 10) / 10)) + ' s'));
-  else if (rv) eindRegel(R.order.indexOf(rv) > R.order.indexOf(player) ? t('rivaal {0} verslagen', rv.name) : t('rivaal {0} was sneller', rv.name));
+  else eindRegel('');
   duelKnop();
   // Andy, 17 dec: aan het einde je cijfers groot: topsnelheid, langste sprong, hoeveel je van de berg duwde (je plaats staat erboven)
   $('resStats').innerHTML = [[Math.round(player.topV * 3.6) + `<i>${t('km/u')}</i>`, t('topsnelheid')], [Math.round(player.bestJump || 0) + '<i>m</i>', t('langste sprong')], [String(player.pushOff || 0), t('weggeduwd')]].map(([v, l]) => `<div class="st"><b>${v}</b><small>${l}</small></div>`).join('');
@@ -1376,7 +1375,7 @@ function tick(dt) {
         spookEnd = spook ? spook.finish(player, !auto && !autoRace) : null;
         if (spookEnd && spookEnd.toonde) hud.split(t('SPOOK {0}', spookTxt(spookEnd.d)), spookEnd.d <= 0, 5);
         if (spookEnd && spookEnd.versla) { hud.banner(spookEnd.duel && DUEL ? t('{0} VERSLAGEN!', DUEL.naam.toUpperCase()) : t('SPOOK VERSLAGEN!'), 1.6, 'go'); snd.ev('starline'); }
-        else groot(place === 1 && RUSTIG && !VRIJP ? t('GEWONNEN!') : t('FINISH!'), 1.9, 'go', R.rivaal ? (R.order.indexOf(R.rivaal) > R.order.indexOf(player) ? t('{0} verslagen', R.rivaal.name) : t('{0} was sneller', R.rivaal.name)) : '');
+        else groot(place === 1 && RUSTIG && !VRIJP ? t('GEWONNEN!') : t('FINISH!'), 1.9, 'go');
         if (RUSTIG) view.confetti(place <= 3 ? 150 : 70);
       }
     }

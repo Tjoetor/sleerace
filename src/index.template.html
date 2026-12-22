@@ -375,7 +375,7 @@
   .prog { display:none; position:absolute; left:50%; top:2.6em; width:34em; height:.75em; transform:translateX(-50%); border-radius:1em; background:rgba(255,255,255,.38); box-shadow:0 .1em .4em rgba(10,20,40,.35); }
   .prog i { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:1em; background:var(--yellow); }
   .prog b { position:absolute; top:50%; width:1.7em; height:1.7em; margin:-.85em 0 0 -.85em; border-radius:50%; background:var(--yellow); border:.25em solid #fff; box-shadow:0 .1em .3em rgba(10,20,40,.5); }
-  .prog b.rv { width:1.25em; height:1.25em; margin:-.625em 0 0 -.625em; background:#e5352b; } .prog b.sp { width:1.1em; height:1.1em; margin:-.55em 0 0 -.55em; background:#45d2ff; }
+  .prog b.sp { width:1.1em; height:1.1em; margin:-.55em 0 0 -.55em; background:#45d2ff; }
   .rustig .prog { display:block; } .rustig #rankOf, .rustig #piste, .rustig #gain, .rustig .map, .rustig .meters, .rustig #time, .rustig #dist, .rustig .fin > small, .rustig .foot small, .rustig #doel:not(.ok) { display:none !important; }
   .rustig .fin { top:4.6em; } .rustig #spk { position:static; display:inline-block; margin-top:.5em; } .rustig .right { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; } .rustig .right #spk { flex-basis:auto; }
   .rustig .foot { background:rgba(18,28,44,.14); border-color:rgba(255,255,255,.38); } .rustig .foot svg { opacity:.6; } .rustig .foot.on { background:rgba(57,198,240,.35); border-color:#fff; box-shadow:none; }
@@ -549,7 +549,7 @@
     <div class="koers" id="koers"><svg class="kroontje" viewBox="0 0 40 26" aria-hidden="true"><path d="M3 23L1 6l10 7L20 1l9 12 10-7-2 17z" fill="#ffc928" stroke="#16202e" stroke-width="2.600" stroke-linejoin="round"/></svg><span><b id="kRank">1</b><sup id="kSup">e</sup></span><i id="kPijl"></i></div>
     <div class="klok" id="klok"><b id="kTime">0:00.0</b><span id="kDelta"></span></div>
     <div class="goudrand" id="goudrand"></div>
-    <div class="prog" id="prog"><i id="progBar"></i><b id="progSp" class="sp hide"></b><b id="progRv" class="rv hide"></b><b id="progMe"></b></div>
+    <div class="prog" id="prog"><i id="progBar"></i><b id="progSp" class="sp hide"></b><b id="progMe"></b></div>
     <div class="banner" id="banner"></div>
     <div id="klein"></div>
     <div id="valTxt"><b>JE BESTE VAL</b><small>tik om verder te gaan</small></div>

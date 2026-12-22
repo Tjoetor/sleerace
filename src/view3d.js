@@ -1667,7 +1667,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const g = cv.getContext('2d');
     g.font = '900 54px system-ui, -apple-system, "Segoe UI", sans-serif';
     const w = Math.min(360, g.measureText(name).width + 56), x0 = (384 - w) / 2;
-    g.fillStyle = ijs === 'rood' ? 'rgba(214,40,40,.9)' : ijs ? 'rgba(38,150,205,.86)' : 'rgba(18,28,44,.82)'; g.beginPath(); g.roundRect(x0, 8, w, 80, 40); g.fill();
+    g.fillStyle = ijs ? 'rgba(38,150,205,.86)' : 'rgba(18,28,44,.82)'; g.beginPath(); g.roundRect(x0, 8, w, 80, 40); g.fill();
     g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 192, 50, 320);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
@@ -1886,10 +1886,10 @@ export function* bouwView(canvas, W, bezig = {}) {
     // diepsneeuw: op de grond zakt de slee een handbreed in de poeder (de glijders verdwijnen erin)
     o.sink = (o.sink || 0) + ((W.free && r.path === 0 && !r.air && r.mode === 'race' ? 0.17 : 0) - (o.sink || 0)) * k;
     o.root.position.set(x, yb + r.h - o.sink, z);
-    if (((r.remote && !r.bot) || r.rivaal) && r.name) {
-      if (o.tagName !== r.name) nameTag(o, r.name, r.rivaal ? 'rood' : false);
+    if (r.remote && !r.bot && r.name) {   // enkel echte spelers dragen een naam (22 dec, Andy: één computerspeler met een naam was vreemd)
+      if (o.tagName !== r.name) nameTag(o, r.name);
       const dist = camera.position.distanceTo(o.root.position), k2 = clamp(dist / 16, 1, 6);   // verder weg = groter bordje, zodat het leesbaar blijft
-      o.tag.visible = !(r.rivaal && (dist > 130 || dist < 6)); o.tag.position.set(x, yb + r.h + 3.3 + k2 * 0.35, z); o.tag.scale.set(4 * k2, 1 * k2, 1);
+      o.tag.visible = true; o.tag.position.set(x, yb + r.h + 3.3 + k2 * 0.35, z); o.tag.scale.set(4 * k2, 1 * k2, 1);
     }
     o.root.rotation.order = 'YXZ';
     const sp = r.air && r.spin ? (W.free ? r.spin : r.spin * r.spin * (3 - 2 * r.spin)) : 0;   // trick: één volle draai in de lucht (free ride: zoveel draaien als je duim vasthoudt, al in toeren)

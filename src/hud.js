@@ -107,7 +107,7 @@ export function createHud(W, R) {
   if (starEl) starEl.classList.toggle('hide', !W.free);
   
   // rustig beeld (gewone race): een voortgangsbalk in plaats van het kaartje, en de rem en de voetslip als ring rond de voeten
-  const rustig = !W.arena && !W.free, pMe = $('progMe'), pRv = $('progRv'), pSp = $('progSp'), ringL = $('ringL'), ringR = $('ringR'), kleinEl = $('klein'); let kleinT = 0, itemT = 0;
+  const rustig = !W.arena && !W.free, pMe = $('progMe'), pSp = $('progSp'), ringL = $('ringL'), ringR = $('ringR'), kleinEl = $('klein'); let kleinT = 0, itemT = 0;
   const RING = ['#ffffff', '#2f8dff', '#ff8a1f', '#a93dff'];
   function ring(node, key, pct, col) { const v = pct == null ? '' : pct + col; if (last[key] === v) return; last[key] = v; node.style.opacity = pct == null ? '0' : '1'; if (pct != null) node.style.background = `conic-gradient(${col} ${pct}%, rgba(255,255,255,.22) 0)`; }
   // Boostmeter: elk vakje is een niveau van de voetslip. Tijdens de boost loopt de balk leeg in de kleur van je niveau (geel = een boostplaat of een thermos).
@@ -143,7 +143,6 @@ export function createHud(W, R) {
     if ((mapT -= dt) <= 0) {
       mapT = 0.1; const pos = (o) => Math.round(Math.min(1, Math.max(0, (o.prog - W.sStart) / (W.total - W.sStart))) * 1000) / 10;
       const a = pos(r); if (last.pm !== a) { last.pm = a; pMe.style.left = a + '%'; $('progBar').style.width = a + '%'; }
-      const v = R.rivaal; if (last.rv !== !!v) { last.rv = !!v; pRv.classList.toggle('hide', !v); } if (v) { const b = pos(v); if (last.pv !== b) { last.pv = b; pRv.style.left = b + '%'; } }
       const g = R.ghost, on = !!(g && g.on); if (last.ps !== on) { last.ps = on; pSp.classList.toggle('hide', !on); } if (on) pSp.style.left = pos({ prog: progress(W, g.path, g.s) }) + '%';
     }
     // voetslip: de ring vult zich naar het volgende niveau en neemt de kleur aan van het niveau dat je hebt
