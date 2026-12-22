@@ -9,7 +9,8 @@ import { lookMaterial, lookMaterial2, pairLook, sledMaterial, lookKey, DEFAULT a
 import { bakeAll, REF as KREF, CRASH , hatless } from './kid2.js';
 import { prepareGear, gearMat, bootsGeo, GEAR_FILE, NO_GEAR, SLED_KEEP, cleanGear, gearKey, gearTint, wearsHelmet, KERST_FILE, KERST_PARTS, KERST_TIME, kerstMat, kerstLook, wearsSanta } from './gear3d.js';
 import { DS, bankY, bankYi, reliefH, mogulH, pipeH, railAt } from './track.js';
-import { buildProps, makeFlame, tickFlame, makeSparks, tickSparks } from './props.js';
+import { buildProps } from './props.js';
+import { maakBoostFx } from './boostfx.js';
 import { T } from './tune.js';
 import { PB, pbWanted, pbSeen, isFall, fallDur, pbVariant, pbAct, pbAlpha, pbCurve, pbSigma, pbVeer } from './beheerder.js';
 import { PB_FILE, PB_LOOK, prepareBeheerder, bakeBeheerder } from './beheerder3d.js';
@@ -1101,19 +1102,25 @@ export function* bouwView(canvas, W, bezig = {}) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
       const m = new THREE.Mesh(g, mat); m.renderOrder = order; scene.add(m); return m;
     };
-    // eigen platen (22 dec): de vuurplaat (alleen op de zwarte route) en de springveer. Ander kleur, ander teken, en een lichtzuil die je van ver ziet.
+    // eigen platen (22 dec): de grote boosts van de moeilijke route en de springveer. Elk een eigen kleur, een eigen teken, en een lichtzuil die je van ver ziet.
+    const PLAAT = {   // [onder, midden, boven, rand, zuil (r,g,b), teken]; teken(g) tekent in een vak van 200 x 200 rond (0, 0)
+      veer: ['#06451f', '#0f9a48', '#5df08c', '#eafff1', '70,255,140'],
+      vuur: ['#5a0a00', '#c42a04', '#ff7a12', '#ffe08a', '255,110,20', (g) => { for (const [k, c] of [[1, '#ffb21a'], [0.7, '#ffe45c'], [0.4, '#fffbe0']]) { g.save(); g.translate(0, 98); g.scale(k * 0.88, k * 0.88); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-92, -8, -92, -96, -44, -140); g.bezierCurveTo(-40, -104, -18, -104, -14, -122); g.bezierCurveTo(-8, -170, 0, -196, 26, -226); g.bezierCurveTo(26, -170, 88, -130, 84, -62); g.bezierCurveTo(82, -22, 48, 0, 0, 0); g.fillStyle = c; g.fill(); g.restore(); } }],
+      ijs: ['#05306e', '#1277d8', '#7fe0ff', '#f2fdff', '90,200,255', (g) => { g.strokeStyle = '#f6feff'; g.lineWidth = 17; for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -94); g.moveTo(-28, -84); g.lineTo(0, -56); g.lineTo(28, -84); g.stroke(); g.restore(); } }],
+      bliksem: ['#2c0a72', '#6a2be0', '#b98bff', '#ffef5a', '255,236,80', (g) => { g.beginPath(); for (const [x, y] of [[22, -104], [-58, 14], [-8, 14], [-26, 104], [60, -22], [10, -22]]) g.lineTo(x, y); g.closePath(); g.fillStyle = '#fff04a'; g.strokeStyle = '#ffffff'; g.lineWidth = 9; g.fill(); g.stroke(); }],
+      vleugels: ['#0b5f7a', '#25b3cf', '#b6f6ff', '#ffffff', '170,245,255', (g) => { g.fillStyle = '#ffffff'; for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { g.save(); g.scale(sd, 1); g.translate(10, 40); g.rotate(-1.15 + i * 0.36); g.beginPath(); g.ellipse(54 - i * 4, 0, 54 - i * 6, 13, 0, 0, 6.3); g.fill(); g.restore(); } }],
+      raket: ['#5e0030', '#d4145a', '#ff7aa2', '#fff0c8', '255,80,140', (g) => { g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(-20, 52); g.lineTo(0, 108); g.lineTo(20, 52); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, -108); g.bezierCurveTo(46, -62, 38, 6, 30, 58); g.lineTo(-30, 58); g.bezierCurveTo(-38, 6, -46, -62, 0, -108); g.fill(); g.beginPath(); g.moveTo(-32, 10); g.lineTo(-66, 66); g.lineTo(-28, 52); g.moveTo(32, 10); g.lineTo(66, 66); g.lineTo(28, 52); g.fill(); g.fillStyle = '#d4145a'; g.beginPath(); g.arc(0, -30, 16, 0, 6.3); g.fill(); }],
+    };
     const eigen = {}; const plaat = (soort) => {
-      if (eigen[soort]) return eigen[soort]; const vuur = soort === 'vuur';
+      if (eigen[soort]) return eigen[soort]; const [k0, k1, k2, rand, rgb, teken] = PLAAT[soort] || PLAAT.vuur;
       const base = canvasTex(256, 384, (g, w, h) => {
-        const f = g.createLinearGradient(0, h, 0, 0); for (const [o, c] of vuur ? [[0, '#5a0a00'], [0.5, '#c42a04'], [1, '#ff7a12']] : [[0, '#06451f'], [0.5, '#0f9a48'], [1, '#5df08c']]) f.addColorStop(o, c);
-        rr(g, 14, 14, w - 28, h - 28, 34); g.fillStyle = f; g.fill(); g.lineWidth = 14; g.strokeStyle = vuur ? '#ffe08a' : '#eafff1'; g.shadowColor = vuur ? '#ff5a00' : '#38ff88'; g.shadowBlur = 18; g.stroke(); g.shadowBlur = 0;
-        if (!vuur) return;   // vlam
-        const vlam = (k, c) => { g.save(); g.translate(w / 2, h * 0.76); g.scale(k, k); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-92, -8, -92, -96, -44, -140); g.bezierCurveTo(-40, -104, -18, -104, -14, -122); g.bezierCurveTo(-8, -170, 0, -196, 26, -226); g.bezierCurveTo(26, -170, 88, -130, 84, -62); g.bezierCurveTo(82, -22, 48, 0, 0, 0); g.fillStyle = c; g.fill(); g.restore(); };
-        vlam(1, '#ffb21a'); vlam(0.72, '#ffe45c'); vlam(0.42, '#fffbe0');
+        const f = g.createLinearGradient(0, h, 0, 0); for (const [o, c] of [[0, k0], [0.5, k1], [1, k2]]) f.addColorStop(o, c);
+        rr(g, 14, 14, w - 28, h - 28, 34); g.fillStyle = f; g.fill(); g.lineWidth = 14; g.strokeStyle = rand; g.shadowColor = `rgb(${rgb})`; g.shadowBlur = 18; g.stroke(); g.shadowBlur = 0;
+        if (teken) { g.lineJoin = 'round'; g.lineCap = 'round'; g.translate(w / 2, h / 2); teken(g); }
       });
       const m = (map, f, extra = {}) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, ...extra });
-      const pijl = vuur ? null : canvasTex(256, 128, (g, w) => { g.lineWidth = 26; g.strokeStyle = '#f2fff6'; g.shadowColor = '#0c5a2c'; g.shadowBlur = 8; for (const dy of [0, 128, -128]) { g.beginPath(); g.moveTo(40, 96 + dy); g.lineTo(w / 2, 30 + dy); g.lineTo(w - 40, 96 + dy); g.stroke(); } });
-      const kl = vuur ? 'rgba(255,110,20,' : 'rgba(70,255,140,';
+      const pijl = teken ? null : canvasTex(256, 128, (g, w) => { g.lineWidth = 26; g.strokeStyle = '#f2fff6'; g.shadowColor = '#0c5a2c'; g.shadowBlur = 8; for (const dy of [0, 128, -128]) { g.beginPath(); g.moveTo(40, 96 + dy); g.lineTo(w / 2, 30 + dy); g.lineTo(w - 40, 96 + dy); g.stroke(); } });
+      const kl = `rgba(${rgb},`;
       const zuil = canvasTex(64, 256, (g) => { const u = g.createLinearGradient(0, 256, 0, 0); u.addColorStop(0, kl + '0.75)'); u.addColorStop(0.4, kl + '0.28)'); u.addColorStop(1, kl + '0)'); g.fillStyle = u; g.fillRect(0, 0, 64, 256); const q = g.createLinearGradient(0, 0, 64, 0); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(0.5, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = q; g.fillRect(0, 0, 64, 256); });
       return eigen[soort] = { base: m(base, -2), flow: pijl && m(pijl, -3), pijl, zuil: new THREE.MeshBasicMaterial({ map: zuil, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8 }) };
     };
@@ -1588,13 +1595,12 @@ export function* bouwView(canvas, W, bezig = {}) {
   const shadowMat = new THREE.MeshBasicMaterial({ color: 0x24344d, map: shadowTex, transparent: true, opacity: 0.4, depthWrite: false });
   const fxBox = (w, h, d, hex, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: hex })); m.position.set(x, y, z); m.visible = false; parent.add(m); return m; };
   const balGeo = new THREE.SphereGeometry(0.3, 18, 14), balStr = new THREE.CylinderGeometry(0.012, 0.012, 1, 4).translate(0, 0.5, 0), balStrM = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }), balMats = {}, balW = new THREE.Vector3();
+  const bfx = maakBoostFx(THREE, scene, camera), glow = bfx.korrel, fxTick = bfx.tick;   // boosts, voetslip en vonken (22 dec)
   function addRider(r) {
     const lookObj = r.look && !Array.isArray(r.look) ? r.look : null, look = lookObj ? [0xd8322a, 0xffc928] : r.look || [0xd8322a, 0xffc928];
     const o = { root: new THREE.Group(), sled: new THREE.Group(), fig: new THREE.Group(), look, lookObj, isPlayer: !!r.isPlayer, tint: !(look[0] === 0xd8322a && look[1] === 0xffc928), yaw: 0, lean: 0, pose: null, poseNow: '', ropes: null, tag: null, tagName: '', gear: r.gear ? cleanGear(r.gear) : null, gearMeshes: null, sledBase: null };
     o.sled.position.y = o.fig.position.y = 0.06;
-    o.flame = makeFlame(THREE); o.flame.position.set(0, 0.26, 0.78); o.sled.add(o.flame);                                // boost: straalvlam (props.js)
-    o.sparks = makeSparks(THREE); o.sled.add(o.sparks);                     // powerslide: kleur = hoe vol
-    for (const fx of [o.flame, o.sparks]) fx.traverse((m) => { m.userData.fx = true; });   // eigen materialen: niet doorzichtig maken (fadeNear)
+    bfx.maak(o);
     o.shield = new THREE.Mesh(new THREE.SphereGeometry(1.08, 24, 16), shieldMat);   // 16 dec: een bel met een lichte rand (was een egale blauwe bol)
     o.shield.position.set(0, 0.72, 0.02); o.shield.visible = false;
     o.root.add(o.sled, o.fig, o.shield); o.root.scale.setScalar(RS);
@@ -1615,7 +1621,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (MODEL.state === 'klaar') buildModel(o); else if (MODEL.state === 'mislukt') buildFallback(o);
     scene.add(o.root, o.shadow); riders.set(r.id, o); return o;
   }
-  function removeRider(id) { const o = riders.get(id); if (o) { scene.remove(o.root, o.shadow); if (o.trail) { scene.remove(o.trail.m); o.trail.g.dispose(); o.trail.m.material.dispose(); } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } riders.delete(id); } }
+  function removeRider(id) { const o = riders.get(id); if (o) { scene.remove(o.root, o.shadow); bfx.weg(o); if (o.trail) { scene.remove(o.trail.m); o.trail.g.dispose(); o.trail.m.material.dispose(); } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } riders.delete(id); } }
 
   yield;
   // ---------- publiek aan de finish (22 dec): twee rijen kinderen en ouders langs de laatste zestig meter, die springen als jij eraan komt ----------
@@ -1649,7 +1655,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const FEESTHEX = [0xffc928, 0xe5352b, 0x39c6f0, 0x23b26d, 0xff8a1f, 0xe91e8c];
   function confetti(n = 120) {
     W.main.at(W.sFinish + 6, F); const fx = Math.sin(F.th), fz = -Math.cos(F.th);
-    for (let k = 0; k < n; k++) { const sd = k % 2 ? 1 : -1, d = sd < 0 ? F.wl + 0.5 : F.wr - 0.5; glow(F.x + Math.cos(F.th) * d, F.y + 1 + Math.random() * 2, F.z + Math.sin(F.th) * d, -Math.cos(F.th) * sd * Math.random() * 7 + fx * (2 + Math.random() * 14), 5 + Math.random() * 8, -Math.sin(F.th) * sd * Math.random() * 7 + fz * (2 + Math.random() * 14), 1.1 + Math.random() * 1.1, 0.34, 0.3, FEESTHEX[k % 6], 1, 2, 7); }
+    for (let k = 0; k < n; k++) { const sd = k % 2 ? 1 : -1, d = sd < 0 ? F.wl + 0.5 : F.wr - 0.5; glow(F.x + Math.cos(F.th) * d, F.y + 1 + Math.random() * 2, F.z + Math.sin(F.th) * d, -Math.cos(F.th) * sd * Math.random() * 7 + fx * (2 + Math.random() * 14), 5 + Math.random() * 8, -Math.sin(F.th) * sd * Math.random() * 7 + fz * (2 + Math.random() * 14), 1.1 + Math.random() * 1.1, 0.3, 0.3, FEESTHEX[k % 6], 1, 5, 7); }
   }
   // herhaling van je beste val: een camera schuin voor je die met je meedraait
   function valCamera(r, u) {
@@ -1743,49 +1749,6 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
 
   yield;
-  // ---------- gloed en vonken (16 dec): één wolk van lichtgevende vlakjes (optellend licht), voor de boost, de powerslide en de sterren ----------
-  const SLIPHEX = [0xffffff, 0x2f8dff, 0xff7a10, 0xa93dff];   // voetslip: wit, blauw, oranje, paars
-  // Geen kegels en scherven meer: een zachte gouden straal achter de slee, met sterretjes erin.
-  const NFX = 460, fxP = [], fxPos = new Float32Array(NFX * 3), fxSize = new Float32Array(NFX), fxCol = new Float32Array(NFX * 3), fxShape = new Float32Array(NFX);
-  for (let i = 0; i < NFX; i++) fxP.push({ life: 0, max: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), s0: 0, s1: 0, r: 1, g: 1, b: 1, grav: 0 });
-  const fxGeo = new THREE.InstancedBufferGeometry(); fxGeo.instanceCount = NFX;
-  fxGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0.5, 0.5, 0], 3)); fxGeo.setIndex([0, 1, 2, 1, 3, 2]);
-  fxGeo.setAttribute('aPos', new THREE.InstancedBufferAttribute(fxPos, 3).setUsage(THREE.DynamicDrawUsage)); fxGeo.setAttribute('aSize', new THREE.InstancedBufferAttribute(fxSize, 1).setUsage(THREE.DynamicDrawUsage));
-  fxGeo.setAttribute('aCol', new THREE.InstancedBufferAttribute(fxCol, 3).setUsage(THREE.DynamicDrawUsage)); fxGeo.setAttribute('aShape', new THREE.InstancedBufferAttribute(fxShape, 1).setUsage(THREE.DynamicDrawUsage));
-  // Mengen (17 dec): kleur al vermenigvuldigd met de dekking. Dekking 0 = optellend licht (vlammen, vonken: zoals het altijd was);
-  // vorm 2 of 3 = dekkend (het gouden spoor: op witte sneeuw zie je optellend licht niet, dat wordt gewoon wit). Eén shader voor allebei.
-  const fxMesh = new THREE.Mesh(fxGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `attribute vec3 aPos, aCol; attribute float aSize, aShape; varying vec2 vUv; varying vec3 vC; varying float vS;
-      void main(){ vec4 mv = viewMatrix * vec4(aPos, 1.0); mv.xy += position.xy * aSize; vUv = position.xy * 2.0; vC = aCol; vS = aShape; gl_Position = aSize > 0.0 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0); }`,
-    fragmentShader: `varying vec2 vUv; varying vec3 vC; varying float vS;
-      void main(){ float r = length(vUv), soft = pow(max(0.0, 1.0 - r), 2.0), ray = (max(0.0, 1.0 - 9.0 * abs(vUv.x)) + max(0.0, 1.0 - 9.0 * abs(vUv.y))) * max(0.0, 1.0 - r);
-        bool dek = vS > 1.5; float a = mix(soft, soft * 0.7 + ray, dek ? vS - 2.0 : vS); if (a < 0.003) discard;
-        float m = max(vC.r, max(vC.g, vC.b));   // dekkend: de kleur blijft, de dekking dooft uit (fxTick dimt de kleur)
-        gl_FragColor = dek ? vec4(vC / max(m, 0.0001), min(1.0, a * 3.0) * min(1.0, m * 2.5)) : vec4(vC * a, a);
-        #include <colorspace_fragment>
-        gl_FragColor = vec4(gl_FragColor.rgb * gl_FragColor.a, dek ? gl_FragColor.a : 0.0);
-      }` }));
-  fxMesh.frustumCulled = false; fxMesh.renderOrder = 4; scene.add(fxMesh);
-  let fxI = 0;
-  const _fc = new THREE.Color();
-  function glow(x, y, z, vx, vy, vz, life, s0, s1, hex, k = 1, shape = 0, grav = 0) {
-    const p = fxP[fxI]; fxShape[fxI] = shape; fxI = (fxI + 1) % NFX; p.p.set(x, y, z); p.v.set(vx, vy, vz); p.life = p.max = life; p.s0 = s0; p.s1 = s1; _fc.setHex(hex); p.r = _fc.r * k; p.g = _fc.g * k; p.b = _fc.b * k; p.grav = grav;
-  }
-  function fxTick(dt) {
-    let live = 0;
-    for (let i = 0; i < NFX; i++) {
-      const p = fxP[i];
-      if (p.life > 0) {
-        p.life -= dt; const t = 1 - Math.max(0, p.life) / p.max, f = (1 - t) * (1 - t);
-        p.v.y -= p.grav * dt; p.p.addScaledVector(p.v, dt);
-        fxPos[i * 3] = p.p.x; fxPos[i * 3 + 1] = p.p.y; fxPos[i * 3 + 2] = p.p.z; fxSize[i] = Math.max(0.0001, p.s0 + (p.s1 - p.s0) * t);
-        fxCol[i * 3] = p.r * f; fxCol[i * 3 + 1] = p.g * f; fxCol[i * 3 + 2] = p.b * f; live++;
-      } else fxSize[i] = 0;
-    }
-    fxMesh.visible = live > 0;
-    if (live) for (const k of ['aPos', 'aSize', 'aCol', 'aShape']) fxGeo.attributes[k].needsUpdate = true;
-  }
-
   yield;
   // ---------- spoor in de sneeuw (16 dec): achter de slee blijft een geul liggen ----------
   // Een lint van TN stukjes dat in een kring wordt hergebruikt, met een echt profiel: links en rechts een opgeworpen randje sneeuw, ertussen de platgedrukte
@@ -1854,24 +1817,6 @@ export function* bouwView(canvas, W, bezig = {}) {
   yield;
   // ---------- één slee in de wereld zetten ----------
   let shadowsOn = true, camKick = 0;
-  // vuurboost: een krans van vlammen rond de slee (plaatjes die naar de camera kijken en flakkeren)
-  let vlamMat = null;
-  function vuurKrans(o, r, x, y, z, bx, bz, rx, rz, sl) {
-    const aan = r.vuur > 0 && r.mode === 'race'; if (!aan) { if (o.krans) for (const q of o.krans) q.visible = false; return; }
-    if (!vlamMat) {
-      const tex = canvasTex(128, 192, (g, w, h) => {
-        const vlam = (k, c0, c1, blur) => { g.save(); g.translate(w / 2, h - 6); g.scale(k, k); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-52, -4, -50, -62, -26, -92); g.bezierCurveTo(-22, -70, -12, -72, -9, -88); g.bezierCurveTo(-6, -126, 2, -150, 14, -176); g.bezierCurveTo(16, -128, 52, -96, 48, -44); g.bezierCurveTo(46, -14, 28, 0, 0, 0); const f = g.createLinearGradient(0, 0, 0, -176); f.addColorStop(0, c0); f.addColorStop(1, c1); g.fillStyle = f; g.shadowColor = c1; g.shadowBlur = blur; g.fill(); g.restore(); };
-        vlam(1, 'rgba(255,90,10,0.95)', 'rgba(255,40,0,0.35)', 12); vlam(0.72, 'rgba(255,170,30,1)', 'rgba(255,110,10,0.7)', 8); vlam(0.42, 'rgba(255,248,200,1)', 'rgba(255,215,70,0.9)', 6);
-      });
-      vlamMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
-    }
-    if (!o.krans) o.krans = Array.from({ length: 9 }, () => { const q = new THREE.Sprite(vlamMat); q.center.set(0.5, 0.03); q.renderOrder = 5; scene.add(q); return q; });
-    const uit = Math.min(1, r.vuur / 0.5), t = r.time;
-    o.krans.forEach((q, i) => {
-      const sd = i % 3 - 1, rij = Math.floor(i / 3), ach = -0.35 + rij * 0.6, zij = sd * (0.52 - rij * 0.1), f = 0.8 + 0.3 * Math.sin(t * 23 + i * 2.1) + 0.15 * Math.sin(t * 41 + i * 5);
-      q.visible = !(sd === 0 && rij === 0); q.position.set(x - bx * ach + rx * zij, y + 0.02 + sl * ach, z - bz * ach + rz * zij); const k = f * uit * (0.75 + rij * 0.12); q.scale.set(0.95 * (0.9 + 0.1 * uit) * uit * (i % 2 ? -1 : 1) || 0.01, 1.55 * k, 1);
-    });
-  }
   function place(r, dt, near, far) {
     const o = riders.get(r.id); if (!o) return;
     const P = W.paths[r.path]; P.at(r.s, F);
@@ -1905,50 +1850,17 @@ export function* bouwView(canvas, W, bezig = {}) {
       o.balN = n; o.bals.forEach((g, i) => { g.visible = i < n; if (i < n) g.rotation.z = Math.sin(r.time * 1.7 + i * 1.3) * 0.08; });
     }
     o.shield.visible = !!r.shield && r.mode !== 'done' && !(r.shieldT > 0 && r.shieldT < 2 && Math.sin(r.time * 18) < 0);   // de laatste 2 s knippert het schild: het is bijna op if (o.shield.visible) o.shield.scale.setScalar(1 + Math.sin(r.time * 6) * 0.04);
-    o.flame.visible = !GOUD && r.boosting && r.mode === 'race'; vuurKrans(o, r, x, yb + r.h, z, sx, -cx, cx, sx, F.sl); if (o.flame.visible) tickFlame(o.flame, dt);
-    o.sparks.visible = !GOUD && r.sliding && r.mode === 'race'; if (o.sparks.visible) tickSparks(o.sparks, dt, r.boost);   // powerslide: kleur = hoe vol
-    if (GOUD && near && r.mode === 'race') {
-      const bx = sx, bz = -cx, ry = yb + r.h + 0.22;   // (bx, bz) = vooruit
-      if (r.vuur > 0) {   // vuurboost: de slee staat in brand (vlammen langs de zijkanten, vonken en een lange staart)
-        const n = Math.max(1, Math.round(dt * 110 * (o.isPlayer ? 1 : 0.5)));
-        for (let k = 0; k < n; k++) {
-          const sd = k % 2 ? 1 : -1, u = Math.random(), px = x - bx * (0.2 + u * (0.8 + r.v * dt)) + cx * sd * (0.35 + rnd(0.18)), pz = z - bz * (0.2 + u * (0.8 + r.v * dt)) + sx * sd * (0.35 + rnd(0.18));
-          glow(px, ry + rnd(0.12), pz, bx * r.v * 0.45 + rnd(0.8) + cx * sd * 0.8, 1.4 + Math.random() * 2.2, bz * r.v * 0.45 + rnd(0.8) + sx * sd * 0.8, 0.22 + Math.random() * 0.22, 0.5, 0.06, [0xff3a06, 0xff6a10, 0xffa51f, 0xffe05a][k % 4], 0.95, k % 3 ? 2 : 0);
-        }
-        if (Math.random() < dt * 60) glow(x - bx * 0.8 + rnd(0.6) * cx, ry + 0.3, z - bz * 0.8 + rnd(0.6) * sx, bx * r.v * 0.3 + rnd(4), 2 + Math.random() * 4, bz * r.v * 0.3 + rnd(4), 0.8, 0.3, 0.06, 0xfff0a0, 1.2, 1, 5);
-      }
-      if (r.rail && Math.random() < dt * 90) for (const sd of [-1, 1]) glow(x + cx * sd * 0.34 - bx * 0.4, ry - 0.15, z + sx * sd * 0.34 - bz * 0.4, bx * r.v * 0.5 + rnd(3), 1 + Math.random() * 3, bz * r.v * 0.5 + rnd(3), 0.35, 0.3, 0.05, 0xffd25a, 1.2, 1, 9);   // vonken van de rail
-      if (r.boosting) {   // boost: een gouden straal achter de slee (twee stralen vanaf de glijders die samenvloeien), met sterretjes erin
-        const n = Math.max(1, Math.round(dt * 150 * (o.isPlayer ? 1 : 0.5)));
-        for (const sd of [-1, 1]) for (let k = 0; k < n; k++) {
-          const u = Math.random(), px = x - bx * (0.75 + u * r.v * dt) + cx * sd * 0.3, pz = z - bz * (0.75 + u * r.v * dt) + sx * sd * 0.3;
-          glow(px, ry + rnd(0.05), pz, bx * r.v * 0.12 + rnd(0.4) - cx * sd * 0.5, 0.25 + Math.random() * 0.5, bz * r.v * 0.12 + rnd(0.4) - sx * sd * 0.5, 0.26 + Math.random() * 0.16, 0.62, 0.12, r.boostK > 1.3 ? (k % 2 ? 0xd28bff : 0x9a3dff) : k % 2 ? 0xffb22e : 0xff7a1a, 0.55);
-        }
-        glow(x - bx * 0.7, ry + 0.02, z - bz * 0.7, bx * r.v, 0, bz * r.v, 0.05, 1.5, 1.3, 0xffd77a, 0.5);   // de gloed onder de slee
-        if (Math.random() < dt * 34) glow(x - bx * 0.9 + rnd(0.45) * cx, ry + 0.1 + Math.random() * 0.3, z - bz * 0.9 + rnd(0.45) * sx, bx * r.v * 0.3 + rnd(1.8), 0.6 + Math.random() * 2.2, bz * r.v * 0.3 + rnd(1.8), 0.5 + Math.random() * 0.35, 0.42, 0.12, 0xfff0b0, 1.2, 1, 2.5);
-      }
-      if (r.sliding && !r.air) {   // powerslide: vonken aan de glijders, kleur = hoe vol de boost al is (wit, geel, oranje, blauw = vol)
-        // drie niveaus (22 dec): wit, dan blauw, oranje, paars. Dekkend (vorm 2): optellend licht zie je op witte sneeuw niet.
-        const niv = r.boost < 0.3 ? 0 : r.boost < 0.6 ? 1 : r.boost < 0.95 ? 2 : 3, hex = SLIPHEX[niv], n = Math.max(1, Math.round(dt * (60 + niv * 45)));
-        if (niv > (o.slipN || 0)) for (let k = 0; k < (o.isPlayer ? 26 : 8); k++) { const a = Math.random() * 6.283; glow(x - bx * 0.4, ry, z - bz * 0.4, Math.cos(a) * 4 + bx * r.v, 1.5 + Math.random() * 3, Math.sin(a) * 4 + bz * r.v, 0.35 + Math.random() * 0.2, 0.4, 0.1, hex, 1.1, 3, 7); }   // nieuw niveau: een ring van vonken
-        o.slipN = niv;
-        for (const sd of [-1, 1]) {
-          const px = x - bx * 0.5 + cx * sd * 0.33, pz = z - bz * 0.5 + sx * sd * 0.33, out = -r.slideDir;
-          for (let k = 0; k < n; k++) glow(px + rnd(0.1), ry - 0.12, pz + rnd(0.1), cx * out * (2 + Math.random() * 4) - bx * (1 + Math.random() * 3) + bx * r.v * 0.6, 0.8 + Math.random() * 2.6, sx * out * (2 + Math.random() * 4) - bz * (1 + Math.random() * 3) + bz * r.v * 0.6, 0.24 + Math.random() * 0.22, 0.24 + niv * 0.07, 0.06, hex, 1.1, niv ? (Math.random() < 0.3 ? 3 : 2) : 0, 7);
-          glow(px, ry - 0.1, pz, bx * r.v, 0, bz * r.v, 0.05, 0.55 + r.boost * 0.5, 0.5, hex, 0.6, niv ? 2 : 0);
-        }
-      } else o.slipN = 0;
-    }
+    bfx.slee(o, r, F, x, y + r.h, z, dt, near);
     // Gouden spoor (17 dec): wie alle free ride-doelen ooit haalde, laat twee lijntjes van gouden glinsters achter in het spoor van zijn glijders.
     // Dezelfde deeltjes als de boost (al klaargezet door warm()): er komt geen nieuwe shader bij.
     if (r.goudSpoor && near && r.mode === 'race' && !r.air && r.v > 4) {
       // Je ziet alleen de vijf meter tussen de slee en de camera: daar ligt om de 30 cm een gouden stip in elk glijderspoor (±40 deeltjes, hoe snel je ook gaat).
       const bx = sx, bz = -cx, ry = yb + r.h + 0.1, life = clamp(6 / r.v, 0.2, 0.6);
       o.gs = (o.gs || 0) + r.v * dt / 0.3;
-      for (let k = 0; o.gs >= 1 && k < 6; k++, o.gs -= 1) for (const sd of [-1, 1]) { const back = 0.45 + k * 0.3; glow(x - bx * back + cx * sd * 0.34, ry + back * F.sl, z - bz * back + sx * sd * 0.34, 0, 0.05, 0, life, 0.32, 0.2, r.spoorKl ? r.spoorKl[(o.sk = (o.sk || 0) + 1) % r.spoorKl.length] : sd > 0 ? 0xffc82e : 0xffb300, 1, 2); }   // bergop ligt de sneeuw hoger: F.sl
+      for (let k = 0; o.gs >= 1 && k < 6; k++, o.gs -= 1) for (const sd of [-1, 1]) { const back = 0.45 + k * 0.3; glow(x - bx * back + cx * sd * 0.34, ry + back * F.sl, z - bz * back + sx * sd * 0.34, 0, 0.05, 0, life, 0.15, 0.1, r.spoorKl ? r.spoorKl[(o.sk = (o.sk || 0) + 1) % r.spoorKl.length] : sd > 0 ? 0xffc82e : 0xffb300, 1, 1, 0, 0.36 / r.v); }   // bergop ligt de sneeuw hoger: F.sl
       if (o.gs > 6) o.gs = 0;
       // en glinsters die een eindje met de slee meevliegen
-      if (Math.random() < dt * 13) glow(x - bx + cx * rnd(0.5), ry + F.sl + 0.1 + Math.random() * 0.25, z - bz + sx * rnd(0.5), bx * r.v * 0.9 + rnd(0.6), 0.3 + Math.random() * 0.8, bz * r.v * 0.9 + rnd(0.6), 0.45 + Math.random() * 0.2, 0.36, 0.1, r.spoorKl ? r.spoorKl[0] : 0xffe08a, 1, 3, 1.2);
+      if (Math.random() < dt * 13) glow(x - bx + cx * rnd(0.5), ry + F.sl + 0.1 + Math.random() * 0.25, z - bz + sx * rnd(0.5), bx * r.v * 0.9 + rnd(0.6), 0.3 + Math.random() * 0.8, bz * r.v * 0.9 + rnd(0.6), 0.4 + Math.random() * 0.2, 0.08, 0.03, r.spoorKl ? r.spoorKl[0] : 0xffc82e, 1, 1, 1.2);
     }
     // zachte vlek onder de slee waar de echte schaduw niet komt (ver weg, of als schaduwen uit staan)
     const dcam = Math.hypot(x - camera.position.x, z - camera.position.z);
@@ -1971,11 +1883,11 @@ export function* bouwView(canvas, W, bezig = {}) {
     // een wolk bij de landing en een grote bij een crash
     const fwx = sx, fwz = -cx, dtk = dt * puffMul;
     if (near && r.mode === 'race' && !r.air && r.v > 3) {
-      const hard = r.braking || r.sliding ? 1 : 0;
+      const hard = r.braking ? 1 : r.sliding ? 0.2 : 0;   // voetslip: de gekleurde golf komt uit boostfx.js, het gewone poeder houdt zich in
       [-1, 1].forEach((sd, i) => {
         if (!down[i]) return;
         const fx = x + cx * sd * 0.8 + sx * 0.5, fz = z + sx * sd * 0.8 - cx * 0.5, out = r.sliding ? (sd === -r.slideDir ? 1.6 : 0.5) : 1;
-        if (Math.random() < dt * (r.sliding ? 160 : 60) * (W.free ? 0.35 : 1)) spray(fx, y + 0.15, fz, cx * sd * (1.5 + Math.random() * 2) * out + fwx * r.v * 0.25, 1.5 + Math.random() * 2.5, sx * sd * (1.5 + Math.random() * 2) * out + fwz * r.v * 0.25);
+        if (Math.random() < dt * (r.sliding ? 90 : 60) * (W.free ? 0.35 : 1)) spray(fx, y + 0.15, fz, cx * sd * (1.5 + Math.random() * 2) * out + fwx * r.v * 0.25, 1.5 + Math.random() * 2.5, sx * sd * (1.5 + Math.random() * 2) * out + fwz * r.v * 0.25);
         if (Math.random() < dtk * (14 + hard * 40 + r.v * 0.6)) spray(fx + rnd(0.3), y + 0.25, fz + rnd(0.3), cx * sd * (1 + Math.random() * 2.2) * out + fwx * r.v * 0.35, 0.8 + Math.random() * 1.6, sx * sd * (1 + Math.random() * 2.2) * out + fwz * r.v * 0.35, 1, (0.8 + hard * (GOUD ? 0.45 : 0.9) + r.v * 0.012) * (W.free ? 0.6 : 1), W.free ? 0.5 : GOUD ? 0.55 : 1);
       });
       if (W.free && r.path === 0 && r.v > 4) {   // diepsneeuw: de slee ploegt erdoor. Links en rechts stuift een lage waaier van korrels op, het meest aan de kant waar je naartoe schuift
@@ -2385,7 +2297,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       if (q.got && !starSeen[i]) {   // net opgeraapt: vonken
         starSeen[i] = 1; let n = 0;
         W.paths[q.path].at(q.s, F); const fvx = Math.sin(F.th) * (player ? player.v : 0) * 0.7, fvz = -Math.cos(F.th) * (player ? player.v : 0) * 0.7;
-        for (; n < 12; n++) { const an = Math.random() * 6.283, up = Math.random(); glow(q.w[0], q.w[1], q.w[2], Math.cos(an) * 4.5 * (1 - up * 0.5) + fvx, 1.5 + up * 5, Math.sin(an) * 4.5 * (1 - up * 0.5) + fvz, 0.45 + Math.random() * 0.35, 0.5, 0.1, n % 3 ? 0xffd23a : 0xfff3c0, 1.2, n % 2, 9); }
+        for (; n < 12; n++) { const an = Math.random() * 6.283, up = Math.random(); glow(q.w[0], q.w[1], q.w[2], Math.cos(an) * 4.5 * (1 - up * 0.5) + fvx, 1.5 + up * 5, Math.sin(an) * 4.5 * (1 - up * 0.5) + fvz, 0.45 + Math.random() * 0.35, 0.13, 0.04, n % 3 ? 0xffc21a : 0xff8a14, 1, 1, 9, 0.05); }
         glow(q.w[0], q.w[1], q.w[2], fvx, 0, fvz, 0.22, 1.2, 3.4, 0xffc640, 0.8);
       } else if (!q.got && starSeen[i]) starSeen[i] = 0;
       const on = !q.got && Math.abs(q.w[2] - cz) < 420;
@@ -2539,7 +2451,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     o.root.traverse((m) => { if (m.isMesh && !m.userData.fx) m.castShadow = !on; });
     if (o.ropes) for (const m of o.ropes) m.visible = !on;
   }
-  function render(R, dt) {
+  function render(R, dt, stil) {
     props.update(R, dt);
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
@@ -2655,7 +2567,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     glare.material.opacity = (W.night ? 0.35 : 0.6 + face * 0.4) * (1 - caveK); glare.visible = caveK < 0.98;
     const vk = face * face * (1 - caveK) * (W.night ? 0 : 1); veil.visible = vk > 0.01; veil.material.uniforms.uK.value = vk;
     if (shadowClear) { sun.position.y += 1e5; sun.target.position.y += 1e5; }   // schaduwkaart leeg: de zon kijkt één beeld naar een plek waar niets staat
-    if (!noDraw) { if (warmDue) warm(); renderer.render(scene, camera); }
+    if (!noDraw && !stil) { if (warmDue) warm(); renderer.render(scene, camera); }
     if (shadowClear && !noDraw) { shadowClear = false; sun.position.y -= 1e5; sun.target.position.y -= 1e5; }
     // meten hoe vlot het loopt; blijft het te traag, dan een stap lager in kwaliteit
     const now = performance.now();

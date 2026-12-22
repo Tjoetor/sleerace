@@ -1268,6 +1268,7 @@ if (STAGE >= 5) {
   window.addEventListener('keydown', (e) => { if (e.key === 't' && e.target.tagName !== 'INPUT') open(!tuneOpen); });
 }
 
+const SUPERTXT = [['VUURBOOST!', 'ram iedereen opzij'], ['IJSKOMEET!', 'wie je passeert, bevriest'], ['BLIKSEM!', 'drie stoten'], ['VLEUGELS!', 'vlieg erover'], ['RAKET!', 'hou je vast']];   // volgorde van SUPER in tune.js
 function tick(dt) {
   if (state === 'count') {
     const before = Math.ceil(countT); countT -= dt;
@@ -1304,7 +1305,9 @@ function tick(dt) {
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
       snd.ev(ev); coach.ev(ev, player); prijs.ev(ev); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); } if (vrij) vrij.ev(ev);
       if (RUSTIG && STIL.has(ev)) { if (ev === 'shortcut') usedShort = true; else if (ev === 'boost') nSlides++; else if (ev === 'trickland') nTricks++; }
-      else if (ev === 'vuur') { hud.banner(t('VUURBOOST!'), 1.3, 'crash', t('ram iedereen opzij')); view.kick && view.kick(); }
+      else if (ev === 'super') { const q = SUPERTXT[player.vk]; hud.banner(t(q[0]), 1.4, 'go', t(q[1])); view.kick && view.kick(); }
+      else if (ev === 'bevries') hud.klein(t('BEVROREN!'), 1, 'go');
+      else if (ev === 'raakflits') hud.klein(t('BLIKSEM RAAK!'), 1, 'go');
       else if (ev === 'veer') hud.banner(t('SPRINGVEER!'), 0.9, 'go', t('stuur in de lucht'));
       else if (ev === 'rail') hud.banner(t('RAIL!'), 0.9, 'go');
       else if (ev === 'pad2') hud.klein(t('KETTING x2'), 1, 'go');

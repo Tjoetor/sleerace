@@ -797,26 +797,31 @@ const wig = (sgn) => [
 ];
 export const TRACKS = {
   flachau: {
+    super: 'vleugels',
     name: t('Lawinepiste'), btn: t('Lawinepiste'), sub: 'Kemahdhöhe → Altenmarkt', hook: t('alles erin: lawine, kanon, schansen'),
     course: FLACHAU,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   duwgraat: {
+    super: 'vuur',
     name: t('Rode Duwgraat'), btn: t('Duwgraat'), sub: t('graten, afgronden en smalle bruggen'), hook: t('duw ze de afgrond in'),
     course: DUWGRAAT,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)].map((g) => ({ ...g, cliff: 'LR' })), halfN: 2.2, trees: [], snow: [], item: null },   // smalle graat met slingers, geen diepe sneeuw (de brokken leken een muur)
   },
   ijsgrot: {
+    super: 'ijs',
     name: t('IJsgrot'), btn: t('IJsgrot'), sub: t('optakeling, duik en een grot van ijs'), hook: t('rollercoaster-start, de hele race onder het ijs'),
     course: IJSGROT,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 2.8, trees: [], snow: [], item: 150, cave: true },   // smalle zijgang, ook onder het ijs
   },
   vlieg: {
+    super: 'vleugels',
     name: t('Vliegpiste'), btn: t('Vliegpiste'), sub: t('reuzenschansen, vliegen over het dal'), hook: t('seconden lang vliegen'),
     course: VLIEG,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   lawine: {
+    super: 'raket',
     name: t('Lawinevlucht'), btn: t('Lawine'), sub: t('de lawine zit iedereen op de hielen'), hook: t('vluchten voor de lawine'), lawine: true,
     course: LAWINE,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
@@ -824,41 +829,49 @@ export const TRACKS = {
 };
 Object.assign(TRACKS, {
   bob: {
+    super: 'ijs',
     name: t('Bobsleebaan'), btn: t('Bobslee'), sub: t('een ijsgoot met muurhoge bochten'), hook: t('je kan er niet af: puur snelheid en lijn'),
     course: BOB,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)].map((g) => ({ ...g, hw: 3 })), halfN: 2.8, trees: [], snow: [], item: 146, goot: true },   // smalle zijgoot
   },
   nacht: {
+    super: 'bliksem',
     name: t('Nachtpiste'), btn: t('Nacht'), sub: t('in het donker, met koplamp en fakkels'), hook: t('je ziet de bocht pas als je erin zit'), night: true,
     course: NACHT,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   dorp: {
+    super: 'raket',
     name: t('Dorpsafdaling'), btn: t('Dorp'), sub: t('straatjes, trappen en over de daken'), hook: t('door het dorp, over het plein'),
     course: DORP,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   noord: {
+    super: 'bliksem',
     name: t('Noorderlicht'), btn: t('Noorderlicht'), sub: t('Lapland: bevroren meren onder het noorderlicht'), hook: t('glij door de bocht op het ijs'), night: true, aurora: true,
     course: NOORD,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   japan: {
+    super: 'vleugels',
     name: t('Kersenbloesem'), btn: t('Japan'), sub: t('Japan: rode poorten, dorpjes en een roze ochtend'), hook: t('onder de poorten door, over de daken'), mood: 'japan',
     course: JAPAN,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   vulkaan: {
+    super: 'vuur',
     name: t('Vulkaan'), btn: t('Vulkaan'), sub: t('lava, ravijnen en een gloeiende lucht'), hook: t('spring over de lava'), mood: 'vulkaan',
     course: VULKAAN,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)].map((g) => ({ ...g, cliff: 'LR' })), halfN: 2.6, trees: [], snow: [], item: null },
   },
   boost: {
+    super: 'vuur',
     name: t('Blauwe Boostbaan'), btn: 'Boost', sub: t('drie vallen, kuipen, rails en een kloof'), hook: t('de achtbaan van de berg'), vBlauw: 110,
     course: BOOST,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   muur: {
+    super: 'bliksem',
     name: t('Zwarte Muur'), btn: t('Muur'), sub: t('steile muren en haarspeldbochten'), hook: t('steil: zuinig met je rem'),
     course: MUUR,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
@@ -965,6 +978,7 @@ const MASSA = [
 ];
 Object.assign(TRACKS, {
   massa: {
+    super: 'vuur',
     name: t('Massastart'), btn: t('Massa'), sub: t('30 sleeën tegelijk de Blauwe Boostbaan af'), hook: t('30 sleeën, één trechter'),
     course: MASSA, massa: true,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
@@ -1145,7 +1159,7 @@ export function buildWorld(id = 'flachau') {
     lanes: zones.filter((z) => z.kind === 'bos').map((z) => ({ s0: z.s0, s1: z.s1, div: z.div })),   // bosgangen: rijen bomen die de wand in gangen delen   // s1: een kanon dat je tot over een klim schiet (Sneeuwballenberg): de sim rekent de boog uit
     obstacles,
     // boostplaat: eroverheen rijden geeft boost. De laatste ligt in de mond van de shortcut, vlak voor de diepe sneeuw, over de volle breedte: je kan ze niet missen.
-    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: p.hw || (free ? 3 : 1.7), len: free ? 8 : 6, soort: p.soort })).concat(SC.snow.length === 2 ? [{ path: 1, s: SC.snow[1][0] - 9, d: 1.1, hw: 1.5, len: 6, soort: 'vuur' }] : []).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
+    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: p.hw || (free ? 3 : 1.7), len: free ? 8 : 6, soort: p.soort })).concat(TR.super ? [{ path: 1, s: SC.snow.length === 2 ? SC.snow[1][0] - 9 : 160, d: SC.snow.length === 2 ? 1.1 : 0, hw: 1.5, len: 6, soort: TR.super }] : []).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
     // poortje: ertussendoor rijden geeft een beetje boost
     gates: gates.map((g) => ({ path: 0, s: g.s, d: g.d, hw: 1.6 })),
     // diepe sneeuw (de shortcut is een ongeprepareerde zwarte piste): zonder boost zak je naar T.snowV. Door het eerste veld draagt de boostplaat je;

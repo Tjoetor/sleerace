@@ -66,7 +66,6 @@ export const DEFAULTS = {
   kettingV: 0.35,     // pijlketting: elke volgende plaat binnen 2,5 s duwt zoveel harder
   veerUp: 11, veerV: 5, veerGrav: 0.85, veerSteer: 0.9,   // springveer: zo steil omhoog (m/s), zoveel sneller vooruit, je zweeft (minder zwaartekracht) en kan in de lucht sturen
   railV: 150, railGreep: 1.7,   // rail: snelheid (km/u), en hoe dicht (m) je bij het begin moet zijn
-  vuurTime: 4, vuurV: 60, vuurMax: 180,   // vuurboost (alleen op de zwarte route): zo lang (s), zoveel sneller; je smelt door de sneeuw, brandt door bomen en ramt iedereen opzij
   gateBoost: 0.2,     // poortje: zoveel boost per poortje
   starBoost: 0.06,    // free ride: zoveel boost per ster (een hele sliert van 9 = volle meter)
   snowV: 60,          // diepe sneeuw: zo traag ga je erdoor zonder boost (km/u)
@@ -100,6 +99,13 @@ export const DEFAULTS = {
   lawHang: 0.9,       // lawine-item: zo lang hangt ze boven de koploper voor ze valt (s)
 };
 // voetslip: vanaf hoeveel lading (slideCharge per seconde) een niveau begint, hoe vol de boostmeter dan is, en hoeveel extra snelheid (x boostV)
+// De grote boosts (22 dec, Andy: "Op de moeilijke piste een unieke boost. Die krijg je nooit op de makkelijker route."). Elke piste heeft er één (super in
+// track.js), en die ligt alleen op de moeilijke route. t = hoelang (s), v = zoveel sneller (km/u), max = nooit sneller dan dat. Alle vijf: niet te stoppen.
+//   vuur      je ramt iedereen opzij            ijs       geen centimeter slip, en wie je passeert bevriest
+//   bliksem   drie stoten, elke stoot raakt wie voor je rijdt
+//   vleugels  je vliegt een paar meter boven de piste en stuurt gewoon door            raket     de snelste, de kortste, stuurt zwaar
+export const SUPER = [{ id: 'vuur', t: 4, v: 60, max: 180 }, { id: 'ijs', t: 4.5, v: 48, max: 170 }, { id: 'bliksem', t: 4, v: 25, max: 195 }, { id: 'vleugels', t: 4, v: 55, max: 170 }, { id: 'raket', t: 3, v: 100, max: 215 }];
+export const SUPERNR = Object.fromEntries(SUPER.map((q, i) => [q.id, i]));
 export const SLIP = [null, { van: 0.3, boost: 0.35, v: 0.75 }, { van: 0.55, boost: 0.7, v: 1.1 }, { van: 0.95, boost: 1, v: 1.45 }];
 export const slipNiveau = (lading) => (lading >= SLIP[3].van ? 3 : lading >= SLIP[2].van ? 2 : lading >= SLIP[1].van ? 1 : 0);
 export const T = { ...DEFAULTS };

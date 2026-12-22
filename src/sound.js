@@ -86,6 +86,12 @@ export function buildSounds(ctx, out) {
     rail: (t) => { tone(t, 'sawtooth', 90, 420, 0.7, 0.12); burst(t, 'bandpass', 1800, 3600, 0.8, 0.14, 3); },
     railuit: (t) => { tone(t, 'triangle', 500, 1700, 0.3, 0.16); burst(t, 'highpass', 1200, 4000, 0.4, 0.16, 0.8); },
     vuur: (t) => { burst(t, 'lowpass', 300, 2600, 0.9, 0.5, 0.8); tone(t, 'sawtooth', 70, 260, 0.8, 0.18); },
+    ijs: (t) => { notes(t, 'sine', [1568, 1976, 2349, 3136, 3951], 0.055, 0.5, 0.13); burst(t, 'highpass', 5200, 1800, 1.1, 0.24, 0.7); tone(t, 'sine', 880, 220, 0.9, 0.16); },
+    bliksem: (t) => { burst(t, 'highpass', 900, 6000, 0.16, 0.5, 0.6); burst(t + 0.05, 'lowpass', 1800, 90, 0.9, 0.5, 0.7); tone(t, 'sawtooth', 1800, 60, 0.25, 0.16); },
+    flits: (t) => { burst(t, 'highpass', 1400, 7000, 0.1, 0.34, 0.6); tone(t, 'sawtooth', 1500, 120, 0.2, 0.14); burst(t + 0.03, 'lowpass', 1200, 110, 0.4, 0.3, 0.7); },
+    vleugels: (t) => { notes(t, 'triangle', [523, 659, 784, 1047, 1319, 1568], 0.06, 0.4, 0.13); burst(t, 'bandpass', 300, 1600, 1.0, 0.3, 0.8); },
+    raket: (t) => { burst(t, 'lowpass', 200, 5200, 1.3, 0.55, 0.9); tone(t, 'sawtooth', 60, 520, 1.1, 0.2); burst(t, 'lowpass', 700, 60, 0.5, 0.5, 0.8); },
+    bevries: (t) => notes(t, 'sine', [2637, 1976, 1318], 0.05, 0.25, 0.13), raakflits: (t) => { burst(t, 'highpass', 2000, 8000, 0.12, 0.3, 0.6); },
     ram: (t) => { burst(t, 'lowpass', 900, 120, 0.25, 0.5, 0.8); },
     pad: (t) => { tone(t, 'square', 520, 1560, 0.22, 0.1); burst(t, 'bandpass', 500, 4000, 0.35, 0.2, 1.2); },
     trickland: (t) => { notes(t, 'triangle', [E5, G5, C6], 0.06, 0.16); burst(t, 'bandpass', 500, 3600, 0.35, 0.16, 1.2); },
@@ -298,7 +304,7 @@ export function createSound() {
   // het stripfiguur-gebrabbel hierboven.
   const SAMPLES = {};
   const VARIANTS = { jump: ['jump', 'jump2', 'jump3'], push: ['push', 'push2', 'push3', 'push4'], pushed: ['pushed', 'pushed2'], raak: ['raak', 'raak2', 'raak3', 'raak4'], slip: ['slip', 'slip2'], trickland: ['trickland', 'trickland2'] };
-  const SAMPLE_OF = { ravine: 'fall', pad: 'boost', veer: 'jump', rail: 'jump', vuur: 'boost', ram: 'push', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
+  const SAMPLE_OF = { ravine: 'fall', pad: 'boost', veer: 'jump', rail: 'jump', vuur: 'boost', ijs: 'boost', bliksem: 'boost', vleugels: 'jump', raket: 'boost', ram: 'push', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
   let voicesAsked = false;
   function loadVoices() {
     if (voicesAsked || typeof atob === 'undefined') return; voicesAsked = true;
