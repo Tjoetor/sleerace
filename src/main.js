@@ -5,6 +5,7 @@ import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
 import { konto, kontoScherm } from './konto.js';
 import { roomOf, aliasOf } from './kamers.js';
+const GEZIN = roomOf('VANLAER');
 import { gearCode, gearFromCode, gearKey } from './gear.js';
 import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey, STAR_COLORS, STAR_STEPS, starNeed } from './look.js';
 import { createPreview } from './preview.js';
@@ -739,12 +740,14 @@ if (ONLINE) {
 }
 
 // ---- kamers kiezen (8 dec 2026): een lijst favorieten met een eigen naam ("Gezin", "Met Viktor"), op dit toestel bewaard.
-// De gezinskamer staat er standaard in. Tik op een kamer om erheen te gaan; AANPASSEN = naam wijzigen of weghalen.
+// Een nieuwe speler begint met een lege lijst (22 dec: vroeger stond de gezinskamer er standaard in, en kwam iedereen met de link daar terecht).
+// Alleen een toestel dat al in de gezinskamer was, houdt ze als "Gezin". Tik op een kamer om erheen te gaan; AANPASSEN = naam wijzigen of weghalen.
 function favs() {
-  let l = null; try { l = JSON.parse(localStorage.getItem('sleerace.kamers')); } catch (e) { /* geen opslag */ }
-  return Array.isArray(l) ? l.filter((f) => f && f.code) : [{ naam: 'Gezin', code: '9PJGJ72AKZ' }];
+  let l = null, last = ''; try { last = localStorage.getItem('sleerace.kamer'); l = JSON.parse(localStorage.getItem('sleerace.kamers')); } catch (e) { /* geen opslag */ }
+  return Array.isArray(l) ? l.filter((f) => f && f.code) : ROOM === GEZIN || last === GEZIN ? [{ naam: 'Gezin', code: GEZIN }] : [];
 }
 function setFavs(l) { try { localStorage.setItem('sleerace.kamers', JSON.stringify(l)); } catch (e) { /* geen opslag */ } }
+try { if (ROOM === GEZIN && !localStorage.getItem('sleerace.kamers')) setFavs(favs()); } catch (e) { /* geen opslag */ }   // blijft in de lijst, ook als je later in een andere kamer speelt
 const cleanCode = (c) => roomOf(String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16));   // een korte naam (VANLAER) mag ook
 function goRoom(c) { c = cleanCode(c); if (!c || c === ROOM) { roomPop(false); return; } const q = new URLSearchParams(location.search); q.set('k', c); nav('?' + q.toString()); }
 let favEditing = false;
@@ -773,7 +776,7 @@ function roomPop(on) {
 }
 $('favEdit').addEventListener('click', () => { favEditing = !favEditing; roomPop(true); });
 $('roomClose').addEventListener('click', () => { favEditing = false; roomPop(false); });
-$('codeGo').addEventListener('click', () => ask(t('Kamercode'), t('bv. VANLAER'), '', true, goRoom));
+$('codeGo').addEventListener('click', () => ask(t('Kamercode'), t('bv. SNEEUW'), '', true, goRoom));
 // Tekst intikken (code, naam van een kamer) gebeurt in een balk bovenaan: het toetsenbord van de iPhone bedekt de onderste helft.
 let typDone = null;
 function ask(label, hint, val, code, done) {
