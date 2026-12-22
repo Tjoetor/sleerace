@@ -65,6 +65,8 @@ export const DEFAULTS = {
   valV: 150, valA: 15, valSteer: 0.75,   // een val: tot zoveel km/u, met hoogstens zoveel m/s²
   kettingV: 0.35,     // pijlketting: elke volgende plaat binnen 2,5 s duwt zoveel harder
   veerUp: 11, veerV: 5, veerGrav: 0.85, veerSteer: 0.9,   // springveer: zo steil omhoog (m/s), zoveel sneller vooruit, je zweeft (minder zwaartekracht) en kan in de lucht sturen
+  kortV: 14, kortK: 1.5,   // binnenweg: extra snelheid (km/u), en hoe hard de boost duwt als je eruit komt
+  railSter: 11,             // rail: zoveel km/u sneller per ster waar je naar leunde
   railV: 150, railGreep: 1.7,   // rail: snelheid (km/u), en hoe dicht (m) je bij het begin moet zijn
   gateBoost: 0.2,     // poortje: zoveel boost per poortje
   starBoost: 0.06,    // free ride: zoveel boost per ster (een hele sliert van 9 = volle meter)

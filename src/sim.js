@@ -1,6 +1,7 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
 import { progress, railAt, DS, mogulH, shapedAt, pipeH } from './track.js';
+import { zetDier } from './dieren.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
@@ -280,6 +281,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // snelheid: de piste trekt je naar haar topsnelheid
     let vT = (W.arena ? (W.arena.berg ? bergV(F.sl) : FEEST.V) : W.free ? VRIJ_V[F.col] : [W.vBlauw || T.vBlue, T.vRed, T.vBlack][F.col]) / 3.6 * r.spdMul;   // free ride (17 dec, snelle trickrun): de poeder draagt je, hij remt niet   // sneeuwbalfeest: overal dezelfde glijsnelheid
     if (r.boosting) vT += T.boostV * r.boostK / 3.6;
+    if (r.path === 1 && !W.free && !W.arena) vT += T.kortV / 3.6;   // de binnenweg is de snelle weg
     if (r.wob > 0) vT *= 0.6;
     if (r.heeftKroon) vT *= KROON.SLOW;   // wie de kroon draagt, glijdt trager
     if (r.kick > 0) vT = Math.max(vT, KONING.KICK_V / 3.6);
@@ -475,12 +477,14 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // bomen en andere vaste hindernissen
     if (r.mode === 'race' && r.inv <= 0 && r.h < 1) {
       for (const o of W.obstacles) {
+        if (o.dier) { if (o.path === r.path && raakDier(r, o, s0, W)) break; continue; }
         if (o.path === r.path && Math.abs(r.s - o.s) < o.r + 0.9 && Math.abs(r.d - o.d) < o.r + 0.55) {
           if (o.mover && W.mood === 'spook') { if (!(r.boe > r.time)) { r.boe = r.time + 2; r.v *= 0.55; r.boost = 0; r.ev.push('boe'); } continue; }   // een spook: je rijdt erdoor, maar je schrikt en verliest je vaart
           if (r.v > 5) startCrash(r, 'boom', r.d < o.d ? -1 : 1);
           else { r.v *= 0.5; r.d += (r.d < o.d ? -1 : 1) * 0.8; r.ev.push('bump'); }
           break;
         }
+        else if (r.isPlayer && o.path === r.path && s0 < o.s && r.s >= o.s) rakelings(r, Math.abs(r.d - o.d) - o.r - 0.55, o.mover ? 1 : 0.6);
       }
     }
   }
@@ -491,20 +495,56 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.path = 1; r.s -= W.sA; r.d -= W.dB0; r.ev.push('shortcut');
   } else if (r.path === 1 && r.s >= W.short.len) {
     r.path = 0; r.s = W.sB + (r.s - W.short.len); r.d += W.dB0;
+    if (!W.free && !W.arena) { r.boost = 1; r.boostK = Math.max(r.boostK, T.kortK); r.bk = 4; r.ev.push('kortOk'); }   // 22 dec: wie de binnenweg haalt, schiet eruit met een volle boost: durven loont altijd
   }
 
   r.prog = progress(W, r.path, r.s);
   if (!r.finished && r.path === 0 && r.s >= W.sFinish) { r.finished = true; r.mode = 'done'; r.ev.push('finish'); }
 }
 
-// Op de rail: de slee hangt vast en suist mee over bochten, heuvels en kurkentrekkers. Op het eind vlieg je eraf met een volle boost.
+// Rakelings (22 dec): scheer vlak langs een gevaar en je boost laadt op, hoe dichter hoe voller. Zo is een koe op de baan iets waar je naartoe stuurt.
+// gap = hoeveel meter er tussen jou en het gevaar zat; k = hoe zwaar het telt (een boom minder dan iets wat beweegt)
+function rakelings(r, gap, k = 1) {
+  if (gap <= 0 || gap > RAKEL || r.v < 14 || r.air || r.rakT > r.time) return;
+  const q = 1 - gap / RAKEL; r.rakT = r.time + 0.35; r.rakN = (r.rakN || 0) + 1; r.boost = Math.min(1, Math.max(r.boost, 0.12) + (0.18 + 0.32 * q) * k); r.boostK = Math.max(r.boostK, 1); r.ev.push(q > 0.6 ? 'rakel2' : 'rakel');
+}
+const RAKEL = 1.25;
+// Een dier of ding raken, erover vliegen of er rakelings langs. Geeft true als de slee crasht.
+function raakDier(r, o, s0, W) {
+  const q = o.dier; if (o.weg > 0 || q.uit > 1) return false;
+  const ds = r.s - o.s, dd = r.d - o.d, dwars = Math.abs(dd) - q.r - 0.5;
+  const voorbij = s0 < (o.sWas ?? o.s) && ds >= 0;   // net gepasseerd (allebei kunnen ze bewegen)
+  if (r.h > q.h) return false;
+  if (Math.abs(ds) >= q.l + 0.85 || dwars >= 0) { if (voorbij && r.isPlayer) rakelings(r, dwars); return false; }
+  if (r.ai && q.raak !== 'zwaar') return false;   // een computer-slee rijdt niet door de kippen: dat zou je alleen maar wegkapen wat jij wilde raken
+  const sterk = r.boosting || r.vuur > 0 || r.star > 0;
+  if (q.raak === 'licht' || (q.raak === 'breek' && sterk)) {
+    o.weg = (W.t || 0) + 4; o.wegT = W.t || 0; o.wegV = r.v; o.wegD = Math.sign(-dd || 1); r.dierN = (r.dierN || 0) + 1; r.dierS = q.soort;
+    if (sterk) { r.boost = Math.min(1, r.boost + 0.2); r.ev.push('beuk'); } else { r.v *= 0.82; r.wob = Math.max(r.wob, 0.35); r.ev.push('dier'); }
+    return false;
+  }
+  r.dierS = q.soort;
+  if (r.shield) { r.shield = false; r.inv = Math.max(r.inv, 1); r.v *= 0.7; r.ev.push('block'); return false; }
+  if (r.star > 0 || r.vuur > 0) { r.vd = Math.sign(dd || 1) * 6; return false; }
+  if (r.v > 5) { startCrash(r, 'boom', dd < 0 ? -1 : 1); return true; }
+  r.v *= 0.5; r.d += Math.sign(dd || 1) * 0.8; r.ev.push('bump'); return false;
+}
+
+// Op de rail: de slee hangt vast en suist mee over bochten, heuvels en kurkentrekkers. Sinds 22 dec doe je er iets: links en rechts van de rail hangen
+// sterren, en wie ernaar leunt (de voet aan die kant), pakt ze en gaat sneller. Alle sterren = een perfecte rail, met een dubbele boost aan het eind.
 function railRit(r, inp, dt, W, T, P, adv) {
   const q = r.rail; r.time += dt; if (r.inv > 0) r.inv -= dt; if (r.vuur > 0) r.vuur = Math.max(0, r.vuur - dt); if (r.pushCd > 0) r.pushCd -= dt;
-  const vT = T.railV / 3.6 * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * 2, -6, 16) * dt; if (r.v > r.topV) r.topV = r.v;
-  const h0 = r.h; adv(); railAt(q, r.s, RA); r.d += (RA.d - r.d) * (1 - Math.exp(-14 * dt)); r.h = RA.h; r.rol = RA.rol; r.vd = 0; r.vh = (r.h - h0) / dt;
+  if (r.railN == null) { r.railN = 0; r.railI = 0; r.leun = 0; }
+  let kant = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); const st = q.sterren || [];
+  if (inp.auto) { const n = st[r.railI]; kant = r.ai || !n || n.s - r.s > 16 ? 0 : (r.railI * 7 + Math.round(q.s0)) % 5 ? n.kant : 0; }   // de stuurautomaat pakt er vier op de vijf; computer-sleeën leunen niet
+  r.leun += clamp(kant - r.leun, -dt * 7, dt * 7);
+  const vT = (T.railV + Math.min(8, r.railN) * T.railSter) / 3.6 * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * 2, -6, 16) * dt; if (r.v > r.topV) r.topV = r.v;
+  const h0 = r.h; adv(); railAt(q, r.s, RA); r.d += (RA.d - r.d) * (1 - Math.exp(-14 * dt)); r.h = RA.h; r.rol = RA.rol - r.leun * 0.075; r.vd = 0; r.vh = (r.h - h0) / dt;
+  while (r.railI < st.length && r.s >= st[r.railI].s) { const n = st[r.railI++]; if (r.leun * n.kant > 0.35) { r.railN++; r.v += 1.2; r.railPak = n; r.ev.push('railster'); } }
   r.footL = !!inp.l; r.footR = !!inp.r; r.braking = false; r.boosting = true; r.wob = 0; r.shove = 0; r.ice = 0;
   if (r.s < q.s1) return;
-  r.rail = null; r.rol = 0; r.boost = 1; r.boostK = 1.2; r.bk = 4; P.at(r.s, FJ); r.air = true; r.wy = FJ.y + r.h; r.vh = 4; r.wvy = r.vh - FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.jumpS = r.s; r.ev.push('railuit');
+  const top = st.length > 0 && r.railN >= st.length;
+  r.railN = null; r.leun = 0; r.rail = null; r.rol = 0; r.boost = 1; r.boostK = top ? 1.7 : 1.2; r.bk = 4; if (top) r.v += 4; P.at(r.s, FJ); r.air = true; r.wy = FJ.y + r.h; r.vh = 4; r.wvy = r.vh - FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.jumpS = r.s; r.ev.push(top ? 'railtop' : 'railuit');
 }
 
 // Sneeuwbalfeest: een punt erbij (ptsT = wanneer, voor een gelijke stand)
@@ -852,16 +892,27 @@ export function useItem(R, r, T) {
   r.item = null; r.itemN = 0;
 }
 
+// K.O. (22 dec, Andy: "denk aan elkaar van de berg aframmen"): je duwde iemand van de berg. Je boost is meteen vol, drie K.O.'s in één race maken je even
+// onstuitbaar, en wraak op wie jou eraf duwde telt dubbel. Wie valt, onthoudt wie het was (r.wraak).
+function ko(pu, r) {
+  const wraak = pu.wraak === r.id; pu.pushOff = (pu.pushOff || 0) + (wraak ? 2 : 1); r.wraak = pu.id; r.ev.push('koDoor'); r.koVan = pu;
+  if (wraak) pu.wraak = null; if (pu.remote) return;
+  const was = pu.koN || 0; pu.koN = was + 1; pu.koWie = r; pu.boost = 1; pu.boostK = Math.max(pu.boostK, wraak ? 1.5 : 1.2); pu.ev.push('pushOff', wraak ? 'wraak' : 'ko');
+  if (pu.koN % 3 === 0) { pu.star = Math.max(pu.star, 4); pu.ev.push('ko3'); }
+}
+
 // Eén simulatiestap voor de hele race. inp = voeten van de speler (of null: stuurautomaat).
 export function stepRace(R, inp, dt, T, S, t) {
   const W = R.W, pl = R.player; R.t = t || 0;
   // pistenbully: steekt heen en weer over, op elk toestel volgens dezelfde raceklok
   for (const o of W.obstacles) if (o.mover) o.d = o.mover.amp * Math.sin((t || 0) * Math.PI * 2 / o.mover.period + (o.mover.phase || 0));
+  W.t = t || 0; for (const o of W.obstacles) if (o.dier) zetDier(o, W.t);
   // Slipstream: wie rijdt er vlak achter een ander (zelfde baan, tot T.draftDist meter erachter, bijna recht erachter)?
   for (const r of R.racers) {
     if (r.remote) continue; r.draftOn = false;
     if (r.mode !== 'race' || r.air || r.v < 8 || W.arena) continue;
     for (const o of R.racers) if (o !== r && o.path === r.path && o.mode === 'race') { const ds = o.s - r.s; if (ds > 3 && ds < T.draftDist && Math.abs(o.d - r.d) < 1.6) { r.draftOn = true; break; } }
+    if (r.path === 0 && W.trek) for (const o of W.trek) { const ds = o.s - r.s; if (ds > 2 && ds < 22 && Math.abs(o.d - r.d) < 2) { r.draftOn = true; break; } }   // achter een tractor hangen
   }
   // Eerst de mensen: de eigen slee (voeten of stuurautomaat) en de sleeën van andere toestellen.
   for (const r of R.racers) {
@@ -1057,7 +1108,7 @@ export function stepRace(R, inp, dt, T, S, t) {
   // Ook online: de val van een ander kind komt binnen via zijn bericht (mode + crashCause), de duw zag dit toestel zelf.
   for (const r of R.racers) {
     const val = r.mode === 'crash' && (r.crashCause === 'afgrond' || r.crashCause === 'ravijn');
-    if (val && !r.valTeld && r.pushedBy && R.t - r.pushedT < 3) { const pu = r.pushedBy; pu.pushOff = (pu.pushOff || 0) + 1; if (!pu.remote) pu.ev.push('pushOff'); r.pushedBy = null; }
+    if (val && !r.valTeld && r.pushedBy && R.t - r.pushedT < 3) { const pu = r.pushedBy; r.pushedBy = null; ko(pu, r); }
     r.valTeld = val;
   }
 }
