@@ -83,3 +83,8 @@ export function recht(course) {
 }
 // een rij van iets over een stuk van de baan: rij('mais', 10, 60, 2.4, -2.5) = om de 2,4 m een pol op 2,5 m links van het midden
 export const rij = (soort, van, tot, om, d, x = {}) => { const uit = []; for (let o = van; o <= tot; o += om) uit.push([soort, o, { d, ...x }]); return uit; };
+// levende trampolines op een rij (een sneeuwkanon, een wolk, het dak van een taxi, ...): van de ene naar de andere. ds = per sprong de plekken waar er een staat [zijwaarts, halve breedte]
+export const spring = (vel, ds, tekst, x = {}) => ds.flatMap(([d, w = 2.1], i) => [
+  { len: 40, c: 'red', slope: 0.06, pads: [[28, d, w, 'veer', vel]], ...(i ? {} : { warn: [[2, d > 0 ? -3 : 3, tekst]] }), ...x },
+  ...(i < ds.length - 1 ? [{ len: 84, c: 'red', slope: 0.45, ...x }] : []),
+]);

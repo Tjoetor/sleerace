@@ -15,9 +15,13 @@
 //   hef   (period, phase)                een deur die op en neer gaat: onder 1,9 m kan je er niet door (q.op = hoogte van de onderkant)
 //   bots  (period, phase, as)            zwiert rond zijn plek, zoals een botsauto
 //   straal (period, phase)               spuit aan en uit (q.aan)
+//   slang (n, v, len, tussen, zwaai, golf, breed)   een lange rij achter elkaar die naar beneden slingert (v < 0: naar boven)
+//   stuit (v, kant, phase)               stuitert met grote sprongen dwars over de piste (q.op = hoogte)
+//   boog  (period, phase, hoog)          springt af en toe in een boog over de piste
+//   stap  (period, phase, uitw)          stapt traag heen en weer; een mammoet heeft vier poten (soort 'poot') die apart tellen
 //   slinger (period, phase, arm, hoek)   zwaait dwars over de piste aan een lange arm (q.op = hoogte, q.schuin)
 // raak: 'zwaar' = crash; 'licht' = het vliegt opzij en je verliest wat vaart; 'zacht' = zelfde, maar je verliest veel vaart (hooi doet geen pijn);
-//       'stuiter' = je botst opzij, zonder crash; 'nat' = een duw opzij; 'pluk' = goed om te raken: boost; 'val' = het gat in; 'breek' = breekt met boost, anders een crash. Met een boost knal je door alles wat niet zwaar is, zonder vaart te verliezen.
+//       'stuiter' = je botst opzij, zonder crash; 'nat' = een duw opzij; 'pluk' = goed om te raken: boost; 'val' = het gat in; 'breek' = breekt met boost, anders een crash; 'geen' = enkel beeld. Met een boost knal je door alles wat niet zwaar is, zonder vaart te verliezen.
 export const SOORTEN = {
   koe: { r: 1.0, l: 0.75, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 13 },
   stier: { r: 0.9, l: 1.2, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 8 },
@@ -53,14 +57,37 @@ export const SOORTEN = {
   straal: { r: 0.8, l: 0.8, h: 3, raak: 'nat', gedrag: 'straal', period: 3.2 },                       // waterkanon: spuit dwars over de baan
   schip: { r: 1.9, l: 1.4, h: 2.6, raak: 'zwaar', gedrag: 'slinger', period: 5.5, hoek: 0.95, arm: 11 },   // het piratenschip: zwaait over de piste
   blik: { r: 0.35, l: 0.35, h: 0.9, raak: 'licht', gedrag: 'staat' },                                 // blikken van het blikgooien
+  // Sneeuwberg, Toverberg, IJsberg, Zwarte Berg en Wereldberg (stap 4)
+  skier: { r: 0.42, l: 0.42, h: 1.3, raak: 'licht', gedrag: 'slang', n: 12, v: 7, len: 124, tussen: 3.1, zwaai: 4.6, golf: 14 },   // de skischool: kinderen op een rij, slingerend naar beneden
+  pion: { r: 0.3, l: 0.3, h: 0.8, raak: 'licht', gedrag: 'staat' },
+  stuitbal: { r: 0.95, l: 0.95, h: 1.8, raak: 'stuiter', gedrag: 'stuit', v: 5.5 },                  // een reuzenstuiterbal: hoog genoeg gesprongen, dan rij je eronderdoor
+  robot: { r: 0.7, l: 0.6, h: 1.7, raak: 'zacht', gedrag: 'steek', period: 9 },
+  speeltrein: { r: 0.95, l: 0.85, h: 1.9, raak: 'zwaar', gedrag: 'kudde', n: 5, v: 5.5, gat: 13, tussen: 2.7, langs: true },   // locomotief en wagons, dwars over de piste
+  blok: { r: 0.75, l: 0.75, h: 1.4, raak: 'zacht', gedrag: 'staat' },
+  donder: { r: 1.0, l: 0.9, h: 9, raak: 'zacht', gedrag: 'straal', period: 3 },                       // onweerswolk: om de drie tellen een bliksem
+  pinguin: { r: 0.42, l: 0.42, h: 1.0, raak: 'licht', gedrag: 'slang', n: 14, v: 20, len: 146, tussen: 1.5, zwaai: 1.4, golf: 22, breed: 9 },   // een kolonie die op haar buik meeglijdt
+  zeehond: { r: 0.8, l: 0.7, h: 0.9, raak: 'stuiter', gedrag: 'staat' },
+  orka: { r: 1.2, l: 1.3, h: 1.6, raak: 'zwaar', gedrag: 'boog', period: 5, hoog: 6 },                // springt in een boog over de baan
+  mammoet: { r: 0.1, l: 0.1, h: 0, raak: 'geen', gedrag: 'stap', period: 9, uitw: 1.3, poten: 2.5 },  // stapt traag heen en weer: tussen de poten is er plaats
+  poot: { r: 0.6, l: 0.75, h: 9, raak: 'zwaar', gedrag: 'stap', period: 9, uitw: 1.3 },
+  pegel: { r: 0.5, l: 0.5, h: 1.6, raak: 'licht', gedrag: 'val', period: 3.6 },
+  kist: { r: 0.6, l: 0.6, h: 1.1, raak: 'zacht', gedrag: 'staat' },
+  vleer: { r: 0.6, l: 0.5, h: 2.4, raak: 'licht', gedrag: 'waai', v: 6.5 },
+  dynamiet: { r: 1.5, l: 1.5, h: 3, raak: 'zwaar', gedrag: 'straal', period: 4, aanDeel: 0.22 },      // knippert, en dan BOEM
+  duif: { r: 0.3, l: 0.3, h: 0.7, raak: 'licht', gedrag: 'kudde', n: 6, v: 1.6, gat: 6, tussen: 1.3 },
+  metro: { r: 1.5, l: 8, h: 3.4, raak: 'zwaar', gedrag: 'rol', v: 24, len: 160, zwaai: 0 },
+  bijl: { r: 0.6, l: 0.5, h: 1.6, raak: 'licht', gedrag: 'waai', v: 7, rolt: true },
+  ton: { r: 0.55, l: 0.55, h: 1.1, raak: 'licht', gedrag: 'staat' },
+  yak: { r: 1.05, l: 1.2, h: 1.9, raak: 'zwaar', gedrag: 'staat' },                                    // gaat niet opzij
 };
 const frac = (x) => x - Math.floor(x), ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 
 // de hindernissen van één regel uit een pistesegment. s = plek langs de baan, hw = halve breedte van de piste daar.
 export function maakDier(soort, s, o, hw) {
-  const q = { ...SOORTEN[soort], ...o }, uit = [], n = q.gedrag === 'kudde' || q.gedrag === 'rol' ? q.n || 1 : 1;
+  const q = { ...SOORTEN[soort], ...o }, uit = [], n = q.gedrag === 'kudde' || q.gedrag === 'rol' || q.gedrag === 'slang' ? q.n || 1 : 1;
   const L = q.gedrag === 'kudde' ? Math.max(n * q.tussen + q.gat, 2 * hw + 6) : 0;
   for (let i = 0; i < n; i++) uit.push({ path: 0, s, d: q.d || 0, r: q.r, dier: { ...q, soort, i, n, s0: s, hw, L, kant: q.kant || 1, phase: q.phase || 0 } });
+  if (q.poten) for (const a of [-1, 1]) for (const b of [-1, 1]) uit.push({ path: 0, s: s + b * 0.95, d: (q.d || 0) + a * q.poten, r: SOORTEN.poot.r, dier: { ...SOORTEN.poot, soort: 'poot', i: 0, n: 1, s0: s + b * 0.95, d: (q.d || 0) + a * q.poten, hw, L: 0, kant: 1, phase: q.phase || 0 } });
   return uit;
 }
 // de plek van één hindernis op tijd t. weg = net omvergereden (enkel op dit toestel): dan is hij er even niet.
@@ -87,10 +114,19 @@ export function zetDier(o, t) {
   } else if (q.gedrag === 'bots') {
     const w = t * 6.283 / q.period + q.phase * 6.283, A = q.hw - 1.6; o.d = Math.max(-A, Math.min(A, (q.d || 0) + Math.sin(w) * A * 0.75 + Math.sin(w * 2.3 + 1) * 1.6)); o.s = q.s0 + Math.cos(w * 1.3 + q.phase * 4) * (q.as ?? 7);
   } else if (q.gedrag === 'straal') {
-    const u = frac(t / q.period + q.phase); q.aan = u < 0.5; q.u2 = u;
+    const u = frac(t / q.period + q.phase); q.aan = u < (q.aanDeel || 0.5); q.u2 = u;
+  } else if (q.gedrag === 'slang') {
+    const x = frac((t * q.v - q.i * q.tussen) / q.len + q.phase) * q.len; o.s = q.s0 + x; q.u = x / q.len; const A = q.hw - q.r - 0.3; o.d = Math.max(-A, Math.min(A, (q.d || 0) + Math.sin(x / q.golf + q.phase * 6) * q.zwaai + (q.breed ? (frac(q.i * 0.618) - 0.5) * q.breed : 0)));
+  } else if (q.gedrag === 'stuit') {
+    const L = 2 * q.hw + 6, x = frac(t * q.v / L + q.phase) * L - L / 2; o.d = x * q.kant; o.s = q.s0 + x * 0.8; q.uit = Math.max(0, Math.abs(x) - q.hw - 0.4); const b = frac(x / 6.2 + 0.5); q.op = 4 * b * (1 - b) * 3.6; q.rolD = x * q.kant;
+  } else if (q.gedrag === 'boog') {
+    const u = frac(t / q.period + q.phase) / 0.42, A = q.hw + 5; q.uit = u > 1 ? 9 : 0; o.d = (u * 2 - 1) * A * q.kant; q.op = 4 * u * (1 - u) * q.hoog - 1; q.boogh = Math.atan2(4 * q.hoog * (1 - 2 * u), 2 * A);
+  } else if (q.gedrag === 'stap') {
+    const w = t * 6.283 / q.period + q.phase * 6.283; o.d = (q.d || 0) + Math.sin(w) * q.uitw; q.loop = Math.cos(w);
   } else if (q.gedrag === 'slinger') {
     q.schuin = Math.sin(t * 6.283 / q.period + q.phase * 6.283) * q.hoek; o.d = (q.d0 || 0) + Math.sin(q.schuin) * q.arm; q.op = (1 - Math.cos(q.schuin)) * q.arm + 0.25;
   }
 }
 // wie er achter je aan zit (TR.jager): de naam in het vakje bovenaan, wat er staat als hij vertrekt, en als hij je heeft
-export const JAGERS = { stier: ['STIER', 'DE STIER!', 'OP DE HOORNS!'], steen: ['STEEN', 'DE REUZENSTEEN!', 'PLAT!'], brug: ['BRUG', 'DE BRUG BREEKT!', 'MEEGESLEURD!'], koetsj: ['KOETS', 'OP HOL GESLAGEN!', 'OVERREDEN!'] };
+export const JAGERS = { stier: ['STIER', 'DE STIER!', 'OP DE HOORNS!'], steen: ['STEEN', 'DE REUZENSTEEN!', 'PLAT!'], brug: ['BRUG', 'DE BRUG BREEKT!', 'MEEGESLEURD!'], koetsj: ['KOETS', 'OP HOL GESLAGEN!', 'OVERREDEN!'],
+  domino: ['DOMINO', 'DE DOMINOSTENEN VALLEN!', 'ONDER DE STENEN!'], lont: ['LONT', 'DE LONT BRANDT!', 'BOEM!'] };

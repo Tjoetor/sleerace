@@ -12,6 +12,18 @@ export function schijnbrug(s, [o, len, echt, banen], hw, lijst) {
   return [[-hw, d - BRUG], [d + BRUG, hw]].filter(([a, b]) => b - a > 0.6).map(([a, b]) => ({ s0, s1, d: (a + b) / 2, hw: (b - a) / 2 - 0.25, soort: 'drijfzand' }));
 }
 
+// ---------- vlotten ----------
+// zee: 'zee' of 'lucht' op een segment, met vlot: [[plek, lengte, zijwaarts, halve breedte, beeld]]: ijsschotsen, drakenschepen of wolken waar je op moet blijven.
+// Ernaast ligt water (of niets): je plonst erin en verliest vaart, maar je crasht niet. Waar er even helemaal geen vlot ligt, spring je er vanzelf over.
+export function vlotten(s, g, hw, lijst) {
+  const uit = [], l = g.vlot, knip = [...new Set(l.flatMap(([o, n]) => [o, o + n]))].sort((a, b) => a - b); for (const [o, n, d, w, beeld] of l) lijst.push({ s0: s + o, s1: s + o + n, d, hw: w, beeld, zee: g.zee });
+  for (let i = 0; i < knip.length - 1; i++) {
+    const a = knip[i], b = knip[i + 1], hier = l.filter(([o, n]) => o <= a && o + n >= b).map(([, , d, w]) => [d - w, d + w]).sort((p, q) => p[0] - q[0]); if (!hier.length) continue;
+    let x = -hw; for (const [p, q] of [...hier, [hw, hw]]) { if (p - x > 0.7) uit.push({ s0: s + a, s1: s + b, d: (x + p) / 2, hw: (p - x) / 2 - 0.25, soort: g.zee }); x = Math.max(x, q); }
+  }
+  return uit;
+}
+
 // ---------- duinsurfen ----------
 export const DUIN = { duik: 30, goed: 0.5, plof: 0.36, v: 2.4, max: 5 };
 export const opStuk = (l, s) => { if (l) for (const z of l) if (s > z.s0 && s < z.s1) return z; return null; };
@@ -50,3 +62,7 @@ export function hangBallonnen(W, G) {
   const F = {}, vl = [...(W.cannons || []).filter((c) => c.s1 != null).map((c) => [c, c.s + 6, c.s1]), ...(W.rails || []).filter((q) => q.uitV).map((q) => [q, q.s1 + 4, q.s1 + 170])];
   for (const o of W.obstacles) if (o.dier && o.dier.soort === 'ballon' && o.path === 0) { const v = vl.find(([, a, b]) => o.s > a && o.s < b); if (v) { const h = vluchtHoogte(W, v[0], o.s, G); W.main.at(o.s, F); o.dier.op = Math.max(0, h - 0.9); } }
 }
+
+// ---------- wind (Reuzenschans) ----------
+// zijwind die van kant wisselt; voelbaar in de lucht. Geeft m/s zijwaarts.
+export const windOp = (t, s) => 5.5 * Math.sin(t * 0.75 + s * 0.004);

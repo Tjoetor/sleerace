@@ -2,7 +2,7 @@
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
 import { progress, railAt, DS, mogulH, shapedAt, pipeH } from './track.js';
 import { zetDier } from './dieren.js';
-import { BRUG, DUIN, KAR, opStuk, duinLanding, wissel, hangBallonnen } from './stunts.js';
+import { BRUG, DUIN, KAR, opStuk, duinLanding, wissel, hangBallonnen, windOp } from './stunts.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
@@ -309,7 +309,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // sneeuwhoop, of de losse sneeuw hoog in een kuip: je zakt erin. Met een boost knal je erdoor.
     let hoop = null; if (!r.air && r.h < 0.6) for (const z of W.hopen || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1 && Math.abs(r.d - z.d) < z.hw + 0.25) { hoop = z; break; }
     const door = r.boosting || r.vuur > 0 || r.star > 0;
-    if (hoop && hoop !== r.hoop) r.ev.push(hoop.wal ? 'wal' : door ? 'hoopOk' : 'hoop');
+    if (hoop && hoop !== r.hoop) r.ev.push(hoop.wal ? 'wal' : hoop.soort === 'zee' || hoop.soort === 'lucht' ? 'plons' : door ? 'hoopOk' : 'hoop');
     r.hoop = hoop; const vHoop = hoop && !door ? (hoop.wal ? T.walV : T.hoopV) / 3.6 : 0;
     if (vHoop) vT = Math.min(vT, vHoop);
     const g = 0.6 + F.sl * 2.8;   // hoe steiler, hoe harder de piste je meetrekt
@@ -343,6 +343,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       if (kA > 1e-4 && !braking) { const vSafe = Math.sqrt(T.steerSpeed * 1.4 / (T.drift * (1 - 0.5 * help) * kA)); if (r.v > vSafe) a -= help * 9; }
     }
     if (!r.air) vdT -= push;
+    else if (W.wind && W.wind.length && r.path === 0 && !r.ai && !inp.auto && opStuk(W.wind, r.s)) { const w = windOp(W.t || 0, r.s); vdT += w; r.wind = w; }   // zijwind: je moet tegensturen
     // voetslip: je glijdt met de bocht mee, je snijdt niet harder naar binnen dan T.slideIn. Net uitgebroken: even geen grip.
     if (r.sliding && !r.air) { const naar = F.col === 0 ? T.slideInBlue : T.slideIn; vdT = r.slideDir > 0 ? Math.min(vdT, naar) : Math.max(vdT, -naar); }
     if (r.uitT > 0) { r.uitT -= dt; vdT = r.vd; }
@@ -533,7 +534,8 @@ function raakDier(r, o, s0, W) {
   const voorbij = s0 < (o.sWas ?? o.s) && ds >= 0;   // net gepasseerd (allebei kunnen ze bewegen)
   if (q.gedrag === 'luik' && !q.open) return false;
   if (q.gedrag === 'hef') { if (r.ai) return false; if (q.op > 1.9 + r.h) { if (voorbij && r.isPlayer && dwars < 0 && q.op < 3.6) { r.rakS = q.soort; rakelings(r, 0.1); } return false; } }
-  if ((q.gedrag === 'val' || q.gedrag === 'slinger') && q.op > 1.7 + r.h) return false;
+  if ((q.gedrag === 'val' || q.gedrag === 'slinger' || q.gedrag === 'stuit' || q.gedrag === 'boog') && q.op > 1.7 + r.h) { if (voorbij && r.isPlayer && dwars < 0 && q.op < 5 && !(q.uit > 1)) { r.rakS = q.soort; rakelings(r, 0.1); } return false; }
+  if (q.raak === 'geen') { if (voorbij && r.isPlayer && Math.abs(dd) < q.poten && r.h < 3) { r.boost = Math.min(1, r.boost + 0.35); r.boostK = Math.max(r.boostK, 1); r.dierS = q.soort; r.ev.push('onder'); } return false; }   // onder de buik van een mammoet door
   if (q.gedrag === 'straal' && !q.aan) return false;
   if (r.h > q.h) return false;
   if (Math.abs(ds) >= q.l + 0.85 || dwars >= 0) { if (voorbij && r.isPlayer) { r.rakS = q.soort; rakelings(r, dwars); } return false; }
@@ -725,7 +727,7 @@ export function autopilot(r, W, T, o = {}) {
   // Alleen de dichtste boom telt. Vroeger won de laatste in de lijst: met twee bomen in zicht (shortcut: om de 34 m)
   // stuurde de automaat om de verste heen en recht in de dichtste.
   let near = null;
-  for (const ob of buurt(W, r.path, r.s)) if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && (!near || ob.s < near.s) && !(ob.dier && ZACHT.has(ob.dier.raak))) near = ob;
+  for (const ob of buurt(W, r.path, r.s)) if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && (!near || ob.s < near.s) && !(ob.dier && (ZACHT.has(ob.dier.raak) || ob.dier.raak === 'geen' || ob.dier.uit > 1))) near = ob;
   if (near) { const w = Math.max(2.4, (near.r || 0) + 1.3); if (Math.abs(target - near.d) < w) target = near.d + (near.d > c ? -w - 0.2 : w + 0.2); }
   // om de sneeuwhoop heen, langs de kant waar je al rijdt; van de losse sneeuw in een kuip blijf je gewoon weg
   for (const z of W.hopen || []) if (z.path === r.path && z.s1 > r.s && z.s0 < r.s + 8 + r.v * 1.1 && Math.abs(target - z.d) < z.hw + 1) {
