@@ -665,7 +665,8 @@ export function autopilot(r, W, T, o = {}) {
   const mg = Math.min(1.6, half * 0.4);
   target = clamp(target, Math.max(G.wl, F.wl) + mg, Math.min(G.wr, F.wr) - mg);   // ook binnen de rand waar de slee nu rijdt: de trechter naar de shortcut gaat pas verderop open
   const fv = clamp(r.v / 8, 0.35, 1);
-  const need = T.drift * r.v * r.v * F.k / (T.steerSpeed * fv);
+  const greep = (r.air ? 0 : 1) * (1 - Math.min(1, Math.abs(F.bk || 0) / 0.3) * T.bankGrip) * (r.boosting || r.vuur > 0 ? T.boostGrip : 1);   // 22 dec: in een kombocht, met een boost of in de lucht duwt de bocht veel minder; vroeger stuurde de automaat zich daar in de binnenwand
+  const need = T.drift * r.v * r.v * F.k * greep / (T.steerSpeed * fv);
   // smal stuk (brug): fijn sturen in plaats van grote uithalen
   const cmd = half < 3.2 ? clamp((target - r.d) / 0.5 - r.vd * 0.45, -1, 1) : need + clamp((target - r.d) / 2.5 - r.vd * 0.15, -1, 1);
   out.l = cmd < -0.3; out.r = cmd > 0.3;

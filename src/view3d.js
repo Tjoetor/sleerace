@@ -1145,7 +1145,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       }
     }
   }
-  // rails (22 dec): twee oranje buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
+  // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
   for (const q of W.rails || []) {
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
     for (let s = q.s0; s <= q.s1 + 0.01; s += 1.5) {
@@ -1154,9 +1154,10 @@ export function* bouwView(canvas, W, bezig = {}) {
       EU.set(0, -F.th, hoek); liggers.push(M4.clone().makeRotationFromEuler(EU).setPosition(x, y - 0.06, z));
       if (A.h > 0.9 && Math.round((s - q.s0) / 1.5) % 8 === 0) palen.push([x, y0, z, A.h]);
     }
-    const oranje = new THREE.MeshStandardMaterial({ color: 0xff6a13, metalness: 0.35, roughness: 0.35, emissive: 0xff4a00, emissiveIntensity: 0.35 });
+    const [kb, kg, kk, kl] = W.railKl || [0xff6a13, 0xff4a00, 0.35, 0xfff1d6];   // elke piste haar eigen rail: buis, gloed, hoe hard hij gloeit, dwarsliggers
+    const oranje = new THREE.MeshStandardMaterial({ color: kb, metalness: 0.35, roughness: 0.35, emissive: kg, emissiveIntensity: kk });
     for (const pts of L) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.085, 6), oranje); m.castShadow = true; scene.add(m); }
-    const lg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.08, 0.2), new THREE.MeshLambertMaterial({ color: 0xfff1d6 }), liggers.length); liggers.forEach((m, i) => lg.setMatrixAt(i, m)); lg.castShadow = true; lg.frustumCulled = false; scene.add(lg);
+    const lg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.08, 0.2), new THREE.MeshLambertMaterial({ color: kl }), liggers.length); liggers.forEach((m, i) => lg.setMatrixAt(i, m)); lg.castShadow = true; lg.frustumCulled = false; scene.add(lg);
     for (const [x, y, z, h] of palen) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, h + 1.5, 7), lam(0x8a5a34)); m.position.set(x, y + (h - 1.5) / 2 - 0.12, z); m.castShadow = true; scene.add(m); }
   }
   (W.gates || []).forEach((q, i) => {   // poortje: twee stokken met een vlagje, om en om rood en blauw

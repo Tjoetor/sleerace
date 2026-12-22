@@ -178,7 +178,7 @@ export function maakBoostFx(THREE, scene, camera) {
     }
     q.was = boost; q.wasS = sup;
     // linten in de sneeuw
-    const L = q.lint; if (boost && !r.air) { L.k = Math.min(1, L.k + dt * 9); if (!L.punt.length || Math.hypot(x - L.punt[0][0], z - L.punt[0][2]) > 0.85) { L.punt.unshift([x, y, z, cx, cz]); if (L.punt.length > LN) L.punt.pop(); } }
+    const L = q.lint; if (boost && !r.air && !r.rail) { L.k = Math.min(1, L.k + dt * 9); if (!L.punt.length || Math.hypot(x - L.punt[0][0], z - L.punt[0][2]) > 0.85) { L.punt.unshift([x, y, z, cx, cz]); if (L.punt.length > LN) L.punt.pop(); } }
     else { L.k = Math.max(0, L.k - dt * 5); if (L.k === 0) L.punt.length = 0; }
     L.m.visible = L.k > 0.01 && L.punt.length > 1 && rijdt;
     if (L.m.visible) {
