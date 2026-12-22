@@ -2,6 +2,7 @@
 // als één geïnstantieerde mesh getekend: een kudde van zeven schapen kost dus één tekenopdracht. Een model kijkt naar +x (de kant waar het naartoe loopt),
 // de onderkant staat op y = 0, maten in meter.
 import { SOORTEN } from './dieren.js';
+import { stap4, VERSIES, PER_RIJ } from './dieren4.js';
 
 const V = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
 
@@ -105,11 +106,13 @@ export function modellen(THREE) {
   };
   const hooiKl = (x, y, z) => (Math.sin(x * 23 + y * 17) * Math.sin(z * 19 + y * 7) > 0.15 ? 0xe9c25a : 0xcf9f3a);
   M.zet = zet; M.lijm = lijm; M.bol = bol; M.doos = doos; M.rol = rol; M.kegel = kegel; M.wiel = wiel; M.ogen = ogen; M.viervoeter = viervoeter; M.vlekken = vlekken; M.hoorns = hoorns; M.buis = buis; M.blad = blad; M.plekken = plekken;
+  Object.assign(M, stap4(THREE, M));
   return M;
 }
 
 // Alle dieren van deze piste. update(R, t) zet ze elk beeld op hun plek.
-const KLEUREN = { botsauto: 4 };
+const KLEUREN = { botsauto: 4, ...VERSIES };
+const WIEBEL = new Set(['pinguin', 'zeehond']);   // staat nooit helemaal stil
 export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
   const per = {}, M = modellen(THREE);
   for (const o of W.obstacles) if (o.dier) (per[o.dier.soort] = per[o.dier.soort] || []).push(o);
@@ -117,9 +120,11 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
   const erbij = (geo, m2, l, soort, schaduw = true) => { const m = new THREE.InstancedMesh(geo, m2, l.length); m.castShadow = schaduw; m.receiveShadow = !schaduw; m.frustumCulled = false; m.userData.prop = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < l.length; i++) m.setMatrixAt(i, NUL); scene.add(m); sets.push({ m, l, soort, kijk: l.map(() => 0) }); return m; };
   for (const soort in per) {
     if (!M[soort]) continue; const l = per[soort], n = Math.min(l.length, KLEUREN[soort] || 1);
-    for (let v = 0; v < n; v++) erbij(M[soort](v), mat, l.filter((_, i) => i % n === v), soort);   // botsauto's in vier kleuren
+    for (let v = 0; v < n; v++) erbij(M[soort](v), mat, l.filter((o, i) => (PER_RIJ.has(soort) ? o.dier.i : i) % n === v), soort);   // botsauto's in vier kleuren, de locomotief voorop
     if (soort === 'luik') erbij(M.tegel(), mat, l, 'tegel', false);   // hetzelfde luik als het dicht is
     if (soort === 'straal') erbij(M.jet(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.8 }), l, 'jet', false);
+    if (soort === 'donder' || soort === 'dynamiet') erbij(M[soort === 'donder' ? 'bliksem' : 'boem'](), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), l, 'knal', false);   // de flits en de ontploffing
+    if (soort === 'donder' || soort === 'stuitbal' || soort === 'orka') erbij(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0c0c18, transparent: true, opacity: 0.42, depthWrite: false }), l, 'vlek', false).renderOrder = 1;   // de vlek op de grond eronder: zo zie je hoe hoog hij zit
     if (soort === 'spiegel' && spiegelbeeld) { const p = new THREE.PlaneGeometry(2.36, 3.02); p.rotateY(Math.PI / 2); p.translate(0.03, 1.72, 0); erbij(p, spiegelbeeld, l, 'beeld', false); }   // jezelf in de spiegel (view3d.js)
     if ((SOORTEN[soort] || {}).gedrag === 'val') erbij(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x140a04, transparent: true, opacity: 0.5, depthWrite: false }), l, 'schaduw', false).renderOrder = 1;   // de schaduw komt eerst
   }
@@ -142,7 +147,7 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
       l.forEach((p, i) => {
         W.paths[p.path].at(p.s, F); if (pl.path === p.path && Math.abs(pl.s - p.s) < 2.4 && Math.abs(pl.d - p.d) < p.hw + 0.4 && pl.h < 2.5) plat[i] = 1; plat[i] *= Math.exp(-dt * 5);
         const k = plat[i] * Math.cos(plat[i] * 9), adem = 1 + Math.sin(t * 3 + i * 2) * 0.03, K = p.hw * 1.05;
-        P3.set(F.x + Math.cos(F.th) * p.d, F.y + bankY(F, p.d) - 0.25, F.z + Math.sin(F.th) * p.d); E.set(0, -F.th - Math.PI / 2 - 0.5, 0); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.set(K * (1 + k * 0.3), K * adem * (1 - k * 0.55), K * (1 + k * 0.3))));
+        P3.set(F.x + Math.cos(F.th) * p.d, F.y + bankY(F, p.d) - 0.25, F.z + Math.sin(F.th) * p.d); E.set(0, p.vel === 'taxi' ? -F.th + Math.PI / 2 : -F.th - Math.PI / 2 - 0.5, 0); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.set(K * (1 + k * 0.3), K * adem * (1 - k * 0.55), K * (1 + k * 0.3))));
       });
       m.instanceMatrix.needsUpdate = true;
     }
@@ -152,17 +157,28 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
         const q = o.dier, ver = o.s - pl.s; let x = 0, y = 0, rz = 0, rx = 0, sc = 1;
         if (pl.path !== o.path && Math.abs(ver) < 200 ? false : ver > 330 || ver < -40) { m.setMatrixAt(i, NUL); return; }
         const P = W.paths[o.path]; P.at(o.s, F); zicht = true;
-        const mee = q.gedrag === 'rol', dir = mee ? 0 : o.d >= (o.dWas ?? o.d) ? 1 : -1; if (!mee && Math.abs(o.d - (o.dWas ?? o.d)) > 1e-4) q.dir = dir;
+        const mee = q.gedrag === 'rol' || q.gedrag === 'slang', dir = mee ? 0 : o.d >= (o.dWas ?? o.d) ? 1 : -1; if (!mee && Math.abs(o.d - (o.dWas ?? o.d)) > 1e-4) q.dir = dir;
         const rust = q.gedrag === 'steek' && q.rust; kijk[i] += ((rust ? 1 : 0) - kijk[i]) * Math.min(1, dt * 4);
         let ry = -F.th + (mee ? Math.PI / 2 : q.gedrag === 'staat' ? -Math.PI / 2 : (q.dir ?? 1) > 0 ? -kijk[i] * 1.2 : Math.PI + kijk[i] * 1.2);   // blijft hij staan, dan kijkt hij je aan
-        if (q.gedrag === 'bots') ry = -F.th + Math.atan2(o.s - (o.sWas ?? o.s) || 1e-6, o.d - (o.dWas ?? o.d) || 1e-6); else if (q.gedrag === 'waai') ry = -F.th; else if (q.gedrag === 'val' || q.gedrag === 'hef' || q.gedrag === 'luik') ry = -F.th - Math.PI / 2; else if (q.gedrag === 'slinger') ry = -F.th; else if (q.gedrag === 'straal') ry = -F.th + ((q.kant || 1) > 0 ? 0 : Math.PI);
+        if (q.gedrag === 'bots') ry = -F.th + Math.atan2(o.s - (o.sWas ?? o.s) || 1e-6, o.d - (o.dWas ?? o.d) || 1e-6); else if (q.gedrag === 'waai' || q.gedrag === 'stuit') ry = -F.th; else if (q.gedrag === 'val' || q.gedrag === 'hef' || q.gedrag === 'luik') ry = -F.th - Math.PI / 2; else if (q.gedrag === 'slinger') ry = -F.th; else if (q.gedrag === 'straal') ry = -F.th + ((q.kant || 1) > 0 ? 0 : Math.PI);
+        if (soort === 'donder' || soort === 'dynamiet' || soort === 'knal') ry = -F.th - Math.PI / 2; else if (q.gedrag === 'slang') { const sg = Math.sign(q.v), hel = Math.cos((o.s - q.s0) / q.golf + q.phase * 6) * (q.zwaai || 0) / q.golf; ry = -F.th + Math.atan2(sg, sg * hel); } else if (q.gedrag === 'boog' || q.gedrag === 'stap') ry = -F.th + ((q.kant || 1) > 0 ? 0 : Math.PI);
+        if (soort === 'knal' && !q.aan) { m.setMatrixAt(i, NUL); return; }
+        if (soort === 'vlek') { if (q.uit > 1.4) { m.setMatrixAt(i, NUL); return; } P3.set(F.x + Math.cos(F.th) * o.d, F.y + bankY(F, o.d) + 0.13, F.z + Math.sin(F.th) * o.d); E.set(-Math.atan(F.sl), -F.th, 0); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar((q.soort === 'stuitbal' ? 1 : 1.7) * (1 - Math.min(0.5, (q.op || 0) / 12))))); return; }
         if ((soort === 'luik' && !q.open) || (soort === 'tegel' && q.open) || (soort === 'jet' && !q.aan)) { m.setMatrixAt(i, NUL); return; }
         if (soort === 'schaduw') { if (q.uit > 1 || (o.weg > t && o.wegT <= t)) { m.setMatrixAt(i, NUL); return; } P3.set(F.x + Math.cos(F.th) * o.d, F.y + bankY(F, o.d) + 0.14, F.z + Math.sin(F.th) * o.d); E.set(-Math.atan(F.sl), -F.th, 0); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar(0.35 + 0.75 * Math.min(1, q.u2 / 0.55)))); return; }
         const LOOPT = q.gedrag === 'steek' || q.gedrag === 'kudde' || q.gedrag === 'spring'; if (!LOOPT) y = q.op || 0;
         const stap = t * (q.v || 2) * 3.2 + q.i * 1.7;
-        if (LOOPT && !rust) { y = Math.abs(Math.sin(stap)) * 0.08 + (q.op || 0); rx = Math.sin(stap) * 0.05; }
-        if (q.gedrag === 'waai') rz = -(q.rolD || 0) / 0.88; else if (soort === 'baal' || q.rolt) rz = -(o.s - q.s0) / 0.88; else if (mee) y = Math.sin(t * 17 + q.i) * 0.025;
+        if (LOOPT && !rust && !q.langs) { y = Math.abs(Math.sin(stap)) * 0.08 + (q.op || 0); rx = Math.sin(stap) * 0.05; }
+        if (q.gedrag === 'waai' || q.gedrag === 'stuit') rz = soort === 'vleer' ? 0 : -(q.rolD || 0) / 0.88; else if (soort === 'baal' || q.rolt) rz = -(o.s - q.s0) / 0.88; else if (mee) y = Math.sin(t * 17 + q.i) * 0.025;
+        if (soort === 'pinguin' && q.gedrag === 'slang') { rz = -Math.PI / 2; y = 0.34 + Math.abs(Math.sin(t * 9 + q.i * 2)) * 0.05; }   // op zijn buik, kop vooruit
+        else if (WIEBEL.has(soort) && q.gedrag === 'staat') { rx = Math.sin(t * 2.6 + o.s) * 0.09; y = Math.abs(Math.sin(t * 2.6 + o.s)) * 0.05; }
+        else if (soort === 'vleer') { y += Math.sin(t * 13 + o.dier.s0) * 0.22; rx = Math.sin(t * 13 + o.dier.s0) * 0.25; }
+        else if (q.gedrag === 'boog') rz = q.boogh; else if (soort === 'mammoet') { y = -0.25 + Math.abs(q.loop) * 0.12; rz = Math.sin(t * 1.7 + o.s) * 0.012; }
+        else if (soort === 'poot') y = -0.3 + Math.max(0, Math.sin(t * 2.4 + (q.voor ? 0 : Math.PI))) * 0.5 * Math.min(1, Math.abs(q.loop) * 1.6);
         if (q.uit > 1.4) sc = Math.max(0, 1 - (q.uit - 1.4)); if (q.u != null) sc = Math.min(1, q.u * 14, (1 - q.u) * 14);
+        if (soort === 'donder') { const w = Math.max(0, q.u2 - 0.72) / 0.28; rz = w * Math.sin(t * 60) * 0.03; y = Math.sin(t * 1.6 + q.s0) * 0.15; sc = 1 + w * 0.12 + (q.aan ? 0.1 : 0); }
+        else if (soort === 'dynamiet') { const u = q.u2, k = q.aanDeel || 0.5; sc = u < k ? 0 : Math.min(1, (u - k) * 9) * (1 + Math.max(0, u - 0.55) * 0.5 * Math.abs(Math.sin(t * (8 + u * 14)))); }
+        else if (soort === 'knal' && q.soort === 'dynamiet') { const u = q.u2 / (q.aanDeel || 0.5); sc = (0.5 + 1.1 * Math.sqrt(u)) * (u > 0.75 ? (1 - u) * 4 : 1); }
         let d = o.d;
         if (o.weg > t && o.wegT <= t) { const w = t - o.wegT; if (w > 1.7 || w < 0) { m.setMatrixAt(i, NUL); return; } d += o.wegD * w * 9; y += 7.5 * w - 6.5 * w * w; x = w * o.wegV * 0.55; rz += w * 9; rx += w * 7; }   // omvergereden: het tolt opzij, de sneeuw in
         if (x) P.at(o.s + x, F);

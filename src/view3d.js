@@ -92,7 +92,9 @@ export function* bouwView(canvas, W, bezig = {}) {
   const gapAt = (pi, i) => airAt(pi, i) || (W.gaps || []).some((g) => g.path === pi && i * DS >= g.s0 - 0.1 && (i + 1) * DS <= g.s1 + 0.1);   // hier is de piste weg: het ravijn
 
   const SMP = [];
-  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) if (!airAt(pi, i)) SMP.push({ pi, i, x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); });
+  // zee en lucht (stunts.js, vlotten): 1 = water, 2 = niets dan lucht. De piste zelf is daar weg: je rijdt over ijsschotsen, schepen of wolken (stunts3d.js)
+  const zeeAt = (pi, i) => { if (pi || !W.zeeen || !W.zeeen.length) return 0; const s = i * DS + 0.1; for (const z of W.zeeen) if (s >= z.s0 && s < z.s1) return z.soort === 'lucht' ? 2 : 1; return 0; };
+  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) if (!airAt(pi, i)) SMP.push({ pi, i, zee: zeeAt(pi, i), x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); });
   const CELL = 50, cells = new Map();
   const ckey = (cx, cz) => cx * 100003 + cz;
   for (const q of SMP) { const k = ckey(Math.floor(q.x / CELL), Math.floor(q.z / CELL)); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(q); }
@@ -152,7 +154,8 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
 
   // profiel naast de piste: wal met sneeuwrand, of afgrond
-  function profile(e, edge, x, z) {
+  function profile(e, edge, x, z, zee) {
+    if (zee) return zee === 2 ? -46 * ss(0, 18, e) : -1.9 * ss(0, 4, e) + 5.6 * ss(26, 50, e) + (vnoise(x / 5, z / 5) - 0.5) * 1.6 * ss(24, 34, e);   // kust: het water loopt een eind naast de baan door
     if (edge) return -62 * ss(0, 26, e) - e * 0.25;
     if (BERG) return BERG.in(x, z) ? 0.9 * ss(0, 1.5, e) + 0.12 * Math.min(e, 12) + (vnoise(x / 3.1, z / 3.1) - 0.5) * 0.5 * ss(0.5, 3, e)   // binnen de lus: de berg zelf, een lage wal en dan iets hoger
       : 1.15 * ss(0, 1.7, e) - 0.45 * ss(1.7, 7, e) - Math.min(BERG.drop, 0.7 * Math.max(0, e - 6)) + (vnoise(x / 3.1, z / 3.1) - 0.5) * 0.5 * ss(0.5, 3, e);   // buiten: na de wal valt de flank weg
@@ -165,7 +168,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   function surface(x, z, out = S_OUT) {
     const m = macro(x, z);
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
-    let sw = 0, sh = 0, emin = 1e9, cl = 0, low = 1e9;
+    let sw = 0, sh = 0, emin = 1e9, cl = 0, low = 1e9, sz = 0;
     for (let ax = cx - 3; ax <= cx + 3; ax++) for (let az = cz - 3; az <= cz + 3; az++) {
       const a = cells.get(ckey(ax, az)); if (!a) continue;
       for (const q of a) {
@@ -173,16 +176,16 @@ export function* bouwView(canvas, W, bezig = {}) {
         const d = dx * q.c + dz * q.s, al = dx * q.s - dz * q.c;
         const e = d > q.wr ? d - q.wr : d < q.wl ? q.wl - d : 0;
         const edge = d > q.wr ? q.eR : d < q.wl ? q.eL : 0;
-        const local = q.y - q.sl * clamp(al, -30, 30) + (e > 0 ? profile(e, edge, x, z) : 0);
+        const local = q.y - q.sl * clamp(al, -30, 30) + (e > 0 ? profile(e, edge, x, z, q.zee) : q.zee === 2 ? -30 : 0);
         const w6 = d2 + 6, w = 1 / (w6 * w6 * w6);
-        sw += w; sh += w * local; if (edge) cl += w;
+        sw += w; sh += w * local; if (edge) cl += w; if (q.zee) sz += w;
         const eo = Math.hypot(e, Math.max(0, Math.abs(al) - DS)); if (eo < emin) emin = eo;
-        if (eo < 13) low = Math.min(low, q.y - q.sl * clamp(al, -30, 30));
+        if (eo < 13) low = Math.min(low, q.y - q.sl * clamp(al, -30, 30) - (q.zee === 2 ? 40 : 0));
       }
     }
-    if (!sw) { out.h = out.low = m; out.e = 999; out.cliff = 0; return out; }
+    if (!sw) { out.h = out.low = m; out.e = 999; out.cliff = out.zee = 0; return out; }
     const t = ss(16, 125, emin);
-    out.h = lerp(sh / sw, m, t); out.e = emin; out.cliff = cl / sw; out.low = Math.min(low, out.h);
+    out.h = lerp(sh / sw, m, t); out.e = emin; out.cliff = cl / sw; out.zee = sz / sw; out.low = Math.min(low, out.h);
     return out;
   }
 
@@ -475,7 +478,7 @@ export function* bouwView(canvas, W, bezig = {}) {
           else if (hex < 0) col.push(sh, sh, sh); else { bandC.setHex(hex); const k = !GOUD ? 1 : hex === WARN ? 0.6 : 0; col.push(lerp(sh, bandC.r, k), lerp(sh, bandC.g, k), lerp(sh, bandC.b, k)); }   // gouden-uur-look: de kleurband is een zweem in de sneeuw, geen geverfde streep
         }
       });
-      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { if (gapAt(pi, rings[r][0])) continue; const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); }
+      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { if (gapAt(pi, rings[r][0]) || zeeAt(pi, rings[r][0])) continue; const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       const m = new THREE.Mesh(g, pisteMat); m.receiveShadow = true; splitMesh(m, (x, z) => bandOf(z), 'piste');
     }
@@ -501,7 +504,7 @@ export function* bouwView(canvas, W, bezig = {}) {
           col.push(tmpC.r, tmpC.g, tmpC.b);
         }
       });
-      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KE - 1; k++) { if (gapAt(pi, rings[r][0])) continue; const a = r * KE + k, b = a + 1, c = a + KE, d = c + 1; if (side) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
+      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KE - 1; k++) { if (gapAt(pi, rings[r][0]) || zeeAt(pi, rings[r][0])) continue; const a = r * KE + k, b = a + 1, c = a + KE, d = c + 1; if (side) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       const m = new THREE.Mesh(g, W.free ? powderMat : snowMat); m.receiveShadow = true; m.castShadow = true; splitMesh(m, (x, z) => bandOf(z), 'pisterand');
     }
@@ -749,14 +752,14 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += step) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += step) {
       const px = x + (r() - 0.5) * step * 0.95, pz = z + (r() - 0.5) * step * 0.95, pick = r(), sc = 0.7 + r() * 0.8, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
       if (offAxis(px, pz) > 120 || inOpen(px, pz) || inArena(px, pz)) continue;
-      surface(px, pz, s); if (s.e > HERO_E || s.e < 4.8 || s.cliff > 0.02 || inRavine(px, pz, 4)) continue;
+      surface(px, pz, s); if (s.e > HERO_E || s.e < 4.8 || s.cliff > 0.02 || (s.zee > 0.02 && s.e < 42) || inRavine(px, pz, 4)) continue;
       if (pick > (forestMask(px, pz) * 0.8 + 0.08) * (s.e < 11 ? 0.3 : 1) * DICHT) continue;
       near.push([px, s.h - 0.3, pz, sc * (s.e < 11 ? 0.8 : 1), rot, tone]); if (W.mood === 'kerst' && s.e < 17) lichtBomen.push(near[near.length - 1]);
     }
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += stepF) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += stepF) {
       const px = x + (r() - 0.5) * stepF, pz = z + (r() - 0.5) * stepF, pick = r(), sc = 0.75 + r() * 0.85, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
       if (offAxis(px, pz) > CORR - 14 || inOpen(px, pz) || inArena(px, pz)) continue;
-      surface(px, pz, s); if (s.e <= HERO_E || s.cliff > 0.02 || inRavine(px, pz, 4)) continue;
+      surface(px, pz, s); if (s.e <= HERO_E || s.cliff > 0.02 || (s.zee > 0.02 && s.e < 42) || inRavine(px, pz, 4)) continue;
       if (pick > (forestMask(px, pz) * 0.9 + 0.05) * DICHT) continue;
       far.push([px, s.h - 0.3, pz, sc, rot, tone]);
     }
@@ -991,7 +994,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     // fakkels: om de 22 m aan beide kanten, om en om verschoven
     const flames = [], poles = [], glowsN = [];
     W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 11) for (const side of [0, 1]) {
-      if ((W.mood !== 'kerst' && (i / 11 + side) % 2) || (side ? P.eR[i] : P.eL[i]) === 1 || gapAt(pi, i)) continue;
+      if ((W.mood !== 'kerst' && (i / 11 + side) % 2) || (side ? P.eR[i] : P.eL[i]) === 1 || gapAt(pi, i) || zeeAt(pi, i)) continue;
       const d = side ? P.wr[i] + 1.3 : P.wl[i] - 1.3, x = P.x[i] + Math.cos(P.th[i]) * d, z = P.z[i] + Math.sin(P.th[i]) * d, y = P.y[i] + bankYi(P, i, side ? P.wr[i] : P.wl[i]);
       poles.push([x, y, z]); flames.push([x, y + 2.25, z]); glowsN.push([x, y + 0.05, z]);
     } });
@@ -1068,7 +1071,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   // de Toverberg: slingers, zuurstokken, donuts, kraters en spoken
   if (isTover(W)) {
     const plekken = [], Mx = new THREE.Matrix4(), Vx = new THREE.Vector3(), Qx = new THREE.Quaternion(), Sx = new THREE.Vector3(), cx = new THREE.Color(), P = W.main;
-    for (let i = 0; i < P.n; i += 11) for (const kant of [0, 1]) { if ((W.mood !== 'kerst' && (i / 11 + kant) % 2) || (kant ? P.eR[i] : P.eL[i]) === 1 || gapAt(0, i)) continue; const d = kant ? P.wr[i] + 1.3 : P.wl[i] - 1.3; plekken.push([P.x[i] + Math.cos(P.th[i]) * d, P.y[i] + bankYi(P, i, kant ? P.wr[i] : P.wl[i]), P.z[i] + Math.sin(P.th[i]) * d, P.th[i], kant, i * DS]); }
+    for (let i = 0; i < P.n; i += 11) for (const kant of [0, 1]) { if ((W.mood !== 'kerst' && (i / 11 + kant) % 2) || (kant ? P.eR[i] : P.eL[i]) === 1 || gapAt(0, i) || zeeAt(0, i)) continue; const d = kant ? P.wr[i] + 1.3 : P.wl[i] - 1.3; plekken.push([P.x[i] + Math.cos(P.th[i]) * d, P.y[i] + bankYi(P, i, kant ? P.wr[i] : P.wl[i]), P.z[i] + Math.sin(P.th[i]) * d, P.th[i], kant, i * DS]); }
     const inst = (geo, m, list) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach(([x, y, z, sc, kl], i) => { Mx.compose(Vx.set(x, y, z), Qx, Sx.setScalar(sc)); im.setMatrixAt(i, Mx); im.setColorAt(i, cx.setHex(kl)); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im; };
     toverTik = toverDecor({ THREE, W, scene, lam, inst, plekken, bomen: lichtBomen, F, grond: (x, z) => surface(x, z, {}) });
   }
@@ -1188,9 +1191,17 @@ export function* bouwView(canvas, W, bezig = {}) {
       if (A.h > 0.9 && Math.round((s - q.s0) / 1.5) % 8 === 0) palen.push([x, y0, z, A.h, c, sn]);
     }
     const [kb, kg, kk, kl] = W.railKl || [0xff6a13, 0xff4a00, 0.35, 0xfff1d6];   // elke piste haar eigen rail: buis, gloed, hoe hard hij gloeit, dwarsliggers
+    if (q.soort === 'boog') {   // een regenboog: zeven banen kleur naast elkaar, zonder palen
+      const pos = [], col = [], idx = [], RB = [0xff3b3b, 0xff8a1f, 0xffdd2a, 0x3fd84a, 0x2fc4ff, 0x4a6aff, 0xb04aff], c1 = new THREE.Color(), n = L[0].length; for (let i = 0; i < n; i++) { const a = L[0][i], b = L[1][i]; for (let k = 0; k < 7; k++) for (const u of [k / 7, (k + 1) / 7]) { const w = (u - 0.5) * 3.2 + 0.5; pos.push(a.x + (b.x - a.x) * w, a.y + (b.y - a.y) * w - 0.03, a.z + (b.z - a.z) * w); c1.setHex(RB[k]); col.push(c1.r, c1.g, c1.b); } }
+      for (let i = 0; i < n - 1; i++) for (let k = 0; k < 7; k++) { const a = i * 14 + k * 2, b = a + 14; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.94, fog: false })); m.castShadow = true; scene.add(m); continue;
+    }
     const oranje = new THREE.MeshStandardMaterial({ color: kb, metalness: 0.35, roughness: 0.35, emissive: kg, emissiveIntensity: kk });
+    if (q.soort === 'kabel') {   // de dikke staalkabel van de lift: geen dwarsliggers, stalen masten
+      const mid = L[0].map((a, i) => a.clone().add(L[1][i]).multiplyScalar(0.5)), m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mid), mid.length * 2, 0.1, 7), oranje); m.castShadow = true; scene.add(m); liggers.length = 0;
+    } else
     for (const pts of L) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.085, 6), oranje); m.castShadow = true; scene.add(m); }
-    const lg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.08, 0.2), new THREE.MeshLambertMaterial({ color: kl }), liggers.length); liggers.forEach((m, i) => lg.setMatrixAt(i, m)); lg.castShadow = true; lg.frustumCulled = false; scene.add(lg);
+    const lg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.08, 0.2), new THREE.MeshLambertMaterial({ color: kl }), liggers.length); lg.visible = liggers.length > 0; liggers.forEach((m, i) => lg.setMatrixAt(i, m)); lg.castShadow = true; lg.frustumCulled = false; scene.add(lg);
     const pm = lam((W.wereld && W.wereld.railPaal) ?? 0x8a5a34), paal = (x0, y0, z0, x1, y1, z1) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), v = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, v.length(), 7), pm); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.castShadow = true; scene.add(m); };
     for (const [x, y, z, h, c, sn] of palen) { if (h < 3) paal(x, y - 1.5, z, x, y + h - 0.12, z); else for (const k of [-1, 1]) { const u = 1.9 + h * 0.12; paal(x + c * k * u, y - 1.5, z + sn * k * u, x + c * k * 0.4, y + h - 0.12, z + sn * k * 0.4); } }   // hoge rails staan op twee schuine poten: wie eronderdoor rijdt, heeft geen paal voor zijn neus
   }
@@ -1215,7 +1226,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   if (W.hopen && W.hopen.length) {
     const POEL = { modder: 0x5b3a1e, drijfzand: 0x8a5a2c }, pos = [], col = [], uv = [], idx = [], NX = 8, hash = (a, b) => { const q = Math.sin(a * 12.99 + b * 78.23) * 43758.5453; return q - Math.floor(q); };
     const paal = new THREE.BoxGeometry(0.13, 2.1, 0.13), vlag = new THREE.BoxGeometry(0.07, 0.42, 0.7), oranje = lam(0xff6a13), donker = lam(0x23262e);
-    for (const z of W.hopen) {
+    for (const z of W.hopen) { if (z.soort === 'zee' || z.soort === 'lucht') continue;
       const L = z.s1 - z.s0, ns = Math.max(6, Math.round(L / 1.1)), poel = POEL[z.soort], H = poel ? 0.13 : z.wal ? 0.62 : 0.95, b0 = pos.length / 3, buiten = Math.sign(z.d);
       for (let i = 0; i <= ns; i++) {
         const u = i / ns, s = z.s0 + u * L; W.main.at(s, F);
@@ -2499,7 +2510,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   function render(R, dt, stil) {
     props.update(R, dt); if (toverTik) toverTik(R.t || 0); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt);
-    if (W.water.length) { const nat = W.water.some((z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
+    if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
       if (tag) tag.textContent = ''; if (sub) sub.textContent = sub.textContent.replace(/ · grijs prototype.*$/i, ''); if (tips) tips.innerHTML = tips.innerHTML.replace('pak een gele blok', 'pak een sneeuwvlok');

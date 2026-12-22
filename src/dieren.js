@@ -60,7 +60,7 @@ export const SOORTEN = {
   // Sneeuwberg, Toverberg, IJsberg, Zwarte Berg en Wereldberg (stap 4)
   skier: { r: 0.42, l: 0.42, h: 1.3, raak: 'licht', gedrag: 'slang', n: 12, v: 7, len: 124, tussen: 3.1, zwaai: 4.6, golf: 14 },   // de skischool: kinderen op een rij, slingerend naar beneden
   pion: { r: 0.3, l: 0.3, h: 0.8, raak: 'licht', gedrag: 'staat' },
-  stuitbal: { r: 0.95, l: 0.95, h: 1.8, raak: 'stuiter', gedrag: 'stuit', v: 5.5 },                  // een reuzenstuiterbal: hoog genoeg gesprongen, dan rij je eronderdoor
+  stuitbal: { r: 0.95, l: 0.95, h: 1.8, raak: 'stuiter', gedrag: 'stuit', v: 5.5, rolt: true },                  // een reuzenstuiterbal: hoog genoeg gesprongen, dan rij je eronderdoor
   robot: { r: 0.7, l: 0.6, h: 1.7, raak: 'zacht', gedrag: 'steek', period: 9 },
   speeltrein: { r: 0.9, l: 0.8, h: 1.9, raak: 'zacht', gedrag: 'kudde', n: 4, v: 4.6, gat: 17, tussen: 2.7, langs: true },   // locomotief en wagons, dwars over de piste
   blok: { r: 0.75, l: 0.75, h: 1.4, raak: 'zacht', gedrag: 'staat' },
@@ -87,7 +87,7 @@ export function maakDier(soort, s, o, hw) {
   const q = { ...SOORTEN[soort], ...o }, uit = [], n = q.gedrag === 'kudde' || q.gedrag === 'rol' || q.gedrag === 'slang' ? q.n || 1 : 1;
   const L = q.gedrag === 'kudde' ? Math.max(n * q.tussen + q.gat, 2 * hw + 6) : 0;
   for (let i = 0; i < n; i++) uit.push({ path: 0, s, d: q.d || 0, r: q.r, dier: { ...q, soort, i, n, s0: s, hw, L, kant: q.kant || 1, phase: q.phase || 0 } });
-  if (q.poten) for (const a of [-1, 1]) for (const b of [-1, 1]) uit.push({ path: 0, s: s + b * 0.95, d: (q.d || 0) + a * q.poten, r: SOORTEN.poot.r, dier: { ...SOORTEN.poot, soort: 'poot', i: 0, n: 1, s0: s + b * 0.95, d: (q.d || 0) + a * q.poten, hw, L: 0, kant: 1, phase: q.phase || 0 } });
+  if (q.poten) for (const a of [-1, 1]) for (const b of [-1, 1]) uit.push({ path: 0, s: s + b * 0.95, d: (q.d || 0) + a * q.poten, r: SOORTEN.poot.r, dier: { ...SOORTEN.poot, soort: 'poot', voor: a * b > 0, i: 0, n: 1, s0: s + b * 0.95, d: (q.d || 0) + a * q.poten, hw, L: 0, kant: 1, phase: q.phase || 0 } });
   return uit;
 }
 // de plek van één hindernis op tijd t. weg = net omvergereden (enkel op dit toestel): dan is hij er even niet.
@@ -98,7 +98,7 @@ export function zetDier(o, t) {
     const u = frac(t / q.period + q.phase), h = u < 0.5 ? u * 2 : (1 - u) * 2, A = q.hw - q.r + (q.over ?? 0.4), m = q.d0 || 0;
     o.d = h < 0.4 ? -A + (A + m) * ss(h / 0.4) : h < 0.6 ? m : m + (A - m) * ss((h - 0.6) / 0.4); q.rust = h >= 0.38 && h <= 0.62;
   } else if (q.gedrag === 'kudde') {
-    const x = frac((t * q.v + q.i * q.tussen) / q.L + q.phase) * q.L - q.L / 2; o.d = x * q.kant; o.s = q.s0 + Math.sin(q.i * 2.4) * 1.1; q.uit = Math.max(0, Math.abs(x) - q.hw - 0.4);   // uit: zo ver naast de piste
+    const x = frac((t * q.v + q.i * q.tussen) / q.L + q.phase) * q.L - q.L / 2; o.d = x * q.kant; o.s = q.s0 + (q.langs ? 0 : Math.sin(q.i * 2.4) * 1.1); q.uit = Math.max(0, Math.abs(x) - q.hw - 0.4);   // uit: zo ver naast de piste
   } else if (q.gedrag === 'rol') {
     const per = q.len / q.v, u = frac(t / per + q.phase + q.i / q.n); o.s = q.s0 + u * q.len; o.d = (q.d || 0) + Math.sin(u * q.len / 17 + q.i * 2.1) * (q.zwaai || 0); q.u = u;
   } else if (q.gedrag === 'spring') {
