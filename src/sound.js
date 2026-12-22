@@ -76,6 +76,13 @@ export function buildSounds(ctx, out) {
     boost: (t) => { burst(t, 'bandpass', 300, 3200, 0.5, 0.26, 1.2, 0.03); tone(t, 'sawtooth', 110, 330, 0.45, 0.09, 0.03); },
     slip1: (t) => tone(t, 'triangle', 620, 700, 0.12, 0.13), slip2: (t) => notes(t, 'triangle', [780, 980], 0.05, 0.12, 0.15), slip3: (t) => notes(t, 'triangle', [980, 1240, 1560], 0.05, 0.16, 0.16),   // voetslip: blauw, oranje, paars
     uitbreken: (t) => { burst(t, 'bandpass', 1800, 400, 0.4, 0.3); tone(t, 'sine', 420, 140, 0.35, 0.14); },
+    pad2: (t) => { tone(t, 'square', 660, 1980, 0.24, 0.11); },
+    pad3: (t) => { tone(t, 'square', 830, 2500, 0.3, 0.12); burst(t, 'bandpass', 900, 5000, 0.4, 0.2, 1.2); },
+    veer: (t) => { tone(t, 'sine', 160, 900, 0.32, 0.3); tone(t + 0.04, 'triangle', 320, 1500, 0.28, 0.14); },
+    rail: (t) => { tone(t, 'sawtooth', 90, 420, 0.7, 0.12); burst(t, 'bandpass', 1800, 3600, 0.8, 0.14, 3); },
+    railuit: (t) => { tone(t, 'triangle', 500, 1700, 0.3, 0.16); burst(t, 'highpass', 1200, 4000, 0.4, 0.16, 0.8); },
+    vuur: (t) => { burst(t, 'lowpass', 300, 2600, 0.9, 0.5, 0.8); tone(t, 'sawtooth', 70, 260, 0.8, 0.18); },
+    ram: (t) => { burst(t, 'lowpass', 900, 120, 0.25, 0.5, 0.8); },
     pad: (t) => { tone(t, 'square', 520, 1560, 0.22, 0.1); burst(t, 'bandpass', 500, 4000, 0.35, 0.2, 1.2); },
     trickland: (t) => { notes(t, 'triangle', [E5, G5, C6], 0.06, 0.16); burst(t, 'bandpass', 500, 3600, 0.35, 0.16, 1.2); },
     rocket: (t) => { burst(t, 'bandpass', 200, 4200, 0.7, 0.3, 1.4, 0.04); tone(t, 'sawtooth', 90, 420, 0.65, 0.1, 0.04); },
@@ -284,7 +291,7 @@ export function createSound() {
   // het stripfiguur-gebrabbel hierboven.
   const SAMPLES = {};
   const VARIANTS = { jump: ['jump', 'jump2', 'jump3'], push: ['push', 'push2', 'push3', 'push4'], pushed: ['pushed', 'pushed2'], raak: ['raak', 'raak2', 'raak3', 'raak4'], slip: ['slip', 'slip2'], trickland: ['trickland', 'trickland2'] };
-  const SAMPLE_OF = { ravine: 'fall', pad: 'boost', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
+  const SAMPLE_OF = { ravine: 'fall', pad: 'boost', veer: 'jump', rail: 'jump', vuur: 'boost', ram: 'push', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
   let voicesAsked = false;
   function loadVoices() {
     if (voicesAsked || typeof atob === 'undefined') return; voicesAsked = true;
@@ -302,7 +309,7 @@ export function createSound() {
     set(loops.wind.g.gain, v * v * 0.13); set(loops.wind.f.frequency, 350 + v * 1300);
     set(loops.glide.g.gain, ground * v * 0.16); set(loops.glide.f.frequency, 300 + v * 900);
     set(loops.slide.g.gain, live && p.sliding ? 0.05 + 0.07 * (p.boost || 0) : live && p.braking ? 0.07 : 0);
-    set(loops.roar.g.gain, live && (p.boosting || p.star > 0) ? 0.2 : 0); set(loops.roar.f.frequency, 220 + v * 260);
+    set(loops.roar.g.gain, live && (p.boosting || p.star > 0 || p.vuur > 0) ? 0.2 : 0); set(loops.roar.f.frequency, 220 + v * 260);
     const gap = live && p.av != null ? p.s - p.av : 99;
     set(loops.rumble.g.gain, gap < 60 ? 0.12 + 0.5 * Math.max(0, 1 - gap / 30) : 0);
   }

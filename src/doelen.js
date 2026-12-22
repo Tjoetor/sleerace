@@ -6,7 +6,7 @@ import { t } from './i18n.js';
 
 // piste -> [soort, aantal]
 export const GOALS = {
-  boost: ['pad', 6], flachau: ['short', 1], bob: ['boost', 4], dorp: ['item', 4], ijsgrot: ['short', 1],
+  boost: ['pad', 5], flachau: ['short', 1], bob: ['boost', 4], dorp: ['item', 4], ijsgrot: ['short', 1],
   lawine: ['lawine', 1], nacht: ['draft', 5], vlieg: ['trick', 2], duwgraat: ['push', 4], muur: ['boost', 4],
   noord: ['boost', 4], japan: ['item', 5], vulkaan: ['push', 3],   // 20 dec: Lapland, Japan, Vulkaan
 };

@@ -1,6 +1,6 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
-import { progress, DS, mogulH, shapedAt, pipeH } from './track.js';
+import { progress, railAt, DS, mogulH, shapedAt, pipeH } from './track.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE } from './tune.js';
 import { botGear } from './gear.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
@@ -12,6 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const F = {}, G = {};
 const NOSET = { assist: false, fastRegen: false, ai: 1 };
 
+const RA = {};
 export function createRacer(id, isPlayer = false) {
   return {
     id, isPlayer, ai: null, path: 0, s: 0, d: 0, v: 0, vd: 0, h: 0, vh: 0, air: false,
@@ -19,7 +20,7 @@ export function createRacer(id, isPlayer = false) {
     delay: 0, crashT: 0, crashCause: '', crashDir: 1, inv: 0,
     footL: false, footR: false, braking: false,
     brakeE: 1, brakeLock: false,                 // remenergie
-    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, lading: 0, slipN: 0, boostK: 1, uitT: 0,
+    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, lading: 0, slipN: 0, boostK: 1, uitT: 0, vuur: 0, rail: null, rol: 0, zweef: false, ketT: 9, ketN: 0,
     wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
     oneT: 0, oneVd: 0, oneFrom: 0,               // speling tussen twee voeten (zie stepRacer)
     crashShort: false, noShort: false,           // gecrasht in de shortcut -> terug naar de splitsing; de automaat kiest daarna de veilige route
@@ -32,7 +33,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
   Object.assign(r, {
     path: 0, s, d, v: 0, vd: 0, h: 0, vh: 0, air: false, mode: 'grid', delay: 0, crashT: 0, inv: 0,
     footL: false, footR: false, braking: false, brakeE: 1, brakeLock: false,
-    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, lading: 0, slipN: 0, boostK: 1, uitT: 0, slips: [0, 0, 0, 0], wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
+    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, lading: 0, slipN: 0, boostK: 1, uitT: 0, vuur: 0, rail: null, rol: 0, zweef: false, ketT: 9, ketN: 0, slips: [0, 0, 0, 0], wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
     oneT: 0, oneVd: 0, oneFrom: 0, sw: null, crashShort: false, noShort: false,
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, spdMul: 1, pts: 0, ptsT: 0,
     av: null, avDone: false, rocks: [], rockT: 0, gHeld: false, gEarly: false, gBoth: false, launch: '', launchEv: '', goT: 0, spin: 0, trick: false, trickArm: false, draft: 0, hold: 0, inSnow: false, inCave: false,
@@ -165,9 +166,12 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.d += (0 - r.d) * (1 - Math.exp(-0.6 * dt));
     adv();
     r.footL = r.footR = r.v > 0.5; r.braking = r.footL; r.sliding = false; r.boosting = false;
-  } else {
+  } else if (r.rail) railRit(r, inp, dt, W, T, P, adv);
+  else {
     r.time += dt;
     if (r.inv > 0) r.inv -= dt;
+    r.ketT += dt;
+    if (r.vuur > 0) { r.vuur = Math.max(0, r.vuur - dt); r.inv = Math.max(r.inv, 0.12); if (r.vuur === 0) r.ev.push('vuuruit'); }
     if (r.wob > 0) r.wob -= dt;
     if (r.shove > 0) r.shove -= dt;
     if (r.pushCd > 0) r.pushCd -= dt;
@@ -232,7 +236,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.braking = braking;
     let steer = both ? (r.hold || 0) : (R ? 1 : 0) - (L ? 1 : 0);
     if (!r.air) r.kanon = false;
-    if (r.air) steer *= W.free || r.kanon ? 0 : T.airSteer;   // in de boog van het kanon stuur je niet: je landt midden op de top   // free ride: in de lucht zijn de duimen voor tricks
+    if (r.air) steer *= W.free || r.kanon ? 0 : r.zweef ? T.veerSteer : T.airSteer;   // in de boog van het kanon stuur je niet: je landt midden op de top   // free ride: in de lucht zijn de duimen voor tricks
     if (r.wob > 0) steer += Math.sin(r.time * 11) * 0.9;
     // ijsplek: even geen sturing, de slee tolt één keer rond (zelfde draai als een trick, dus ook te zien op de andere toestellen)
     if (r.ice > 0) { r.ice -= dt; steer = Math.sin(r.time * 9) * 0.7; r.spin = r.ice > 0 ? 1 - r.ice / T.iceTime : 0; }
@@ -271,12 +275,15 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     }
 
     // snelheid: de piste trekt je naar haar topsnelheid
-    let vT = (W.arena ? (W.arena.berg ? bergV(F.sl) : FEEST.V) : W.free ? VRIJ_V[F.col] : [T.vBlue, T.vRed, T.vBlack][F.col]) / 3.6 * r.spdMul;   // free ride (17 dec, snelle trickrun): de poeder draagt je, hij remt niet   // sneeuwbalfeest: overal dezelfde glijsnelheid
+    let vT = (W.arena ? (W.arena.berg ? bergV(F.sl) : FEEST.V) : W.free ? VRIJ_V[F.col] : [W.vBlauw || T.vBlue, T.vRed, T.vBlack][F.col]) / 3.6 * r.spdMul;   // free ride (17 dec, snelle trickrun): de poeder draagt je, hij remt niet   // sneeuwbalfeest: overal dezelfde glijsnelheid
     if (r.boosting) vT += T.boostV * r.boostK / 3.6;
     if (r.wob > 0) vT *= 0.6;
     if (r.heeftKroon) vT *= KROON.SLOW;   // wie de kroon draagt, glijdt trager
     if (r.kick > 0) vT = Math.max(vT, KONING.KICK_V / 3.6);
     if (r.star > 0) vT += T.starV / 3.6;
+    let val = false; if (W.vallen.length && r.path === 0) for (const z of W.vallen) if (r.s > z.s0 && r.s < z.s1) val = true;
+    if (val) vT = Math.max(vT, T.valV / 3.6 * Math.min(1, r.spdMul));
+    if (r.vuur > 0) vT = Math.min(Math.max(vT, T.vuurMax / 3.6), vT + T.vuurV / 3.6);
     if (r.storm > 0 && r.ai) vT *= T.stormSlow;   // een computer-slee heeft geen scherm: de sneeuwstorm vertraagt haar
     // Slipstream: wie vlak achter een andere slee blijft hangen (stepRace zet draftOn), wordt meegezogen en gaat sneller.
     r.draft = clamp((r.draft || 0) + (r.draftOn ? dt / T.draftTime : -dt / 0.5), 0, 1);
@@ -285,11 +292,12 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // Diepe sneeuw: zonder boost kom je er amper door.
     let snow = false;
     if (!r.air) for (const z of W.snow || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) snow = true;
-    if (snow !== !!r.inSnow) { r.inSnow = snow; if (snow) r.ev.push(r.boosting ? 'snowOk' : 'snow'); }
-    const bogged = snow && !r.boosting && !(r.star > 0);
+    if (snow !== !!r.inSnow) { r.inSnow = snow; if (snow) r.ev.push(r.boosting || r.vuur > 0 ? 'snowOk' : 'snow'); }
+    const bogged = snow && !r.boosting && !(r.star > 0) && !(r.vuur > 0);
     if (bogged) vT = Math.min(vT, T.snowV / 3.6);
     const g = 0.6 + F.sl * 2.8;   // hoe steiler, hoe harder de piste je meetrekt
     let a = r.v < vT ? Math.min(r.boosting ? T.boostAccel : T.accelMax * g, (vT - r.v) * T.accel * g + (r.boosting ? 4 : 0.6)) : -(r.v - vT) * T.decay;
+    if (r.v < vT) { if (r.vuur > 0) a = Math.max(a, 14); else if (val && !r.air) a = Math.min(T.valA, (vT - r.v) * 0.9 + 1); else if (r.path === 0 && r.s < W.sStart + 130 && !W.arena) a *= T.startTrek; }
     // De rem wint altijd van de helling: zolang je remt, trekt de piste je niet mee. Vroeger hief een zwarte piste (tot 9 m/s² trek)
     // de rem (10 m/s²) bijna op: een volle remmeter bracht je van 105 maar naar 74 km/u, boven de crashsnelheid.
     if (!r.air) { if (braking) { const vrij = steer !== 0 ? a - T.steerDrag : a; a = Math.min(a, 0) - T.brake; if (r.sw) r.sw.dv += (vrij - a) * dt; } else if (steer !== 0) a -= T.steerDrag; }
@@ -304,7 +312,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     let vdT = steer * T.steerSpeed * fv * (r.sliding ? 1.1 : 1);
     let push = T.drift * r.v * r.v * F.k;
     // Tijdens de boost houdt de slee haar lijn: zonder dit duwt de extra snelheid je bij het loslaten in één ruk naar de buitenkant.
-    if (r.boosting) push *= T.boostGrip;
+    if (r.boosting || r.vuur > 0) push *= T.boostGrip;
     if (F.bk) push *= 1 - Math.min(1, Math.abs(F.bk) / 0.3) * T.bankGrip;   // kombocht: de schuine piste houdt je vast
     if (braking && steer === 0) push *= T.brakeGrip;   // rechtdoor remmen = je lijn houden: de bocht duwt je dan veel minder naar buiten. Wie al stuurde, blijft zelf sturen.
     if (help > 0 && !r.air) {
@@ -340,7 +348,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       // Echte vlucht: de slee valt in de wereld (wy = hoogte, wvy = verticale snelheid), niet "boven de piste". Op een gelijke helling is dat
       // dezelfde sprong als vroeger. Valt de piste onder je weg (een schans op de rand van een kam), dan vlieg je er ver overheen.
       P.at(r.s, FJ);
-      r.wy += r.wvy * dt; r.wvy -= T.grav * dt;
+      r.wy += r.wvy * dt; r.wvy -= T.grav * (r.zweef ? T.veerGrav : 1) * dt;
       const h = r.wy - FJ.y; r.vh = (h - r.h) / dt; r.h = h;   // h en vh blijven "boven de piste": zo tekenen de tekenlagen en de andere toestellen de slee
       // Trick: tik met een voet op de schans of net na het vertrek. De slee draait een rondje in de lucht en je krijgt een boost bij de landing.
       r.airT = (r.airT || 0) + dt;
@@ -358,7 +366,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
         r.spin = 0;
       }
       else if (r.h <= 0) {
-        r.h = 0; r.vh = 0; r.air = false; r.ev.push('land'); landJump(r);
+        r.h = 0; r.vh = 0; r.air = false; r.ev.push('land'); landJump(r); if (r.zweef) { r.zweef = false; r.boost = Math.max(r.boost, 0.6); }
         if (r.tk) { if (trickLand(r)) { startCrash(r, 'landing', r.vd < 0 ? -1 : 1); return; } if (r.trickLast && r.ev.includes('tricknet')) r.boost = Math.max(r.boost, T.trickBoost); }
         for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // te kort gesprongen
         if (r.trick) { r.trick = false; r.boost = Math.max(r.boost, T.trickBoost); r.ev.push('trickland'); }
@@ -378,7 +386,16 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
         }
       }
       // boostplaat en poortjes
-      for (const p of W.pads || []) if (p.path === r.path && s0 < p.s && r.s >= p.s && Math.abs(r.d - p.d) < p.hw) { r.boost = Math.max(r.boost, T.padBoost); r.ev.push('pad'); }
+      for (const p of W.pads || []) if (p.path === r.path && s0 < p.s && r.s >= p.s && Math.abs(r.d - p.d) < p.hw) {
+        if (p.soort === 'vuur') { r.vuur = T.vuurTime; r.ev.push('vuur'); }
+        else if (p.soort === 'veer') {   // springveer: hoog de lucht in, en je mag sturen terwijl je zweeft
+          r.air = true; r.zweef = true; r.sliding = false; r.v += T.veerV; r.vh = T.veerUp; P.at(r.s, FJ); r.h = 0.05; r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.jumpS = r.s; r.ev.push('veer');
+        } else {
+          r.ketN = r.ketT < 2.5 ? Math.min(3, r.ketN + 1) : 1; r.ketT = 0;   // pijlketting: elke volgende plaat duwt harder
+          r.boost = Math.max(r.boost, T.padBoost); r.boostK = Math.max(r.boostK, 1 + (r.ketN - 1) * T.kettingV); r.ev.push(r.ketN > 1 ? 'pad' + r.ketN : 'pad'); if (r.ketN > 1) r.ev.push('pad');
+        }
+      }
+      for (const q of W.rails) if (!r.air && q.path === r.path && s0 < q.s0 && r.s >= q.s0 && Math.abs(r.d - q.pts[0][0]) < T.railGreep) { r.rail = q; r.sliding = false; r.lading = 0; r.slipN = 0; r.vd = 0; r.ev.push('rail'); break; }
       for (const q of W.gates || []) {
         if (q.path !== r.path || !(s0 < q.s && r.s >= q.s)) continue;
         const dd = r.d - q.d, pole = Math.abs(Math.abs(dd) - q.hw) < 0.45 && r.h < 2.3;   // de stokken van het poortje zijn echt: erop botsen kost snelheid (geen crash)
@@ -463,6 +480,16 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
   r.prog = progress(W, r.path, r.s);
   if (!r.finished && r.path === 0 && r.s >= W.sFinish) { r.finished = true; r.mode = 'done'; r.ev.push('finish'); }
+}
+
+// Op de rail: de slee hangt vast en suist mee over bochten, heuvels en kurkentrekkers. Op het eind vlieg je eraf met een volle boost.
+function railRit(r, inp, dt, W, T, P, adv) {
+  const q = r.rail; r.time += dt; if (r.inv > 0) r.inv -= dt; if (r.vuur > 0) r.vuur = Math.max(0, r.vuur - dt); if (r.pushCd > 0) r.pushCd -= dt;
+  const vT = T.railV / 3.6 * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * 2, -6, 16) * dt; if (r.v > r.topV) r.topV = r.v;
+  const h0 = r.h; adv(); railAt(q, r.s, RA); r.d += (RA.d - r.d) * (1 - Math.exp(-14 * dt)); r.h = RA.h; r.rol = RA.rol; r.vd = 0; r.vh = (r.h - h0) / dt;
+  r.footL = !!inp.l; r.footR = !!inp.r; r.braking = false; r.boosting = true; r.wob = 0; r.shove = 0; r.ice = 0;
+  if (r.s < q.s1) return;
+  r.rail = null; r.rol = 0; r.boost = 1; r.boostK = 1.2; P.at(r.s, FJ); r.air = true; r.wy = FJ.y + r.h; r.vh = 4; r.wvy = r.vh - FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.jumpS = r.s; r.ev.push('railuit');
 }
 
 // Sneeuwbalfeest: een punt erbij (ptsT = wanneer, voor een gelijke stand)
@@ -626,7 +653,7 @@ export function autopilot(r, W, T, o = {}) {
   const cmd = half < 3.2 ? clamp((target - r.d) / 0.5 - r.vd * 0.45, -1, 1) : need + clamp((target - r.d) / 2.5 - r.vd * 0.15, -1, 1);
   out.l = cmd < -0.3; out.r = cmd > 0.3;
   if (Math.abs(kA) > 1e-4) {
-    const vSafe = Math.sqrt(T.steerSpeed * (o.nerve ?? 0.8) * (F.eL === 1 || F.eR === 1 || G.eL === 1 || G.eR === 1 ? 0.8 : 1) / (T.drift * Math.abs(kA)));
+    const vSafe = Math.sqrt(T.steerSpeed * (o.nerve ?? 0.8) / (W.vBlauw ? Math.max(0.3, 1 - Math.min(1, Math.abs(F.bk || G.bk || 0) / 0.3) * T.bankGrip) : 1) * (F.eL === 1 || F.eR === 1 || G.eL === 1 || G.eR === 1 ? 0.8 : 1) / (T.drift * Math.abs(kA)));
     // In de smalle shortcut gaat sturen voor remmen: wie daar remt, kan niet sturen en glijdt zo de boom in.
     const urgent = r.path === 1 && Math.abs(cmd) > (o.shortSteer ?? 0.5);
     if (r.v > vSafe * 1.05 && !r.air && !urgent) out.l = out.r = true;
@@ -691,7 +718,7 @@ export function makeBot(i, id) {
 }
 
 // ---- online: de slee van een andere speler. Zijn toestel simuleert; wij tekenen bij en schatten kort vooruit.
-export const KEYS = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR', 'braking', 'air', 'crashCause', 'crashDir', 'sliding', 'slideDir', 'boosting', 'boost', 'inv', 'wob', 'finished', 'time', 'shield', 'spin', 'star'];   // nieuwe velden altijd achteraan: een toestel met een oudere versie leest dan gewoon minder
+export const KEYS = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR', 'braking', 'air', 'crashCause', 'crashDir', 'sliding', 'slideDir', 'boosting', 'boost', 'inv', 'wob', 'finished', 'time', 'shield', 'spin', 'star', 'vuur', 'rol'];   // nieuwe velden altijd achteraan: een toestel met een oudere versie leest dan gewoon minder
 export function packState(r) { return KEYS.map((k) => (typeof r[k] === 'number' ? Math.round(r[k] * 100) / 100 : r[k])); }
 export function applyRemote(r, arr, W) {
   const m = {}; KEYS.forEach((k, i) => { m[k] = arr[i]; });
@@ -888,6 +915,12 @@ export function stepRace(R, inp, dt, T, S, t) {
       const a = R.racers[i], b = R.racers[j];
       if (a.path !== b.path || a.mode !== 'race' || b.mode !== 'race') continue;
       const dd = a.d - b.d, ds = W.arena ? ringDs(W.arena.L, b.s, a.s) : a.s - b.s;
+      if (a.rail || b.rail) continue;   // op de rail rijd je over iedereen heen
+      if ((a.vuur > 0) !== (b.vuur > 0) && Math.abs(ds) < 2.8 && Math.abs(dd) < 1.8) {   // vuurboost: je ramt iedereen opzij en rijdt gewoon door
+        const x = a.vuur > 0 ? a : b, vi = x === a ? b : a; if (vi.shove > 0 || vi.star > 0) continue;
+        if (!vi.remote) { vi.vd = (vi.d >= x.d ? 1 : -1) * T.pushPower * 1.2; vi.shove = T.pushTime; vi.wob = Math.max(vi.wob, 0.9); vi.v *= 0.85; vi.ev.push('pushed'); }
+        if (!x.remote) x.ev.push('ram'); continue;
+      }
       if (Math.abs(ds) >= 1.8 || Math.abs(dd) >= 1.2) continue;
       const sgn = dd >= 0 ? 1 : -1, p = (1.2 - Math.abs(dd)) * 0.5 * sgn;
       if (!a.remote) a.d += p; if (!b.remote) b.d -= p;

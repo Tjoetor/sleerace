@@ -53,7 +53,7 @@ export class Path {
 // Bouwt een pad uit segmenten {len, turn (graden, + = rechts), c, hw?, mark?, jump?}
 function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
-  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [];
+  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [], vallen = [], rails = [];
   const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [], stars = [], pins = [], reus = [];
   let s = 0; const ring = [];
   for (const g of segs) {
@@ -72,7 +72,8 @@ function build(segs, start) {
     if (g.trap) stairs.push({ s0: s + 2, s1: s + n * DS - 2 });   // trap: treden van steen, je stuitert ervan af
     for (const o of g.torii || []) zones.push({ kind: 'torii', s0: s + o, s1: s + o });   // Japan: een rode poort over de piste
     if (g.brug != null) overpasses.push({ s: s + g.brug });       // stenen brug over de piste: je rijdt eronderdoor
-    for (const [flag, list] of [[g.cave, caves], [g.lift, lifts], [g.goot, chutes], [g.dorp, dorp], [g.air, airs], [g.zacht, softs]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01 && last.v === (typeof flag === 'number' ? flag : null)) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS, v: typeof flag === 'number' ? flag : null }); }   // lift: true of een snelheid (km/u); air: daar vlieg je (kanon), geen piste; zacht: verse sneeuw die remt
+    if (g.rail) rails.push({ s0: s + g.rail[0], s1: s + g.rail[0] + g.rail[1], pts: g.rail[2] });   // rail: [begin, lengte, [[zijwaarts, hoogte, toeren], ...]]
+    for (const [flag, list] of [[g.val, vallen], [g.cave, caves], [g.lift, lifts], [g.goot, chutes], [g.dorp, dorp], [g.air, airs], [g.zacht, softs]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01 && last.v === (typeof flag === 'number' ? flag : null)) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS, v: typeof flag === 'number' ? flag : null }); }   // lift: true of een snelheid (km/u); air: daar vlieg je (kanon), geen piste; zacht: verse sneeuw die remt
     if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2), lane: g.lane || null, div: g.div || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
     if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1], hw: g.cannon[2] || 1.5, s1: g.air ? s + n * DS : null });   // een kanon voor een klim (air): het schiet je tot over de top
     if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
@@ -80,7 +81,7 @@ function build(segs, start) {
     for (const [o, d] of g.pins || []) pins.push({ s: s + o, d });   // sneeuwpoppen-bowling: vaste plekken
     if (g.reus != null) reus.push({ s: s + g.reus, d: 0 });
     for (const o of g.items || []) items.push(s + o);
-    for (const [o, d, hw] of g.pads || []) pads.push({ s: s + o, d, hw });   // hw: een brede boostbalk (bowling: voor de reus)
+    for (const [o, d, hw, soort] of g.pads || []) pads.push({ s: s + o, d, hw, soort });   // hw: een brede boostbalk (bowling: voor de reus)
     for (const [o, d] of g.gates || []) gates.push({ s: s + o, d });
     for (const [o, d] of g.stars || []) stars.push({ s: s + o, d });
     for (const [o, d, text] of g.warn || []) signs.push({ s: s + o, d, text });
@@ -105,7 +106,7 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus };
+  return { path: p, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails };
 }
 
 // ---------------------------------------------------------------------------
@@ -495,43 +496,56 @@ const DORP = [
 // kan volhouden (laden), boostplaten en poortjes op elke uitgang, een boostrij van drie platen en twee middelgrote schansen.
 // Op blauw laadt de rem snel op, dus remmen kost weinig; wie wint, is wie de meeste boost pakt.
 // ---------------------------------------------------------------------------
+// 22 dec, Andy: "De start is traag. Ik zou liever een rollercoastergevoel hebben. Meer boost types." Volledig hertekend: meteen een val van 90 m, kuipen
+// waar je voluit door mag, een rail, een springveer, een pijlketting en op het eind een reuzensprong. De vuurboost ligt alleen op de zwarte route.
+// Hoog tegen de buitenwand van elke kuip ligt een plaat: de snelle lijn vraagt durf, de lage lijn is veilig.
+// Let op: de baan moet altijd bergaf (naar -z) blijven lopen, nooit meer dan ±70° opzij: het landschap errond rekent daarop.
+const kuip = (g) => ({ goot: true, hw: 7.5, bank: 0.5, c: 'blue', slope: 0.22, ...g });
 const BOOST = [
-  { len: 60, c: 'blue', mark: 'start' },
-  { len: 80, turn: 25, c: 'blue', items: [40] },
-  { len: 40, c: 'blue', pads: [[20, 0]] },
-  // 1. Golven: drie lange kombochten, om en om. Slide door de bocht, de plaat op de uitgang geeft er nog boost bij.
-  { len: 130, turn: -70, c: 'blue', bank: 0.2, warn: [[4, 0, 'SLIDEN = BOOST']] },
-  { len: 30, c: 'blue', pads: [[14, -3]] },
-  { len: 140, turn: 85, c: 'blue', bank: 0.2, items: [70] },
-  { len: 30, c: 'blue', pads: [[14, 3]] },
-  { len: 130, turn: -75, c: 'blue', bank: 0.2 },
-  { len: 80, turn: 35, c: 'blue', gates: [[14, -2.5], [38, 2.5], [62, -2.5]] },
-  // 2. Eerste schans: plaat op de aanloop, dan een rood stuk naar beneden
-  { len: 40, c: 'red', items: [20] },
-  { len: 36, c: 'red', slope: 0, pads: [[10, 0]], jump: 30 },
-  { len: 70, c: 'red', slope: 0.55 },
-  { len: 120, turn: 70, c: 'red', bank: 0.3, items: [60] },
-  { len: 120, turn: -100, c: 'red', bank: 0.3 },
-  { len: 70, turn: 30, c: 'blue', pads: [[20, -3], [46, 3]] },
-  { len: 60, c: 'red', items: [30] },
-  // 3. Splitsing: veilige lus of de zwarte shortcut door de diepe sneeuw (alleen snel als je boost hebt)
+  // 1. De val: 18 m na het startpoortje valt de piste weg
+  { len: 44, c: 'blue', slope: 0.08, mark: 'start' },
+  { len: 90, c: 'black', slope: 1.05, val: true },
+  { len: 40, c: 'red', slope: 0.1 },
+  { len: 40, c: 'red', slope: 0.02, pads: [[10, 0]], jump: 32 },
+  { len: 90, c: 'red', slope: 0.6 },
+  // 2. Twee kuipen: hoge wanden, je mag er voluit door en slidet er je eerste boost bij
+  kuip({ len: 120, turn: -65, warn: [[4, 0, 'SLIDEN = BOOST']], pads: [[70, -4.8]], items: [105] }),
+  kuip({ len: 140, turn: 115, pads: [[70, 4.8]] }),
+  kuip({ len: 60, turn: -50, bank: 0.35, slope: 0.2, gates: [[30, 0]] }),
+  // 3. De springveer: hoog over de tweede val
+  { len: 50, c: 'red', slope: 0.05, pads: [[34, 0, 2.6, 'veer']], warn: [[2, -3, t('SPRINGVEER!')]] },
+  { len: 130, c: 'black', slope: 0.75, val: true },
+  { len: 60, c: 'red', slope: 0.2, items: [30] },
+  { len: 40, c: 'red', slope: 0.2 },
+  kuip({ len: 110, turn: 60, slope: 0.3, pads: [[60, 4.8]] }),
+  // 4. De rail: links op de rug. Wie hem pakt, rijdt een achtbaan met een kurkentrekker; wie hem mist, rijdt eronder door.
+  { len: 60, c: 'blue', slope: 0.1, warn: [[8, 3.5, t('PAK DE RAIL!')]] },
+  { len: 190, turn: -110, c: 'blue', slope: 0.3, bank: 0.25, rail: [6, 180, [[-3, 0, 0], [-3, 3, 0], [0, 7, 0], [3.5, 5, 0], [2, 8, 0.5], [-1, 8, 1], [-2, 3.5, 1], [0, 2.5, 1]]] },
+  kuip({ len: 70, turn: 50, bank: 0.35, c: 'red', slope: 0.35, items: [50] }),
+  { len: 80, c: 'black', slope: 0.7, val: true },
+  { len: 70, c: 'red', slope: 0.2, warn: [[10, -3, t('← VUUR')]] },
+  // 5. Splitsing: links de zwarte route. Smal en met bomen, maar alleen daar ligt de vuurboost.
   ...forkLoop(),
-  // 4. De boostrij: drie platen op een rij, wie ze alle drie pakt, vliegt de slinger in
-  { len: 100, c: 'blue', pads: [[20, 0], [48, 0], [76, 0]], warn: [[2, 0, t('BOOSTRIJ!')]] },
-  { len: 130, turn: 60, c: 'blue', bank: 0.2, items: [65] },
-  { len: 140, turn: -95, c: 'blue', bank: 0.2 },
-  { len: 30, c: 'blue', pads: [[14, -3]] },
-  { len: 130, turn: 85, c: 'blue', bank: 0.2, items: [65] },
-  { len: 90, turn: -50, c: 'blue', gates: [[14, 2.5], [38, -2.5], [62, 2.5]] },
-  // 5. Tweede schans, over een spleet: zonder boost haal je het niet
-  { len: 70, c: 'red', pads: [[20, 0]], jump: 50, gap: 12, warn: [[4, 0, t('SPLEET: BOOST!')]] },
-  { len: 60, c: 'red', items: [40] },
-  { len: 120, turn: -70, c: 'red', bank: 0.3 },
-  { len: 120, turn: 90, c: 'red', bank: 0.3, items: [60] },
-  // 6. Laatste golf en de eindsprint met poortjes
-  { len: 110, turn: -45, c: 'blue', bank: 0.2, pads: [[90, 0]] },
-  { len: 100, turn: 25, c: 'blue', gates: [[14, -2.5], [38, 2.5], [62, -2.5], [86, 2.5]] },
-  { len: 60, c: 'blue', items: [30] },
+  // 6. De pijlketting: drie platen om en om. Elke volgende duwt harder.
+  { len: 50, c: 'blue', slope: 0.2, warn: [[4, 0, t('PIJLKETTING!')]] },
+  { len: 120, c: 'red', slope: 0.3, pads: [[14, -3], [54, 3], [94, -3]] },
+  kuip({ len: 110, turn: 65, slope: 0.28, pads: [[60, 4.8]] }),
+  { len: 36, c: 'red', slope: 0.1, jump: 20 },
+  { len: 50, c: 'red', slope: 0.5, items: [40] },
+  kuip({ len: 150, turn: -125, slope: 0.28, pads: [[65, -4.8]] }),
+  kuip({ len: 70, turn: 60, bank: 0.35, slope: 0.15, gates: [[20, -2.5], [50, 2.5]] }),
+  // 7. De reuzensprong: de derde val, dan over de kloof
+  { len: 110, c: 'black', slope: 1.1, val: true, warn: [[4, 0, t('KLOOF: VOLUIT!')]] },
+  { len: 46, c: 'red', slope: 0.05, pads: [[12, 0, 2.6]], jump: 30, big: true, gap: 34 },
+  { len: 170, c: 'black', slope: 0.8 },
+  { len: 60, c: 'red', slope: 0.25, items: [40] },
+  // 8. Eindsprint: nog twee kuipen, een laatste rail langs het publiek, een steile finish
+  kuip({ len: 110, turn: -60, slope: 0.3, pads: [[65, -4.8]] }),
+  { len: 50, c: 'black', slope: 0.8, val: true },
+  kuip({ len: 140, turn: 120, slope: 0.3, pads: [[65, 4.8]] }),
+  { len: 50, c: 'blue', slope: 0.15, warn: [[4, 3.5, t('PAK DE RAIL!')]] },
+  { len: 130, turn: -60, c: 'red', slope: 0.35, bank: 0.25, rail: [4, 118, [[3, 0, 0], [3, 3.5, 0], [-1, 6, 0], [-3, 3, 0], [0, 2, 0]]] },
+  { len: 90, c: 'red', slope: 0.5, gates: [[30, 0], [60, 0]] },
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
 ];
 
@@ -834,7 +848,7 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)].map((g) => ({ ...g, cliff: 'LR' })), halfN: 2.6, trees: [], snow: [], item: null },
   },
   boost: {
-    name: t('Blauwe Boostbaan'), btn: 'Boost', sub: t('lange golven, boostplaten en poortjes'), hook: t('lang en snel: boost is alles'),
+    name: t('Blauwe Boostbaan'), btn: 'Boost', sub: t('drie vallen, kuipen, rails en een kloof'), hook: t('de achtbaan van de berg'), vBlauw: 110,
     course: BOOST,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
@@ -990,7 +1004,7 @@ export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !T
 
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
-  const { path: main, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
   if (TR.berg) {   // de lus sluit op een paar decimeter na (alles ligt op een raster van 2 m): die rest verdwijnt over de uitloop (of het laatste plein)
     const ring = TR.course.filter((g) => g.ring), iL = ring.reduce((a, g) => a + Math.round(g.len / DS), 0), i0 = softs.length ? Math.round(softs[softs.length - 1].s0 / DS) : iL - Math.round(ring[ring.length - 1].len / DS);
@@ -1102,6 +1116,8 @@ export function buildWorld(id = 'flachau') {
       .concat(SC.goot ? [{ path: 1, s0: 0, s1: sh.len, chute: true }] : []),   // bobsleegoot: ijswanden zonder dak, tegen de wand botsen is geen crash   // grot = een lange ijskoker: tegen de wand rijden is geen crash
     lifts: lifts.map((l) => ({ path: 0, s0: l.s0, s1: l.s1, v: l.v })), airs: airs.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })).concat(SC.weg ? [{ path: 1, s0: -20, s1: 1e5 }] : []), softs: softs.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })),
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
+    // achtbaan (22 dec): vallen (de zwaartekracht sleurt je mee), rails, en een eigen snelheid op blauw
+    vallen: vallen.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), rails: rails.map((z) => ({ path: 0, ...z })), vBlauw: TR.vBlauw || 0,
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
     mood: TR.mood || null, torii: zones.filter((z) => z.kind === 'torii').map((z) => z.s0), lava: zones.filter((z) => z.kind === 'lava').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),
@@ -1123,7 +1139,7 @@ export function buildWorld(id = 'flachau') {
     lanes: zones.filter((z) => z.kind === 'bos').map((z) => ({ s0: z.s0, s1: z.s1, div: z.div })),   // bosgangen: rijen bomen die de wand in gangen delen   // s1: een kanon dat je tot over een klim schiet (Sneeuwballenberg): de sim rekent de boog uit
     obstacles,
     // boostplaat: eroverheen rijden geeft boost. De laatste ligt in de mond van de shortcut, vlak voor de diepe sneeuw, over de volle breedte: je kan ze niet missen.
-    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: p.hw || (free ? 3 : 1.7), len: free ? 8 : 6 })).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
+    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: p.hw || (free ? 3 : 1.7), len: free ? 8 : 6, soort: p.soort })).concat(SC.snow.length === 2 ? [{ path: 1, s: SC.snow[1][0] - 9, d: 1.1, hw: 1.5, len: 6, soort: 'vuur' }] : []).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
     // poortje: ertussendoor rijden geeft een beetje boost
     gates: gates.map((g) => ({ path: 0, s: g.s, d: g.d, hw: 1.6 })),
     // diepe sneeuw (de shortcut is een ongeprepareerde zwarte piste): zonder boost zak je naar T.snowV. Door het eerste veld draagt de boostplaat je;
@@ -1196,6 +1212,13 @@ export function mogulH(W, path, s, d) {
     for (const b of z.bumps) { const u = (s - b.s) / MOG.ls; if (u <= -1 || u >= 1) continue; const v = (d - b.d) / MOG.ld; if (v <= -1 || v >= 1) continue; h = Math.max(h, MOG.h * cbump(u) * cbump(v)); }
   }
   return h;
+}
+
+// Rail (22 dec): waar ligt hij op afstand s? d = zijwaarts, h = hoogte boven de piste, rol = toeren om de rail. Vloeiend door de punten (Catmull-Rom).
+export function railAt(q, s, o) {
+  const n = q.pts.length - 1, u = clamp((s - q.s0) / (q.s1 - q.s0), 0, 1) * n, i = Math.min(n - 1, Math.floor(u)), f = u - i, p = (k) => q.pts[clamp(k, 0, n)];
+  const cr = (c) => { const a = p(i - 1)[c], b = p(i)[c], d = p(i + 1)[c], e = p(i + 2)[c]; return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a))); };
+  o.d = cr(0); o.h = Math.max(0, cr(1)); const r0 = p(i)[2], r1 = p(i + 1)[2]; o.rol = r0 + (r1 - r0) * f; return o;
 }
 
 // Voortgang 0..total, ook als je in de shortcut zit (voor klassement en HUD)

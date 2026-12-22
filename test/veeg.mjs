@@ -13,7 +13,7 @@ function run(when, script, dur) {
   Math.random = rnd(7); const R = createRace(W, 11), p = R.player; gridRace(R); goRace(R);
   const feet = { l: false, r: false, swipe: false }; let t = 0, u = -1, t0 = 0, stoot = false, vd0 = 0;
   while (t < 200) {
-    if (u < 0 && when(p, R)) { u = 0; t0 = t; }
+    if (u < 0 && when(p, R)) { u = 0; t0 = t; p.brakeE = 1; p.brakeLock = false; }   // volle rem: anders zegt de proef iets over een lege remmeter
     if (u >= 0) { script(u, feet, p, R); if (u >= dur) break; }
     vd0 = p.vd; stepRace(R, u < 0 ? null : feet, dt, T, SET, t); t += dt; if (u >= 0) { u = t - t0; if (Math.abs(p.vd - vd0) > 2 || p.mode !== 'race' || p.air) stoot = true; }   // stoot = tegen een wand of een slee gebotst, gecrasht of in de lucht: dan zegt de vergelijking niets
     if (u < 0 && p.item) useItem(R, p, T);

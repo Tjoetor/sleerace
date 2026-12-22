@@ -431,6 +431,8 @@ const EN = {
  "KREISEL!": "KREISEL!",
  "TRAP!": "STAIRS!",
  "OVER DE DAKEN!": "OVER THE ROOFS!",
+ "← VUUR": "← FIRE", "SPRINGVEER!": "SPRING!", "PAK DE RAIL!": "GRAB THE RAIL!", "PIJLKETTING!": "ARROW CHAIN!", "KLOOF: VOLUIT!": "CANYON: FULL SPEED!", "VUURBOOST!": "FIRE BOOST!", "ram iedereen opzij": "ram everyone aside", "stuur in de lucht": "steer in the air", "RAIL!": "RAIL!", "KETTING x2": "CHAIN x2", "KETTING x3!": "CHAIN x3!", "GERAMD!": "RAMMED!",
+ "drie vallen, kuipen, rails en een kloof": "three drops, banked curves, rails and a canyon", "de achtbaan van de berg": "the roller coaster of the mountain",
  "BOOSTRIJ!": "BOOST ROW!",
  "SPLEET: BOOST!": "GAP: BOOST!",
  "DE MUUR!": "THE WALL!",

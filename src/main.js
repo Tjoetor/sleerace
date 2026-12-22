@@ -1200,6 +1200,12 @@ function tick(dt) {
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
       snd.ev(ev); coach.ev(ev, player); prijs.ev(ev); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); } if (vrij) vrij.ev(ev);
       if (RUSTIG && STIL.has(ev)) { if (ev === 'shortcut') usedShort = true; else if (ev === 'boost') nSlides++; else if (ev === 'trickland') nTricks++; }
+      else if (ev === 'vuur') { hud.banner(t('VUURBOOST!'), 1.3, 'crash', t('ram iedereen opzij')); view.kick && view.kick(); }
+      else if (ev === 'veer') hud.banner(t('SPRINGVEER!'), 0.9, 'go', t('stuur in de lucht'));
+      else if (ev === 'rail') hud.banner(t('RAIL!'), 0.9, 'go');
+      else if (ev === 'pad2') hud.klein(t('KETTING x2'), 1, 'go');
+      else if (ev === 'pad3') hud.banner(t('KETTING x3!'), 0.9, 'go');
+      else if (ev === 'ram') hud.klein(t('GERAMD!'), 1, 'go');
       else if (ev === 'uitbreken') { hud.banner(t('TE LANG!'), 1.1, 'crash'); view.kick && view.kick(); }
       else if (ev === 'crash') { if (player.crashCause === 'landing') hud.banner(t('NIET GELOST!'), 1.4, 'crash', t('los je duimen vóór de landing')); else if (player.lostNew || player.lost) hud.banner(t('PAK JE SLEE!'), 1.3, 'crash', t('stuur erachteraan')); else hud.banner(t('CRASH!'), 1.2, 'crash'); }
       else if (ev === 'achterop') hud.banner(t('ACHTEROP!'), 1.0, 'go');
