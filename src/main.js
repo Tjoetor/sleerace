@@ -7,12 +7,13 @@ import { konto, kontoScherm } from './konto.js';
 import { roomOf, aliasOf } from './kamers.js';
 const GEZIN = roomOf('VANLAER');
 import { gearCode, gearFromCode, gearKey } from './gear.js';
-import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey, STAR_COLORS, STAR_STEPS, starNeed } from './look.js';
+import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey, STAR_COLORS, STAR_STEPS, starNeed, GOUD, GOUDEN } from './look.js';
 import { createPreview } from './preview.js';
 import * as BK from './beker.js';
 import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, newest, owns, buy, wear, gear, gearTune, racePoints } from './shop.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView, bouwView } from './view.js';
+import { motor } from './view3d.js';
 import { createInput } from './input.js';
 import { createHud, fmtTime } from './hud.js';
 import { createCoach } from './coach.js';
@@ -28,7 +29,8 @@ import { JAGERS } from './dieren.js';
 import * as DAG from './dag.js';
 import * as ST from './stickers.js';
 import { dagId, isDag } from './virtueel.js';
-import { createVandaag, radSvg } from './vandaag.js';
+import { createVandaag } from './vandaag.js';
+import { createRad, miniRad } from './rad.js';
 import { createKaart } from './kaart.js';
 import { geheimVind } from './geheim.js';
 import { MEDALS, medalOf, trickName } from './trick.js';
@@ -68,6 +70,7 @@ let VRIJP = !ONLINE && !CUP && Q.get('vr') === '1' && BK.PISTES.includes(PISTE);
 if (CUP) PISTE = BK.expected(CUP);
 // ---------- de wereld ----------
 // maakWereld = de baan; maakSpel = alles wat aan die baan hangt (veld, spook, HUD, doelen). Bij het openen gebeurt dat hieronder één keer, daarna in wissel().
+let rad = null;   // het scherm van het dagelijkse rad (rad.js)
 let TT = T, W = null, view = null, R = null, player = null, spook = null, hud = null, groot = null, goals = null, vrij = null, RUSTIG = true, FEEST_DUR = 0, FIELD = 12;
 function maakWereld(id, vr) {
   PISTE = id; VRIJP = vr; W = buildWorld(id); TT = W.regel && W.regel.mul ? gearTune(T, W.regel.mul) : T;   // een dagregel verandert de getallen voor iedereen
@@ -479,7 +482,7 @@ function start() {
   R.easy = !ONLINE && !W.arena && coach.first();   // de allereerste solorace: tegenstanders op traag, alleen die ene keer
   R.hard = !!CUP && !!BK.cup(CUP.cup).snel;   // Sterrenbeker: altijd tegen de snelste sleeën, wat je ook instelde
   coach.start();   // tips op het moment zelf (coach.js); tijdens het aftellen de raketstart
-  goals.start(!auto && !W.free && !W.arena && !VRIJP); krisUi(); if (!auto) dagTel.start(); raket = !auto && !W.free && !VRIJP && !W.arena && DAG.bonusGebruik('raket');
+  goals.start(!auto && !W.free && !W.arena && !VRIJP); krisUi(); if (!auto) dagTel.start(); { const solo = !auto && !W.free && !VRIJP && !W.arena && !ONLINE && !DUEL; raket = solo && DAG.bonusGebruik('raket'); startItem = solo ? ['ster', 'schild'].find((k) => DAG.bonusGebruik(k)) || '' : ''; }   // gewonnen aan het rad; nooit tegen een vriend, daar is het eerlijk
   if (vrij) { vrijPay(); vrij.start(!auto); if (!auto) vrijKaart(true); }
   if (!auto && !VRIJP) prijs.start(); else prijs.einde({});   // een rit van de stuurautomaat telt niet
   val.nieuw(); eerst(false); krisRit = 0; krisSpoor = '';
@@ -539,19 +542,19 @@ const eindToon = () => { $('banner').classList.remove('show'); $('endScr').class
 const munt = (n) => { $('resMunt').classList.toggle('hide', !n); $('resMunt').innerHTML = COIN + '+' + n; };
 function pil(html) { const e = $('resPrijs'); if (e.classList.contains('hide')) { e.classList.remove('hide'); e.innerHTML = html; } else e.innerHTML = html; }   // hoogstens één pil: het laatste nieuws telt
 // ---- de dagelijkse laag tijdens en na een race (dag.js, stickers.js)
-const dagTel = DAG.createTeller(); let raket = false, dagNieuw = [];
+const dagTel = DAG.createTeller(); let raket = false, startItem = '', dagNieuw = [];
 function dagEv(ev) {
   const klaar = dagTel.ev(ev); if (klaar) { hud.klein(t('OPDRACHT KLAAR!'), 1.6, 'go'); snd.ev('starline'); }
   const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' ? player.dierS : ev === 'avEnd' ? W.jager : '';
   if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
 }
-function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.draaien() ? radSvg() + t('DRAAI AAN HET RAD') : radSvg(true) + t('OPDRACHT KLAAR!'); }
+function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.radKlaar() ? miniRad(DAG.radStand().rad.id) + t('DRAAI AAN HET RAD') : $('sDag').querySelector('svg').outerHTML + t('OPDRACHT KLAAR!'); }
 function boekPrijs() { for (const n of ST.volleBladen()) { earn(ST.BLAD_PRIJS); meldMenu(t('Bladzijde vol: {0}! +{1}', n, ST.BLAD_PRIJS), true); } }
 // rad opladen, opdrachten tellen; staat er iets klaar, dan komt de knop op het eindscherm
 function dagEinde() {
   const berg = BK.bergVan(beeldVan(PISTE).p), rec = records()[PISTE], uit = player.finished || !!W.arena; if (!uit) { dagTel.einde({ finished: false }); return; }
   dagTel.einde({ finished: true, place, of: R.racers.length, crashes: player.crashes, topKmh: player.topV * 3.6, jump: player.bestJump || 0, record: newRec && recWas > 0, dag: isDag(PISTE), duel: !!(spookEnd && spookEnd.duel), berg: berg && berg.id });
-  DAG.radLaad(); eDag(DAG.draaien() > 0 || DAG.teHalen() > 0); boekPrijs(); dagNieuw = [];
+  eDag(DAG.radKlaar() > 0 || DAG.teHalen() > 0); boekPrijs(); dagNieuw = [];
 }
 function finish() {
   eindLeeg(); naamUi(); const nieuwOpen = !auto && !VRIJP && isRace(PISTE) && player.finished ? pisteVrij() : '';   // uitgereden: de volgende piste van deze berg gaat open
@@ -1031,7 +1034,7 @@ function lookLaad() {
 }
 // er kwam iets nieuws van je account (op een ander toestel of in de browser veranderd): meteen tonen, maar nooit midden in een race
 let versWacht = false;
-function vers() { if (state !== 'menu' || acMode) { versWacht = true; return; } versWacht = false; lookLaad(); menu.teken(); duelsUi(); }
+function vers() { if (state !== 'menu' || acMode) { versWacht = true; return; } versWacht = false; lookLaad(); menu.teken(); duelsUi(); dagKnop(); if (rad) rad.ververs(); }
 function asGuest(naam) {
   guest = true; me = null; lsSet('sleerace.gast', '1'); lsSet('sleerace.naam', cleanName(naam));
   $('meChip').classList.remove('hide');
@@ -1043,6 +1046,9 @@ function asGuest(naam) {
 shopLoad();
 // ---- karaktermaker: na je naam (eerste keer), en later via je naam > MIJN SLEEËR of op het draai-scherm
 let mkLook = null, mkPart = 'jas', mkMode = 'look', prev = null, mkTry = null;   // mkTry = wat het voorbeeld draagt: wat je aanhebt, of wat je in de winkel aantikt om te passen   // mkMode: 'look' (uiterlijk) of 'shop' (winkel, soort = shopCat)
+// goud krijg je enkel aan het dagelijkse rad: elke volle week één onderdeel, in de volgorde van GOUDEN
+const goudNog = () => { const i = GOUDEN.indexOf(mkPart); return i < 0 ? -1 : Math.max(0, i + 1 - DAG.radStand().weken); };
+const goudKnop = () => { const n = goudNog(); return n < 0 ? '' : `<button ${n ? 'data-goud' : `data-c="${GOUD}"`} class="gd${n ? ' dicht' : ''}${mkLook[mkPart] === GOUD ? ' on' : ''}">${n ? miniRad('goud') : ''}<b>${t('GOUD')}</b></button>`; };
 const mkDraw = () => {
   const sh = mkMode === 'shop';
   $('mkMain').querySelector('[data-m]').classList.toggle('on', !sh);
@@ -1052,7 +1058,7 @@ const mkDraw = () => {
   const need = starNeed(mkPart), st = totalStars();
   $('mkSw').classList.toggle('tien', need > 0);
   $('mkSw').innerHTML = PALETTE[mkPart].map((c) => `<button data-c="${c}" aria-label="${c}" class="${mkLook[mkPart] === c ? 'on' : ''}" style="background:${c}"></button>`).join('') +
-    (need ? STAR_COLORS.map((c) => (st >= need ? `<button data-c="${c}" aria-label="${c}" class="sk${mkLook[mkPart] === c ? ' on' : ''}" style="background:${c}">${STAR(true)}</button>` : `<button data-need="${need}" aria-label="${c}" class="sk dicht" style="background:${c}"><span>${STAR(true)}${need}</span></button>`)).join('') : '');
+    (need ? STAR_COLORS.map((c) => (st >= need ? `<button data-c="${c}" aria-label="${c}" class="sk${mkLook[mkPart] === c ? ' on' : ''}" style="background:${c}">${STAR(true)}</button>` : `<button data-need="${need}" aria-label="${c}" class="sk dicht" style="background:${c}"><span>${STAR(true)}${need}</span></button>`)).join('') : '') + goudKnop();
   // op een laag scherm schuift de rij met kleuren: de gekozen kleur moet in beeld staan
   { const sw = $('mkSw'), on = sw.querySelector('.on');
     if (on && sw.scrollWidth > sw.clientWidth + 1) { const a = on.getBoundingClientRect(), b = sw.getBoundingClientRect(); if (a.left < b.left) sw.scrollLeft -= b.left - a.left + 6; else if (a.right > b.right) sw.scrollLeft += a.right - b.right + 6; } }
@@ -1073,6 +1079,7 @@ $('mkTabs').addEventListener('click', (e) => { const b = e.target.closest('butto
 $('mkSw').addEventListener('click', (e) => {
   const b = e.target.closest('button'), c = b && b.dataset.c;
   if (c) { mkLook[mkPart] = c; $('mkErr').textContent = ''; mkDraw(); }
+  else if (b && b.dataset.goud != null) { const n = goudNog(); $('mkErr').textContent = t(n === 1 ? 'Draai een week lang elke dag aan het rad.' : 'Draai {0} weken lang elke dag aan het rad.', n); }
   else if (b && b.dataset.need) { const n = Number(b.dataset.need) - totalStars(); $('mkErr').textContent = t(n === 1 ? 'Nog {0} ster voor deze kleur.' : 'Nog {0} sterren voor deze kleur.', n); }
 });
 $('mkRnd').addEventListener('click', () => { mkLook = randomLook(); mkDraw(); });
@@ -1178,7 +1185,7 @@ function layout() {
   // Staand (20 dec, Andy: "dan portrait zetten"): het spel speelt ook rechtop. De maat rekent dan op de breedte: 40 em breed, zoals de hoogte van een liggende iPhone.
   const st = h > w * 1.05; stage.classList.toggle('staand', st); document.documentElement.classList.toggle('staand', st);
   stage.style.fontSize = (st ? Math.min(w * 0.025, h * 0.0135) : Math.min(w * 0.0125, h * 0.025)) + 'px';
-  view.resize(w, h); hud.layout();
+  view.resize(w, h); hud.layout(); if (rad) rad.maat();
   acRender();
 }
 window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 250));
@@ -1274,7 +1281,7 @@ const menu = createMenu({ $, stage, basis: ASSETS, modi: [['race', t('RACE'), IC
   data: menuData, kies: menuKies, beeld: beeldVan, modus: (m) => hubSet(m), vast: () => { if (!ONLINE) return false; const h = starter(); return !!h && h.id !== net.id; },
   wereld: { is: (id, vr) => id === PISTE && !!vr === VRIJP && !bouwt, nu: () => PISTE, bezig: () => !!bouwt, wissel } });
 // ---- VANDAAG en de kaart (22 dec)
-const dagKnop = () => { const n = vandaag.tel(); $('sDag').querySelector('em').textContent = n || ''; $('sDag').classList.toggle('vol', DAG.draaien() > 0); };
+const dagKnop = () => { const n = vandaag.tel(), q = DAG.radStand(); $('sDag').querySelector('em').textContent = n || ''; const e = $('sRad'), d = q.klaar ? q.dag : q.dag + 1; e.classList.toggle('vol', q.klaar); e.querySelector('span').innerHTML = miniRad(DAG.radVan(d).id) + `<u>×${DAG.maal(d)}</u>`; e.querySelector('b').textContent = q.klaar ? t('DAG {0}', d) : t('MORGEN'); e.querySelector('em').textContent = q.klaar ? '!' : ''; };
 const kBeeld = (id, k = '') => `${ASSETS}${k ? 'start' : 'pistes'}/${beeldVan(id).p}${k}.webp`;
 // een vriend uitdagen vanaf een kaartje: heb je er al een rit, dan meteen de link; anders eerst een tijd rijden (de knop op het eindscherm deelt hem dan)
 function daagVanaf(id, knop) {
@@ -1283,10 +1290,22 @@ function daagVanaf(id, knop) {
 }
 function rijNu(id) { if (HUB !== 'race') hubSet('race'); keuze.race = id; if (!isDag(id)) store('sleerace.race', id); rij(id); }
 const vandaag = createVandaag({ $, snd, hap, munt: COIN, dag: () => { const id = dagId(), q = TRACKS[id], rec = records()[id]; return { id, naam: q.name, regel: t(q.regel.naam), zin: t(q.regel.zin), beeld: kBeeld(id), spiegel: q.spiegel, tijd: rec ? fmtTime(rec) : '' }; },
-  start: rijNu, daag: daagVanaf, rank: rankOpen, verdien: earn, feest: (n) => party(n), terug: () => { dagKnop(); boekPrijs(); if (!$('endScr').classList.contains('hide')) eDag(false); },
-  sticker: () => { const id = ST.willekeurig(); return id ? [id, ST.naamVan(id), stickBeeld(id)] : null; } });
-$('sDag').querySelector('span').innerHTML = radSvg(true); $('dagDaag').innerHTML = ICO.deel; $('dagRank').innerHTML = ICO.podium;
-$('sDag').addEventListener('click', () => vandaag.open()); $('eDag').addEventListener('click', () => vandaag.open());
+  start: rijNu, daag: daagVanaf, rank: rankOpen, verdien: earn, feest: (n) => party(n), meld: (x) => meldMenu(x, true), terug: () => { dagKnop(); if (!$('endScr').classList.contains('hide')) eDag(DAG.radKlaar() > 0 || DAG.teHalen() > 0); } });
+// het dagelijkse rad (rad.js): een eigen scherm, getekend door dezelfde 3D-motor. Zolang het open is, staat de wereld erachter stil (frame, onderaan).
+let radCv = null, radDag = 0;
+rad = createRad({ $, stage, snd, hap, munt: COIN, pano: ART + 'pano.webp', renderer: motor, kind: () => (view.mannetje ? view.mannetje() : null) || null, kop: () => $('meAv').getAttribute('src') || '', munten: () => shop.p, verdien: earn,
+  sticker: () => { const id = ST.willekeurig(); return id ? [id, ST.naamVan(id), stickBeeld(id)] : null; },
+  goud: (n) => { const k = GOUDEN[n - 1]; if (!k) { earn(2000); return { naam: '+2000', toon() {} }; } const lk = { ...LOOK0, ...(player.look && !Array.isArray(player.look) ? player.look : {}), [k]: GOUD }; lsSet('sleerace.look', JSON.stringify(lk)); return { toon: lookLaad, naam: [t('GOUDEN SLEE!'), t('GOUDEN MUTS!'), t('GOUDEN SJAAL!'), t('GOUDEN JAS!'), t('GOUDEN BROEK!'), t('GOUDEN BRIL!'), t('GOUDEN HAAR!')][n - 1] }; },
+  open: (aan) => { const c = $('c'); if (aan) { radDag = DAG.radDag(); radCv = [c.style.scale, c.style.transform]; c.style.scale = c.style.transform = ''; } else { if (radCv) [c.style.scale, c.style.transform] = radCv; radCv = null; dagKnop(); boekPrijs(); if (!$('endScr').classList.contains('hide')) eDag(DAG.teHalen() > 0); view.resetCamera(); } } });
+const radOpen = () => { if (!ONLINE && motor()) rad.open(); };
+// het rad gaat elke dag één keer vanzelf open: zodra je op het startscherm staat en er niets anders open is. Een nieuwe speler rijdt eerst een race.
+function radVanzelf() {
+  if (rad.aan || konto.bezig || ONLINE || state !== 'menu' || splashN >= 0 || acMode || DUEL || !motor() || navigator.webdriver && !Q.has('rad') || radDag === DAG.radDag() || !DAG.radKlaar() || !BK.PISTES.some(BK.gereden) || $('startScr').classList.contains('hide') || $('startScr').classList.contains('vertrek') || document.querySelector('.pop:not(.hide), #kaart:not(.hide)')) return;
+  rad.open();
+}
+$('sRad').addEventListener('click', radOpen); setInterval(radVanzelf, 700);
+$('dagDaag').innerHTML = ICO.deel; $('dagRank').innerHTML = ICO.podium;
+$('sDag').addEventListener('click', () => vandaag.open()); $('eDag').addEventListener('click', () => (DAG.radKlaar() ? radOpen() : vandaag.open()));
 const kaart = createKaart({ $, ster: STAR, ico: ICO, nu: () => (HUB === 'race' && !isDag(keuze.race) ? keuze.race : isRace(PISTE) && !isDag(PISTE) ? PISTE : 'boost'), start: rijNu, daag: daagVanaf, rank: rankOpen,
   data: () => { const st = totalStars(), rec = records(); return BK.BERGEN.map((b) => ({ id: b.id, naam: b.naam, kleur: b.kleur, beeld: `${ASSETS}kaart/${b.id}.webp`, open: BK.isOpen(b.id, st), zin: BK.isOpen(b.id, st) ? '' : t('Eerst een podium op de {0}', (BK.vorigeBerg(b) || b).naam), dieren: (ST.DIEREN[b.id] || []).slice(0, 5).map(([x]) => stickBeeld(x)),
     pistes: b.pistes.map((p, i) => ({ id: p, naam: TRACKS[p].name, beeld: kBeeld(p), los: open(p), sterren: starsOf(p), tijd: rec[p] ? fmtTime(rec[p]) : '', nieuw: !!b.open && !BK.gereden(p), geheim: ST.geheim(p), zin: i ? t('Rij eerst {0} uit', TRACKS[b.pistes[i - 1]].name) : '' })) })); } });
@@ -1335,7 +1354,7 @@ function tick(dt) {
   if (state === 'count') {
     const before = Math.ceil(countT); countT -= dt;
     const now = Math.ceil(countT);
-    if (countT <= 0) { state = 'race'; goRace(R); if (raket) { raket = false; player.boost = 1; player.boostK = 1.3; hud.klein(t('RAKETSTART!'), 1.4, 'go'); } hud.banner('GO!', 0.8, 'go'); snd.ev('go'); if (!auto) hap.ask('bonk'); }
+    if (countT <= 0) { state = 'race'; goRace(R); if (raket) { raket = false; player.boost = 1; player.boostK = 1.3; hud.klein(t('RAKETSTART!'), 1.4, 'go'); } if (startItem) { player.item = startItem; player.itemN = 0; player.itemT = 0; startItem = ''; snd.ev('item'); } hud.banner('GO!', 0.8, 'go'); snd.ev('go'); if (!auto) hap.ask('bonk'); }
     else if (now !== before || before === 3 && countT > 2.95) { hud.banner(String(now), 0.9, 'count'); snd.ev('count'); if (!auto && now !== hapN) { hapN = now; hap.ask('tik'); } }   // één tik per cijfer (de 3 komt de eerste beelden een paar keer langs)
   }
   if (state === 'end' && endT > 0) { endT -= dt; if (endT <= 0 && !val.start()) finish(); }
@@ -1549,6 +1568,7 @@ const val = (() => {
 })();
 stage.addEventListener('pointerdown', () => val.stop());
 function frame(t) {
+  if (rad.aan) { rad.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); requestAnimationFrame(frame); return; }   // het dagelijkse rad heeft de motor even voor zich alleen
   if (view === LEEG || (bouwt && bouwt.ruim)) { last = t; requestAnimationFrame(frame); return; }   // de nieuwe wereld is nog in aanbouw: er is niets te tekenen
   let dt = pace(Math.min(0.05, (t - last) / 1000 || 0)); last = t;
   dt *= finishTempo(dt); if (val.bezig()) val.beeld(dt);
@@ -1585,4 +1605,4 @@ if (KAMER0) { const c = KAMER0; setTimeout(() => goRoom(c)); }   // ?k= in het a
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { TRACK_IDS, pauze(aan) { paused = !!aan; }, get PISTE() { return PISTE; }, get W() { return W; }, T, S, get R() { return R; }, get player() { return player; }, start, tick, get view() { return view; }, STAGE, remotes, bots, get ONLINE() { return ONLINE; }, menu, keuze, wissel, get bouwt() { return !!bouwt; }, get modus() { return HUB; }, hubSet, kamerIn, kamerUit, naarMenu, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, get spook() { return spook; }, feet, fire, snd, hap, get cup() { return CUP; }, finish, coach, get goals() { return goals; }, get vrij() { return vrij; }, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };
+window.__game = { TRACK_IDS, pauze(aan) { paused = !!aan; }, get PISTE() { return PISTE; }, get W() { return W; }, T, S, get R() { return R; }, get player() { return player; }, start, tick, get view() { return view; }, STAGE, remotes, bots, get ONLINE() { return ONLINE; }, menu, keuze, wissel, get bouwt() { return !!bouwt; }, get modus() { return HUB; }, hubSet, kamerIn, kamerUit, naarMenu, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, get spook() { return spook; }, rad, feet, fire, snd, hap, get cup() { return CUP; }, finish, coach, get goals() { return goals; }, get vrij() { return vrij; }, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };

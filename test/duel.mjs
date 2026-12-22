@@ -18,7 +18,7 @@ async function toestel(wie, q, ls) {
   const c = await b.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, deviceScaleFactor: FOTO ? 1 : 0.4, locale: 'nl-BE', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
   await c.route(/workers\.dev|supabase/, (r) => r.abort()); await c.routeWebSocket(/supabase|workers/, () => {});
   await c.addInitScript((l) => {
-    Object.defineProperty(navigator, 'webdriver', { get: () => false }); for (const k in l) if (localStorage.getItem(k) == null && !localStorage.getItem('gezet')) localStorage.setItem(k, l[k]); localStorage.setItem('gezet', '1');
+    Object.defineProperty(navigator, 'webdriver', { get: () => false }); for (const k in l) if (localStorage.getItem(k) == null && !localStorage.getItem('gezet')) localStorage.setItem(k, l[k]); localStorage.setItem('gezet', '1'); { const D = new Date(); if (!localStorage.getItem('sleerace.rad')) localStorage.setItem('sleerace.rad', JSON.stringify({ d: D.getFullYear() * 1e4 + (D.getMonth() + 1) * 100 + D.getDate(), r: 1, b: 1, t: 1 })); }   // het dagelijkse rad is al gedraaid, anders gaat het vanzelf open
     window.gedeeld = []; navigator.share = async (d) => { window.gedeeld.push(d.text); }; const o = requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => setTimeout(() => o(f), window.rust ? 1500 : 110);
   }, ls);
   const p = await c.newPage(); p.on('pageerror', (e) => fouten.push(wie + ': ' + e.message)); await p.goto(basis + '?' + extra + '&' + q);
