@@ -1010,7 +1010,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   // ---------- vaste dingen op de baan: schansen, poorten, borden, brugleuning ----------
   function label(text, bg, fg = '#fff') {
     const c = document.createElement('canvas'); c.width = 512; c.height = 160;
-    const x = c.getContext('2d');
+    const x = c.getContext('2d'); if (W.spiegel) { x.translate(512, 0); x.scale(-1, 1); }   // spiegelpiste: het hele beeld wordt gespiegeld, dus de borden schrijven we andersom
     x.fillStyle = bg; x.fillRect(0, 0, 512, 160);
     x.strokeStyle = '#fff'; x.lineWidth = 10; x.strokeRect(5, 5, 502, 150);
     x.fillStyle = fg; x.font = '900 84px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -1622,7 +1622,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     bfx.maak(o);
     o.shield = new THREE.Mesh(new THREE.SphereGeometry(1.08, 24, 16), shieldMat);   // 16 dec: een bel met een lichte rand (was een egale blauwe bol)
     o.shield.position.set(0, 0.72, 0.02); o.shield.visible = false;
-    o.root.add(o.sled, o.fig, o.shield); o.root.scale.setScalar(RS);
+    o.root.add(o.sled, o.fig, o.shield); o.root.scale.setScalar(RS * (W.schaal || 1));
     if (W.spel === 'ballon') {   // ballonnengevecht: de ballonnen zweven aan touwtjes achter de slee (hoogstens BALLON.MAX)
       o.bals = []; o.balN = BALLON.N;
       for (let i = 0; i < BALLON.MAX; i++) {

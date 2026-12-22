@@ -5,6 +5,7 @@ import { toverPistes } from './toverpistes.js';
 import { maakDier } from './dieren.js';
 import { WERELDEN } from './werelden.js';
 import { val, kuip, ketting, splits, wig } from './bouwstenen.js';
+import { virtueel } from './virtueel.js';
 import { geheimeWeg } from './geheim.js';
 import { boerPistes } from './boerpistes.js';
 
@@ -789,7 +790,7 @@ const FUNNEL = 100, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = 
 
 // Elke piste: de baan (segmenten) plus hoe de shortcut eruitziet. buildWorld(id) bouwt er één; de rest van het spel leest alleen W.
 // short.mid = de segmenten tussen de twee rechte stukken; halfN = halve breedte; trees/snow/item in meter vanaf het begin van de shortcut.
-export const TRACKS = {
+const BASIS = {
   flachau: {
     vBlauw: 100, super: 'vleugels',
     name: t('Lawinepiste'), btn: t('Lawinepiste'), sub: 'Kemahdhöhe → Altenmarkt', hook: t('alles erin: lawine, kanon, schansen'),
@@ -821,6 +822,8 @@ export const TRACKS = {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
 };
+// Vraagt iemand naar een id dat er niet in staat (dag20261222), dan wordt die piste ter plekke gemaakt uit een gewone (virtueel.js)
+export const TRACKS = new Proxy(BASIS, { get(o, k) { if (typeof k !== 'string' || k in o) return o[k]; const v = virtueel(k, o); if (v) o[k] = v; return v || undefined; } });
 Object.assign(TRACKS, {
   bob: {
     railKl: [0x37b6ff, 0x0a7dff, 0.4, 0xeaf8ff], vBlauw: 100, super: 'ijs',
@@ -1178,7 +1181,8 @@ export function buildWorld(id = 'flachau') {
     })() : (() => { const L = FEEST[0].len, R = L / (2 * Math.PI), A = {}; main.at(0, A); return { L, R, hw: FEEST[0].hw, x: A.x + Math.cos(A.th) * R, z: A.z + Math.sin(A.th) * R }; })()) : null,
     stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big })),
     chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)
-    avalanches: [avZone(zones, TR.lawine || TR.jager)].filter(Boolean),
+    avalanches: [TR.overal ? { path: 0, s0: 260, s1: marks.finish - 60, all: true, v: 75 } : avZone(zones, TR.lawine || TR.jager)].filter(Boolean),
+    regel: TR.regel || null, spiegel: !!TR.spiegel, schaal: TR.schaal || 1, alleen: TR.alleen || null, beeld: TR.beeld || id,
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: c.hw, s1: c.s1 })),
     pins, reus: reus[0] || null,   // sneeuwpoppen-bowling: de vaste plekken van de sneeuwpoppen en de reuzensneeuwpop op het dorpsplein
     lanes: zones.filter((z) => z.kind === 'bos').map((z) => ({ s0: z.s0, s1: z.s1, div: z.div })),   // bosgangen: rijen bomen die de wand in gangen delen   // s1: een kanon dat je tot over een klim schiet (Sneeuwballenberg): de sim rekent de boog uit

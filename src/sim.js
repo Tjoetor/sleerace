@@ -523,7 +523,7 @@ function raakDier(r, o, s0, W) {
   const ds = r.s - o.s, dd = r.d - o.d, dwars = Math.abs(dd) - q.r - 0.5;
   const voorbij = s0 < (o.sWas ?? o.s) && ds >= 0;   // net gepasseerd (allebei kunnen ze bewegen)
   if (r.h > q.h) return false;
-  if (Math.abs(ds) >= q.l + 0.85 || dwars >= 0) { if (voorbij && r.isPlayer) rakelings(r, dwars); return false; }
+  if (Math.abs(ds) >= q.l + 0.85 || dwars >= 0) { if (voorbij && r.isPlayer) { r.rakS = q.soort; rakelings(r, dwars); } return false; }
   if (r.ai && q.raak !== 'zwaar') return false;   // een computer-slee rijdt niet door de kippen: dat zou je alleen maar wegkapen wat jij wilde raken
   const sterk = r.boosting || r.vuur > 0 || r.star > 0;
   if (q.raak === 'licht' || q.raak === 'zacht' || (q.raak === 'breek' && sterk)) {
@@ -1048,7 +1048,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       if (Math.abs(r.s - b.s) < 1.8 && Math.abs(r.d - b.d) < 1.6 && r.h < 1.5) {
         if (W.massa && !own && ((String(r.id).replace(/\D/g, '') | 0) * 7 + Math.floor((R.t || 0) / 4)) % 2) { b.bcd = T.boxTime; continue; }   // massastart: computer-sleeën nemen maar de helft van de keren een item (anders een sneeuwballenregen)
         // achteraan vaker een boost, vooraan vaker een sneeuwbal en een schild (wie voorop rijdt, krijgt de ballen)
-        r.item = W.arena ? feestItem(r.rank, R.racers.length) : pickItem(own && R.net ? kidRank(R, r) : r.rank, R.racers.length);   // sneeuwbalfeest: alleen gooi-items, wie achteraan staat in punten krijgt vaker x3 en de ster
+        r.item = W.alleen ? W.alleen[Math.floor(Math.random() * W.alleen.length)] : W.arena ? feestItem(r.rank, R.racers.length) : pickItem(own && R.net ? kidRank(R, r) : r.rank, R.racers.length);   // sneeuwbalfeest: alleen gooi-items, wie achteraan staat in punten krijgt vaker x3 en de ster
         if (r.item === 'lawine' && r.rank <= R.racers.length * 2 / 3) r.item = 'thermos';   // de lawine blijft voor wie echt achteraan in het veld rijdt
         r.itemN = r.item === 'bal3' ? 3 : 0; r.itemT = 0; r.ev.push('item');
         if (own) b.cd = T.boxTime; else b.bcd = T.boxTime;
