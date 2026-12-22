@@ -1500,6 +1500,47 @@ export function createView(canvas, W) {
   }
   function removeRider(id) { const o = riders.get(id); if (o) { scene.remove(o.root, o.shadow); if (o.trail) { scene.remove(o.trail.m); o.trail.g.dispose(); o.trail.m.material.dispose(); } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } riders.delete(id); } }
 
+  // ---------- publiek aan de finish (22 dec): twee rijen kinderen en ouders langs de laatste zestig meter, die springen als jij eraan komt ----------
+  const pub = { im: [], pl: [], t: 0 };
+  if (!W.arena && !W.free) {
+    const r = rng(77), jas = [[0.86, 0.16, 0.14], [0.13, 0.45, 0.86], [1, 0.72, 0.1], [0.14, 0.62, 0.36], [0.55, 0.25, 0.7], [0.93, 0.35, 0.55]], sf = {}, V8 = [];
+    const kleur = (c) => (y, ny) => c.map((v) => v * (0.7 + 0.3 * (ny * 0.5 + 0.5)));
+    for (const c of jas) {
+      const parts = [], bal = (rad, y, x = 0, z = 0) => { const g = new THREE.IcosahedronGeometry(rad, 1); g.translate(x, y, z); return g; };
+      for (const sd of [-1, 1]) { parts.push([limb(sd * 0.13, 0, 0, sd * 0.13, 0.62, 0, 0.11, 0.13), kleur([0.12, 0.15, 0.24])]); parts.push([limb(sd * 0.24, 1.12, 0, sd * 0.52, 1.72, 0.05, 0.1, 0.08), kleur(c)]); parts.push([bal(0.11, 1.78, sd * 0.54, 0.05), kleur([1, 0.95, 0.9])]); }
+      parts.push([limb(0, 0.55, 0, 0, 1.25, 0, 0.3, 0.22), kleur(c)], [bal(0.23, 1.47), kleur([0.95, 0.74, 0.6])]);
+      const muts = new THREE.SphereGeometry(0.255, 8, 5, 0, 6.2832, 0, 1.45); muts.translate(0, 1.52, 0); parts.push([muts, kleur([c[1], c[2], c[0]])], [bal(0.09, 1.82), kleur([1, 1, 1])]);
+      V8.push(partsGeo(parts));
+    }
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), lijst = jas.map(() => []);
+    for (const sd of [-1, 1]) for (let row = 0; row < 2; row++) for (let q = -62; q < 16; q += 1.5 + r() * 1.1) {
+      W.main.at(W.sFinish + q, F); if (q > -3 && q < 3) continue;   // de poort blijft vrij
+      const d = (sd < 0 ? F.wl - 1.3 - row * 1.3 : F.wr + 1.3 + row * 1.3) + (r() - 0.5) * 0.5 * sd, x = F.x + Math.cos(F.th) * d, z = F.z + Math.sin(F.th) * d;
+      if ((sd < 0 ? F.eL : F.eR) === 1) continue; surface(x, z, sf); if (sf.cliff > 0.02 || Math.abs(sf.h - F.y) > 6) continue;
+      lijst[Math.floor(r() * jas.length)].push([x, sf.h - 0.05, z, -F.th + (sd < 0 ? -1 : 1) * 1.2 + (r() - 0.5) * 0.5, 0.78 + r() * 0.34, r() * 6.28]);
+    }
+    lijst.forEach((l, i) => { if (!l.length) return; const im = new THREE.InstancedMesh(V8[i], mat, l.length); im.frustumCulled = false; im.visible = false; scene.add(im); pub.im.push(im); pub.pl.push(l); });
+  }
+  const pubM = new THREE.Matrix4(), pubQ = new THREE.Quaternion(), pubV = new THREE.Vector3(), pubS = new THREE.Vector3(), pubY = new THREE.Vector3(0, 1, 0);
+  function pubTick(p, dt) {
+    const aan = Math.abs(W.sFinish - p.prog) < 420; if (!aan) { if (pub.aan) for (const im of pub.im) im.visible = false; pub.aan = false; return; }
+    const juich = p.finished || W.sFinish - p.prog < 150 ? 1 : 0.25; pub.t += dt * 7; pub.aan = true;
+    pub.im.forEach((im, k) => { im.visible = true; pub.pl[k].forEach((q, i) => { const h = Math.max(0, Math.sin(pub.t + q[5])) * 0.42 * juich; pubQ.setFromAxisAngle(pubY, q[3]); pubM.compose(pubV.set(q[0], q[1] + h, q[2]), pubQ, pubS.setScalar(q[4])); im.setMatrixAt(i, pubM); }); im.instanceMatrix.needsUpdate = true; });
+  }
+  // confetti uit de finishpoort zodra je binnen bent
+  const FEESTHEX = [0xffc928, 0xe5352b, 0x39c6f0, 0x23b26d, 0xff8a1f, 0xe91e8c];
+  function confetti(n = 120) {
+    W.main.at(W.sFinish + 6, F); const fx = Math.sin(F.th), fz = -Math.cos(F.th);
+    for (let k = 0; k < n; k++) { const sd = k % 2 ? 1 : -1, d = sd < 0 ? F.wl + 0.5 : F.wr - 0.5; glow(F.x + Math.cos(F.th) * d, F.y + 1 + Math.random() * 2, F.z + Math.sin(F.th) * d, -Math.cos(F.th) * sd * Math.random() * 7 + fx * (2 + Math.random() * 14), 5 + Math.random() * 8, -Math.sin(F.th) * sd * Math.random() * 7 + fz * (2 + Math.random() * 14), 1.1 + Math.random() * 1.1, 0.34, 0.3, FEESTHEX[k % 6], 1, 2, 7); }
+  }
+  // herhaling van je beste val: een camera schuin voor je die met je meedraait
+  function valCamera(r, u) {
+    const P = W.paths[r.path], kant = r.d > (P.at(r.s, F), (F.wl + F.wr) / 2) ? -1 : 1; P.at(r.s + 9 - u * 4, G);
+    const y0 = F.y, fall = r.mode === 'crash' && (r.crashCause === 'afgrond' || r.crashCause === 'ravijn') ? Math.min(12, r.crashT * r.crashT * 3) : 0;
+    const x = F.x + Math.cos(F.th) * r.d, z = F.z + Math.sin(F.th) * r.d, cd = r.d + kant * 4.5;
+    return [G.x + Math.cos(G.th) * cd, Math.max(G.y, y0) + 2.6, G.z + Math.sin(G.th) * cd, x, y0 + r.h + 0.7 - fall, z];
+  }
+
   // ---------- naam boven de slee van een andere speler ----------
   function nameTag(o, name, ijs) {   // ijs = het bordje van de spookrijder: ijsblauw in plaats van donker
     if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); }
@@ -1507,7 +1548,7 @@ export function createView(canvas, W) {
     const g = cv.getContext('2d');
     g.font = '900 54px system-ui, -apple-system, "Segoe UI", sans-serif';
     const w = Math.min(360, g.measureText(name).width + 56), x0 = (384 - w) / 2;
-    g.fillStyle = ijs ? 'rgba(38,150,205,.86)' : 'rgba(18,28,44,.82)'; g.beginPath(); g.roundRect(x0, 8, w, 80, 40); g.fill();
+    g.fillStyle = ijs === 'rood' ? 'rgba(214,40,40,.9)' : ijs ? 'rgba(38,150,205,.86)' : 'rgba(18,28,44,.82)'; g.beginPath(); g.roundRect(x0, 8, w, 80, 40); g.fill();
     g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 192, 50, 320);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
@@ -1582,6 +1623,7 @@ export function createView(canvas, W) {
   }
 
   // ---------- gloed en vonken (16 dec): één wolk van lichtgevende vlakjes (optellend licht), voor de boost, de powerslide en de sterren ----------
+  const SLIPHEX = [0xffffff, 0x2f8dff, 0xff7a10, 0xa93dff];   // voetslip: wit, blauw, oranje, paars
   // Geen kegels en scherven meer: een zachte gouden straal achter de slee, met sterretjes erin.
   const NFX = 460, fxP = [], fxPos = new Float32Array(NFX * 3), fxSize = new Float32Array(NFX), fxCol = new Float32Array(NFX * 3), fxShape = new Float32Array(NFX);
   for (let i = 0; i < NFX; i++) fxP.push({ life: 0, max: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), s0: 0, s1: 0, r: 1, g: 1, b: 1, grav: 0 });
@@ -1703,10 +1745,10 @@ export function createView(canvas, W) {
     // diepsneeuw: op de grond zakt de slee een handbreed in de poeder (de glijders verdwijnen erin)
     o.sink = (o.sink || 0) + ((W.free && r.path === 0 && !r.air && r.mode === 'race' ? 0.17 : 0) - (o.sink || 0)) * k;
     o.root.position.set(x, yb + r.h - o.sink, z);
-    if (r.remote && !r.bot && r.name) {
-      if (o.tagName !== r.name) nameTag(o, r.name);
+    if (((r.remote && !r.bot) || r.rivaal) && r.name) {
+      if (o.tagName !== r.name) nameTag(o, r.name, r.rivaal ? 'rood' : false);
       const dist = camera.position.distanceTo(o.root.position), k2 = clamp(dist / 16, 1, 6);   // verder weg = groter bordje, zodat het leesbaar blijft
-      o.tag.visible = true; o.tag.position.set(x, yb + r.h + 3.3 + k2 * 0.35, z); o.tag.scale.set(4 * k2, 1 * k2, 1);
+      o.tag.visible = !(r.rivaal && (dist > 130 || dist < 6)); o.tag.position.set(x, yb + r.h + 3.3 + k2 * 0.35, z); o.tag.scale.set(4 * k2, 1 * k2, 1);
     }
     o.root.rotation.order = 'YXZ';
     const sp = r.air && r.spin ? (W.free ? r.spin : r.spin * r.spin * (3 - 2 * r.spin)) : 0;   // trick: één volle draai in de lucht (free ride: zoveel draaien als je duim vasthoudt, al in toeren)
@@ -1730,19 +1772,22 @@ export function createView(canvas, W) {
         const n = Math.max(1, Math.round(dt * 150 * (o.isPlayer ? 1 : 0.5)));
         for (const sd of [-1, 1]) for (let k = 0; k < n; k++) {
           const u = Math.random(), px = x - bx * (0.75 + u * r.v * dt) + cx * sd * 0.3, pz = z - bz * (0.75 + u * r.v * dt) + sx * sd * 0.3;
-          glow(px, ry + rnd(0.05), pz, bx * r.v * 0.12 + rnd(0.4) - cx * sd * 0.5, 0.25 + Math.random() * 0.5, bz * r.v * 0.12 + rnd(0.4) - sx * sd * 0.5, 0.26 + Math.random() * 0.16, 0.62, 0.12, k % 2 ? 0xffb22e : 0xff7a1a, 0.55);
+          glow(px, ry + rnd(0.05), pz, bx * r.v * 0.12 + rnd(0.4) - cx * sd * 0.5, 0.25 + Math.random() * 0.5, bz * r.v * 0.12 + rnd(0.4) - sx * sd * 0.5, 0.26 + Math.random() * 0.16, 0.62, 0.12, r.boostK > 1.3 ? (k % 2 ? 0xd28bff : 0x9a3dff) : k % 2 ? 0xffb22e : 0xff7a1a, 0.55);
         }
         glow(x - bx * 0.7, ry + 0.02, z - bz * 0.7, bx * r.v, 0, bz * r.v, 0.05, 1.5, 1.3, 0xffd77a, 0.5);   // de gloed onder de slee
         if (Math.random() < dt * 34) glow(x - bx * 0.9 + rnd(0.45) * cx, ry + 0.1 + Math.random() * 0.3, z - bz * 0.9 + rnd(0.45) * sx, bx * r.v * 0.3 + rnd(1.8), 0.6 + Math.random() * 2.2, bz * r.v * 0.3 + rnd(1.8), 0.5 + Math.random() * 0.35, 0.42, 0.12, 0xfff0b0, 1.2, 1, 2.5);
       }
       if (r.sliding && !r.air) {   // powerslide: vonken aan de glijders, kleur = hoe vol de boost al is (wit, geel, oranje, blauw = vol)
-        const hex = r.boost < 0.25 ? 0xffffff : r.boost < 0.6 ? 0xffd23a : r.boost < 1 ? 0xff8a1f : 0x49c8ff, n = Math.max(1, Math.round(dt * (70 + r.boost * 90)));
+        // drie niveaus (22 dec): wit, dan blauw, oranje, paars. Dekkend (vorm 2): optellend licht zie je op witte sneeuw niet.
+        const niv = r.boost < 0.3 ? 0 : r.boost < 0.6 ? 1 : r.boost < 0.95 ? 2 : 3, hex = SLIPHEX[niv], n = Math.max(1, Math.round(dt * (60 + niv * 45)));
+        if (niv > (o.slipN || 0)) for (let k = 0; k < (o.isPlayer ? 26 : 8); k++) { const a = Math.random() * 6.283; glow(x - bx * 0.4, ry, z - bz * 0.4, Math.cos(a) * 4 + bx * r.v, 1.5 + Math.random() * 3, Math.sin(a) * 4 + bz * r.v, 0.35 + Math.random() * 0.2, 0.4, 0.1, hex, 1.1, 3, 7); }   // nieuw niveau: een ring van vonken
+        o.slipN = niv;
         for (const sd of [-1, 1]) {
           const px = x - bx * 0.5 + cx * sd * 0.33, pz = z - bz * 0.5 + sx * sd * 0.33, out = -r.slideDir;
-          for (let k = 0; k < n; k++) glow(px + rnd(0.1), ry - 0.12, pz + rnd(0.1), cx * out * (2 + Math.random() * 4) - bx * (1 + Math.random() * 3) + bx * r.v * 0.6, 0.8 + Math.random() * 2.6, sx * out * (2 + Math.random() * 4) - bz * (1 + Math.random() * 3) + bz * r.v * 0.6, 0.22 + Math.random() * 0.2, 0.2 + r.boost * 0.14, 0.05, hex, 1.1, Math.random() < 0.25 ? 1 : 0, 7);
-          glow(px, ry - 0.1, pz, bx * r.v, 0, bz * r.v, 0.05, 0.55 + r.boost * 0.5, 0.5, hex, 0.6);
+          for (let k = 0; k < n; k++) glow(px + rnd(0.1), ry - 0.12, pz + rnd(0.1), cx * out * (2 + Math.random() * 4) - bx * (1 + Math.random() * 3) + bx * r.v * 0.6, 0.8 + Math.random() * 2.6, sx * out * (2 + Math.random() * 4) - bz * (1 + Math.random() * 3) + bz * r.v * 0.6, 0.24 + Math.random() * 0.22, 0.24 + niv * 0.07, 0.06, hex, 1.1, niv ? (Math.random() < 0.3 ? 3 : 2) : 0, 7);
+          glow(px, ry - 0.1, pz, bx * r.v, 0, bz * r.v, 0.05, 0.55 + r.boost * 0.5, 0.5, hex, 0.6, niv ? 2 : 0);
         }
-      }
+      } else o.slipN = 0;
     }
     // Gouden spoor (17 dec): wie alle free ride-doelen ooit haalde, laat twee lijntjes van gouden glinsters achter in het spoor van zijn glijders.
     // Dezelfde deeltjes als de boost (al klaargezet door warm()): er komt geen nieuwe shader bij.
@@ -2341,6 +2386,7 @@ export function createView(canvas, W) {
     }
     for (const p of pbPool) if (p.owner && p.seen !== pbFrame) pbFree(p);   // die slee is uit beeld (of weg)
     if (at) follow(player, at, dt);
+    if (pub.im.length) pubTick(player, dt);
     if (camOver) { camera.position.set(camOver[0], camOver[1], camOver[2]); camera.lookAt(camOver[3], camOver[4], camOver[5]); }   // vaste camera, alleen voor beelden (tests)
     if (headlamp && at) {   // koplamp: van net boven de camera naar 30 m voor de slee; halo's alleen rond de dichtstbijzijnde fakkels
       headlamp.position.set(camera.position.x, camera.position.y + 0.6, camera.position.z);
@@ -2456,5 +2502,5 @@ export function createView(canvas, W) {
     }
   }
 
-  return { three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

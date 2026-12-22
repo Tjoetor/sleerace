@@ -89,6 +89,7 @@ export const konto = {
     if (get(LATER)) ready(); else show();
   },
   later() { put(LATER, '1'); },
+  get vraag() { return !me && !get(LATER); },   // nog geen account en het aanbod nog niet weggetikt
   // Nieuw account: alles wat al op dit toestel staat, gaat mee.
   async signup(name, pw) {
     const r = await call('POST', 'signup', { name, password: pw, data: snapshot() });

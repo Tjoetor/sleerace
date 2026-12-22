@@ -31,11 +31,11 @@ await p.waitForSelector('#acMaak:not(.hide)', { timeout: 60000 }); ok(true, 'na 
 ok((await p.inputValue('#mkName')) === kid, 'naam van het account staat in Mijn sleeër');
 await p.click('#mkOk', { timeout: 60000 }); await p.waitForTimeout(800);
 ok((await p.textContent('#meName')) === kid, 'naamknop = accountnaam');
-await p.evaluate(() => localStorage.setItem('sleerace.records', JSON.stringify({ flachau: 123456 })));
+await p.evaluate(() => localStorage.setItem('sleerace.records2', JSON.stringify({ flachau: 123456 })));
 await p.waitForTimeout(5500);
 const k1 = await p.evaluate(() => JSON.parse(localStorage.getItem('sleerace.konto')));
 let s = await server(k1.token);
-ok(s.name === kid && s.data && s.data['sleerace.records'] === '{"flachau":123456}' && !!s.data['sleerace.look'], 'server heeft naam, sleeër en records');
+ok(s.name === kid && s.data && s.data['sleerace.records2'] === '{"flachau":123456}' && !!s.data['sleerace.look'], 'server heeft naam, sleeër en records');
 ok(!('sleerace.konto' in s.data), 'het token gaat niet mee naar de server');
 // instellingen: rij Account
 await p.evaluate(() => document.getElementById('setPop').classList.remove('hide'));
@@ -56,7 +56,7 @@ await Promise.all([p.waitForEvent('load', { timeout: 60000 }), p.click('#acKonto
 await p.waitForFunction(() => { const n = document.getElementById('meName'); return n && n.textContent; }, null, { timeout: 60000 });
 await p.waitForTimeout(800);
 ok((await p.textContent('#meName')) === kid && !(await p.isVisible('#acct')), 'nieuw toestel: na inloggen meteen in het spel als ' + kid);
-ok((await p.evaluate(() => localStorage.getItem('sleerace.records'))) === '{"flachau":123456}', 'records terug op het nieuwe toestel');
+ok((await p.evaluate(() => localStorage.getItem('sleerace.records2'))) === '{"flachau":123456}', 'records terug op het nieuwe toestel');
 await p.screenshot({ path: out + '/4-terug.png' });
 await p.close();
 

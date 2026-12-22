@@ -22,7 +22,7 @@ await ctx.addInitScript(() => {
     constructor(n) { super(n); let h = null; BC.prototype.addEventListener.call(this, 'message', (ev) => { if (!window.__frozen && h) h(ev); }); Object.defineProperty(this, 'onmessage', { set(f) { h = f; }, get() { return h; } }); }
     postMessage(m) { if (!window.__frozen) super.postMessage(m); }
   };
-  window.__ban = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.__ban.push(document.getElementById('banner').textContent)).observe(document.getElementById('banner'), { childList: true, characterData: true, subtree: true }));
+  window.__ban = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => { for (const id of ['banner', 'klein']) window.__ban.push(document.getElementById(id).textContent); }).observe(document.querySelector('.hud'), { childList: true, characterData: true, subtree: true }));
 });
 const errs = [], fails = [];
 const ok = (c, t) => { console.log((c ? 'ok   ' : 'FOUT ') + t); if (!c) fails.push(t); };

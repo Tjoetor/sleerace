@@ -6,8 +6,8 @@
 <!-- Icoon op het beginscherm opent schermvullend, zonder de balken van Safari. Geen manifest: dan blijft de link met ?k=CODE het startadres. -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Sleerace">
-<title>Sleerace</title>
+<meta name="apple-mobile-web-app-title" content="Sleddor">
+<title>Sleddor</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="theme-color" content="#2b2466">
@@ -280,7 +280,7 @@
   @keyframes konf { to { transform:translate3d(var(--dx), var(--dy), 0) rotate(var(--rot)); } }
   .card { padding:1.6em 2.4em 1.9em; max-width:52em; max-height:96vh; overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
   /* online: de kaart moet op elk scherm passen, dus uitleg en computer-niveau weg */
-  #startScr.online .how, #startScr.online #tips, #startScr.online #settings .seg:nth-child(2), #startScr.online #settings .seg:nth-child(3) { display:none; }   /* online: geen niveau en geen spookrijder */
+  #startScr.online #settings .seg:nth-child(2), #startScr.online #settings .seg:nth-child(3) { display:none; }   /* online: geen niveau en geen spookrijder */
   #startScr.online h2 { font-size:2.6em; }
 
   /* startscherm zoals bij mobiele racegames: titel, piste en een grote START; uitleg (?) en instellingen (tandwiel) in een eigen venster */
@@ -300,7 +300,7 @@
   .pk { flex:0 0 17em; scroll-snap-align:center; margin:0; padding:0; font-size:1em; text-align:left; color:#fff; background:rgba(18,28,44,.82); border:.2em solid rgba(255,255,255,.55); border-radius:1.1em; box-shadow:0 .3em .8em rgba(0,0,0,.3); overflow:hidden; position:relative; }
   .pk svg.mm { display:block; width:100%; height:7.4em; background:linear-gradient(#dfe9f3, #b9cde0); }
   .pk .pt { padding:.55em .8em .7em; }
-  .pk .pt b { display:block; font-size:1.55em; font-weight:900; line-height:1.05; white-space:nowrap; }
+  .pk .pt b { display:block; overflow:hidden; text-overflow:ellipsis; font-size:1.55em; font-weight:900; line-height:1.05; white-space:nowrap; }
   .pk .pt small { display:block; font-size:1em; font-weight:700; opacity:.8; margin-top:.2em; line-height:1.15; height:2.3em; overflow:hidden; }
   .pk .lv { position:absolute; top:.5em; left:.5em; display:flex; gap:.25em; } .pk .lv i { width:1.3em; height:.45em; border-radius:.25em; border:1px solid rgba(255,255,255,.9); }
   .pk.sel { border-color:var(--yellow); box-shadow:0 0 0 .2em var(--yellow), 0 .4em 1em rgba(0,0,0,.35); transform:translateY(-.3em); }
@@ -388,7 +388,7 @@
   #acct.maak .art::after { background:rgba(26,24,64,.66); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
   #acct .ac { position:relative; box-sizing:border-box; min-height:100%; max-width:26em; margin:0 auto; padding:max(2.2em, env(safe-area-inset-top)) 1.6em max(1.8em, env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:.85em; }
   #acWelkom.ac, #acDraai.ac { justify-content:space-between; }
-  #acct .logo { text-align:center; margin-top:4vh; }
+  #acct .logo { display:block; text-align:center; margin-top:max(4vh, 4.5em); }
   #acct h1 { margin:0; font-size:3.4em; font-weight:900; letter-spacing:.06em; line-height:1; color:#fff; text-shadow:0 .04em 0 #e9a46b, 0 .1em .35em rgba(40,20,90,.45); }
   #acct .tagline { margin:.5em 0 0; font-size:1.05em; font-weight:800; letter-spacing:.02em; text-shadow:0 .1em .4em rgba(40,20,90,.6); }
   #acct .form { display:flex; flex-direction:column; gap:.7em; padding:1.1em; border-radius:1.3em; background:rgba(28,26,70,.5); -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); border:1px solid rgba(255,255,255,.28); }
@@ -647,6 +647,36 @@
   .rk:nth-child(1) span { color:#ffd23a; opacity:1; } .rk.me span { color:#3a2205; }
   .staand #prijsList { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .staand .cups { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  /* RUSTIG BEELD (22 dec, Andy koos 'vlotte start en betere race'): plaats, voortgang, snelheid en item. De rest is weg of een ring rond je voeten. */
+  .hud .left, .hud .fin, .hud .right, .prog, #klein, .hud .item, .hud .foot, .hud .pauseBtn, .hud .av, .hud .tip, .hud .banner { z-index:2; } .hud .storm, .hud .avfog { z-index:1; }   /* de sneeuwstorm ligt achter de cijfers */
+  .hud { isolation:isolate; }   /* de cijfers blijven onder de vensters */
+  .prog { display:none; position:absolute; left:50%; top:2.6em; width:34em; height:.75em; transform:translateX(-50%); border-radius:1em; background:rgba(255,255,255,.38); box-shadow:0 .1em .4em rgba(10,20,40,.35); }
+  .prog i { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:1em; background:var(--yellow); }
+  .prog b { position:absolute; top:50%; width:1.7em; height:1.7em; margin:-.85em 0 0 -.85em; border-radius:50%; background:var(--yellow); border:.25em solid #fff; box-shadow:0 .1em .3em rgba(10,20,40,.5); }
+  .prog b.rv { width:1.25em; height:1.25em; margin:-.625em 0 0 -.625em; background:#e5352b; } .prog b.sp { width:1.1em; height:1.1em; margin:-.55em 0 0 -.55em; background:#45d2ff; }
+  .rustig .prog { display:block; } .rustig #rankOf, .rustig #piste, .rustig #gain, .rustig .map, .rustig .meters, .rustig #time, .rustig #dist, .rustig .fin > small, .rustig .foot small, .rustig #doel:not(.ok) { display:none !important; }
+  .rustig .fin { top:4.6em; } .rustig #spk { position:static; display:inline-block; margin-top:.5em; } .rustig .right { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; } .rustig .right #spk { flex-basis:auto; }
+  .rustig .foot { background:rgba(18,28,44,.14); border-color:rgba(255,255,255,.38); } .rustig .foot svg { opacity:.6; } .rustig .foot.on { background:rgba(57,198,240,.35); border-color:#fff; box-shadow:none; }
+  .rustig .item.empty { opacity:0; } .item { transition:opacity .15s; } .item span { bottom:auto; top:-1.6em; right:0; left:auto; text-align:right; font-size:1.15em; text-shadow:0 .1em .35em rgba(10,20,40,.8); }
+  .foot .ring { position:absolute; inset:-.75em; border-radius:50%; opacity:0; transition:opacity .15s; -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - .62em), #000 calc(100% - .56em)); mask:radial-gradient(farthest-side, transparent calc(100% - .62em), #000 calc(100% - .56em)); }
+  #klein { position:absolute; left:50%; top:4.6em; transform:translateX(-50%); max-width:90%; padding:.35em 1em; border-radius:2em; background:rgba(18,28,44,.72); color:#fff; font-size:1.35em; font-weight:900; white-space:nowrap; opacity:0; transition:opacity .2s; } #klein.on { opacity:1; } #klein.crash { background:rgba(200,45,38,.88); } #klein:not(.on) { visibility:hidden; }
+  #stage:not(.staand) .prog { width:22em; left:44%; } #stage:not(.staand) .banner.show ~ #klein { opacity:0; }   /* liggend: vrij van de pauzeknop en van de grote letters */
+  .staand .prog { top:2.7em; width:16.5em; left:44%; } .staand #klein { top:4.4em; font-size:1.35em; } .staand.rustig .fin { top:8.4em; } .staand .item span { max-width:none; white-space:nowrap; } .staand.rustig .pauseBtn { top:5.4em; }
+  .staand:not(.rustig) .banner { top:33%; }
+  #valTxt { display:none; position:absolute; left:0; right:0; top:14%; text-align:center; font-weight:900; } #valTxt b { display:block; font-size:4em; color:var(--yellow); -webkit-text-stroke:.05em #16202e; paint-order:stroke fill; } #valTxt small { display:inline-block; margin-top:.4em; padding:.25em .9em; border-radius:2em; background:rgba(18,28,44,.6); font-size:1.4em; }
+  .terugblik .hud > * { display:none !important; } .terugblik .hud > #valTxt { display:block !important; }
+  /* de eerste keer: de berg, het logo en één knop */
+  #stage.eerste .hud { opacity:0; }
+  #eerst { background:none; display:flex; flex-direction:column; align-items:center; padding:calc(1.2em + env(safe-area-inset-top)) 2em calc(3em + env(safe-area-inset-bottom)); box-sizing:border-box; } #eerst.hide { display:none; }
+  #eerst .grow { flex:1; } #eerst .langSw { position:absolute; right:1em; top:calc(1em + env(safe-area-inset-top)); display:flex; gap:.3em; padding:0; border:0; background:none; } #eerst .langSw button { width:auto; margin:0; padding:.4em .7em; font-size:1.15em; background:rgba(18,28,44,.35); color:#fff; box-shadow:none; border:.1em solid rgba(255,255,255,.5); } #eerst .langSw button.on { background:#fff; color:#2a2d5e; }
+  #eersteLogo { width:min(34em, 80%); margin-top:5.2em; transform:rotate(-4deg); filter:drop-shadow(0 .5em .5em rgba(20,14,60,.45)); } #eersteLogo svg { display:block; width:100%; height:auto; }
+  #eersteDuel { margin-top:1em; padding:.6em 1.2em; border-radius:1em; background:linear-gradient(#45d2ff, #1d8fd0); border:.15em solid #fff; color:#fff; font-size:1.3em; font-weight:800; text-align:center; } #eersteDuel small { display:none; }
+  #eersteGo { width:min(12.4em, 92%); padding:.75em .3em; font-size:2.9em; white-space:nowrap; animation:eersteP 1.6s ease-in-out infinite; } @keyframes eersteP { 50% { transform:scale(1.04); } }
+  #eersteIn { margin-top:1.1em; background:none; border:0; box-shadow:none; color:#fff; font-size:1.45em; font-weight:800; text-shadow:0 .1em .4em rgba(10,20,40,.9); padding:.7em 1em; }
+  /* eindscherm: je naam na de eerste race, en het aanbod om te bewaren */
+  #resNaam { margin:.5em auto .7em; padding:.7em .9em .5em; border-radius:1em; background:rgba(255,255,255,.12); } #resNaam b { font-size:1.4em; } #resNaam > div { display:flex; gap:.5em; justify-content:center; margin-top:.4em; } #resNaam input { flex:1; min-width:0; max-width:12em; font:inherit; font-size:max(16px, 1.4em); font-weight:800; padding:.45em .7em; border-radius:.7em; border:.12em solid #fff; user-select:text; -webkit-user-select:text; } #resNaam button { margin:0; font-size:1.4em; padding:.45em 1em; } #resNaam .err { color:#ffc9c4; font-weight:800; margin:.3em 0 0; } #resNaam .err:empty { display:none; }
+  #resAcc { background:none; border:0; box-shadow:none; color:#fff; text-decoration:underline; font-size:1.15em; font-weight:700; margin:.5em auto 0; padding:.5em; }
+  .staand #endScr #nextP { order:-2; flex:1 0 100%; }
 </style>
 </head>
 <body>
@@ -664,8 +694,8 @@
     <div class="map" id="map"></div>
     <button id="pauseBtn" class="ico pauseBtn hide" aria-label="Pauze"><svg viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
     <div class="right shadow"><b id="spd">0</b><small>km/u</small><div id="time">0:00.0</div><span id="spk"></span></div>
-    <div class="foot l" id="footL"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M30 4H17v20c0 3-2 6-5 8l-5 4c-2 2-1 6 3 6h20c3 0 5-2 5-5V9c0-3-2-5-5-5z"/></svg><small>LINKERVOET</small></div></div>
-    <div class="foot r" id="footR"><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M18 4h13v20c0 3 2 6 5 8l5 4c2 2 1 6-3 6H18c-3 0-5-2-5-5V9c0-3 2-5 5-5z"/></svg><small>RECHTERVOET</small></div></div>
+    <div class="foot l" id="footL"><i class="ring" id="ringL"></i><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M30 4H17v20c0 3-2 6-5 8l-5 4c-2 2-1 6 3 6h20c3 0 5-2 5-5V9c0-3-2-5-5-5z"/></svg><small>LINKERVOET</small></div></div>
+    <div class="foot r" id="footR"><i class="ring" id="ringR"></i><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M18 4h13v20c0 3 2 6 5 8l5 4c2 2 1 6-3 6H18c-3 0-5-2-5-5V9c0-3 2-5 5-5z"/></svg><small>RECHTERVOET</small></div></div>
     <div class="hint shadow" id="hint">Beide voeten = remmen</div>
     <div class="tip hide" id="tip"></div>
     <div class="meters panel" id="meters">
@@ -674,7 +704,10 @@
     </div>
     <div class="item ui empty shadow" id="item"><div></div><span id="itemLbl"></span></div>
     <div class="ui" id="corner"></div>
+    <div class="prog" id="prog"><i id="progBar"></i><b id="progSp" class="sp hide"></b><b id="progRv" class="rv hide"></b><b id="progMe"></b></div>
     <div class="banner" id="banner"></div>
+    <div id="klein"></div>
+    <div id="valTxt"><b>JE BESTE VAL</b><small>tik om verder te gaan</small></div>
     <div class="tag shadow" id="tag"></div>
   </div>
 
@@ -683,6 +716,13 @@
       <div id="psVrij" class="hide"></div>
       <div class="btns" style="justify-content:center"><button id="psStop" class="ghost">STOPPEN</button><button id="psAgain" class="ghost">OPNIEUW</button><button id="psGo">VERDER</button></div>
     </div></div>
+  <div class="screen ui hide" id="eerst">
+    <div class="langSw" role="group" aria-label="Taal / Language"><button data-lang="nl">NL</button><button data-lang="en">EN</button></div>
+    <div id="eersteLogo"></div><div id="eersteDuel" class="hide"></div>
+    <div class="grow"></div>
+    <button id="eersteGo">TIK OM TE RACEN</button>
+    <button id="eersteIn">Ik heb al een account</button>
+  </div>
   <div class="screen ui" id="startScr">
     <div class="s-top">
       <div class="s-title shadow"><button id="hubBack" class="ico back" aria-label="Terug"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="sTitle">SAMEN</h2><button id="meChip" class="meChip hide"><span class="kop"><img id="meAv" alt=""></span><span id="meName"></span><svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></button> <button id="shopBtn" class="meChip"><svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="19" fill="#b9690a"/><circle cx="20" cy="19" r="18.500" fill="#ffc21f"/><path d="M4.500 16a15.500 15.500 0 0 1 31 0a15.500 12 0 0 0-31 0z" fill="#fff0a0" opacity=".85"/><circle cx="20" cy="19" r="13.600" fill="none" stroke="#fff3bd" stroke-width="1.300" opacity=".9"/><g stroke="#8a4a04" stroke-width="2.700" stroke-linecap="round"><path d="M20 9.500v19M11.800 14.300l16.400 9.400M11.800 23.700l16.400-9.400"/></g></svg><span id="ptsTxt">0</span><small>winkel</small></button> <button id="sterChip" class="meChip hide"><svg class="ster on" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l5.900 12.600 13.600 1.700-10 9.500 2.600 13.600L24 34.700 11.900 41.400l2.600-13.600-10-9.500 13.600-1.700z"/></svg><span id="sterTxt">0</span><small id="sterMax">/30</small></button></div>
@@ -743,6 +783,7 @@
     <div class="card panel">
       <h2 id="resPlace">FINISH!</h2>
       <div class="big" id="resTime">0:00.0</div>
+      <div id="resNaam" class="hide"><b>Hoe heet je?</b><div><input id="resNaamIn" maxlength="12" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="bv. Lotte"><button id="resNaamGo">OK</button></div><p class="err" id="resNaamErr"></p></div>
       <p id="resRec"></p>
       <p id="resPrijs" class="hide"></p>
       <div id="resMed" class="hide"></div>
@@ -751,7 +792,8 @@
       <div id="resDoel" class="hide"></div>
       <div id="resPts"></div>
       <div id="uit" class="hide"><div id="uitPod"></div><div id="uitList"></div></div>
-      <div class="btns" style="justify-content:center"><button id="menu" class="ghost">INSTELLEN</button><button id="endShop" class="ghost">WINKEL</button><button id="uitBack" class="ghost hide">TERUG NAAR DE KAMER</button><button id="duelBtn" class="hide">VERSLA MIJ</button><button id="again">OPNIEUW</button><button id="cupNext" class="hide">VOLGENDE RACE</button></div>
+      <div class="btns" style="justify-content:center"><button id="menu" class="ghost">MENU</button><button id="endShop" class="ghost">WINKEL</button><button id="uitBack" class="ghost hide">TERUG NAAR DE KAMER</button><button id="duelBtn" class="hide">VERSLA MIJ</button><button id="again">OPNIEUW</button><button id="nextP" class="hide">VOLGENDE PISTE</button><button id="cupNext" class="hide">VOLGENDE RACE</button></div>
+      <button id="resAcc" class="hide">Bewaar je sterren en records met een account</button>
     </div>
     <div id="konf" aria-hidden="true"></div>
   </div>

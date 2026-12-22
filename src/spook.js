@@ -11,11 +11,13 @@ export const SPOOK_LOOK = { jas: '#45d2ff', muts: '#8decff', haar: '#7de8ff', hu
 const KEY = (id) => 'sleerace.spook.' + id;
 const lerp = (a, b, f) => a + (b - a) * f;
 
+// Spelregels tellen mee in de sleutel: met de voetslip van 22 dec rijd je sneller, dus oude spookritten en rankings zijn niet meer te vergelijken.
+const REGELS = 'b';
 // sleutel van de baan: verandert zodra het pad anders loopt of de finish verschuift
 export function trackKey(W) {
   let h = 7;
   for (const P of W.paths) { if (!P) continue; for (let i = 0; i < P.n; i += 5) h = (Math.imul(h, 31) + Math.round(P.x[i] * 10) * 7 + Math.round(P.z[i] * 10) * 13 + (P.y ? Math.round(P.y[i] * 10) : 0)) | 0; }
-  return (h >>> 0).toString(36) + '.' + Math.round(W.sFinish);
+  return REGELS + (h >>> 0).toString(36) + '.' + Math.round(W.sFinish);
 }
 // rijen gelijke getallen kort opschrijven: [v, -n] = v en dan nog n keer v (alleen voor getallen >= 0)
 export const rle = (a) => { const o = []; for (let i = 0; i < a.length;) { let j = i + 1; while (j < a.length && a[j] === a[i]) j++; o.push(a[i]); if (j - i > 1) o.push(-(j - i - 1)); i = j; } return o; };

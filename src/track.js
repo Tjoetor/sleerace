@@ -1131,7 +1131,8 @@ export function buildWorld(id = 'flachau') {
     snow: SC.snow.map(([s0, s1]) => ({ path: 1, s0, s1 })),
     // waarschuwingsbord vóór een blinde rand met een hindernis erachter
     signs: signs.map((g) => ({ path: 0, s: g.s, d: g.d, text: g.text })),
-    itemRows: items.map((s) => ({ path: 0, s })).concat(SC.item != null ? [{ path: 1, s: SC.item }] : []),   // de laatste ligt midden in de shortcut
+    // 22 dec: de helft van de rijen in een gewone race (van ±14 naar ±7 items): minder toeval. De eerste rij blijft, daarna om de andere.
+    itemRows: (free || TR.arena || TR.massa ? items : items.slice().sort((a, b) => a - b).filter((_, i) => i % 2 === 0)).map((s) => ({ path: 0, s })).concat(SC.item != null ? [{ path: 1, s: SC.item }] : []),   // de laatste ligt midden in de shortcut
     sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish, id: TRACKS[id] ? id : 'flachau', name: TR.name, sub: TR.sub,
   };
 }

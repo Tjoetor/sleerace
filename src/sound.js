@@ -74,6 +74,8 @@ export function buildSounds(ctx, out) {
     land: (t) => { tone(t, 'sine', 150, 55, 0.16, 0.34); burst(t, 'lowpass', 900, 200, 0.14, 0.2); },
     hop: (t) => tone(t, 'sine', 240, 420, 0.09, 0.1),
     boost: (t) => { burst(t, 'bandpass', 300, 3200, 0.5, 0.26, 1.2, 0.03); tone(t, 'sawtooth', 110, 330, 0.45, 0.09, 0.03); },
+    slip1: (t) => tone(t, 'triangle', 620, 700, 0.12, 0.13), slip2: (t) => notes(t, 'triangle', [780, 980], 0.05, 0.12, 0.15), slip3: (t) => notes(t, 'triangle', [980, 1240, 1560], 0.05, 0.16, 0.16),   // voetslip: blauw, oranje, paars
+    uitbreken: (t) => { burst(t, 'bandpass', 1800, 400, 0.4, 0.3); tone(t, 'sine', 420, 140, 0.35, 0.14); },
     pad: (t) => { tone(t, 'square', 520, 1560, 0.22, 0.1); burst(t, 'bandpass', 500, 4000, 0.35, 0.2, 1.2); },
     trickland: (t) => { notes(t, 'triangle', [E5, G5, C6], 0.06, 0.16); burst(t, 'bandpass', 500, 3600, 0.35, 0.16, 1.2); },
     rocket: (t) => { burst(t, 'bandpass', 200, 4200, 0.7, 0.3, 1.4, 0.04); tone(t, 'sawtooth', 90, 420, 0.65, 0.1, 0.04); },

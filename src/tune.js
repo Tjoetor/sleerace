@@ -22,8 +22,12 @@ export const DEFAULTS = {
   brakeRegen: 0.07,   // remenergie die per seconde terugkomt
   brakeRegenBlue: 3,  // op blauw laadt de rem zoveel keer sneller
   brakeUnlock: 0.3,   // na "rem leeg" pas weer remmen vanaf dit niveau
-  slideDelay: 0.45,   // zo lang voet houden in een bocht voor de powerslide begint
+  slideDelay: 0.35,   // zo lang voet houden in een bocht voor de powerslide begint
   slideCharge: 0.55,  // boost die een powerslide per seconde oplaadt
+  // Drie niveaus (22 dec, Andy koos 'betere race'): blauw, oranje, paars. Hoe langer je voet in de bocht sleept, hoe sterker de boost als je loslaat.
+  slideMax: 3.3,      // zo lang (s) na het begin van de slide breekt de slee uit: lading weg en je schuift naar buiten
+  slideIn: 3.6,       // tijdens de slide snijd je hoogstens zo snel naar binnen (m/s): je glijdt met de bocht mee in plaats van tegen de binnenwand
+  slideOut: 5,        // uitbreken: zo hard (m/s) schuif je naar buiten
   slideMinK: 0.004,   // hoe scherp een bocht minstens moet zijn (1/straal)
   boostV: 38,         // extra snelheid tijdens boost (km/u)
   boostDrain: 0.55,   // boostmeter die per seconde leegloopt
@@ -43,7 +47,7 @@ export const DEFAULTS = {
   jumpK: 0.3, jumpBoost: 1.5, grav: 16, airSteer: 0.3,
   crestAir: 1,        // 1 = wie snel over een kam rijdt, komt vanzelf los; 0 = alleen een schans laat je vliegen
   assist: 0.6,        // sterkte van de stuurhulp (0..1)
-  rubber: 0.3,        // elastiek: hoe sterk tegenstanders ver voor je vertragen en ver achter je versnellen
+  rubber: 0.12,       // elastiek: hoe sterk tegenstanders ver voor je vertragen en ver achter je versnellen (22 dec: was 0,3; je plaats hangt nu af van hoe je rijdt)
   shortBack: 1,       // 1 = wie in de shortcut crasht of valt, begint opnieuw vóór de splitsing; 0 = uit
   shortBackDist: 45,  // zoveel meter vóór de splitsing kom je terug
   boxTime: 1.5,       // een genomen itemblok komt na zoveel seconden terug (zoals in Mario Kart)
@@ -82,6 +86,9 @@ export const DEFAULTS = {
   lawV: 55,           // lawine-item: zo snel rolt ze naar de koploper (m/s)
   lawHang: 0.9,       // lawine-item: zo lang hangt ze boven de koploper voor ze valt (s)
 };
+// voetslip: vanaf hoeveel lading (slideCharge per seconde) een niveau begint, hoe vol de boostmeter dan is, en hoeveel extra snelheid (x boostV)
+export const SLIP = [null, { van: 0.3, boost: 0.35, v: 0.75 }, { van: 0.55, boost: 0.7, v: 1.1 }, { van: 0.95, boost: 1, v: 1.45 }];
+export const slipNiveau = (lading) => (lading >= SLIP[3].van ? 3 : lading >= SLIP[2].van ? 2 : lading >= SLIP[1].van ? 1 : 0);
 export const T = { ...DEFAULTS };
 
 // [sleutel, label, min, max, stap]
@@ -115,7 +122,7 @@ export const S = { ...SET_DEFAULTS };
 // (was 30% podium voor een nette rit, nu rond 45%); snel: winnen vraagt durf, de shortcut en tricks.
 // plek = hoeveel meter het hele veld naar voren (+) of naar achteren (-) schuift t.o.v. de speler (elke tegenstander zoekt een eigen plek, zie sim.js).
 export const AI_LEVEL = [{ spd: 0.90, nerve: 0.7, plek: 0 }, { spd: 0.96, nerve: 0.85, plek: -30 }, { spd: 1.0, nerve: 1.0, plek: 0 }];
-export const AI_EASY = { spd: 0.85, nerve: 0.6, plek: 0 };   // de allereerste solorace van een nieuwe speler: die moet je kunnen winnen
+export const AI_EASY = { spd: 0.9, nerve: 0.6, plek: 0 };   // de allereerste solorace van een nieuwe speler: die moet je kunnen winnen
 
 const KT = 'sleerace.tune.v2', KS = 'sleerace.set.v1';
 export function loadStored() {

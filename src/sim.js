@@ -1,7 +1,7 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
 import { progress, DS, mogulH, shapedAt, pipeH } from './track.js';
-import { STAGE, AI_LEVEL, AI_EASY, T as TUNE } from './tune.js';
+import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE } from './tune.js';
 import { botGear } from './gear.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
 import { FEEST, feestItem, feestOrder, feestPilot, ringDs, wrapS, aimTarget, aimStep, KONING, inZone, koningT, JACHT, jachtPlek, jachtInit, BALLON, bergV, ballonX, ballonStart, KROON, kroonX, kroonStart, kroonRol, BOWL } from './feest.js';
@@ -19,7 +19,7 @@ export function createRacer(id, isPlayer = false) {
     delay: 0, crashT: 0, crashCause: '', crashDir: 1, inv: 0,
     footL: false, footR: false, braking: false,
     brakeE: 1, brakeLock: false,                 // remenergie
-    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false,
+    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, lading: 0, slipN: 0, boostK: 1, uitT: 0,
     wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
     oneT: 0, oneVd: 0, oneFrom: 0,               // speling tussen twee voeten (zie stepRacer)
     crashShort: false, noShort: false,           // gecrasht in de shortcut -> terug naar de splitsing; de automaat kiest daarna de veilige route
@@ -32,7 +32,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
   Object.assign(r, {
     path: 0, s, d, v: 0, vd: 0, h: 0, vh: 0, air: false, mode: 'grid', delay: 0, crashT: 0, inv: 0,
     footL: false, footR: false, braking: false, brakeE: 1, brakeLock: false,
-    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
+    slideT: 0, sliding: false, slideDir: 0, curSlide: 0, bestSlide: 0, boost: 0, boosting: false, lading: 0, slipN: 0, boostK: 1, uitT: 0, slips: [0, 0, 0, 0], wob: 0, item: null, itemT: 0, itemN: 0, shield: false, shove: 0, pushCd: 0, falls: 0, ice: 0, star: 0, storm: 0,
     oneT: 0, oneVd: 0, oneFrom: 0, sw: null, crashShort: false, noShort: false,
     crashes: 0, topV: 0, time: 0, finished: false, finishT: 0, spdMul: 1, pts: 0, ptsT: 0,
     av: null, avDone: false, rocks: [], rockT: 0, gHeld: false, gEarly: false, gBoth: false, launch: '', launchEv: '', goT: 0, spin: 0, trick: false, trickArm: false, draft: 0, hold: 0, inSnow: false, inCave: false,
@@ -47,7 +47,7 @@ function startCrash(r, cause, dir) {
   // Slee kwijt (20 dec, uit Sleddor): bij een botsing of een slechte landing schiet de slee door en glij je op je buik erachteraan (zie stepRacer).
   r.hitch = null; r.lost = null; r.lostNew = cause === 'wand' || cause === 'boom' || cause === 'landing';
   r.crashShort = r.path === 1;
-  r.vd = 0; r.air = false; r.h = 0; r.vh = 0; r.sliding = false; r.slideT = 0; r.boost = 0; r.boosting = false; r.wob = 0;
+  r.vd = 0; r.air = false; r.h = 0; r.vh = 0; r.sliding = false; r.slideT = 0; r.boost = 0; r.boosting = false; r.lading = 0; r.slipN = 0; r.uitT = 0; r.wob = 0;
   r.shove = 0; r.spin = 0; r.trick = false; r.trickArm = false; r.draft = 0; r.sw = null;
   r.jumpS = null; r.tk = null; r.grab = false; if (r.combo) r.combo = 0;   // free ride: een crash kost de combo, niet je trickpunten
   if (cause === 'afgrond' || cause === 'ravijn') { r.item = null; r.itemN = 0; r.itemT = 0; }   // van de piste gevallen: je item is weg (Andy, 17 dec)
@@ -180,7 +180,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // in die fractie van een seconde deed: de zijwaartse ruk (enige voet), of de rem die je snelheid, je boost en je powerslide wegnam
     // (tweede voet erbij terwijl je met de andere stuurde). Zonder veeg verandert er niets: sturen en remmen krijgen geen vertraging.
     if (!inp.auto) {
-      if (tap) r.sw = { t: 0, n: (r.footL ? 1 : 0) + (r.footR ? 1 : 0), vd: r.vd, dv: 0, e: r.brakeE, lock: r.brakeLock, boost: r.boost, sliding: r.sliding, slideT: r.slideT, cur: r.curSlide, pt: r.pt, pdir: r.pdir };
+      if (tap) r.sw = { t: 0, n: (r.footL ? 1 : 0) + (r.footR ? 1 : 0), vd: r.vd, dv: 0, e: r.brakeE, lock: r.brakeLock, boost: r.boost, sliding: r.sliding, slideT: r.slideT, cur: r.curSlide, lading: r.lading, slipN: r.slipN, pt: r.pt, pdir: r.pdir };
       else if (r.sw) r.sw.t += dt;
       if (inp.swipe) {
         inp.swipe = false; const w = r.sw; r.sw = null;
@@ -189,7 +189,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
           else {
             r.v += w.dv;   // dv = wat de rem in die tijd afnam (bijgehouden bij de rem hieronder), niet meer: wat een wand of een botsing kostte, blijft weg
             r.brakeE = Math.max(r.brakeE, w.e); r.brakeLock = r.brakeLock && w.lock; r.boost = Math.max(r.boost, w.boost);
-            if (w.sliding && !r.sliding) { r.sliding = true; r.curSlide = w.cur + w.t; }
+            if (w.sliding && !r.sliding) { r.sliding = true; r.curSlide = w.cur + w.t; r.lading = w.lading; r.slipN = w.slipN; }
             if (w.slideT > 0) r.slideT = Math.max(r.slideT, w.slideT + w.t);
             r.pn = 1; r.pt = (w.pt || 0) + w.t; r.pdir = w.pdir;
           }
@@ -244,27 +244,33 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       if (inBend) {
         r.slideT += dt;
         if (r.slideT > T.slideDelay) {
-          if (!r.sliding) { r.sliding = true; r.curSlide = 0; r.ev.push('slide'); }
-          r.slideDir = Math.sign(steer); r.curSlide += dt;
-          r.boost = Math.min(1, r.boost + T.slideCharge * dt);
+          if (!r.sliding) { r.sliding = true; r.curSlide = 0; r.lading = 0; r.slipN = 0; r.ev.push('slide'); }
+          r.slideDir = Math.sign(steer); r.curSlide += dt; r.lading += T.slideCharge * dt;
+          const n = slipNiveau(r.lading);
+          if (n > r.slipN) { r.slipN = n; r.boost = Math.max(r.boost, SLIP[n].boost); r.ev.push('slip' + n); }   // blauw, oranje, paars
+          if (r.curSlide > T.slideMax && !r.ai) {   // te lang: de slee breekt uit, de lading is weg
+            r.sliding = false; r.slideT = -0.4; r.boost = 0; r.lading = 0; r.slipN = 0; r.uitT = 0.35; r.vd = -Math.sign(steer) * T.slideOut; r.ev.push('uitbreken');
+          }
         }
       } else {
         if (r.sliding) {
           r.sliding = false; if (r.curSlide > r.bestSlide) r.bestSlide = r.curSlide;
           // te kort geslide = geen boost (zoals in Mario Kart); anders vertrekt de boost nu
           // Beide voeten erbij = remmen: de slide is voorbij en de lading is weg (remmen is verliezen). Vroeger vertrok de boost juist op het moment dat je wou remmen.
-          if (both || r.boost < T.boostMin) r.boost = 0; else r.ev.push('boost');
+          if (both || r.slipN === 0) { if (both || r.boost < T.boostMin) r.boost = 0; }
+          else { r.boostK = SLIP[r.slipN].v; if (r.slips) r.slips[r.slipN]++; r.boostN = r.slipN; r.ev.push('boost'); }
+          r.lading = 0; r.slipN = 0;
         }
         r.slideT = 0;
       }
       if (braking) r.boost = 0;   // remmen stopt ook een boost die al bezig was
       r.boosting = !r.sliding && r.boost > 0;
-      if (r.boosting) r.boost = Math.max(0, r.boost - T.boostDrain * dt);
+      if (r.boosting) r.boost = Math.max(0, r.boost - T.boostDrain * dt); else if (!r.sliding) r.boostK = 1;
     }
 
     // snelheid: de piste trekt je naar haar topsnelheid
     let vT = (W.arena ? (W.arena.berg ? bergV(F.sl) : FEEST.V) : W.free ? VRIJ_V[F.col] : [T.vBlue, T.vRed, T.vBlack][F.col]) / 3.6 * r.spdMul;   // free ride (17 dec, snelle trickrun): de poeder draagt je, hij remt niet   // sneeuwbalfeest: overal dezelfde glijsnelheid
-    if (r.boosting) vT += T.boostV / 3.6;
+    if (r.boosting) vT += T.boostV * r.boostK / 3.6;
     if (r.wob > 0) vT *= 0.6;
     if (r.heeftKroon) vT *= KROON.SLOW;   // wie de kroon draagt, glijdt trager
     if (r.kick > 0) vT = Math.max(vT, KONING.KICK_V / 3.6);
@@ -309,6 +315,9 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       if (kA > 1e-4 && !braking) { const vSafe = Math.sqrt(T.steerSpeed * 1.4 / (T.drift * (1 - 0.5 * help) * kA)); if (r.v > vSafe) a -= help * 9; }
     }
     if (!r.air) vdT -= push;
+    // voetslip: je glijdt met de bocht mee, je snijdt niet harder naar binnen dan T.slideIn. Net uitgebroken: even geen grip.
+    if (r.sliding && !r.air) vdT = r.slideDir > 0 ? Math.min(vdT, T.slideIn) : Math.max(vdT, -T.slideIn);
+    if (r.uitT > 0) { r.uitT -= dt; vdT = r.vd; }
     // halfpipe: de wand duwt je terug naar het midden (hoe hoger je komt, hoe harder). Zo rij je erop en eraf, zonder er af te vliegen.
     if (W.pipes && r.path === 0 && !r.air) { const g = (pipeH(W, r.s, r.d + 0.3) - pipeH(W, r.s, r.d - 0.3)) / 0.6; if (g) { vdT -= g * VRIJ_PIPE_PUSH; r.pipeG = g; } else r.pipeG = 0; }
     r.v = Math.max(T.vmin, r.v + a * dt);
@@ -629,6 +638,9 @@ export function autopilot(r, W, T, o = {}) {
 // ---------------------------------------------------------------------------
 // Acht items. Kansen per itemblok, eerst voor de achterste helft van het veld, dan voor de voorste helft. Achteraan krijg je wat je vooruit helpt
 // (thermos, ster, sneeuwstorm, lawine), vooraan wat je beschermt of wat een achtervolger hindert (schild, ijsplek, sneeuwbal).
+// het veld in een gewone solorace: tempo van de traagste slee en hoeveel de snelste daarboven zit
+export const VELD = { van: 0.95, over: 0.12, achter: 0.94, voor: 1.025 };
+export const RIVAAL = { voor: 14, eind: 0.82, slot: 1.0 };   // zo ver (m) voor je hangt hij, vanaf welk deel van de race hij voluit gaat, en hoe snel dan
 export const ITEMS = ['thermos', 'bal', 'bal3', 'schild', 'ijs', 'ster', 'storm', 'lawine'];
 export const ITEM_ODDS = [[0.26, 0.12, 0.12, 0.08, 0.06, 0.12, 0.12, 0.12], [0.16, 0.22, 0.10, 0.22, 0.22, 0.03, 0.05, 0]];
 export function pickItem(rank, n, x = Math.random()) {
@@ -669,7 +681,7 @@ export function createRace(W, nAI = 11) {
 export function makeBot(i, id) {
   const r = createRacer(id);
   const q = (i * 7 + 3) % 12 / 11;      // vaste spreiding: elke tegenstander een eigen karakter
-  r.ai = { aggr: i % 3 === 1, slot: -60 + q * 200, base: 0.95 + q * 0.07, nerve: 1, nerve0: 0.7 + ((i * 5) % 12) / 11 * 0.5, line: 0.25 + ((i * 3) % 7) / 6 * 0.5, bias: ((i * 4) % 5 - 2) * 0.6, shortcut: i % 3 === 0, think: 0 };
+  r.ai = { aggr: i % 6 === 1, slot: -60 + q * 200, base: 0.95 + q * 0.07, q, nerve: 1, nerve0: 0.7 + ((i * 5) % 12) / 11 * 0.5, line: 0.25 + ((i * 3) % 7) / 6 * 0.5, bias: ((i * 4) % 5 - 2) * 0.6, shortcut: i % 3 === 0, think: 0 };
   r.calm = !r.ai.aggr;                  // alleen de agressieve duwen bewust
   r.look = [JACKETS[i % JACKETS.length], HATS[i % HATS.length]];
   r.gear = botGear(i);                  // helm, boots en slee: alleen beeld (gear.js), op elk toestel hetzelfde
@@ -704,7 +716,9 @@ export function gridRace(R) {
   const W = R.W, n = R.racers.length;
   const slots = []; for (let i = 0; i < n; i++) slots.push({ row: Math.floor(i / 3), d: [0, -4, 4][i % 3] });
   const mid = Math.floor(n / 2);
+  { const b = R.racers.filter((r) => r.ai); R.rivaal = !R.net && !W.massa && !W.arena && !W.free && b.length ? b[[...String(W.id)].reduce((a, c) => a + c.charCodeAt(0), 0) % b.length] : null; for (const r of b) r.rivaal = r.ai.rivaal = r === R.rivaal; }   // per piste altijd dezelfde rivaal
   const ai = R.racers.filter((r) => !r.isPlayer); let k = 0;
+  if (!R.net && !W.massa && !W.arena) ai.sort((a, b) => (b.ai ? b.ai.q : 0) - (a.ai ? a.ai.q : 0));   // de snelste sleeën vooraan: minder gedrang in de eerste seconden
   slots.forEach((sl, i) => {
     const r = i === mid ? R.player : ai[k++];
     const prow = slots[mid].row;
@@ -727,7 +741,7 @@ export function gridRace(R) {
   if (R.thrown) R.thrown.clear();
   R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) { b.cd = 0; b.bcd = 0; }
   for (const q of R.stars) q.got = false; R.starN = 0; R.bigN = 0; R.lineN = {}; R.player.stars = 0;
-  rank(R); R.lastRank = R.player.rank; R.gain = 0; R.gainT = 0;
+  rank(R, true); R.lastRank = R.player.rank; R.gain = 0; R.gainT = 0;
 }
 // ---- online: een sneeuwbal die op een ander toestel gegooid is (door die speler of door een computer-slee van de starter).
 // Hij vertrekt bij de slee zoals wij die hier zien, zodat wat je op je eigen scherm ziet klopt. cr = het toestel dat hem gooide.
@@ -753,9 +767,14 @@ export function goRace(R) {
   }
 }
 
-function rank(R) {
+function rank(R, vers = false) {
   if (R.W.arena) { R.order = feestOrder(R.racers, !!R.net); R.order.forEach((r, i) => { r.rank = i + 1; }); return; }   // sneeuwbalfeest: de stand is wie het vaakst raakte
-  R.order = R.racers.slice().sort((a, b) => (a.finished && b.finished ? a.finishT - b.finishT : a.finished ? -1 : b.finished ? 1 : b.prog - a.prog));
+  // Wie naast elkaar glijdt, wisselt niet elk beeld van plaats (22 dec): je bent iemand pas voorbij als je een halve slee voorligt.
+  const voor = (a, b) => (a.finished && b.finished ? b.finishT - a.finishT : a.finished ? 99 : b.finished ? -99 : a.prog - b.prog);   // > 0: a ligt voor
+  const o = R.order;
+  if (o && o.length === R.racers.length && !vers && R.racers.every((r) => o.includes(r))) {
+    for (let i = 1; i < o.length; i++) for (let j = i; j > 0; j--) { const a = o[j - 1], b = o[j], v = voor(b, a); if (v > (a.finished || b.finished ? 0 : 2)) { o[j - 1] = b; o[j] = a; } else break; }
+  } else R.order = R.racers.slice().sort((a, b) => voor(b, a));
   R.order.forEach((r, i) => { r.rank = i + 1; });
 }
 
@@ -817,6 +836,7 @@ export function stepRace(R, inp, dt, T, S, t) {
   let lo = Infinity, hi = -Infinity;
   for (const h of R.racers) if (!h.ai && !h.bot && !h.finished && h.mode !== 'grid') { if (h.prog < lo) lo = h.prog; if (h.prog > hi) hi = h.prog; }
   const live = lo <= hi;
+  const los = !W.massa && !W.arena && !R.net;   // 22 dec: alleen in een gewone solorace rijdt elke slee haar eigen tempo
   for (const r of R.racers) {
     if (!r.ai || r.remote) continue;
     // Elastiek: elke tegenstander heeft een eigen plek t.o.v. de speler (van 60 m erachter tot 140 m ervoor).
@@ -826,11 +846,23 @@ export function stepRace(R, inp, dt, T, S, t) {
     // zo heeft iedereen iemand in de buurt, ook wie ver voorop of ver achterop rijdt.
     const lv = R.easy ? AI_EASY : AI_LEVEL[R.hard ? 2 : STAGE >= 5 ? S.ai : 1];   // R.easy: de allereerste solorace van een nieuwe speler; R.hard: de Sterrenbeker (main.js)
     const e = live ? clamp((r.prog - (lo + r.ai.slot + (lv.plek || 0) + (r.ai.slot + 60) / 200 * (hi - lo))) / 100, -1, 2) : 0;
-    r.spdMul = r.ai.base * lv.spd * (live ? 1 - T.rubber * (e > 0 ? e : e * 0.5) : 1);
+    r.spdMul = r.ai.base * lv.spd * (live ? 1 - (los ? T.rubber : 0.3) * (e > 0 ? e : e * 0.5) : 1);
+    if (los) {
+      // Solo (22 dec, "plaatsen die tellen"): elke slee heeft een eigen tempo, ver genoeg uit elkaar, met maar een klein beetje elastiek. Zo hangt je
+      // plaats af van hoe jij rijdt en niet van wie er toevallig net voor of achter je hangt.
+      r.spdMul = lv.spd * (VELD.van + r.ai.q * VELD.over) * (live ? 1 - T.rubber * clamp((r.prog - lo) / 200, -0.6, 1) : 1);
+      // Voorbij is voorbij: wie je net inhaalde, hangt niet meteen weer naast je. Maak je een fout, dan rijdt hij je wel weer voorbij.
+      if (live && Math.abs(r.prog - lo) < 90) r.spdMul *= r.prog < lo ? VELD.achter : VELD.voor;
+      // De rivaal blijft de hele race bij je in de buurt, net voor je of op je hielen, en rijdt het laatste stuk voluit: die moet je zelf verslaan.
+      if (r === R.rivaal && live) { const eind = lo > W.sFinish * RIVAAL.eind; r.spdMul = lv.spd * (eind ? RIVAAL.slot : 1 - 0.35 * clamp((r.prog - lo - (r.prog > lo ? RIVAAL.voor : -RIVAAL.voor)) / 60, -0.6, 1)); }
+      // uitwijken voor wie er vlak voor je rijdt, in plaats van erop te botsen
+      let w = 0; for (const o of R.racers) if (o !== r && o.path === r.path && o.mode === 'race') { const ds = o.s - r.s, dd = r.d - o.d; if (ds > -1 && ds < 9 && Math.abs(dd) < 2.2) { w = dd >= 0 ? 2.4 : -2.4; break; } }
+      r.ai.wijk = w;
+    }
     r.ai.nerve = r.ai.nerve0 * lv.nerve;
     if (W.arena) { r.spdMul = W.spel === 'koning' || W.spel === 'kroon' ? 0.97 + (r.ai.base - 0.95) / 0.07 * 0.06 : 0.88 + (r.ai.base - 0.95) / 0.07 * 0.2;   // koning: bijna even snel, anders haalt een trage slee de zone nooit meer in
       stepRacer(r, arenaPilot(R, r, T, dt), dt, W, T, S); continue; }   // sneeuwbalfeest: geen elastiek, iedereen glijdt even snel rond
-    stepRacer(r, autopilot(r, W, T, r.ai), dt, W, T, S);
+    stepRacer(r, autopilot(r, W, T, los && r.ai.wijk ? { ...r.ai, bias: r.ai.bias + r.ai.wijk } : r.ai), dt, W, T, S);
     if (r.ev.includes('finish')) r.finishT = R.net ? r.time : t;   // online telt ieders eigen racetijd: zo staat op elk toestel dezelfde volgorde, en ze klopt met de tijden in de uitslag
   }
   // Achterop (20 dec, uit Sleddor): lig je op je buik en komt er een slee vlak voor je langs, dan grijp je ze vast en lift je mee.
@@ -865,7 +897,7 @@ export function stepRace(R, inp, dt, T, S, t) {
         const pu = aPush ? a : b, vi = aPush ? b : a, dir = aPush ? -sgn : sgn;
         // online beslist elk toestel alleen over zijn eigen slee: wie geduwd wordt, voelt het op zijn eigen scherm
         if (!vi.remote) { vi.vd = dir * T.pushPower * (vi.pushMul || 1) * (W.massa && vi.time < 5 ? 0.5 : 1); vi.shove = T.pushTime; vi.ev.push('pushed'); if (W.spel === 'koning') kickOut(vi); }
-        if (!pu.remote) { pu.vd = -dir * 2; pu.pushCd = 0.7; pu.ev.push('push'); }
+        if (!pu.remote) { pu.vd = -dir * 2; pu.pushCd = pu.ai ? 2.5 : 0.7; pu.ev.push('push'); }
         vi.pushedBy = pu; vi.pushedT = R.t;   // valt hij binnen 3 s van de berg, dan telt dat voor wie duwde (eindscherm)
       } else { if (!a.remote) a.vd += p * 2; if (!b.remote) b.vd -= p * 2; }
       // ballonnengevecht: wie iemand van achteren ramt, steelt een ballon (het toestel van wie geramd wordt, beslist)

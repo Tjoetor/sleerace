@@ -52,13 +52,13 @@ const recht = (p) => p.time > vanaf && p.mode === 'race' && p.path === 0 && !p.a
   const zet = (u, f, p) => { if (u === 0) dir = Math.sign(P.kAt(p.s)); f.l = dir < 0; f.r = dir > 0; };
   const tap = 0.1, t1 = 0.9, dur = 1.25;   // eerst 0,9 s zelf vasthouden (de slide begint na 0,45 s), dan de andere duim 0,1 s
   const ander = (f, aan) => { if (dir < 0) f.r = aan; else f.l = aan; };
-  let b1 = 0;
-  const [hou] = zoek(() => { const h = run(bocht, (u, f, p) => { zet(u, f, p); if (u < t1) b1 = p.boost; }, dur); if (h.found && b1 <= 0.1) h.stoot = true; return h; });
+  let b1 = 0, l1 = 0;
+  const [hou] = zoek(() => { const h = run(bocht, (u, f, p) => { zet(u, f, p); if (u < t1) { b1 = p.boost; l1 = p.lading; } }, dur); if (h.found && b1 <= 0.1) h.stoot = true; return h; });
   ok(hou.found && !hou.stoot && b1 > 0.1, `${id}: bocht gevonden na ${hou.t0.toFixed(1)} s; na 0,9 s vasthouden is de slide voor ${(b1 * 100).toFixed(0)}% geladen`);
   const rem = run(bocht, (u, f, p) => { zet(u, f, p); ander(f, u >= t1 && u < t1 + tap); }, dur);
   let g = false;
   const veeg = run(bocht, (u, f, p) => { zet(u, f, p); ander(f, u >= t1 && u < t1 + tap); if (u >= t1 + tap && !g) { f.swipe = true; g = true; } }, dur);
-  ok(hou.p.sliding && hou.p.boost > b1, `${id}: gewoon vasthouden: de slide laadt door tot ${(hou.p.boost * 100).toFixed(0)}%`);
+  ok(hou.p.sliding && hou.p.lading > l1 && hou.p.boost >= b1, `${id}: gewoon vasthouden: de slide laadt door naar het volgende niveau (${l1.toFixed(2)} → ${hou.p.lading.toFixed(2)})`);
   ok(rem.p.boost < b1 * 0.6, `${id}: tweede duim 0,1 s zonder veeg = remmen: lading terug naar ${(rem.p.boost * 100).toFixed(0)}%`);
   ok(veeg.p.sliding && Math.abs(veeg.p.boost - hou.p.boost) < 0.08 && !veeg.stoot, `${id}: tweede duim met een veeg: de slide laadt gewoon door (${(veeg.p.boost * 100).toFixed(0)}% tegen ${(hou.p.boost * 100).toFixed(0)}%)`);
   ok(Math.abs(hou.p.v - veeg.p.v) < 0.25 && hou.p.v - rem.p.v > 0.8, `${id}: snelheid: ${((hou.p.v - veeg.p.v) * 3.6).toFixed(1)} km/u trager dan zonder duim (zonder veeg ${((hou.p.v - rem.p.v) * 3.6).toFixed(1)} km/u)`);

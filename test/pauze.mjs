@@ -28,6 +28,6 @@ await page.evaluate(() => { const g = window.__game; g.setAuto(true); g.start();
 await page.waitForSelector('#endScr:not(.hide)'); ok(/RECORD/.test(await page.textContent('#resRec')), 'eerste record: ' + await page.textContent('#resRec'));
 await page.screenshot({ path: out + '/2-record.png' });
 await page.click('#menu'); await page.waitForTimeout(300);
-ok(await page.evaluate(() => !!JSON.parse(localStorage.getItem('sleerace.records')).duwgraat), 'record bewaard');
+ok(await page.evaluate(() => !!JSON.parse(localStorage.getItem('sleerace.records2')).duwgraat), 'record bewaard');
 ok(errs.length === 0, 'geen paginafouten ' + errs.join(' | '));
 await browser.close(); srv.close();

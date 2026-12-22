@@ -117,7 +117,8 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
           }
         }
         if (can('slide')) {   // "LAAT LOS = BOOST" zodra er genoeg geladen is; "BLIJF VASTHOUDEN" pas na twee keer te vroeg lossen
-          if (p.sliding && p.boost >= T.boostMin) cand.push(['slide', t('LAAT LOS = BOOST!'), '']);
+          if (p.sliding && (p.slipN >= 2 || (p.slipN === 1 && Math.abs(P.kAt(p.s + v * 0.5)) <= T.slideMinK))) cand.push(['slide', t('LAAT LOS = BOOST!'), '']);
+          else if (p.slipN === 1) cand.push(['slide', t('HOU VAST: ORANJE!'), p.slideDir > 0 ? 'r' : 'l']);
           else if (early >= 2 && bend && (p.slideT > 0.12 || p.sliding)) cand.push(['slide', t('BLIJF VASTHOUDEN…'), (p.sliding ? p.slideDir > 0 : f.r) ? 'r' : 'l']);
         }
         // de shortcut ligt altijd links van de hoofdpiste

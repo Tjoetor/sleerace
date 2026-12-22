@@ -1,6 +1,6 @@
-import { DS } from './track.js';
+import { DS, progress } from './track.js';
 import { feestWoord, koningZone, koningT, ringDs, KONING, kroonX, BOWL } from './feest.js';
-import { STAGE } from './tune.js';
+import { STAGE, SLIP } from './tune.js';
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 const CSSCOL = ['var(--blue)', 'var(--red)', 'var(--black)'];
@@ -16,6 +16,8 @@ const ICON = {
   lawine: '<svg viewBox="0 0 48 48"><path d="M3 44L27 8l18 36z" fill="#5b6b7c"/><path d="M27 8l-7 10.5 5 3 4-3 5 3z" fill="#fff"/><circle cx="15" cy="34" r="9" fill="#fff"/><circle cx="28" cy="39" r="6" fill="#fff"/><circle cx="12" cy="31" r="2.5" fill="#e3eefb"/></svg>',
 };
 
+// korte naam boven het itemvak (de lange zinnen vielen rechtop uit het vak); hoe je het gebruikt, leert de coach
+const ITEMNAAM = { bal: t('Sneeuwbal'), bal3: t('Sneeuwbal'), schild: t('Schild'), thermos: t('Thermos'), ijs: t('IJsplek'), ster: t('Ster'), storm: t('Sneeuwstorm'), lawine: t('Lawine') };
 export function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; }
 
 export function createHud(W, R) {
@@ -39,7 +41,7 @@ export function createHud(W, R) {
     const hEm = stage.clientHeight / em, compact = stage.clientWidth >= stage.clientHeight * 2;   // laag scherm (iPhone): pistekleur verhuist naar het midden
     const pill = $('piste'), home = compact ? $('fin') : pill0; if (pill.parentElement !== home) { const dl = compact && $('doel'); if (dl) home.insertBefore(pill, dl); else home.appendChild(pill); }   // de pistekleur komt vóór de teller van het pistedoel
     const staand = stage.clientHeight > stage.clientWidth * 1.05;   // rechtop: een smal kaartje links, het midden van het beeld blijft vrij
-    const top = compact ? 11.2 : staand ? 14.6 : 15.2, w = compact ? 10 : staand ? 6.4 : 12, h = staand ? Math.min(30, hEm - top - 22) : Math.max(9, hEm - top - 13.9);
+    const top = compact ? 11.2 : staand ? 14.6 : 15.2, w = compact ? 10 : staand ? 6.4 : 12, h = staand ? (W.arena ? w + 0.6 : Math.min(30, hEm - top - 22)) : Math.max(9, hEm - top - 13.9);
     mapEl.style.top = top + 'em'; mapEl.style.width = w + 'em'; mapEl.style.height = h + 'em';
     const bw = w * em, bh = h * em, pad = 1.3 * em;
     svg.setAttribute('width', bw); svg.setAttribute('height', bh);
@@ -94,6 +96,24 @@ export function createHud(W, R) {
   const starEl = $('stars'), starN = $('starN');
   if (starEl) starEl.classList.toggle('hide', !W.free);
   if (W.free) { $('piste').classList.add('hide'); document.getElementById('stage').classList.add('vrij'); const sm = el.dist.nextElementSibling; if (sm) sm.textContent = t('trickpunten'); }   // free ride: bovenaan je trickpunten in plaats van de afstand
+  // rustig beeld (gewone race): een voortgangsbalk in plaats van het kaartje, en de rem en de voetslip als ring rond de voeten
+  const rustig = !W.arena && !W.free, pMe = $('progMe'), pRv = $('progRv'), pSp = $('progSp'), ringL = $('ringL'), ringR = $('ringR'), kleinEl = $('klein'); let kleinT = 0, itemT = 0;
+  const RING = ['#ffffff', '#2f8dff', '#ff8a1f', '#a93dff'];
+  function ring(node, key, pct, col) { const v = pct == null ? '' : pct + col; if (last[key] === v) return; last[key] = v; node.style.opacity = pct == null ? '0' : '1'; if (pct != null) node.style.background = `conic-gradient(${col} ${pct}%, rgba(255,255,255,.22) 0)`; }
+  function rustigHud(R, r, dt) {
+    if ((mapT -= dt) <= 0) {
+      mapT = 0.1; const pos = (o) => Math.round(Math.min(1, Math.max(0, (o.prog - W.sStart) / (W.total - W.sStart))) * 1000) / 10;
+      const a = pos(r); if (last.pm !== a) { last.pm = a; pMe.style.left = a + '%'; $('progBar').style.width = a + '%'; }
+      const v = R.rivaal; if (last.rv !== !!v) { last.rv = !!v; pRv.classList.toggle('hide', !v); } if (v) { const b = pos(v); if (last.pv !== b) { last.pv = b; pRv.style.left = b + '%'; } }
+      const g = R.ghost, on = !!(g && g.on); if (last.ps !== on) { last.ps = on; pSp.classList.toggle('hide', !on); } if (on) pSp.style.left = pos({ prog: progress(W, g.path, g.s) }) + '%';
+    }
+    // voetslip: de ring vult zich naar het volgende niveau en neemt de kleur aan van het niveau dat je hebt
+    const slip = r.sliding && r.mode === 'race', vol = slip ? Math.round(Math.min(1, r.lading / SLIP[3].van) * 50) * 2 : 0, rem = Math.round(r.brakeE * 50) * 2, remAan = r.brakeLock || rem < 98;
+    const rr = remAan ? [rem, r.brakeLock ? '#ff5a4f' : '#6fd8ff'] : [null], bo = r.boosting ? [Math.round(r.boost * 50) * 2, '#ffc928'] : null;
+    const L = slip && r.slideDir < 0 ? [vol, RING[r.slipN]] : bo || rr, Q = slip && r.slideDir > 0 ? [vol, RING[r.slipN]] : bo || rr;
+    ring(ringL, 'rl', L[0], L[1]); ring(ringR, 'rr', Q[0], Q[1]);
+    if (kleinT > 0 && (kleinT -= dt) <= 0) kleinEl.classList.remove('on');
+  }
   let bannerT = 0, mapT = 0, splitT = 0; const last = {}, spk = $('spk');
   const set = (k, node, v) => { if (last[k] !== v) { last[k] = v; node.textContent = v; return true; } return false; };
   const pct = (v) => Math.round(v * 100);
@@ -159,13 +179,14 @@ export function createHud(W, R) {
       }
       else set('dist', el.dist, dec(Math.max(0, W.total - r.prog) / 1000) + ' km');
       // het kaartje 10x per seconde bijwerken is genoeg: elk beeld 12 bolletjes verplaatsen laat Safari het hele kaartje telkens opnieuw tekenen
-      if ((mapT -= dt) <= 0 || dots.size !== R.racers.length) { mapT = 0.1; dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o); ghostDot(R.kroon ? { on: true, path: R.kroon.path || 0, s: R.kroon.s, d: R.kroon.d } : R.ghost); }   // kroon: waar hij ligt of wie hem draagt
+      if (rustig) rustigHud(R, r, dt);
+      else if ((mapT -= dt) <= 0 || dots.size !== R.racers.length) { mapT = 0.1; dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o); ghostDot(R.kroon ? { on: true, path: R.kroon.path || 0, s: R.kroon.s, d: R.kroon.d } : R.ghost); }   // kroon: waar hij ligt of wie hem draagt
       if (dots.size > R.racers.length) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.g.remove(); dots.delete(id); }
       if (last.col !== P.col) { last.col = P.col; el.piste.textContent = NAME[P.col]; el.piste.style.background = CSSCOL[P.col]; }
       el.footL.classList.toggle('on', feet.l); el.footR.classList.toggle('on', feet.r);
       const both = feet.l && feet.r;
       if (last.both !== both) { last.both = both; el.hint.classList.toggle('on', both); }
-      if (STAGE >= 2) {
+      if (STAGE >= 2 && !rustig) {
         const b = pct(r.brakeE), o = pct(r.boost);
         if (last.b !== b) { last.b = b; el.remBar.style.width = b + '%'; el.remTxt.textContent = b + '%'; }
         if (last.o !== o) { last.o = o; el.boostBar.style.width = o + '%'; el.boostTxt.textContent = o + '%'; }
@@ -182,7 +203,7 @@ export function createHud(W, R) {
       if (STAGE >= 4 && last.item !== itemKey) {
         last.item = itemKey; el.item.classList.toggle('empty', !r.item);
         el.item.firstElementChild.innerHTML = r.item ? ICON[r.item] : '';
-        el.itemLbl.textContent = r.item === 'bal' ? t('Sneeuwbal · tik om te gooien') : r.item === 'bal3' ? t('Sneeuwbal x{0} · tik om te gooien', r.itemN) : r.item === 'schild' ? t('Sneeuwpop-schild · tik om aan te zetten') : r.item === 'thermos' ? t('Turbo-thermos · tik voor boost') : r.item === 'ijs' ? t('IJsplek · tik om achter je te leggen') : r.item === 'ster' ? t('Ster · tik: onkwetsbaar en sneller') : r.item === 'storm' ? t('Sneeuwstorm · tik: sneeuw voor wie voor je rijdt') : r.item === 'lawine' ? t('Lawine · tik: ze rolt naar de koploper') : '';
+        el.itemLbl.textContent = r.item ? ITEMNAAM[r.item] + (r.item === 'bal3' ? ' x' + r.itemN : '') : '';
       }
       // sneeuwstorm: sneeuw over het scherm, het midden blijft half zichtbaar; de laatste halve seconde trekt hij weg
       { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); } } }
@@ -190,7 +211,11 @@ export function createHud(W, R) {
       if (splitT > 0) { splitT -= dt; if (splitT <= 0 && spk) spk.classList.remove('on'); }
     },
     layout,
-    banner(text, secs = 1.1, cls = '', sub = '') { el.banner.textContent = text; if (sub) { const s = document.createElement('small'); s.textContent = sub; el.banner.appendChild(s); } el.banner.className = 'banner show ' + cls; bannerT = secs; },
+    banner(text, secs = 1.1, cls = '', sub = '') { el.banner.textContent = text; if (sub) { const s = document.createElement('small'); s.textContent = sub; el.banner.appendChild(s); } el.banner.className = 'banner show ' + cls; bannerT = secs;
+      // past de tekst niet op het scherm, dan wordt ze kleiner (rechtop vielen lange banners van het beeld)
+      el.banner.style.fontSize = ''; const max = $('stage').clientWidth * 0.92, w = el.banner.offsetWidth; if (w > max) el.banner.style.fontSize = Math.floor(parseFloat(getComputedStyle(el.banner).fontSize) * max / w) + 'px'; },
+    // klein regeltje onder de voortgangsbalk: nieuws dat geen grote letters verdient
+    klein(text, secs = 1, cls = '') { if (!kleinEl) return; kleinEl.textContent = text; kleinEl.className = 'on ' + cls; kleinT = Math.max(1, secs); },
     // tussentijd tegen je spookrijder: een pilletje naast de klok, groen = jij bent sneller, rood = trager. Alleen de tekst en de klasse wisselen.
     split(text, snel, secs = 3) { if (!spk) return; spk.textContent = text; spk.className = 'on' + (snel ? '' : ' traag'); splitT = secs; },
     splitOff() { splitT = 0; if (spk) spk.classList.remove('on'); },

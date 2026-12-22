@@ -6,14 +6,14 @@ import { t } from './i18n.js';
 
 // piste -> [soort, aantal]
 export const GOALS = {
-  boost: ['pad', 6], flachau: ['short', 1], bob: ['boost', 3], dorp: ['item', 5], ijsgrot: ['short', 1],
-  lawine: ['lawine', 1], nacht: ['draft', 5], vlieg: ['trick', 2], duwgraat: ['push', 8], muur: ['boost', 4],
-  noord: ['boost', 3], japan: ['item', 5], vulkaan: ['push', 6],   // 20 dec: Lapland, Japan, Vulkaan
+  boost: ['pad', 6], flachau: ['short', 1], bob: ['boost', 4], dorp: ['item', 4], ijsgrot: ['short', 1],
+  lawine: ['lawine', 1], nacht: ['draft', 5], vlieg: ['trick', 2], duwgraat: ['push', 4], muur: ['boost', 4],
+  noord: ['boost', 4], japan: ['item', 5], vulkaan: ['push', 3],   // 20 dec: Lapland, Japan, Vulkaan
 };
 // soort -> [volle zin, kort voor de teller tijdens de race, kort voor het eindscherm]; EV = de gebeurtenis van de slee die telt
 const TXT = {
   pad: ['Rij over {0} boostplaten', 'BOOSTPLATEN', '{0} boostplaten'], short: ['Neem de shortcut', 'SHORTCUT', 'Shortcut'],
-  boost: ['Maak {0} powerslide-boosts', 'BOOSTS', '{0} boosts'], item: ['Pak {0} items', 'ITEMS', '{0} items'],
+  boost: ['Maak {0} voetslip-boosts', 'BOOSTS', '{0} boosts'], item: ['Pak {0} items', 'ITEMS', '{0} items'],
   lawine: ['Blijf de lawine voor', 'LAWINE VOOR', 'Lawine voor'], draft: ['Rij {0} keer in de slipstream', 'SLIPSTREAM', '{0}x slipstream'],
   trick: ['Doe {0} tricks', 'TRICKS', '{0} tricks'], push: ['Duw {0} keer een slee opzij', 'DUWEN', '{0}x duwen'],
 };
