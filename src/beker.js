@@ -1,13 +1,16 @@
 // Kampioenschap (15 dec 2026): een beker = 4 races na elkaar tegen dezelfde 11 computer-sleeën. Na elke race punten volgens je plaats;
 // na de vierde race wint wie de meeste punten heeft. Goud, zilver of brons wordt per beker bewaard en geeft extra winkelpunten.
+// Bergen (22 dec, Andy: "Kan je de championships niet in bergen verdelen? Elke race die je vrijspeelt kan je dan ook freeriden."): elke piste hoort bij één berg.
+// Een race uitrijden opent de volgende piste van die berg; een podium in het kampioenschap, of de helft van de sterren op die berg, opent de volgende berg.
 // De stand staat in localStorage (sleerace.beker), want een andere piste kiezen laadt de pagina opnieuw.
-import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
+import { t } from './i18n.js';
+import { starsOf } from './doelen.js';
 export const CUPS = [
-  { id: 'sneeuw', naam: t('Sneeuwbeker'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp'] },
-  { id: 'ijs', naam: t('IJsbeker'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'lawine', 'nacht', 'vlieg'] },
-  { id: 'zwart', naam: t('Zwarte Beker'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'vlieg', 'nacht', 'muur'] },
-  // de vierde beker (21 dec): de drie werelden uit Sleddor (Lapland, Japan, de vulkaan) en als finale de lawine
-  { id: 'wereld', naam: t('Wereldbeker'), sub: t('Lapland, Japan en de vulkaan'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan', 'lawine'] },
+  { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp'] },
+  { id: 'ijs', naam: t('IJsberg'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'nacht', 'vlieg'] },
+  { id: 'zwart', naam: t('Zwarte Berg'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'lawine', 'muur'] },
+  // de vierde beker (21 dec): de drie werelden uit Sleddor (Lapland, Japan, de vulkaan)
+  { id: 'wereld', naam: t('Wereldberg'), sub: t('Lapland, Japan en de vulkaan'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan'] },
   // de geheime vierde beker (17 dec): gaat open met sterren (doelen.js), de vier zwaarste pistes tegen de snelste computer-sleeën
   { id: 'ster', naam: t('Sterrenbeker'), sub: t('tegen de snelste sleeën'), kleur: '#ffc928', pistes: ['flachau', 'duwgraat', 'lawine', 'muur'], snel: true, sterren: 24 },
 ];
@@ -19,15 +22,30 @@ const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (
 const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* geen opslag */ } };
 
 export const cup = (id) => CUPS.find((c) => c.id === id) || null;
+export const lengte = (id) => { const c = cup(id); return c ? c.pistes.length : 0; };   // zoveel races telt dit kampioenschap
+
+// ---- pistes vrijspelen
+export const BERGEN = CUPS.filter((c) => !c.sterren), PISTES = BERGEN.flatMap((c) => c.pistes);
+export const bergVan = (piste) => BERGEN.find((c) => c.pistes.includes(piste)) || null;
+const GEREDEN = 'sleerace.gereden';
+export const rijd = (piste) => { const o = get(GEREDEN) || {}; if (o[piste]) return false; o[piste] = 1; put(GEREDEN, o); return true; };
+// ooit uitgereden? Ook van vóór de bergen: een record of een ster telt, zodat niemand een piste kwijtraakt die hij al reed.
+export const gereden = (piste) => !!((get(GEREDEN) || {})[piste] || (get('sleerace.records2') || {})[piste] || (get('sleerace.records') || {})[piste] || starsOf(piste).some(Boolean));
+export const sterrenOp = (c) => c.pistes.reduce((n, p) => n + starsOf(p).filter(Boolean).length, 0);
+export const nodig = (c) => Math.ceil(c.pistes.length * 3 / 2);
+export function pisteOpen(piste) {
+  const c = bergVan(piste); if (!c || gereden(piste)) return true;
+  const k = c.pistes.indexOf(piste); return isOpen(c.id) && (k === 0 || gereden(c.pistes[k - 1]));
+}
 // lopende beker: { cup, i (race die nu komt, 0..3), pts {id: punten}, done (laatste afgewerkte race), last [[id, plaats, punten]...] }
 export function current() {
-  const s = get(KEY); if (!s || !cup(s.cup) || !(s.i >= 0) || s.i > 4) return null;
+  const s = get(KEY); if (!s || !cup(s.cup) || !(s.i >= 0) || s.i > lengte(s.cup)) return null;
   return { cup: s.cup, i: s.i | 0, pts: s.pts && typeof s.pts === 'object' ? s.pts : {}, done: s.done ?? -1, last: Array.isArray(s.last) ? s.last : [] };
 }
 export const begin = (id) => { const s = { cup: id, i: 0, pts: {}, done: -1, last: [] }; put(KEY, s); return s; };
 export const stop = () => put(KEY, null);
 export const save = (s) => put(KEY, s);
-export const expected = (s) => (s && s.i < 4 ? cup(s.cup).pistes[s.i] : null);
+export const expected = (s) => (s && s.i < lengte(s.cup) ? cup(s.cup).pistes[s.i] : null);
 export const best = () => get(BEST) || {};   // { cupId: 0 (goud) | 1 | 2 }
 
 // Het pad (17 dec): de eerste beker is open, een podium (ook brons) opent de volgende; goud is extra. De Sterrenbeker gaat open met sterren.
@@ -37,7 +55,7 @@ export function isOpen(id, stars = 0) {
   if (!c) return false;
   if (k === 0 || b[id] != null) return true;
   if (c.sterren) return stars >= c.sterren;
-  return b[CUPS[k - 1].id] != null || CUPS.slice(k + 1).some((x) => !x.sterren && b[x.id] != null);
+  return b[CUPS[k - 1].id] != null || sterrenOp(CUPS[k - 1]) >= nodig(CUPS[k - 1]) || CUPS.slice(k + 1).some((x) => !x.sterren && b[x.id] != null);
 }
 // welke beker gaat open met een podium in deze (null = geen)
 export const opens = (id) => { const k = CUPS.findIndex((c) => c.id === id), n = CUPS[k + 1]; return k >= 0 && n && !n.sterren ? n : null; };

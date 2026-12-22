@@ -1795,10 +1795,10 @@ export function createView(canvas, W) {
       // Je ziet alleen de vijf meter tussen de slee en de camera: daar ligt om de 30 cm een gouden stip in elk glijderspoor (±40 deeltjes, hoe snel je ook gaat).
       const bx = sx, bz = -cx, ry = yb + r.h + 0.1, life = clamp(6 / r.v, 0.2, 0.6);
       o.gs = (o.gs || 0) + r.v * dt / 0.3;
-      for (let k = 0; o.gs >= 1 && k < 6; k++, o.gs -= 1) for (const sd of [-1, 1]) { const back = 0.45 + k * 0.3; glow(x - bx * back + cx * sd * 0.34, ry + back * F.sl, z - bz * back + sx * sd * 0.34, 0, 0.05, 0, life, 0.32, 0.2, sd > 0 ? 0xffc82e : 0xffb300, 1, 2); }   // bergop ligt de sneeuw hoger: F.sl
+      for (let k = 0; o.gs >= 1 && k < 6; k++, o.gs -= 1) for (const sd of [-1, 1]) { const back = 0.45 + k * 0.3; glow(x - bx * back + cx * sd * 0.34, ry + back * F.sl, z - bz * back + sx * sd * 0.34, 0, 0.05, 0, life, 0.32, 0.2, r.spoorKl ? r.spoorKl[(o.sk = (o.sk || 0) + 1) % r.spoorKl.length] : sd > 0 ? 0xffc82e : 0xffb300, 1, 2); }   // bergop ligt de sneeuw hoger: F.sl
       if (o.gs > 6) o.gs = 0;
       // en glinsters die een eindje met de slee meevliegen
-      if (Math.random() < dt * 13) glow(x - bx + cx * rnd(0.5), ry + F.sl + 0.1 + Math.random() * 0.25, z - bz + sx * rnd(0.5), bx * r.v * 0.9 + rnd(0.6), 0.3 + Math.random() * 0.8, bz * r.v * 0.9 + rnd(0.6), 0.45 + Math.random() * 0.2, 0.36, 0.1, 0xffe08a, 1, 3, 1.2);
+      if (Math.random() < dt * 13) glow(x - bx + cx * rnd(0.5), ry + F.sl + 0.1 + Math.random() * 0.25, z - bz + sx * rnd(0.5), bx * r.v * 0.9 + rnd(0.6), 0.3 + Math.random() * 0.8, bz * r.v * 0.9 + rnd(0.6), 0.45 + Math.random() * 0.2, 0.36, 0.1, r.spoorKl ? r.spoorKl[0] : 0xffe08a, 1, 3, 1.2);
     }
     // zachte vlek onder de slee waar de echte schaduw niet komt (ver weg, of als schaduwen uit staan)
     const dcam = Math.hypot(x - camera.position.x, z - camera.position.z);
@@ -2186,11 +2186,12 @@ export function createView(canvas, W) {
   function setStars(list) {
     starList = list; if (!list.length) return;
     const sh = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.3 : 0.7; sh[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } sh.closePath();
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 2, curveSegments: 1 }); g.translate(0, 0, -0.08);
-    starMesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffd23a, emissive: 0xffa010, emissiveIntensity: 1.1, roughness: 0.25, metalness: 0.55 }), list.length);
+    const kris = !!list[0].kristal;   // freeride op een piste: blauwe kristallen in plaats van gouden sterren
+    const g = kris ? new THREE.OctahedronGeometry(0.55, 0).scale(0.8, 1.35, 0.8) : new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 2, curveSegments: 1 }); if (!kris) g.translate(0, 0, -0.08);
+    starMesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial(kris ? { color: 0x8fe9ff, emissive: 0x1fa8ff, emissiveIntensity: 0.9, roughness: 0.12, metalness: 0.2, flatShading: true } : { color: 0xffd23a, emissive: 0xffa010, emissiveIntensity: 1.1, roughness: 0.25, metalness: 0.55 }), list.length);
     starMesh.frustumCulled = false; scene.add(starMesh);
     const N = list.length, NS = 90, aPos = new Float32Array((N + NS) * 3); starK = new Float32Array(N + NS); starSeen = new Uint8Array(N);
-    list.forEach((q, i) => { W.paths[q.path].at(q.s, F); q.w = [F.x + Math.cos(F.th) * q.d, F.y + reliefH(W, q.s, q.d) + 1.15 + (q.up || 0), F.z + Math.sin(F.th) * q.d]; q.th = F.th; aPos.set(q.w, i * 3); starK[i] = 1; });
+    list.forEach((q, i) => { W.paths[q.path].at(q.s, F); q.w = [F.x + Math.cos(F.th) * q.d, F.y + (kris ? bankY(F, q.d) + mogulH(W, q.path, q.s, q.d) + 0.35 : reliefH(W, q.s, q.d)) + 1.15 + (q.up || 0), F.z + Math.sin(F.th) * q.d]; q.th = F.th; aPos.set(q.w, i * 3); starK[i] = 1; });
     for (let k = 0; k < NS; k++) sparks.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 });
     const gg = new THREE.InstancedBufferGeometry(); gg.instanceCount = N + NS;
     gg.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0.5, 0.5, 0], 3)); gg.setIndex([0, 1, 2, 1, 3, 2]);
@@ -2201,7 +2202,7 @@ export function createView(canvas, W) {
           gl_Position = aK == 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv; }`,
       fragmentShader: `varying vec2 vUv; varying float vK;
         void main(){ float r = length(vUv) * 2.0, a = vK < 0.0 ? smoothstep(1.0, 0.0, r) : pow(max(0.0, 1.0 - r), 2.2) * 0.75 + max(0.0, 1.0 - 14.0 * abs(vUv.x)) * max(0.0, 1.0 - r) * 0.25 + max(0.0, 1.0 - 14.0 * abs(vUv.y)) * max(0.0, 1.0 - r) * 0.25;
-          gl_FragColor = vec4(vec3(1.0, 0.72, 0.22) * a * (vK < 0.0 ? 2.2 : 1.0), a);
+          gl_FragColor = vec4(${kris ? 'vec3(0.3, 0.75, 1.0)' : 'vec3(1.0, 0.72, 0.22)'} * a * (vK < 0.0 ? 2.2 : 1.0), a);
           #include <colorspace_fragment>
         }` }));
     starGlow.frustumCulled = false; starGlow.renderOrder = 3; scene.add(starGlow);

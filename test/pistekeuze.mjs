@@ -9,10 +9,11 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome'
 const errs = [], fails = [];
 const ok = (c, t) => { console.log((c ? 'ok   ' : 'FOUT ') + t); if (!c) fails.push(t); };
 const ctx = await browser.newContext({ viewport: { width: 852, height: 393 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); localStorage.setItem('sleerace.gast', '1'); localStorage.setItem('sleerace.naam', 'Sam'); localStorage.setItem('sleerace.coach', '1'); } catch (e) {} });
+await ctx.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); localStorage.setItem('sleerace.gast', '1'); localStorage.setItem('sleerace.naam', 'Sam'); localStorage.setItem('sleerace.coach', '1'); localStorage.setItem('sleerace.gereden', '{"flachau":1,"duwgraat":1,"ijsgrot":1}'); } catch (e) {} });
 const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
 await p.goto(`http://localhost:${port}/?kw=0&geenbeeld=1&taal=nl&p=flachau`); await p.waitForFunction(() => window.__game && !document.getElementById('splash'), null, { timeout: 90000 });
 await p.evaluate(() => { window.__zelfde = 1; });
+await p.evaluate(() => { const b = document.querySelector('#hub [data-t=race]'); if (b) b.click(); }); await p.waitForTimeout(400);
 await p.click('.pk[data-id="duwgraat"]'); await p.waitForTimeout(800);
 const na = await p.evaluate(() => ({ zelfde: window.__zelfde === 1, url: location.search, sel: document.querySelector('.pk.sel') && document.querySelector('.pk.sel').dataset.id, piste: window.__game.PISTE, state: window.__game.state }));
 ok(na.zelfde && na.url.includes('p=flachau') && na.sel === 'duwgraat' && na.piste === 'flachau' && na.state === 'menu', `kaart aantikken: niet herladen, Rode Duwgraat gekozen (${na.sel}), nog op het startscherm`);

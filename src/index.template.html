@@ -649,6 +649,18 @@
   .staand .cups { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   /* RUSTIG BEELD (22 dec, Andy koos 'vlotte start en betere race'): plaats, voortgang, snelheid en item. De rest is weg of een ring rond je voeten. */
   .hud .left, .hud .fin, .hud .right, .prog, #klein, .hud .item, .hud .foot, .hud .pauseBtn, .hud .av, .hud .tip, .hud .banner { z-index:2; } .hud .storm, .hud .avfog { z-index:1; }   /* de sneeuwstorm ligt achter de cijfers */
+  /* bergen en freeride op een piste (22 dec) */
+  .krisTel { display:none; } .vrijP .krisTel { display:flex; align-items:center; gap:.35em; position:absolute; z-index:2; left:1.8em; top:1.2em; color:#fff; } .krisTel svg { height:3em; } .krisTel b { font-size:2.6em; font-weight:900; } .vrijP .hud .left { visibility:hidden; }
+  .kris { width:.95em; height:1.1em; vertical-align:-.15em; margin-right:.2em; }
+  .bergKop { flex:0 0 13em; align-self:stretch; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:.5em; padding:.7em; border-radius:1.1em; border:.18em solid var(--k); background:rgba(18,12,60,.55); color:#fff; text-align:center; }
+  .bergKop b { display:block; font-size:1.5em; font-weight:900; line-height:1.1; } .bergKop small { display:block; font-size:.95em; font-weight:700; opacity:.85; margin-top:.2em; } .bergKop small .ster { width:1.05em; height:1.05em; vertical-align:-.15em; margin-right:.15em; }
+  .bergKop .bergI { width:3.2em; height:2.7em; flex:none; } .bergKop .medal { width:2.4em; height:2.9em; flex:none; } .bergKop button { margin:0; padding:.5em .9em; font-size:1em; } .bergKop.dicht { border-style:dashed; opacity:.75; }
+  .staand .bergKop { grid-column:1 / -1; flex-direction:row; text-align:left; gap:.8em; padding:.6em .8em; margin-top:.4em; } .staand .bergKop > div { flex:1; min-width:0; }
+  .pk.lock .th { filter:grayscale(.8) brightness(.6); } .sts.kr { align-items:center; font-weight:900; font-size:1em; }
+  .spoorRij { flex:0 0 auto; display:flex; align-items:center; gap:.5em; } .staand .spoorRij { grid-column:1 / -1; } .spoorRij > b { font-size:1.6em; font-weight:900; white-space:nowrap; }
+  #stage .spoorRij .spoor { flex:1; min-width:3.6em; margin:0; padding:.45em .3em .3em; min-height:44px; border-radius:.8em; background:rgba(18,12,60,.6); border:.16em solid rgba(255,255,255,.35); box-shadow:none; color:#fff; font-size:1em; } #stage .spoorRij .spoor.sel { border-color:var(--yellow); } .spoor i { display:block; height:.7em; border-radius:.4em; } .spoor small { display:block; margin-top:.35em; font-size:.8em; font-weight:800; white-space:nowrap; } .spoor[disabled] i { opacity:.35; }
+  .vrijHint { grid-column:1 / -1; margin:.2em 0; font-weight:700; font-size:1.1em; text-align:center; opacity:.85; align-self:center; } #stage:not(.staand) .vrijHint { flex:0 0 14em; }
+  .krBalk { height:.8em; border-radius:.5em; background:rgba(255,255,255,.18); overflow:hidden; } .krBalk i { display:block; height:100%; background:linear-gradient(90deg,#2f8dff,#7de8ff); border-radius:.5em; } #resTime .kris { height:.9em; width:.75em; vertical-align:-.1em; }
   /* boostmeter (22 dec, Andy: "een boostfiller indicator zou leuk zijn"): drie vakjes tussen je voeten lopen vol in blauw, oranje en paars; tijdens de boost lopen ze weer leeg */
   .bm { display:none; position:absolute; z-index:2; left:50%; bottom:3.4em; width:21em; transform:translateX(-50%); opacity:.55; transition:opacity .15s, transform .15s; } .rustig .bm { display:block; }
   .bm > div { display:flex; gap:.35em; padding:.4em; border-radius:1.4em; background:rgba(18,28,44,.6); border:.2em solid rgba(255,255,255,.75); }
@@ -713,6 +725,7 @@
     </div>
     <div class="item ui empty shadow" id="item"><div></div><span id="itemLbl"></span></div>
     <div class="ui" id="corner"></div>
+    <div class="krisTel shadow" id="krisTel"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1l9 9-9 17L3 10z" fill="#5fdcff" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg><b id="krisN">0/10</b></div>
     <div class="bm" id="bm"><em id="bmTxt"></em><div><i><b></b></i><i><b></b></i><i><b></b></i></div></div>
     <div class="prog" id="prog"><i id="progBar"></i><b id="progSp" class="sp hide"></b><b id="progRv" class="rv hide"></b><b id="progMe"></b></div>
     <div class="banner" id="banner"></div>
@@ -749,7 +762,7 @@
       <button class="t race" data-t="race"><span class="tx"><b>RACE</b><span>Kies een piste en ga</span><span class="hster" id="hubSter"></span></span></button>
       <button class="t cup" data-t="cup"><svg class="cupI" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="cupG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#e08a0c"/></linearGradient></defs><path d="M14 6h20v12a10 10 0 0 1-20 0z" fill="url(#cupG)" stroke="#7a3d05" stroke-width="2"/><path d="M14 10H7v3a7 7 0 0 0 7 7M34 10h7v3a7 7 0 0 1-7 7" fill="none" stroke="#7a3d05" stroke-width="2.5"/><path d="M21 28h6v7h-6zM15 35h18v6H15z" fill="url(#cupG)" stroke="#7a3d05" stroke-width="2"/></svg><span class="nw hide" id="hubCupNw">NIEUW</span><span class="tx"><b>KAMPIOENSCHAP</b><span id="hubCup">4 races, 1 beker</span></span></button>
       <button class="t feest" data-t="feest"><span class="nw">NIEUW</span><span class="inset"></span><span class="tx"><b>FEEST</b><span id="hubFeest">Ballonnen, de kroon, bowling en meer</span></span></button>
-      <button class="t vrij" data-t="vrij"><span class="tx"><b>FREE RIDE</b><span id="hubVrij">Snelle trickrun</span></span></button>
+      <button class="t vrij" data-t="vrij"><span class="tx"><b>FREE RIDE</b><span id="hubVrij">Tricks en kristallen zoeken</span></span></button>
     </div>
     <div class="s-bottom"><button id="cupBtn" class="ghost">KAMPIOENSCHAP</button><button id="online" class="ghost hide">ONLINE SPELEN</button><button id="rankBtn" class="ghost hide">RANKING</button><button id="go">START</button><button id="solo" class="ghost hide">SOLO</button></div>
     <div class="pop hide" id="rankPop"><div class="card panel"><h3 id="rankTitle">Ranking</h3><div id="rankList"></div><div class="btns"><button id="rankOk">OK</button></div></div></div>
@@ -765,7 +778,7 @@
       <div class="btns"><button id="helpOk">OK!</button></div>
     </div></div>
     <div class="pop hide" id="cupPop"><div class="card panel">
-      <h3>Kampioenschap</h3><p class="cupHint">Kies een beker: 4 races na elkaar, punten na elke race. Een podium opent de volgende beker.</p>
+      <h3>Kampioenschap</h3><p class="cupHint">Kies een berg: alle pistes na elkaar, punten na elke race. Een podium opent de volgende berg.</p>
       <div class="cups" id="cups"></div>
       <div class="btns" style="justify-content:center"><button id="cupClose" class="ghost">TERUG</button></div>
     </div></div>

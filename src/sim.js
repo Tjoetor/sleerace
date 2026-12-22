@@ -823,10 +823,10 @@ export function stepRace(R, inp, dt, T, S, t) {
     stepRacer(r, inp || (W.arena ? arenaPilot(R, r, T, dt) : autopilot(r, W, T, {})), dt, W, T, S);
     if (r.ev.includes('finish')) r.finishT = R.net ? r.time : t;   // online telt ieders eigen racetijd: zo staat op elk toestel dezelfde volgorde, en ze klopt met de tijden in de uitslag
     // sterren (free ride): elk toestel raapt zijn eigen sterren. Een ster geeft een scheutje boost; een hele sliert van 9 een volle boost.
-    if (r.isPlayer && R.stars.length && r.mode === 'race' && r.path === 0) {
+    if (r.isPlayer && R.stars.length && r.mode === 'race') {
       const reach = 1.5 + r.v * dt;
       for (const q of R.stars) {
-        if (q.got || Math.abs(q.s - r.s) > reach || Math.abs(q.d - r.d) > (q.big ? 3.2 : 1.9) || Math.abs(r.h - mogulH(W, 0, q.s, q.d) - q.up) > 2.8) continue;
+        if (q.got || q.path !== r.path || Math.abs(q.s - r.s) > reach || Math.abs(q.d - r.d) > (q.kristal ? 3.6 : q.big ? 3.2 : 1.9) || Math.abs(r.h - mogulH(W, r.path, q.s, q.d) - q.up) > (q.kristal ? 6 : 2.8)) continue;
         q.got = true; R.starN++; r.stars = R.starN; r.boost = Math.min(1, r.boost + T.starBoost); r.ev.push('star'); R.lastStar = q.i;
         if (q.big) { R.bigN = (R.bigN || 0) + 1; r.boost = 1; r.ev.push('bigstar'); continue; }   // grote ster aan de bosrand: volle boost, hoort bij geen sliert
         const n = R.lineN[q.line] = (R.lineN[q.line] || 0) + 1;

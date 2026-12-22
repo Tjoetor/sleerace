@@ -29,8 +29,8 @@ ok(!(await nieuwBtn(P)), 'nieuw toestel: geen vlagje NIEUW op de knop KAMPIOENSC
 await P.evaluate(() => document.querySelector('.hub .cup').click()); await P.waitForTimeout(200);
 let c = await cards(P);
 ok(c.length === 5 && !c[0].dicht && c[1].dicht && c[2].dicht && c[3].dicht && c[4].dicht, 'vijf bekers, alleen de eerste is open: ' + c.map((x) => (x.dicht ? 'dicht' : 'open')).join(' '));
-ok(c[1].txt.includes('Haal het podium in de Sneeuwbeker') && c[2].txt.includes('Haal het podium in de IJsbeker'), 'een dichte beker zegt hoe hij opengaat');
-ok(c[3].txt.includes('Haal het podium in de Zwarte Beker'), 'de Wereldbeker gaat open met een podium in de Zwarte Beker');
+ok(/Sneeuwberg/.test(c[1].txt) && /IJsberg/.test(c[2].txt), 'een dichte berg zegt hoe hij opengaat: ' + c[1].txt.replace(/\s+/g, ' ').slice(0, 120));
+ok(/Zwarte Berg/.test(c[3].txt), 'de Wereldberg gaat open met een podium op de Zwarte Berg');
 ok(c[4].txt.includes('0 van 24 sterren') && !c[4].txt.includes('Zwarte Muur'), 'de geheime beker toont de sterren en verklapt zijn pistes niet: ' + c[4].txt);
 ok(await fits(P, '#cupPop .card'), 'het bekerscherm past op 852x393 zonder schuiven');
 await P.evaluate(() => document.querySelector('#cups .cupCard.lock').click()); await P.waitForTimeout(150);
@@ -82,7 +82,7 @@ P = await device({ 'sleerace.beker': { cup: 'sneeuw', i: 3, pts: { [me]: 200 }, 
 ok((await P.textContent('#cupBar')).includes('Race 4 van 4'), 'lopende beker: race 4 van 4');
 await P.evaluate(() => { const g = window.__game; g.setAuto(true); g.start(); for (let i = 0; i < 60000 && g.state !== 'end'; i++) g.tick(1 / 120); for (let i = 0; i < 400; i++) g.tick(1 / 120); });
 await P.waitForSelector('#endScr:not(.hide)', { timeout: 20000 });
-ok((await P.textContent('#resPlace')).includes('GOUD') && (await P.textContent('#resPts')).includes('IJsbeker is nu open!'), 'eindscherm: ' + await P.textContent('#resPlace') + ' · ' + (await P.textContent('.cupWin')).replace(/\s+/g, ' '));
+ok((await P.textContent('#resPlace')).includes('GOUD') && (await P.textContent('#resPts')).includes('IJsberg is nu open!'), 'eindscherm: ' + await P.textContent('#resPlace') + ' · ' + (await P.textContent('.cupWin')).replace(/\s+/g, ' '));
 ok(await P.evaluate(() => { const c = document.querySelector('#endScr .card'), b = c.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 1; }), 'dat eindscherm past op 696x323');
 await P.click('#cupNext'); await P.waitForTimeout(300);
 ok(await nieuwBtn(P), 'terug op het startscherm: vlagje NIEUW op KAMPIOENSCHAP');
