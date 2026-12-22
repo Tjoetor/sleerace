@@ -221,7 +221,7 @@ export const nieuwePistes = () => {
         { len: 50, turn: 'recht', c: 'red' },
         ...splits({}, { a: { dier: [['pegel', 20], ['pegel', 32, { phase: 0.5 }]] } }),
         // 3. De kudde
-        { len: 160, turn: -20, c: 'red', slope: 0.34, hw: 9, dier: [['mammoet', 40, { d: -1.6 }], ['mammoet', 84, { d: 1.8, phase: 0.4 }], ['mammoet', 128, { d: 0, phase: 0.7 }]], pads: [[22, 0], [62, 0], [106, 0]], items: [146], warn: [[2, 0, t('DE HELE KUDDE!')]] },
+        { len: 160, turn: -20, c: 'red', slope: 0.34, hw: 9, dier: [['mammoet', 40, { d: -1.6 }], ['mammoet', 84, { d: 1.8, phase: 0.4 }], ['mammoet', 128, { d: 0, phase: 0.7 }]], pads: [[22, -1.6], [66, 1.8], [108, 0]], items: [146], warn: [[2, 0, t('DE HELE KUDDE!')]] },
         // 4. De storm brengt een lawine
         { len: 50, turn: 0, c: 'red', warn: [[2, 0, t('LAWINE!')]], pads: [[30, 0]] },
         { len: 120, turn: 75, c: 'red', bank: 0.42, zone: 'lawine', pads: [[62, 3.9]] },
@@ -229,7 +229,7 @@ export const nieuwePistes = () => {
         { len: 110, turn: -60, c: 'red', bank: 0.4, zone: 'lawine', pads: [[60, -3.9]], items: [80] },
         kuip({ len: 120, turn: -40, slope: 0.28, pads: [[40, -5], [88, -5]] }),
         veer(), val(120, 0.85),
-        { len: 120, turn: 45, c: 'red', slope: 0.34, hw: 8.5, dier: [['mammoet', 60, { d: 0, phase: 0.2 }], ['pegel', 96], ['pegel', 106, { phase: 0.5 }]], pads: [[28, 0], [84, 0]] },
+        { len: 120, turn: 45, c: 'red', slope: 0.34, hw: 8.5, bank: 0.35, dier: [['mammoet', 60, { d: 1, phase: 0.2 }], ['pegel', 96], ['pegel', 106, { phase: 0.5 }]], pads: [[40, 1], [84, 2]] },
         grote(t('OVER DE KUDDE!')), val(140, 1.05),
         { len: 100, turn: -10, c: 'red', dier: [['mammoet', 60, { d: 1 }]], pads: [[24, 0], [84, -3]], items: [90] },
         ...einde(),
@@ -287,7 +287,7 @@ export const nieuwePistes = () => {
         ...kabel('k2', -1, t('KIES JE KABEL!'), { turn: -20 }),
         { len: 50, turn: 'recht', c: 'red' },
         ...splits(),
-        kuip({ len: 130, turn: 75, slope: 0.28, pads: [[44, 5], [92, 5]], items: [110] }),
+        kuip({ len: 130, turn: 64, slope: 0.28, pads: [[44, 5], [92, 5]], items: [110] }),
         veer(), val(120, 0.85),
         bocht(-60, 100, { items: [30] }),
         ...kabel('k3', 1, t('HOOG BOVEN HET DAL!'), { turn: -15 }),
@@ -310,8 +310,8 @@ export const nieuwePistes = () => {
         mijn({ len: 120, turn: -45, bank: 0.3, pads: [[36, -3], [88, -3]], dier: [['kist', 60, { d: 2.4 }]], items: [106], warn: [[2, 0, t('DE MIJN IN!')]] }),
         rand(), val(90, 1.0),
         // 1. De eerste mijnkar
-        ...wissels('m1', 1, t('IN DE MIJNKAR!'), [[3, 0, 0], [3, 5, 0], [0, 8, 0], [0, 8, 0]], sporen(0)[0], sporen(1)[1], { turn: 20 }),
-        mijn({ len: 120, turn: 55, bank: 0.35, pads: [[60, 3.6]], dier: [['vleer', 30], ['vleer', 52, { phase: 0.4, kant: -1 }], ['vleer', 78, { phase: 0.7 }]], items: [100], warn: [[2, 0, t('VLEERMUIZEN!')]] }),
+        ...wissels('m1', 1, t('IN DE MIJNKAR!'), [[3, 0, 0], [3, 5, 0], [0, 8, 0], [0, 8, 0]], sporen(0)[0], sporen(1)[1], { turn: 20, pads: [[70, -3.2], [150, -3.2], [226, 3.2]] }),
+        mijn({ len: 120, turn: 55, bank: 0.35, pads: [[16, 0], [60, 3.6], [104, 3.6]], dier: [['vleer', 30], ['vleer', 52, { phase: 0.4, kant: -1 }], ['vleer', 78, { phase: 0.7 }]], items: [100], warn: [[2, 0, t('VLEERMUIZEN!')]] }),
         bocht(-60, 90),
         // 2. De lont brandt
         { len: 60, turn: 5, c: 'red', dier: [['dynamiet', 40, { d: -3 }]], pads: [[30, 2]], warn: [[2, 0, t('DE LONT BRANDT!')]] },
@@ -321,10 +321,10 @@ export const nieuwePistes = () => {
         ...splits(),
         ...wissels('m2', -1, t('HOOG OF LAAG?'), [[-3, 0, 0], [-3, 5, 0], [0, 8, 0], [0, 8, 0]], sporen(1)[0], sporen(0)[1], { turn: -30, zone: 'lawine' }),
         // 3. Dynamiet
-        mijn({ len: 130, turn: 60, bank: 0.35, zone: 'tunnel lawine', dier: [['dynamiet', 34, { d: -2 }], ['dynamiet', 64, { d: 2.6, phase: 0.5 }], ['dynamiet', 96, { d: -1, phase: 0.2 }]], pads: [[50, 3.6], [82, -3.6]], warn: [[2, 0, t('DYNAMIET!')]] }),
+        mijn({ len: 130, turn: 60, bank: 0.35, zone: 'tunnel lawine', dier: [['dynamiet', 34, { d: -2 }], ['dynamiet', 64, { d: 2.6, phase: 0.5 }], ['dynamiet', 96, { d: -1, phase: 0.2 }]], pads: [[50, -3.6], [80, 3.6]], warn: [[2, 0, t('DYNAMIET!')]] }),
         bocht(-75, 110, { items: [90] }),
         veer(), val(120, 0.9),
-        ...wissels('m3', 1, t('LAATSTE WISSEL!'), [[3, 0, 0], [3, 5, 0], [0, 8, 0], [0, 8, 0]], sporen(1)[0], sporen(1)[1], { turn: 35 }),
+        ...wissels('m3', 1, t('LAATSTE WISSEL!'), [[3, 0, 0], [3, 5, 0], [0, 8, 0], [0, 8, 0]], sporen(1)[0], sporen(1)[1], { turn: 35, pads: [[70, -3.2], [150, -3.2], [226, 3.2]] }),
         mijn({ len: 110, turn: -30, pads: [[30, 0], [80, -3]], dier: [['kist', 52, { d: 0 }], ['kist', 53, { d: -2 }], ['vleer', 74]] }),
         grote(t('HET DAGLICHT IN!')), val(140, 1.05),
         { len: 100, turn: 10, c: 'red', pads: [[20, -3], [60, 3]], items: [84] },
@@ -353,6 +353,7 @@ export const nieuwePistes = () => {
         { len: 50, turn: 'recht', c: 'red' },
         ...splits({}, { a: { dier: [['pion', 20, { d: -1 }], ['pion', 22, { d: 0 }], ['pion', 20, { d: 1 }]] }, c: { dier: [['duif', 24, { n: 5 }]] } }),
         // 4. Spitsuur: drie taxi's na elkaar
+        { len: 30, c: 'red', pads: [[14, 0]], hoop: [[24, 11, 0, 2.6]] },
         ...spring('taxi', [[-2.6], [2.6], [-2.6]], t('SPITSUUR!')), { len: 110, turn: -15, c: 'red', slope: 0.42, items: [90], pads: [[70, 3]] },
         { len: 70, c: 'red', slope: 0.4, trap: true },
         kuip({ len: 130, turn: 80, slope: 0.28, pads: [[44, 5], [92, 5]] }),
@@ -418,13 +419,13 @@ export const nieuwePistes = () => {
         rand(), val(110, 1.0),
         ...railstuk('kurk', 1, 20, t('GEBEDSVLAGGEN!')),
         { len: 50, turn: 'recht', c: 'red' },
-        ...splits({}, { a: { dier: [['yak', 24, { d: 0 }]] } }),
+        ...splits({}, { a: { dier: [['yak', 34, { d: 3.4 }]] } }),
         // 3. De lawine
         { len: 60, turn: -5, c: 'red', warn: [[2, 0, t('LAWINE!')]], pads: [[36, 0]] },
         { len: 120, turn: -65, c: 'red', bank: 0.42, zone: 'lawine', pads: [[62, -3.9]] },
         { len: 110, turn: 70, c: 'red', bank: 0.42, zone: 'lawine', dier: [['yak', 40, { d: -3 }]], pads: [[62, 3.9]] },
         { len: 36, c: 'red', slope: 0, jump: 30, gap: 14, zone: 'lawine', pads: [[8, 0]] }, val(120, 1.05, { zone: 'lawine' }),
-        { len: 110, turn: -45, c: 'red', bank: 0.35, zone: 'lawine', dier: [['yak', 50, { d: 2.6 }], ['yak', 84, { d: -2.6 }]], pads: [[66, -3.9]], items: [98] },
+        { len: 110, turn: -45, c: 'red', bank: 0.35, zone: 'lawine', dier: [['yak', 40, { d: 2.8 }], ['yak', 92, { d: 2.2 }]], pads: [[66, -3.9]], items: [104] },
         veer(), val(120, 0.85),
         bocht(55, 100, { items: [80] }),
         // 4. De smalle graat

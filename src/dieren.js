@@ -62,14 +62,14 @@ export const SOORTEN = {
   pion: { r: 0.3, l: 0.3, h: 0.8, raak: 'licht', gedrag: 'staat' },
   stuitbal: { r: 0.95, l: 0.95, h: 1.8, raak: 'stuiter', gedrag: 'stuit', v: 5.5 },                  // een reuzenstuiterbal: hoog genoeg gesprongen, dan rij je eronderdoor
   robot: { r: 0.7, l: 0.6, h: 1.7, raak: 'zacht', gedrag: 'steek', period: 9 },
-  speeltrein: { r: 0.95, l: 0.85, h: 1.9, raak: 'zwaar', gedrag: 'kudde', n: 5, v: 5.5, gat: 13, tussen: 2.7, langs: true },   // locomotief en wagons, dwars over de piste
+  speeltrein: { r: 0.9, l: 0.8, h: 1.9, raak: 'zacht', gedrag: 'kudde', n: 4, v: 4.6, gat: 17, tussen: 2.7, langs: true },   // locomotief en wagons, dwars over de piste
   blok: { r: 0.75, l: 0.75, h: 1.4, raak: 'zacht', gedrag: 'staat' },
   donder: { r: 1.0, l: 0.9, h: 9, raak: 'zacht', gedrag: 'straal', period: 3 },                       // onweerswolk: om de drie tellen een bliksem
   pinguin: { r: 0.42, l: 0.42, h: 1.0, raak: 'licht', gedrag: 'slang', n: 14, v: 20, len: 146, tussen: 1.5, zwaai: 1.4, golf: 22, breed: 9 },   // een kolonie die op haar buik meeglijdt
   zeehond: { r: 0.8, l: 0.7, h: 0.9, raak: 'stuiter', gedrag: 'staat' },
   orka: { r: 1.2, l: 1.3, h: 1.6, raak: 'zwaar', gedrag: 'boog', period: 5, hoog: 6 },                // springt in een boog over de baan
-  mammoet: { r: 0.1, l: 0.1, h: 0, raak: 'geen', gedrag: 'stap', period: 9, uitw: 1.3, poten: 2.5 },  // stapt traag heen en weer: tussen de poten is er plaats
-  poot: { r: 0.6, l: 0.75, h: 9, raak: 'zwaar', gedrag: 'stap', period: 9, uitw: 1.3 },
+  mammoet: { r: 0.1, l: 0.1, h: 0, raak: 'geen', gedrag: 'stap', period: 10, uitw: 1.1, poten: 3.1 },  // stapt traag heen en weer: tussen de poten is er plaats
+  poot: { r: 0.55, l: 0.7, h: 9, raak: 'zwaar', gedrag: 'stap', period: 10, uitw: 1.1 },
   pegel: { r: 0.5, l: 0.5, h: 1.6, raak: 'licht', gedrag: 'val', period: 3.6 },
   kist: { r: 0.6, l: 0.6, h: 1.1, raak: 'zacht', gedrag: 'staat' },
   vleer: { r: 0.6, l: 0.5, h: 2.4, raak: 'licht', gedrag: 'waai', v: 6.5 },
