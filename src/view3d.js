@@ -12,6 +12,7 @@ import { DS, bankY, bankYi, reliefH, mogulH, pipeH, railAt } from './track.js';
 import { buildProps } from './props.js';
 import { dierenBeeld } from './dieren3d.js';
 import { kicksBeeld } from './kicks3d.js';
+import { stuntsBeeld } from './stunts3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
 import { T } from './tune.js';
@@ -267,7 +268,8 @@ export function* bouwView(canvas, W, bezig = {}) {
   // In het alfakanaal zitten de holtes: die worden iets donkerder en blauwer, zoals schaduw tussen sneeuwklontjes.
   const DETAIL = THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `vec4 dA = texture2D( normalMap, vNormalMapUv ), dB = DETAIL_MACRO > 0.0 ? texture2D( normalMap, vNormalMapUv * 0.143 + 0.37 ) : vec4(0.5, 0.5, 1.0, 1.0);
       vec3 mapN = vec3((dA.xy * 2.0 - 1.0) + (dB.xy * 2.0 - 1.0) * DETAIL_MACRO, 1.0);
-      { float cav = mix(1.0, dA.a, DETAIL_CAV) * mix(1.0, dB.a, DETAIL_CAV * 0.6 * step(0.001, DETAIL_MACRO)); diffuseColor.rgb *= mix(vec3(0.66, 0.76, 1.0), vec3(1.0), cav); }`);
+      { float cav = mix(1.0, dA.a, DETAIL_CAV) * mix(1.0, dB.a, DETAIL_CAV * 0.6 * step(0.001, DETAIL_MACRO)); diffuseColor.rgb *= mix(HOLTE, vec3(1.0), cav); }`);
+  const WARM = !!(W.wereld && W.wereld.warm), HOLTE = WARM ? 'vec3(0.86, 0.68, 0.5)' : 'vec3(0.66, 0.76, 1.0)', KOM = WARM ? 'vec3(0.93, 0.8, 0.66)' : 'vec3(0.8, 0.87, 1.0)';   // zand: de schaduw in een kuiltje is bruin, niet blauw
   if (DETAIL === THREE.ShaderChunk.normal_fragment_maps) console.warn('detail: normaalkaart-stuk niet gevonden');
   // Diepsneeuw (16 dec, Andy: "die diepsneeuw van de still"): de poederkom krijgt windgevormde duinen. Een aparte kaart (assets/art/duin_n.webp, tools3d/duin.py)
   // wordt in wereldmaten gelezen op twee schalen (23 m en 57 m per tegel, de tweede gedraaid), bovenop de echte golving van de kom. De korrel blijft fijn en zwak:
@@ -277,11 +279,11 @@ export function* bouwView(canvas, W, bezig = {}) {
   const DETAIL_DUNE = THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `vec4 dA = texture2D( normalMap, vNormalMapUv ), d1 = texture2D( uDune, vGW.xz / 23.0 ), d2 = texture2D( uDune, vGW.zx / 57.0 + 0.37 );
       float dNear = smoothstep(60.0, 12.0, length(vViewPosition));
       vec3 mapN = vec3((dA.xy * 2.0 - 1.0) * 0.16 * dNear + ((d1.xy * 2.0 - 1.0) * 0.75 + (d2.yx * 2.0 - 1.0)) * DUNE_K, 1.0);
-      { float hh = d1.a * 0.4 + d2.a * 0.6; diffuseColor.rgb *= mix(vec3(0.8, 0.87, 1.0), vec3(1.0, 0.99, 0.97), smoothstep(0.2, 0.75, hh)); }`);
+      { float hh = d1.a * 0.4 + d2.a * 0.6; diffuseColor.rgb *= mix(KOM, vec3(1.0, 0.99, 0.97), smoothstep(0.2, 0.75, hh)); }`);
   function sparkle(mat, amount, det = null) {
     mat.onBeforeCompile = (sh) => {
-      if (det && det.dune) { sh.uniforms.uDune = DUNE; sh.fragmentShader = 'uniform sampler2D uDune;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', DETAIL_DUNE.replace(/DUNE_K/g, det.dune.toFixed(2))); }
-      else if (det) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', DETAIL.replace(/DETAIL_MACRO/g, det.macro.toFixed(2)).replace(/DETAIL_CAV/g, det.cav.toFixed(2)));
+      if (det && det.dune) { sh.uniforms.uDune = DUNE; sh.fragmentShader = 'uniform sampler2D uDune;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', DETAIL_DUNE.replace(/DUNE_K/g, det.dune.toFixed(2)).replace('KOM', KOM)); }
+      else if (det) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', DETAIL.replace(/DETAIL_MACRO/g, det.macro.toFixed(2)).replace(/DETAIL_CAV/g, det.cav.toFixed(2)).replace('HOLTE', HOLTE));
       sh.uniforms.uGlL = GLINT.sun; sh.uniforms.uGlHead = GLINT.head; sh.uniforms.uGlK = GLINT.k;
       sh.vertexShader = 'varying vec3 vGW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = 'varying vec3 vGW; uniform vec3 uGlL; uniform float uGlHead, uGlK;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `{
@@ -299,7 +301,7 @@ export function* bouwView(canvas, W, bezig = {}) {
         } }
       #include <opaque_fragment>`);
     };
-    mat.customProgramCacheKey = () => 'glinster' + amount + (det ? 'd' + det.macro + '_' + det.cav + (det.dune ? 'duin' + det.dune : '') : '');
+    mat.customProgramCacheKey = () => (WARM ? 'zand' : '') + 'glinster' + amount + (det ? 'd' + det.macro + '_' + det.cav + (det.dune ? 'duin' + det.dune : '') : '');
   }
   // verre hellingen: bos als vlekjes bomen in de sneeuw, in plaats van een egaal donker vlak
   const dapple = canvasTex(256, 256, (g, w, h) => {
@@ -309,15 +311,16 @@ export function* bouwView(canvas, W, bezig = {}) {
   }, { srgb: false, k: 'dapple' });
   dapple.repeat.set(17 / 320, 17 / 320);
   const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map: dapple });
+  farMat.customProgramCacheKey = () => 'ver' + WARM;   // zand en sneeuw krijgen elk hun eigen shader, ook als je van wereld wisselt
   farMat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `#include <color_fragment>
       { vec4 dp = texture2D(map, vMapUv); float fo = 1.0 - smoothstep(0.3, 0.8, diffuseColor.r);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 1.0), fo * dp.r * 0.7);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${WARM ? 'vec3(0.72, 0.42, 0.2)' : 'vec3(0.93, 0.96, 1.0)'}, fo * dp.r * 0.7);
         diffuseColor.rgb *= 0.9 + 0.1 * texture2D(map, vMapUv * 0.145 + 0.4).g; }`);
   };
   const C = (hex) => new THREE.Color(hex);
   const COL = { snow: C(0xf6faff), snowLo: C(0xdbe7f6), under: C(0xc4d3e6), rock: C(0x5d6677), rock2: C(0x7b7f88), forest: C(0x2c4a40), forestFar: C(0x22423d), piste: C(0xffffff), field: C(0xeef4fb) };
-  toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : [COL.snow, COL.snowLo];   // losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen
+  toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : [COL.snow, COL.snowLo]; if (W.wereld && W.wereld.kl.piste) pisteMat.color.copy(COL.piste);   // losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen
     // de Toverberg: maanstof of suikerglazuur in plaats van sneeuw
   const tmpC = new THREE.Color(), _rk = new THREE.Color();
 
@@ -735,7 +738,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   })();
   const obstacleSpots = [], treeLod = [], lichtBomen = [];   // lichtBomen: vlak naast de piste, krijgen op Kerstnacht lampjes
   {
-    const r = rng(3), near = [], far = [], s = {}, step = 6.2, stepF = 8.6, HERO_E = 30;
+    const DICHT = (W.wereld && W.wereld.dicht) || 1, r = rng(3), near = [], far = [], s = {}, step = 6.2, stepF = 8.6, HERO_E = 30;
     // free ride: rond elke chalet naast de kom een open plek met een inham bergop, zodat je hem van ver ziet staan (een doel in free ride, vrij.js)
     const open = [];
     if (W.free) for (const c of W.chalets) { if (c.vast) continue; const pt = (sAt) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = c.side < 0 ? F0.wl - c.off : F0.wr + c.off; return [F0.x + Math.cos(F0.th) * d, F0.z + Math.sin(F0.th) * d]; }; open.push([pt(c.s), pt(c.s - 45)]); }
@@ -745,14 +748,14 @@ export function* bouwView(canvas, W, bezig = {}) {
       const px = x + (r() - 0.5) * step * 0.95, pz = z + (r() - 0.5) * step * 0.95, pick = r(), sc = 0.7 + r() * 0.8, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
       if (offAxis(px, pz) > 120 || inOpen(px, pz) || inArena(px, pz)) continue;
       surface(px, pz, s); if (s.e > HERO_E || s.e < 4.8 || s.cliff > 0.02 || inRavine(px, pz, 4)) continue;
-      if (pick > (forestMask(px, pz) * 0.8 + 0.08) * (s.e < 11 ? 0.3 : 1)) continue;
+      if (pick > (forestMask(px, pz) * 0.8 + 0.08) * (s.e < 11 ? 0.3 : 1) * DICHT) continue;
       near.push([px, s.h - 0.3, pz, sc * (s.e < 11 ? 0.8 : 1), rot, tone]); if (W.mood === 'kerst' && s.e < 17) lichtBomen.push(near[near.length - 1]);
     }
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += stepF) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += stepF) {
       const px = x + (r() - 0.5) * stepF, pz = z + (r() - 0.5) * stepF, pick = r(), sc = 0.75 + r() * 0.85, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
       if (offAxis(px, pz) > CORR - 14 || inOpen(px, pz) || inArena(px, pz)) continue;
       surface(px, pz, s); if (s.e <= HERO_E || s.cliff > 0.02 || inRavine(px, pz, 4)) continue;
-      if (pick > forestMask(px, pz) * 0.9 + 0.05) continue;
+      if (pick > (forestMask(px, pz) * 0.9 + 0.05) * DICHT) continue;
       far.push([px, s.h - 0.3, pz, sc, rot, tone]);
     }
     const pisteTrees = [], freeTrees = [];
@@ -1162,7 +1165,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       }
     }
   }
-  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY }), kicksTik = kicksBeeld({ THREE, W, scene, F });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
+  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
   for (const q of W.rails || []) {
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1190,14 +1193,14 @@ export function* bouwView(canvas, W, bezig = {}) {
     const P = W.paths[zn.path];
     for (let s = zn.s0; s < zn.s1; s += 4) {
       P.at(s + 2, F); const mid = (F.wl + F.wr) / 2, w = F.wr - F.wl - 0.3;
-      strip(P, s + 2, mid, w, 4.2, 0.22, 0xe3ecf7);
-      for (let k = 0; k < 4; k++) { const lump = strip(P, s + 0.6 + k, mid + ((k * 37 + s * 13) % 100 / 100 - 0.5) * (w - 1.2), 0.9 + (k % 2) * 0.5, 1.1, 0.5 + (k % 3) * 0.12, 0xf7fbff); lump.rotation.y += k * 0.7; }
+      strip(P, s + 2, mid, w, 4.2, 0.22, W.wereld ? LOS[1].getHex() : 0xe3ecf7);
+      for (let k = 0; k < 4; k++) { const lump = strip(P, s + 0.6 + k, mid + ((k * 37 + s * 13) % 100 / 100 - 0.5) * (w - 1.2), 0.9 + (k % 2) * 0.5, 1.1, 0.5 + (k % 3) * 0.12, W.wereld ? LOS[0].getHex() : 0xf7fbff); lump.rotation.y += k * 0.7; }
     }
   }
   // sneeuwhopen (22 dec): zachte bergen losse sneeuw, en in een kuip de losse sneeuw hoog tegen de buitenwand. Eén geometrie voor de hele piste.
   // De slee botst er niet op maar zakt erin. Een oranje paaltje op de kop, zoals op een echte piste, maakt hem van ver zichtbaar.
   if (W.hopen && W.hopen.length) {
-    const POEL = { modder: 0x5b3a1e }, pos = [], col = [], uv = [], idx = [], NX = 8, hash = (a, b) => { const q = Math.sin(a * 12.99 + b * 78.23) * 43758.5453; return q - Math.floor(q); };
+    const POEL = { modder: 0x5b3a1e, drijfzand: 0x8a5a2c }, pos = [], col = [], uv = [], idx = [], NX = 8, hash = (a, b) => { const q = Math.sin(a * 12.99 + b * 78.23) * 43758.5453; return q - Math.floor(q); };
     const paal = new THREE.BoxGeometry(0.13, 2.1, 0.13), vlag = new THREE.BoxGeometry(0.07, 0.42, 0.7), oranje = lam(0xff6a13), donker = lam(0x23262e);
     for (const z of W.hopen) {
       const L = z.s1 - z.s0, ns = Math.max(6, Math.round(L / 1.1)), poel = POEL[z.soort], H = poel ? 0.13 : z.wal ? 0.62 : 0.95, b0 = pos.length / 3, buiten = Math.sign(z.d);
@@ -1229,7 +1232,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 2.2, 0.4), [woodD, woodD, woodD, woodD, label(text, bg), label(text, bg)]);
     b.position.y = 6.4; b.castShadow = true; g.add(b);
     if (bw < w) { const q = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, 0.35), woodD); q.position.y = 7.2; g.add(q); }
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.35, 0.9), lam(0xf7fbff)); cap.position.y = 7.65; g.add(cap);   // sneeuw op de balk
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.35, 0.9), lam(W.wereld ? LOS[0].getHex() : 0xf7fbff)); cap.position.y = 7.65; g.add(cap);   // sneeuw op de balk
     g.position.set(F.x + Math.cos(F.th) * (F.wl + F.wr) / 2, F.y, F.z + Math.sin(F.th) * (F.wl + F.wr) / 2); g.rotation.y = -F.th; scene.add(g);
   };
   if (!W.arena) { gate(W.sGate, t('START'), '#2f7de1'); gate(W.sFinish, 'FINISH', '#16181d'); }
@@ -1751,7 +1754,8 @@ export function* bouwView(canvas, W, bezig = {}) {
   }));
   pMesh.frustumCulled = false; pMesh.renderOrder = 2; scene.add(pMesh);
   if (W.night) { puffU.uLit.value.setRGB(0.62, 0.68, 0.85); puffU.uShade.value.setRGB(0.22, 0.27, 0.42); }   // 's nachts: alleen wat de koplamp raakt is licht
-  let pi = 0, puffMul = 1;
+  if (W.wereld && W.wereld.stof && !W.night) { puffU.uLit.value.setRGB(...W.wereld.stof[0]); puffU.uShade.value.setRGB(...W.wereld.stof[1]); }   // stofwolken in plaats van poedersneeuw
+  let pi = 0, puffMul = 1, wasNat = false;
   // kind: 0 = brokjes (klein, vallen terug), 1 = poederwolk (groeit, blijft hangen)
   // kind 2 = een handvol brokjes (diepsneeuw): vliegt uiteen en valt terug; al = dekking
   function spray(x, y, z, vx, vy, vz, kind = 0, big = 1, al = 1, lk = 1) {
@@ -2370,7 +2374,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (let i = 0; i < N * 3; i++) pos[i] = rr() * B;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uB: { value: B }, uSun: { value: sunDir }, uNight: { value: W.night ? 1 : W.mood === 'japan' ? 2 : W.mood === 'vulkaan' ? 3 : 0 }, uPx: { value: 1 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uT: { value: 0 }, uB: { value: B }, uSun: { value: sunDir }, uNight: { value: WARM ? 0 : W.night ? 1 : W.mood === 'japan' ? 2 : W.mood === 'vulkaan' ? 3 : 0 }, uPx: { value: 1 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `uniform float uT, uB, uNight, uPx, uK; uniform vec3 uSun; varying float vA; varying vec3 vC;
         void main(){ vec3 s = position / uB, drift = uNight > 2.5 ? vec3(sin(uT * 0.9 + s.x * 13.0) * 0.3, 0.9 + s.y * 0.7, 0.2) : uNight > 1.5 ? vec3(0.7 + sin(uT * 0.8 + s.z * 9.0) * 0.6, -0.55 - s.y * 0.3, 0.3 + cos(uT * 0.6 + s.x * 7.0) * 0.4) : uNight > 0.5 ? vec3(sin(uT * 0.7 + s.x * 9.0) * 0.4, -1.3 - s.y * 0.6, 0.3) : vec3(0.35 + sin(uT * 0.3 + s.z * 7.0) * 0.25, -0.12 + sin(uT * 0.5 + s.x * 11.0) * 0.12, 0.2);
           vec3 w = mod(position + drift * uT - cameraPosition + uB * 0.5, uB) + cameraPosition - uB * 0.5;
@@ -2475,7 +2479,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (o.ropes) for (const m of o.ropes) m.visible = !on;
   }
   function render(R, dt, stil) {
-    props.update(R, dt); if (toverTik) toverTik(R.t || 0); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera);
+    props.update(R, dt); if (toverTik) toverTik(R.t || 0); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt);
+    if (W.water.length) { const nat = W.water.some((z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
       if (tag) tag.textContent = ''; if (sub) sub.textContent = sub.textContent.replace(/ · grijs prototype.*$/i, ''); if (tips) tips.innerHTML = tips.innerHTML.replace('pak een gele blok', 'pak een sneeuwvlok');

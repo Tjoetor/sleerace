@@ -542,7 +542,7 @@ function pil(html) { const e = $('resPrijs'); if (e.classList.contains('hide')) 
 const dagTel = DAG.createTeller(); let raket = false, dagNieuw = [];
 function dagEv(ev) {
   const klaar = dagTel.ev(ev); if (klaar) { hud.klein(t('OPDRACHT KLAAR!'), 1.6, 'go'); snd.ev('starline'); }
-  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'avEnd' ? W.jager : '';
+  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' ? player.dierS : ev === 'avEnd' ? W.jager : '';
   if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
 }
 function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.draaien() ? radSvg() + t('DRAAI AAN HET RAD') : radSvg(true) + t('OPDRACHT KLAAR!'); }
@@ -1158,8 +1158,9 @@ let kontoOpen = () => {}, kontoPaint = null;
   }); }
 
 // in een gewone race zeggen het beeld en het geluid genoeg: hier komt geen tekst meer bij
-const VELTXT = { varken: 'KNOR!' };   // wat er staat als je op een levende trampoline springt
-const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken: 'KNOR!', bus: 'KLETTER!', pop: 'ZOEF!', mais: 'KRAAK!' };
+const VELTXT = { varken: 'KNOR!', kroko: 'HAP!' };   // wat er staat als je op een levende trampoline springt
+const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken: 'KNOR!', bus: 'KLETTER!', pop: 'ZOEF!', mais: 'KRAAK!',
+  cactus: 'AU!', tuimel: 'RITSEL!', mummie: 'BOEHOE!', schorp: 'PRIK!', gier: 'KRAAA!', kokos: 'TOK!', clown: 'TOET!', spiegel: 'RINKEL!', blik: 'KLETTER!' };
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
 const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
 const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
@@ -1422,6 +1423,15 @@ function tick(dt) {
       else if (ev === 'rakel') hud.klein(t('RAKELINGS!'), 0.8, 'go');
       else if (ev === 'rakel2') hud.banner(t('RAKELINGS!'), 0.8, 'go', t('je boost laadt op'));
       else if (ev === 'dier' || ev === 'beuk') { snd.ev('dier:' + player.dierS); if (ev === 'beuk') hud.klein(t('ERDOOR!'), 0.8, 'go'); else hud.klein(t(DIERTXT[player.dierS] || 'BOTS!'), 0.9, 'crash'); }
+      // de eigen kicks van de Woestijn en de Kermis (stunts.js)
+      else if (ev === 'surf') { hud.banner(player.surfN > 1 ? t('SURF x{0}!', player.surfN) : t('SURF!'), 0.8, 'go'); if (player.surfN > 2 && view.kick) view.kick(); }
+      else if (ev === 'plof') hud.klein(t('PLOF!'), 0.8, 'crash');
+      else if (ev === 'brug') hud.klein(t('GOED GEZIEN!'), 1, 'go');
+      else if (ev === 'wissel') hud.klein(t(player.wisselK ? 'NAAR RECHTS!' : 'NAAR LINKS!'), 0.8, 'go');
+      else if (ev === 'kar') { hud.banner(t('BOEM! EEN KARRETJE'), 1.1, 'crash'); view.kick && view.kick(); }
+      else if (ev === 'stuiter') hud.klein(t('BOTS!'), 0.7, 'crash');
+      else if (ev === 'nat') hud.klein(t('NAT!'), 0.9, 'crash');
+      else if (ev === 'pluk') hud.klein(t('BALLONNEN!'), 0.8, 'go');
       else if (ev === 'geheim') { const nieuw = !auto && geheimVind(PISTE); snd.ev('starline'); hud.banner(t('GEHEIME WEG!'), 1.6, 'go', nieuw ? t('nieuw gevonden') : ''); }
       else if (ev === 'railster') hud.klein('★ ' + player.railN, 0.6, 'go');
       else if (ev === 'railtop') hud.banner(t('PERFECTE RAIL!'), 1.1, 'go', t('dubbele boost'));
@@ -1470,8 +1480,8 @@ function tick(dt) {
   }
   R.out.length = 0;
   // Sneeuwstorm en een lawine die naar je toe rolt kunnen ook van een ander toestel komen, buiten de simulatiestap om: daarom op de toestand letten, niet op een event.
-  const stormOn = player.storm > 0, inc = R.balls.some((b) => b.kind === 2 && b.tg === player.id);
-  if (state === 'race' && stormOn && !stormWas) { hud.banner(t('SNEEUWSTORM!'), 1.2, 'crash'); snd.ev('storm'); }
+  const stormOn = player.storm > 0, ZAND = !!(W.wereld && W.wereld.warm), inc = R.balls.some((b) => b.kind === 2 && b.tg === player.id);
+  if (state === 'race' && stormOn && !stormWas) { hud.banner(t(ZAND ? 'ZANDSTORM!' : 'SNEEUWSTORM!'), 1.2, 'crash'); snd.ev('storm'); }
   if (state === 'race' && inc && !incWas) { hud.banner(t('LAWINE KOMT!'), 1.6, 'crash'); snd.ev('incoming'); }
   stormWas = stormOn; incWas = inc;
 }

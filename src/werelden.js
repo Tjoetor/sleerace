@@ -2,8 +2,9 @@
 // de koker (schuur, piramide, ...) en het decor langs de piste. De pistes zelf staan in <wereld>pistes.js, wat er op de baan rondloopt in dieren.js.
 // track.js zet W.wereld = WERELDEN[mood]; toverdecor.js geeft de bouw hieraan door. Hier geen import van Three.js: dit bestand draait ook in de Node-tests.
 import { modellen } from './dieren3d.js';
+import { zetten, land, hek, toeval } from './wereldhulp.js';
+import { WOESTIJN } from './wereld-woestijn.js';
 
-const mix = (a, b, f) => a + (b - a) * f;
 
 // ---------- lucht ----------
 // L: haze, mist (dichtheid), hor/mid/zen (lucht van horizon tot boven), warm (gloed aan de kant van de zon), pano (tint van de Alpen, of null),
@@ -17,46 +18,11 @@ export function wereldLucht({ THREE, sky, scene, HAZE, sun, hemi, richting, sunD
   if (L.zon != null) sun.color.setHex(L.zon); if (L.zonK) sun.intensity *= L.zonK; if (L.hemi != null) hemi.color.setHex(L.hemi); if (L.grond != null) hemi.groundColor.setHex(L.grond); if (L.hemiK) hemi.intensity *= L.hemiK;
 }
 
-// ---------- hulpjes voor het decor ----------
-// hekken, huizen, dieren in de wei: alles als één geïnstantieerde mesh per vorm. lijst = [x, y, z, draai, schaal, kleur]
-const zetten = (THREE, scene, geo, mat, lijst, schaduw = true) => {
-  if (!lijst.length) return null; const im = new THREE.InstancedMesh(geo, mat, lijst.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-  lijst.forEach(([x, y, z, ry = 0, sc = 1, kl], i) => { Q.setFromAxisAngle(Y, ry); M.compose(V.set(x, y, z), Q, Array.isArray(sc) ? S.set(...sc) : S.setScalar(sc)); im.setMatrixAt(i, M); if (kl != null) im.setColorAt(i, c.setHex(kl)); });
-  im.castShadow = schaduw; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im;
-};
-const toeval = (zaad) => { let q = zaad; return () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; };
-// plekken in het land naast de piste: om de `stap` meter, `van` tot `tot` meter buiten de rand. Geeft [x, y, z, richting van de piste, kant, s].
-function land({ W, F, grond }, { stap, van, tot, zaad, los = 0.6 }) {
-  const P = W.main, r = toeval(zaad), uit = [];
-  for (let s = 40; s < W.sFinish + 40; s += stap * (1 - los / 2 + r() * los)) {
-    const kant = r() < 0.5 ? -1 : 1, w = van + r() * (tot - van); P.at(Math.min(s, P.len - 1), F); if ((kant < 0 ? F.eL : F.eR) === 1) continue;
-    const d = kant < 0 ? F.wl - w : F.wr + w, x = F.x + Math.cos(F.th) * d, z = F.z + Math.sin(F.th) * d, g = grond(x, z); if (g.e < van * 0.7 || g.cliff > 0.02) continue;   // niet op een andere lus van de piste of boven een afgrond
-    uit.push([x, g.h, z, F.th, kant, s, r()]);
-  }
-  return uit;
-}
-// een hek langs de piste: palen om de 5 m met twee latten ertussen
-function hek({ THREE, W, scene, F, bankY }, { hout, sneeuw, over = () => false }) {
-  const P = W.main, palen = [], latten = [], M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
-  for (const kant of [-1, 1]) {
-    let vorig = null;
-    for (let s = 4; s < P.len - 4; s += 5) {
-      P.at(s, F); const dicht = (kant < 0 ? F.eL : F.eR) !== 0 || over(s) || (s > W.sA - 110 && s < W.sB + 110 && kant < 0) || (W.gaps || []).some((g) => s > g.s0 - 8 && s < g.s1 + 8) || (W.tunnels || []).some((z) => z.path === 0 && s > z.s0 - 8 && s < z.s1 + 8);
-      if (dicht) { vorig = null; continue; } const rand = kant < 0 ? F.wl : F.wr, d = rand + kant * 1.7, p = [F.x + Math.cos(F.th) * d, F.y + bankY(F, rand), F.z + Math.sin(F.th) * d];
-      palen.push([p[0], p[1] - 0.4, p[2], -F.th]); if (vorig) latten.push([vorig, p]); vorig = p;
-    }
-  }
-  const pg = new THREE.BoxGeometry(0.18, 1.7, 0.18); pg.translate(0, 0.85, 0); zetten(THREE, scene, pg, new THREE.MeshLambertMaterial({ color: hout }), palen);
-  const lg = new THREE.BoxGeometry(1, 0.14, 0.07), im = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ color: sneeuw }), latten.length * 2);
-  latten.forEach(([a, b], i) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz); E.set(0, -Math.atan2(dz, dx), Math.asin(dy / L)); Q.setFromEuler(E); [0.55, 1.0].forEach((h, k) => im.setMatrixAt(i * 2 + k, M.compose(V.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + h, (a[2] + b[2]) / 2), Q, S.set(L, 1, 1)))); });
-  im.castShadow = true; im.frustumCulled = false; scene.add(im);
-}
-
 // planken met kieren waar het licht door valt: de binnenkant van een schuur
 const planken = (g, w, h) => { const r = toeval(5); for (let i = 0; i < 16; i++) { const k = 0.78 + r() * 0.35; g.fillStyle = `rgb(${134 * k | 0},${82 * k | 0},${42 * k | 0})`; g.fillRect(i * w / 16, 0, w / 16 + 1, h); g.fillStyle = 'rgba(40,20,8,0.75)'; g.fillRect(i * w / 16, 0, 3, h); if (r() < 0.3) { g.fillStyle = 'rgba(255,226,150,0.9)'; g.fillRect(i * w / 16 + 1, h * r() * 0.6, 2, h * 0.35); } g.fillStyle = 'rgba(60,30,12,0.5)'; g.fillRect(i * w / 16, h * r(), w / 16, 3); } };
 
 export const WERELDEN = {
-  woestijn: { kl: {}, lucht: { dag: {} } },
+  woestijn: WOESTIJN,
   // ------------------------------------------------------------------------------------------- Boerenberg
   boer: {
     kl: { snow: 0x93c95c, snowLo: 0x6fae45, under: 0x5b8f3c, rock: 0x7a7468, rock2: 0x948d7e, forest: 0x3f7a35, forestFar: 0x4b8a3e, field: 0xa5d468 },

@@ -7,6 +7,7 @@ const KEY = 'sleerace.stickers', PRIJS = 'sleerace.boekprijs';
 export const BLAD_PRIJS = 500;   // punten voor een volle bladzijde
 export const DIEREN = {
   boer: [['koe', 'Koe'], ['schaap', 'Schaap'], ['varken', 'Varken'], ['kip', 'Kip'], ['gans', 'Gans'], ['pop', 'Vogelverschrikker'], ['tractor', 'Tractor'], ['stier', 'Stier']],
+  woestijn: [['kameel', 'Kameel'], ['cactus', 'Cactus'], ['tuimel', 'Tuimelkruid'], ['koets', 'Postkoets'], ['mummie', 'Mummie'], ['schorp', 'Schorpioen'], ['gier', 'Gier'], ['kroko', 'Krokodil'], ['kokos', 'Kokosnoot'], ['steen', 'Reuzensteen']],
 };
 const lees = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
 const zet = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* geen opslag */ } };

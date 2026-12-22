@@ -2,7 +2,7 @@
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
 import { progress, railAt, DS, mogulH, shapedAt, pipeH } from './track.js';
 import { zetDier } from './dieren.js';
-import { DUIN, KAR, opStuk, duinLanding, wissel } from './stunts.js';
+import { BRUG, DUIN, KAR, opStuk, duinLanding, wissel } from './stunts.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
@@ -251,6 +251,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // bevroren meer (Noorderlicht): de slee heeft weinig grip en glijdt door de bocht
     r.onIce = false; if (W.ijs && W.ijs.length && r.path === 0 && !r.air) for (const z of W.ijs) if (r.s > z.s0 && r.s < z.s1) { r.onIce = true; break; }
     r.nat = r.path === 0 && !r.air && !!opStuk(W.water, r.s); if (r.nat && !r.ai) r.onIce = true;   // water: je drijft, dus wat minder grip
+    if (r.isPlayer && r.path === 0) { const z = opStuk(W.schijn, r.s); if (r.brugZ && !z && Math.abs(r.d - r.brugZ.banen[r.brugZ.echt]) < BRUG + 0.4) r.ev.push('brug'); r.brugZ = z; }   // de echte brug gekozen
     if (r.isPlayer && r.path === 0 && opStuk(W.zand, r.s)) r.storm = Math.max(r.storm || 0, 0.42);
 
     // powerslide: voet lang houden in de bocht laadt de boost; loslaten = boost

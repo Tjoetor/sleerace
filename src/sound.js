@@ -93,6 +93,9 @@ export function buildSounds(ctx, out) {
     raket: (t) => { burst(t, 'lowpass', 200, 5200, 1.3, 0.55, 0.9); tone(t, 'sawtooth', 60, 520, 1.1, 0.2); burst(t, 'lowpass', 700, 60, 0.5, 0.5, 0.8); },
     bevries: (t) => notes(t, 'sine', [2637, 1976, 1318], 0.05, 0.25, 0.13), raakflits: (t) => { burst(t, 'highpass', 2000, 8000, 0.12, 0.3, 0.6); },
     // kicks en dieren (22 dec)
+    duik: (t) => tone(t, 'sine', 700, 240, 0.25, 0.12), surf: (t) => { burst(t, 'bandpass', 500, 3600, 0.45, 0.32, 1.1); notes(t, 'triangle', [G5, C6, E6], 0.05, 0.16, 0.12); }, plof: (t) => burst(t, 'lowpass', 700, 90, 0.3, 0.42, 0.7),
+    brug: (t) => notes(t, 'triangle', [E5, G5, C6], 0.06, 0.16, 0.12), wissel: (t) => { burst(t, 'bandpass', 3200, 1600, 0.08, 0.36, 3); tone(t + 0.05, 'square', 240, 480, 0.12, 0.1); }, kar: (t) => { burst(t, 'lowpass', 1800, 70, 0.5, 0.6, 0.8); notes(t, 'square', [330, 247, 185], 0.07, 0.16, 0.12); },
+    stuiter: (t) => { tone(t, 'sine', 180, 420, 0.16, 0.3); tone(t + 0.05, 'square', 140, 90, 0.12, 0.1); }, nat: (t) => { burst(t, 'bandpass', 1400, 500, 0.4, 0.4, 0.8); burst(t + 0.08, 'highpass', 3000, 1600, 0.35, 0.18, 0.6); }, pluk: (t) => { for (const [d, f] of [[0, 900], [0.06, 1200], [0.12, 1600]]) { burst(t + d, 'highpass', 1800, 900, 0.05, 0.36, 0.7); tone(t + d, 'sine', f, f * 1.4, 0.1, 0.1); } },
     ko: (t) => { burst(t, 'lowpass', 1400, 60, 0.6, 0.6, 0.8); tone(t, 'sine', 120, 38, 0.5, 0.4); notes(t + 0.12, 'square', [C5, G5, C6], 0.07, 0.2, 0.12); },
     wraak: (t) => { burst(t, 'lowpass', 1600, 60, 0.7, 0.6, 0.8); notes(t + 0.08, 'sawtooth', [392, C5, E5, G5, C6], 0.06, 0.24, 0.1); },
     ko3: (t) => notes(t, 'square', [C5, E5, G5, C6, G5, C6, E6, G6], 0.06, 0.2, 0.12),
@@ -106,6 +109,14 @@ export function buildSounds(ctx, out) {
     'dier:gans': (t) => { for (const d of [0, 0.2, 0.36]) syl(t + d, 0.13, [520, 400], ['a', 'o'], 0.42); }, 'dier:kip': (t) => { for (const [d, f] of [[0, 700], [0.12, 720], [0.24, 1050]]) syl(t + d, 0.09, [f, f * 0.8], ['o', 'a'], 0.36); },
     'dier:varken': (t) => { for (const d of [0, 0.19]) { syl(t + d, 0.15, [150, 118], ['o', 'e'], 0.42); burst(t + d, 'bandpass', 420, 300, 0.14, 0.22, 2.4); } },
     'dier:bus': (t) => notes(t, 'triangle', [1240, 930, 1480, 830], 0.05, 0.22, 0.14), 'dier:hooi': (t) => burst(t, 'bandpass', 2600, 700, 0.35, 0.36, 0.6), 'dier:baal': (t) => burst(t, 'bandpass', 2200, 500, 0.4, 0.4, 0.6), 'dier:mais': (t) => burst(t, 'highpass', 2600, 1500, 0.2, 0.26, 0.6),
+    // Woestijn
+    'dier:kameel': (t) => syl(t, 0.8, [150, 190, 130], ['e', 'o', 'e'], 0.6, 0.2), 'dier:cactus': (t) => { notes(t, 'square', [1500, 1900, 2300], 0.025, 0.05, 0.08); burst(t, 'bandpass', 1800, 700, 0.16, 0.3, 0.9); }, 'dier:tuimel': (t) => burst(t, 'highpass', 1800, 3600, 0.3, 0.26, 0.6),
+    'dier:mummie': (t) => syl(t, 0.9, [130, 160, 95], ['oe', 'o', 'oe'], 0.55, 0.2), 'dier:schorp': (t) => { for (const d of [0, 0.07, 0.14]) burst(t + d, 'highpass', 3600, 2600, 0.03, 0.3, 1.5); }, 'dier:gier': (t) => { for (const d of [0, 0.2]) syl(t + d, 0.17, [620, 460], ['a', 'e'], 0.42, 0.35); },
+    'dier:kokos': (t) => notes(t, 'sine', [420, 300], 0.07, 0.09, 0.34), 'dier:koets': (t) => { for (let i = 0; i < 7; i++) burst(t + i * 0.09, 'bandpass', 700, 400, 0.05, 0.34, 1.6); }, 'dier:kroko': (t) => { burst(t, 'bandpass', 700, 260, 0.1, 0.5, 1.2); burst(t + 0.13, 'bandpass', 900, 300, 0.12, 0.5, 1.2); },
+    'dier:deur': (t) => { burst(t, 'lowpass', 500, 60, 0.6, 0.6, 0.8); }, 'dier:rots': (t) => { burst(t, 'lowpass', 900, 70, 0.4, 0.55, 0.8); }, 'dier:steen': (t) => { burst(t, 'lowpass', 300, 40, 1.0, 0.7, 0.9); },
+    // Kermis
+    'dier:botsauto': (t) => { tone(t, 'square', 200, 150, 0.14, 0.12); burst(t, 'lowpass', 1200, 200, 0.14, 0.34, 0.8); }, 'dier:clown': (t) => { tone(t, 'sawtooth', 320, 300, 0.14, 0.14); tone(t + 0.17, 'sawtooth', 250, 230, 0.2, 0.14); }, 'dier:spiegel': (t) => { burst(t, 'highpass', 4200, 2600, 0.35, 0.34, 0.7); notes(t, 'triangle', [2637, 3136, 2349, 3520], 0.04, 0.14, 0.1); },
+    'dier:blik': (t) => notes(t, 'triangle', [1480, 1180, 1660, 990], 0.05, 0.18, 0.15), 'dier:stam': (t) => { tone(t, 'sine', 190, 110, 0.18, 0.4); burst(t, 'lowpass', 1100, 200, 0.2, 0.36, 0.8); }, 'dier:schip': (t) => { syl(t, 0.6, [120, 90], ['a', 'o'], 0.6, 0.4); burst(t, 'lowpass', 700, 70, 0.4, 0.5, 0.8); },
     'dier:tractor': (t) => { for (let i = 0; i < 9; i++) burst(t + i * 0.085, 'lowpass', 260, 90, 0.07, 0.36, 0.9); }, 'dier:pop': (t) => burst(t, 'bandpass', 900, 300, 0.25, 0.3, 0.8),
     ram: (t) => { burst(t, 'lowpass', 900, 120, 0.25, 0.5, 0.8); },
     pad: (t) => { tone(t, 'square', 520, 1560, 0.22, 0.1); burst(t, 'bandpass', 500, 4000, 0.35, 0.2, 1.2); },
