@@ -1,12 +1,14 @@
 // De Toverberg (22 dec): lucht, licht en decor van Kerstnacht, de Maanpiste, de Snoepberg en het Spookbos. view3d.js roept dit aan tijdens de bouw;
 // op een gewone piste gebeurt hier niets. Alles is geïnstantieerd of één puntenwolk, zodat een iPhone er weinig van merkt.
+import { wereldLucht } from './werelden.js';
+import { bankY } from './track.js';
 const MOODS = ['kerst', 'maan', 'snoep', 'spook'];
-export const isTover = (W) => MOODS.includes(W.mood);
+export const isTover = (W) => MOODS.includes(W.mood) || !!W.wereld;   // W.wereld: de werelden uit werelden.js (Boerenberg, ...)
 const LAMP = [0xff3b3b, 0xffc928, 0x3bff6a, 0x3aa0ff, 0xff6ad5];   // kerstlampjes
 
 // sneeuwkleuren van deze wereld (vóór het landschap gebouwd wordt)
 export function toverKleuren(W, COL) {
-  const z = { maan: { snow: 0x9da2ae, snowLo: 0x777d8b, under: 0x535864, rock: 0x4a4e59, rock2: 0x686c77, forest: 0x7c818d, forestFar: 0x7c818d, piste: 0xa4a9b6, field: 0x8c919c },
+  const z = W.wereld ? { ...W.wereld.kl, ...(W.wereld.klLicht || {})[W.licht] } : { maan: { snow: 0x9da2ae, snowLo: 0x777d8b, under: 0x535864, rock: 0x4a4e59, rock2: 0x686c77, forest: 0x7c818d, forestFar: 0x7c818d, piste: 0xa4a9b6, field: 0x8c919c },
     snoep: { snow: 0xffe3f1, snowLo: 0xffc6e0, under: 0xf7a8cf, rock: 0x8a5436, rock2: 0xa9704a, forest: 0x8fd8c4, forestFar: 0x9fe0cf, piste: 0xfff4fb, field: 0xffdcec } }[W.mood];
   if (z) for (const k in z) COL[k].setHex(z[k]);
 }
@@ -14,6 +16,7 @@ export function toverKleuren(W, COL) {
 // ---------- bomen ----------
 // limb en partsGeo komen uit view3d.js: buizen en een samengevoegde boom met vertexkleuren. Takken beginnen boven 3,4 m: je rijdt eronderdoor.
 export function toverBoom(THREE, W, { limb, partsGeo, rng }) {
+  if (W.wereld) return W.wereld.boom ? W.wereld.boom(THREE, { limb, partsGeo, rng }, W) : null;
   if (W.mood === 'snoep') return (seed) => {   // een lolly: wit stokje, een grote schijf met een draaikolk, en een kleinere erachter
     const r = rng(seed), parts = [], stok = () => [1, 0.97, 0.98];
     const lolly = (x, z, h, R, a, k1, k2) => {
@@ -48,6 +51,7 @@ export function toverBoom(THREE, W, { limb, partsGeo, rng }) {
 
 // ---------- lucht en licht ----------
 export function toverLucht({ THREE, W, scene, sky, HAZE, sun, hemi, sunDir, rng, richting }) {
+  if (W.wereld) { wereldLucht({ THREE, sky, scene, HAZE, sun, hemi, richting, sunDir }, W.wereld.lucht[W.licht] || W.wereld.lucht.dag); return; }
   const u = sky.material.uniforms, hor = (h) => { u.cHor.value = new THREE.Color(h); };
   const wereld = (soort, ver, dicht, berg) => { u.uWorld.value = soort; u.uLmAz.value = richting - 0.12; u.cVer.value.setHex(ver); u.cDicht.value.setHex(dicht); if (berg != null) u.cBerg.value.setHex(berg); };
   if (W.mood === 'snoep') {   // suikerspin: munt boven, roze onder, en voor je uit een berg van aardbeienijs met slagroom
@@ -98,9 +102,10 @@ function maan(THREE, az) {
 
 // ---------- decor langs de piste ----------
 // plekken = punten naast de piste [x, y, z, richting, kant (0 links, 1 rechts), s]; bomen = sparren vlak naast de piste. Geeft een functie tik(t) terug die elk beeld loopt.
-export function toverDecor({ THREE, W, scene, lam, inst, plekken, bomen, F }) {
+export function toverDecor({ THREE, W, scene, lam, inst, plekken, bomen, F, grond }) {
   const tikken = [], P = W.main, plek = (s, d, h = 0) => { P.at(s, F); return [F.x + Math.cos(F.th) * d, F.y + h, F.z + Math.sin(F.th) * d]; };
   const zet = (m, s, d, h = 0, draai = 0) => { const p = plek(s, d, h); m.position.set(p[0], p[1], p[2]); m.rotation.y = -F.th + draai; m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(m); return m; };
+  if (W.wereld) { if (W.wereld.decor) W.wereld.decor({ THREE, W, scene, lam, inst, plekken, bomen, F, grond, bankY, zet, plek, tikken, doek, schijf, lichtjes }); return (t) => { for (const f of tikken) f(t); }; }
   if (W.mood === 'kerst') {
     // lichtslingers langs de hele piste, van paal tot paal, en lampjes in de bomen vlak ernaast: samen één puntenwolk
     const pos = [], kl = [], c = new THREE.Color(); let n = 0;

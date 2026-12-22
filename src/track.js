@@ -3,6 +3,10 @@
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 import { toverPistes } from './toverpistes.js';
 import { maakDier } from './dieren.js';
+import { WERELDEN } from './werelden.js';
+import { val, kuip, ketting, splits, wig } from './bouwstenen.js';
+import { geheimeWeg } from './geheim.js';
+import { boerPistes } from './boerpistes.js';
 
 export const DS = 2;          // afstand tussen samples (m)
 export const HW = 7;          // halve pistebreedte (m)
@@ -81,14 +85,14 @@ function build(segs, start) {
     if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
     // sneeuwhoop (22 dec, Andy: "in het begin kan je een tijdje gewoon loslaten"): een berg losse sneeuw op de baan [plek, lengte, zijwaarts, halve breedte].
     // Je botst er niet, maar je zakt erin en verliest vaart; met een boost knal je erdoor. In een kuip ligt de sneeuw vanzelf hoog tegen de buitenwand.
-    for (const [o, l, d, w] of g.hoop || []) hopen.push({ s0: s + o, s1: s + o + l, d, hw: w });
+    for (const [o, l, d, w, soort] of g.hoop || []) hopen.push({ s0: s + o, s1: s + o + l, d, hw: w, soort });   // soort 'modder': een vlakke poel in plaats van een berg sneeuw
     if ((g.goot || g.cave) && g.bank && Math.abs(g.turn || 0) >= 40) hopen.push({ s0: s + g.len * 0.15, s1: s + g.len - 4, d: -Math.sign(g.turn) * ((g.hw || HW) - 1.1), hw: 1.1, wal: true });
     for (const [o, d] of g.trees || []) trees.push({ s: s + o, d });
     for (const [o, d] of g.pins || []) pins.push({ s: s + o, d });   // sneeuwpoppen-bowling: vaste plekken
     if (g.reus != null) reus.push({ s: s + g.reus, d: 0 });
     for (const [soort, o, x] of g.dier || []) dieren.push(...maakDier(soort, s + o, x || {}, g.hw || HW));   // koeien, tractoren, ... (dieren.js)
     for (const o of g.items || []) items.push(s + o);
-    for (const [o, d, hw, soort] of g.pads || []) pads.push({ s: s + o, d, hw, soort });   // hw: een brede boostbalk (bowling: voor de reus)
+    for (const [o, d, hw, soort, vel] of g.pads || []) pads.push({ s: s + o, d, hw, soort, vel });   // hw: een brede boostbalk (bowling: voor de reus)
     for (const [o, d] of g.gates || []) gates.push({ s: s + o, d });
     for (const [o, d] of g.stars || []) stars.push({ s: s + o, d });
     for (const [o, d, text] of g.warn || []) signs.push({ s: s + o, d, text });
@@ -116,23 +120,6 @@ function build(segs, start) {
   return { path: p, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen };
 }
 
-// ---------------------------------------------------------------------------
-// Bouwstenen van de achtbaan (22 dec, Andy: "De Blauwe Boostbaan is sterk", "Doe alle pistes"). Elke piste houdt haar eigen karakter, maar krijgt grote vallen,
-// een rail, springveren en kettingen, en nergens nog meer dan een seconde of vijf waarin niets gebeurt (meten: test/tempo.mjs).
-// Let op: de baan moet altijd bergaf (naar -z) blijven lopen, liefst nooit meer dan ±70° opzij: het landschap errond rekent daarop.
-const val = (len, slope = 1.05, x = {}) => ({ len, c: 'black', slope, val: true, ...x });           // de zwaartekracht neemt het over: tot 150 km/u, en in de lucht stuur je
-const kuip = (g) => ({ goot: true, hw: 7.5, bank: 0.5, c: 'blue', slope: 0.22, ...g });              // hoge wanden: voluit erdoor, de losse sneeuw ligt hoog tegen de buitenwand
-const ketting = (len, c, slope, a = 3, x = {}) => ({ len, c, slope, pads: [[14, -a], [14 + (len - 34) / 2, a], [len - 20, -a]], ...x });   // drie platen om en om: elke volgende duwt harder
-// De splitsing van elke piste: de brede lus (rood). Er gebeurt van alles, maar de grote boost ligt links, op de moeilijke route. x = extra vlaggen op elk stuk.
-const splits = (x = {}, o = {}) => [
-  { len: 24, c: 'red', hw: 8.5, mark: 'forkA' },
-  { len: 60, turn: 50, c: 'red', hw: 8.5, bank: 0.3, pads: [[34, 5]] },
-  { len: 40, c: 'red', hw: 8.5, items: [20], ...(o.a || { hoop: [[24, 12, 0, 2.6]] }) },
-  { len: 100, turn: -100, c: 'red', hw: 8.5, bank: 0.4, pads: [[52, -5]], ...(o.b || {}) },
-  { len: 40, c: 'red', hw: 8.5, items: [16], ...(o.c || { gates: [[30, 0]] }) },
-  { len: 60, turn: 50, c: 'red', hw: 8.5, bank: 0.3, pads: [[30, 5]] },
-  { len: 24, c: 'red', hw: 8.5 }, { len: 40, c: 'blue', mark: 'forkB', items: [30] },
-].map((g) => ({ ...g, ...x }));
 
 // ---------------------------------------------------------------------------
 // Afdaling Kemahdhöhe -> Altenmarkt. Naam en grove route echt, bochten verzonnen.
@@ -450,6 +437,7 @@ const NACHT = [
   { len: 36, c: 'blue', slope: 0.12, warn: [[4, 3.5, t('PAK DE RAIL!')]] },
   { len: 160, turn: 40, c: 'red', slope: 0.45, bank: 0.2, items: [70], rail: [4, 148, [[-3, 0, 0], [-4, 4, 0], [0, 8, 0], [4, 7, 0], [1, 9, 0.5], [-2, 8, 1], [-3, 4, 1], [0, 2.4, 1]]] },
   { len: 40, c: 'red' },
+  { len: 50, c: 'red' },   // na de rail tijd om je weg te kiezen
   ...splits({}, { b: { trees: [[84, 3]] } }),
   { len: 90, turn: -60, c: 'black', trees: [[45, 0]], pads: [[62, -4]], items: [20] },
   { len: 44, c: 'red', slope: 0.03, pads: [[30, 0, 2.6, 'veer']], warn: [[2, -3, t('SPRINGVEER!')]] },
@@ -591,7 +579,8 @@ const MUUR = [
   { len: 64, turn: -100, c: 'black', slope: 0.15, cliff: 'R', pads: [[50, -3.6]] },
   // 5. De rail langs de rotswand
   { len: 40, c: 'blue', slope: 0.1, warn: [[4, -3.5, t('PAK DE RAIL!')]] },
-  { len: 150, turn: 75, c: 'black', slope: 0.5, bank: 0.25, items: [60], rail: [4, 138, [[3, 0, 0], [4, 3, 0], [0, 7, 0], [-4, 9, 0], [-1, 10, 1], [2, 5, 1], [0, 2.4, 1]]] },
+  { len: 150, turn: 75, c: 'black', slope: 0.5, bank: 0.25, items: [60], rail: [4, 98, [[3, 0, 0], [4, 3, 0], [0, 7, 0], [-4, 9, 0], [-1, 10, 1], [2, 5, 1], [0, 2.4, 1]]] },
+  { len: 50, c: 'red', slope: 0.3, items: [36] },
   // 6. Splitsing
   ...splits(),
   ketting(120, 'blue', 0.18, 3, { turn: -50, warn: [[2, 0, t('PIJLKETTING!')]] }),              // blauw: de rem even opladen voor de dubbele haarspeld
@@ -661,7 +650,8 @@ const NOORD = [
   // 2. De noorderlichtrail: hoog de lucht in, met twee kurkentrekkers
   { len: 40, c: 'blue', slope: 0.12, warn: [[4, -3.5, t('PAK DE RAIL!')]] },
   { len: 190, turn: 40, c: 'red', slope: 0.42, bank: 0.2, items: [90], pads: [[60, -3], [130, 3]], rail: [4, 178, [[3, 0, 0], [3, 4, 0], [-1, 9, 0], [-5, 10, 0], [-2, 9, 1], [2, 12, 1], [5, 11, 1], [0, 9, 2], [-2, 5, 2], [0, 2.6, 2]]] },
-  { len: 50, turn: -40, c: 'red', zone: 'moguls' },
+  { len: 50, turn: -40, c: 'red' },
+  { len: 50, c: 'red' },   // na de rail tijd om je weg te kiezen
   ...splits(),
   // 3. Het tweede meer: een slalom op het ijs
   { len: 36, c: 'blue', slope: 0.12, hw: 9, warn: [[4, 0, t('IJS!')]] },
@@ -760,7 +750,8 @@ const VULKAAN = [
   // de lavarail: over de gloeiende rivier
   { len: 40, c: 'blue', slope: 0.12, warn: [[4, 3.5, t('LAVARAIL!')]] },
   { len: 170, turn: 55, c: 'red', slope: 0.45, bank: 0.2, zone: 'lava', items: [80], pads: [[70, 3.4], [130, 3.4]], rail: [4, 158, [[-3, 0, 0], [-4, 3, 0], [0, 8, 0], [4, 10, 0], [2, 8, 1], [-3, 9, 1], [-4, 5, 1], [0, 2.6, 1]]] },
-  { len: 50, c: 'red', zone: 'moguls' },
+  { len: 50, c: 'red' },
+  { len: 50, c: 'red' },   // na de rail tijd om je weg te kiezen
   ...splits(),
   { len: 90, turn: -50, c: 'red', items: [30], zone: 'lava', bank: 0.3, pads: [[52, -3.9]] },
   { len: 70, c: 'red', pads: [[20, 0]], jump: 56, gap: 40, big: true, warn: [[4, 0, t('KLOOF: VOLLE BOOST!')]] },
@@ -794,13 +785,10 @@ const VULKAAN = [
 
 const { KERST, MAAN, SNOEP, SPOOK } = toverPistes({ val, kuip, ketting, splits });   // de Toverberg (toverpistes.js)
 
-const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
+const FUNNEL = 100, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
 // Elke piste: de baan (segmenten) plus hoe de shortcut eruitziet. buildWorld(id) bouwt er één; de rest van het spel leest alleen W.
 // short.mid = de segmenten tussen de twee rechte stukken; halfN = halve breedte; trees/snow/item in meter vanaf het begin van de shortcut.
-const wig = (sgn) => [
-  { len: 26, turn: sgn * 22, c: 'black' }, { len: 52, turn: -sgn * 44, c: 'black' }, { len: 26, turn: sgn * 22, c: 'black' },
-];
 export const TRACKS = {
   flachau: {
     vBlauw: 100, super: 'vleugels',
@@ -1051,6 +1039,7 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
 });
+Object.assign(TRACKS, boerPistes());   // de werelden van 22 dec: elk in een eigen bestand
 export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !TRACKS[k].uit);   // een arena in aanbouw (bouw) of vervangen (uit) staat niet in het menu (wel met ?p=)
 
 export function buildWorld(id = 'flachau') {
@@ -1110,6 +1099,9 @@ export function buildWorld(id = 'flachau') {
   for (const b of bullies) obstacles.push({ path: 0, s: b.s, d: 0, r: 1.7, mover: { amp: b.amp, period: b.period, phase: b.phase } });
   for (const o of dieren) obstacles.push(o);   // koeien, schapen, tractoren, ... (dieren.js)
   for (const [s, d] of SC.trees) obstacles.push({ path: 1, s, d, r: 0.7 });
+  // de geheime weg achter een muur van ijs (geheim.js): op elke gewone racepiste één
+  const geheim = TR.free || TR.arena || TR.massa ? null : geheimeWeg(main, { pads, gaps, jumps, zones, vallen, chutes, caves, rails, dieren, dorp, lifts, airs, sA, sB, van: 260, tot: marks.finish - 60, hw: (s) => { main.at(s, A); return A.wr; } });
+  if (geheim) { obstacles.push(geheim.muur); rails.push(geheim.rail); rails.sort((a, b) => a.s0 - b.s0); }
   const mouth = {}; sh.at(8, mouth);
   // free ride: de kom vullen met sparren, sneeuwlippen, sterren en een paar boostplaten. Vast patroon (zelfde wereld voor iedereen, ook online).
   const lips = [], free = !!TR.free;
@@ -1172,7 +1164,7 @@ export function buildWorld(id = 'flachau') {
     vallen: vallen.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), rails: rails.map((z) => ({ path: 0, ...z, sterren: railSterren(z) })), trek: dieren.filter((o) => o.dier.soort === 'tractor'), hopen: hopen.map((z) => ({ path: 0, ...z })), vBlauw: TR.vBlauw || 0, railKl: TR.railKl || null,
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
-    mood: TR.mood || null, grav: TR.grav || 1,   // grav: op de maan weeg je de helft
+    geheim: geheim ? geheim.muur : null, mood: TR.mood || null, wereld: WERELDEN[TR.mood] || null, licht: TR.licht || 'dag', jager: TR.jager || null, jagerMaat: TR.jagerMaat || 0, mais: zones.filter((z) => z.kind === 'mais'), grav: TR.grav || 1,   // grav: op de maan weeg je de helft
     torii: zones.filter((z) => z.kind === 'torii').map((z) => z.s0), lava: zones.filter((z) => z.kind === 'lava').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),
     aurora: !!TR.aurora, ijs: zones.filter((z) => z.kind === 'ijs').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),   // bevroren meren: weinig grip
     night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1, lane: z.lane })), rel: free || !!TR.berg,   // rel: de piste heeft eigen vormen (reliefH): free ride en de ballonnenberg
@@ -1186,13 +1178,13 @@ export function buildWorld(id = 'flachau') {
     })() : (() => { const L = FEEST[0].len, R = L / (2 * Math.PI), A = {}; main.at(0, A); return { L, R, hw: FEEST[0].hw, x: A.x + Math.cos(A.th) * R, z: A.z + Math.sin(A.th) * R }; })()) : null,
     stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big })),
     chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)
-    avalanches: [avZone(zones, TR.lawine)].filter(Boolean),
+    avalanches: [avZone(zones, TR.lawine || TR.jager)].filter(Boolean),
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: c.hw, s1: c.s1 })),
     pins, reus: reus[0] || null,   // sneeuwpoppen-bowling: de vaste plekken van de sneeuwpoppen en de reuzensneeuwpop op het dorpsplein
     lanes: zones.filter((z) => z.kind === 'bos').map((z) => ({ s0: z.s0, s1: z.s1, div: z.div })),   // bosgangen: rijen bomen die de wand in gangen delen   // s1: een kanon dat je tot over een klim schiet (Sneeuwballenberg): de sim rekent de boog uit
     obstacles,
     // boostplaat: eroverheen rijden geeft boost. De laatste ligt in de mond van de shortcut, vlak voor de diepe sneeuw, over de volle breedte: je kan ze niet missen.
-    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: p.hw || (free ? 3 : 1.7), len: free ? 8 : 6, soort: p.soort })).concat(TR.super ? [{ path: 1, s: SC.snow.length === 2 ? SC.snow[1][0] - 9 : 160, d: SC.snow.length === 2 ? 1.1 : 0, hw: 1.5, len: 6, soort: TR.super }] : []).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
+    pads: pads.map((p) => ({ path: 0, s: p.s, d: p.d, hw: p.hw || (free ? 3 : 1.7), len: free ? 8 : 6, soort: p.soort, vel: p.vel })).concat(TR.super ? [{ path: 1, s: SC.snow.length === 2 ? SC.snow[1][0] - 9 : 160, d: SC.snow.length === 2 ? 1.1 : 0, hw: 1.5, len: 6, soort: TR.super }] : []).concat([{ path: 1, s: 8, d: 0, hw: (mouth.wr - mouth.wl) / 2 - 0.15, len: 5 }]),
     // poortje: ertussendoor rijden geeft een beetje boost
     gates: gates.map((g) => ({ path: 0, s: g.s, d: g.d, hw: 1.6 })),
     // diepe sneeuw (de shortcut is een ongeprepareerde zwarte piste): zonder boost zak je naar T.snowV. Door het eerste veld draagt de boostplaat je;

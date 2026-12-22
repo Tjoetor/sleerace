@@ -100,6 +100,10 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     return out;
   };
   const floorY = (R, d) => R.y + bankY(R, Math.min(R.wr, Math.max(R.wl, d)));
+  // Elke wereld haar eigen koker (22 dec): ijs, een houten schuur met een puntdak, een gang van steen, ... De kleuren en de vorm staan in werelden.js.
+  const HUID = (W.wereld && W.wereld.koker) || {};
+  const VORMEN = { schuur: [[-1, 0], [-1, 0.62], [-0.55, 0.9], [0, 1.12], [0.55, 0.9], [1, 0.62], [1, 0]], blok: [[-1, 0], [-1, 0.72], [-0.92, 0.8], [0, 0.8], [0.92, 0.8], [1, 0.72], [1, 0]] };
+  const profiel = (R, f, off) => { const l = VORMEN[HUID.vorm], n = l.length - 1, i = Math.min(n - 1, Math.floor(f * n)), u = f * n - i, a = l[i], b = l[i + 1], H = Math.max(7.4, R.rad * 0.82); return [R.mid + (a[0] + (b[0] - a[0]) * u) * (R.rad - off), (a[1] + (b[1] - a[1]) * u) * (H - off)]; };
   // punt k op de boog van ring R, 'off' meter naar binnen; k = -1 en SEG + 1 zijn de voeten (diep de kloof in aan een open rand)
   const vtx = (R, t, k, off) => {
     const hy = t.cave ? 1.0 : 0.82;
@@ -108,6 +112,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
       const d = open ? edge + (left ? -16 : 16) : edge;
       return [R.x + R.cx * d, open ? R.y - 80 : floorY(R, edge) - 1.6, R.z + R.sx * d];
     }
+    if (!t.cave && HUID.vorm) { const [d, h] = profiel(R, k / SEG, off); return [R.x + R.cx * d, floorY(R, d) - 0.4 + h, R.z + R.sx * d]; }
     const a = Math.PI * k / SEG, rr = R.rad - off, d = R.mid - Math.cos(a) * rr, bump = t.cave ? Math.sin(R.s * 0.37 + k * 1.9) * 0.35 + Math.sin(R.s * 0.11 + k) * 0.5 : 0;
     return [R.x + R.cx * d, floorY(R, d) - 0.4 + Math.sin(a) * (rr + bump) * hy, R.z + R.sx * d];
   };
@@ -147,8 +152,15 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   for (const pc of pieces) {
     const { t } = pc, P = W.paths[t.path], rs = rings(pc); RS.set(pc, rs);
     if (t.chute) { chuteWalls(rs); continue; }
-    const outer = add(new THREE.Mesh(tubeGeo(rs, t, 0), iceOut)); outer.receiveShadow = true;
-    if (!t.cave) add(new THREE.Mesh(tubeGeo(rs, t, 0.2), new THREE.MeshBasicMaterial({ color: 0x2f4d66, side: THREE.DoubleSide })), false);
+    const outer = add(new THREE.Mesh(tubeGeo(rs, t, 0), t.cave || HUID.buiten == null ? iceOut : new THREE.MeshLambertMaterial({ color: HUID.buiten, side: THREE.DoubleSide }))); outer.receiveShadow = true;
+    if (!t.cave) {
+      const g = tubeGeo(rs, t, 0.2), m = new THREE.MeshBasicMaterial({ color: HUID.binnen ?? 0x2f4d66, side: THREE.DoubleSide });
+      if (HUID.teken) {   // een eigen beeld op de binnenkant: de boog rond één keer, langs de baan om de 8 m opnieuw
+        const c = document.createElement('canvas'); c.width = 512; c.height = 256; HUID.teken(c.getContext('2d'), 512, 256); m.map = new THREE.CanvasTexture(c); m.map.colorSpace = THREE.SRGBColorSpace; m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.map.anisotropy = 4;
+        const uv = []; for (const R of rs) for (let k = -1; k <= SEG + 1; k++) uv.push(Math.min(1, Math.max(0, k / SEG)) * (HUID.keer || 2), R.s / 8); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      }
+      add(new THREE.Mesh(g, m), false);
+    }
     else {
       // grot: binnenkant van gloeiend ijs, lichter onderaan, dieper blauw bovenaan (kleur per hoekpunt, geen licht nodig)
       const g = tubeGeo(rs, t, 0.25), cols = [], pa = g.getAttribute('position');
@@ -189,13 +201,17 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     rs.forEach((R, i) => {
       const end = (i === 0 && pc.e0) || (i === rs.length - 1 && pc.e1), lit = Math.round((R.s - t.s0) / 2) % (t.cave ? 12 : 8) === 4; if (!end && !lit) return;
       for (let k = 0; k < SEG; k++) {
+        if (!t.cave && HUID.vorm) {   // balken langs een rechte wand of een puntdak: van punt tot punt
+          const [d0, h0] = profiel(R, k / SEG, end ? -0.3 : 0.45), [d1, h1] = profiel(R, (k + 1) / SEG, end ? -0.3 : 0.45), dm = (d0 + d1) / 2, L = Math.hypot(d1 - d0, h1 - h0);
+          dummy.position.set(R.x + R.cx * dm, floorY(R, dm) - 0.4 + (h0 + h1) / 2, R.z + R.sx * dm); dummy.rotation.set(0, -Math.atan2(R.sx, R.cx), Math.atan2(h1 - h0, d1 - d0), 'YXZ'); dummy.scale.set(L * 1.06, end ? 0.5 : 0.35, end ? 1.2 : 0.45); dummy.updateMatrix(); (end ? ends : lights).push(dummy.matrix.clone()); continue;
+        }
         const a = Math.PI * (k + 0.5) / SEG, r2 = R.rad + (end ? 0.3 : -0.45), d = R.mid - Math.cos(a) * r2, fy = floorY(R, d);
         dummy.position.set(R.x + R.cx * d, fy - 0.4 + Math.sin(a) * r2 * (t.cave ? 1.0 : 0.82), R.z + R.sx * d); dummy.lookAt(R.x + R.cx * R.mid, fy - 0.4, R.z + R.sx * R.mid);
         dummy.scale.set(end ? 1.3 : 0.5, Math.PI * R.rad / SEG * 1.08, 0.45); dummy.updateMatrix(); (end ? ends : lights).push(dummy.matrix.clone());
       }
     });
     const unit = new THREE.BoxGeometry(1, 1, 1);
-    for (const [list, m] of [[ends, mat(0x39c6f0)], [lights, new THREE.MeshBasicMaterial({ color: 0xbff2ff })]]) {
+    for (const [list, m] of [[ends, mat(HUID.rand ?? 0x39c6f0)], [lights, new THREE.MeshBasicMaterial({ color: HUID.licht ?? 0xbff2ff })]]) {
       if (!list.length) continue;
       const im = new THREE.InstancedMesh(unit, m, list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false);
     }
@@ -454,7 +470,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
         o.rock.visible = true; o.rock.position.set(x, y + 1.0 + fall * fall * 22, z); o.rock.rotation.set(avT * 4 + i, i, avT * 3);
         if (fall > 0) { for (const m of [o.ring, o.sh]) { m.visible = true; m.position.set(x, y + 0.09, z); m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); } o.sh.scale.setScalar(1 - fall * 0.6); o.ring.scale.setScalar(1 + (Math.sin(avT * 16) + 1) * 0.08); }
       });
-      const gap = pl.av != null ? pl.s - pl.av : 99, near = pl.av != null ? Math.min(1, Math.max(0.3, 1 - (gap - 6) / 28)) : 0, n = Math.round(puffs.length * near);
+      const gap = pl.av != null ? pl.s - pl.av : 99, near = pl.av != null && !W.jager ? Math.min(1, Math.max(0.3, 1 - (gap - 6) / 28)) : 0, n = Math.round(puffs.length * near);
       puffs.forEach((q, i) => {
         q.m.visible = i < n; if (i >= n) return;
         const f = (avT * 0.9 + q.ph) % 1, s = pl.s + 1 + f * 40; P.at(Math.max(0, s), F);
@@ -466,7 +482,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     // na het bedelven rolt de lawine nog even door, over de speler heen
     if (pl.mode === 'crash' && pl.crashCause === 'lawine') { if (tailS == null) { tailS = pl.s - 2; tailT = 0; } tailT += dt; tailS += 24 * dt; } else if (pl.av == null) tailS = null;
     const s = pl.av != null ? pl.av : tailS != null && tailT < 2.2 ? tailS : null;
-    av.visible = s != null;
+    av.visible = s != null && !W.jager;
     if (av.visible) {
       const P = W.paths[pl.path];
       for (const l of lumps) {

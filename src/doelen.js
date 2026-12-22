@@ -9,6 +9,7 @@ export const GOALS = {
   boost: ['pad', 5], flachau: ['short', 1], bob: ['boost', 3], dorp: ['item', 4], ijsgrot: ['short', 1],
   lawine: ['lawine', 1], nacht: ['draft', 4], vlieg: ['trick', 2], duwgraat: ['push', 4], muur: ['boost', 4],
   noord: ['boost', 4], japan: ['item', 5], vulkaan: ['push', 3],   // 20 dec: Lapland, Japan, Vulkaan
+  alm: ['rakel', 4], varken: ['veer', 4], schuur: ['beuk', 4], mais: ['pad', 8], tractor: ['draft', 2], stier: ['jager', 1],   // 22 dec: de Boerenberg
   kerst: ['item', 5], maan: ['trick', 3], snoep: ['veer', 3], spook: ['boost', 4],   // 22 dec: de Toverberg
 };
 // soort -> [volle zin, kort voor de teller tijdens de race, kort voor het eindscherm]; EV = de gebeurtenis van de slee die telt
@@ -16,9 +17,9 @@ const TXT = {
   pad: ['Rij over {0} boostplaten', 'BOOSTPLATEN', '{0} boostplaten'], short: ['Neem de shortcut', 'SHORTCUT', 'Shortcut'],
   boost: ['Maak {0} voetslip-boosts', 'BOOSTS', '{0} boosts'], item: ['Pak {0} items', 'ITEMS', '{0} items'],
   lawine: ['Blijf de lawine voor', 'LAWINE VOOR', 'Lawine voor'], draft: ['Rij {0} keer in de slipstream', 'SLIPSTREAM', '{0}x slipstream'],
-  veer: ['Spring op {0} trampolines', 'TRAMPOLINES', '{0} trampolines'], trick: ['Doe {0} tricks', 'TRICKS', '{0} tricks'], push: ['Duw {0} keer een slee opzij', 'DUWEN', '{0}x duwen'],
+  veer: ['Spring op {0} trampolines', 'TRAMPOLINES', '{0} trampolines'], trick: ['Doe {0} tricks', 'TRICKS', '{0} tricks'], jager: ['Blijf hem de hele weg voor', 'BLIJF HEM VOOR', 'Hem voor'], rakel: ['Scheer {0} keer rakelings langs iets', 'RAKELINGS', '{0}x rakelings'], beuk: ['Beuk {0} dingen omver', 'BEUKEN', '{0}x beuken'], push: ['Duw {0} keer een slee opzij', 'DUWEN', '{0}x duwen'],
 };
-const EV = { pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push', veer: 'veer' };
+const EV = { pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push', veer: 'veer', rakel: ['rakel', 'rakel2'], beuk: ['beuk', 'dier'] };
 const KEY = 'sleerace.doelen';
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
 export const MAX = Object.keys(GOALS).length * 3;
@@ -50,9 +51,9 @@ export function createGoals({ piste, el, snd }) {
     ev(e) {
       if (!on || had) return;
       const k = g[0];
-      if (EV[k] === e) { n++; hit(); }
+      if ([].concat(EV[k] || []).includes(e)) { n++; hit(); }
       else if (k === 'short') { if (e === 'shortcut') inShort = true; else if (e === 'back') inShort = false; }
-      else if (k === 'lawine' && e === 'buried') { lost = true; paint(); }   // bedolven: deze race niet meer (het vakje verdwijnt)
+      else if ((k === 'lawine' || k === 'jager') && e === 'buried') { lost = true; paint(); }   // bedolven: deze race niet meer (het vakje verdwijnt)
     },
     frame(p) {
       if (!on) return;
@@ -62,7 +63,7 @@ export function createGoals({ piste, el, snd }) {
     // aan de finish: plaats in het veld (alleen wie echt binnen is). Geeft terug wat je nu hebt en wat nieuw is in deze race.
     finish(place, finished) {
       if (on && finished) {
-        if (!had && g[0] === 'lawine' && !lost) { n = 1; hit(); }
+        if (!had && (g[0] === 'lawine' || g[0] === 'jager') && !lost) { n = 1; hit(); }
         if (place <= 3 && give(piste, 0)) fresh.push(0);
         if (place === 1 && give(piste, 2)) fresh.push(2);
       }

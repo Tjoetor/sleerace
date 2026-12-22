@@ -22,7 +22,8 @@ export const toverPistes = ({ val, kuip, ketting, splits }) => ({
     // 3. De zuurstokrail: rood en wit, twee keer rond
     { len: 40, c: 'blue', slope: 0.12, warn: [[4, 3.5, t('ZUURSTOKRAIL!')]] },
     { len: 190, turn: -40, c: 'red', slope: 0.42, bank: 0.2, items: [90], pads: [[60, 3.2], [130, -3.2]], rail: [4, 178, [[-3, 0, 0], [-3, 4, 0], [2, 8, 0], [5, 10, 1], [1, 11, 1], [-4, 9, 1], [-2, 11, 2], [3, 8, 2], [2, 5, 2], [0, 2.6, 2]]] },
-    { len: 60, turn: 15, c: 'red', zone: 'moguls' },
+    { len: 60, turn: 15, c: 'red' },
+    { len: 50, c: 'red' },   // na de rail tijd om je weg te kiezen
     ...splits({}, { c: { torii: [20], pads: [[30, 0]] } }),
     // 4. De pakjesregen: drie rijen pakjes na elkaar, met een ketting ertussen
     { len: 130, turn: 25, c: 'red', slope: 0.32, items: [20, 62, 104], pads: [[38, -3], [80, 3], [118, -3]], warn: [[2, 0, t('PAKJESREGEN!')]] },
@@ -64,6 +65,7 @@ export const toverPistes = ({ val, kuip, ketting, splits }) => ({
     { len: 40, turn: -10, c: 'blue', slope: 0.12, warn: [[4, -3.5, t('MAANRAIL!')]] },
     { len: 200, turn: -50, c: 'red', slope: 0.45, bank: 0.2, items: [90], pads: [[60, -3.2], [130, -3.2]], rail: [4, 188, [[3, 0, 0], [3, 5, 0], [-2, 11, 0], [-6, 14, 1], [0, 16, 1], [6, 14, 2], [2, 12, 2], [-3, 9, 2], [0, 5, 2], [0, 2.6, 2]]] },
     { len: 60, turn: -4, c: 'red', gates: [[40, -2]] },
+    { len: 50, c: 'red' },   // na de rail tijd om je weg te kiezen
     ...splits({}, { c: { jump: 24 } }),
     // 4. De hinkstapsprong: drie randen na elkaar, telkens raak je de grond maar even
     { len: 34, c: 'red', slope: 0, jump: 28, warn: [[2, 0, t('HINK, STAP, SPRONG!')]] },
@@ -110,7 +112,8 @@ export const toverPistes = ({ val, kuip, ketting, splits }) => ({
     // 3. De droprail: een lint van snoep in een grote krul
     { len: 40, c: 'blue', slope: 0.12, warn: [[4, -3.5, t('SNOEPRAIL!')]] },
     { len: 200, turn: 45, c: 'red', slope: 0.42, bank: 0.2, items: [100], pads: [[60, -3.2], [130, -3.2]], rail: [4, 188, [[3, 0, 0], [4, 4, 0], [0, 9, 0.5], [-5, 8, 1], [-1, 10, 1.5], [5, 11, 2], [2, 8, 2.5], [-4, 7, 3], [-2, 4, 3], [0, 2.6, 3]]] },
-    { len: 60, turn: 5, c: 'red', zone: 'moguls' },
+    { len: 60, turn: 5, c: 'red' },
+    { len: 50, c: 'red' },   // na de rail tijd om je weg te kiezen
     ...splits({}, { b: { torii: [50] } }),
     // 4. Slalom tussen de lolly's, met een ketting als je de lijn vindt
     { len: 130, turn: -25, c: 'red', slope: 0.32, trees: [[24, 0], [62, -3], [62, 3], [100, 0]], pads: [[26, -3.6], [62, 0], [102, 3.6]], warn: [[2, 0, t('LOLLYSLALOM!')]] },
@@ -147,7 +150,8 @@ export const toverPistes = ({ val, kuip, ketting, splits }) => ({
     // 3. De spookrail: groen licht boven de bomen
     { len: 40, c: 'blue', slope: 0.12, warn: [[4, 3.5, t('SPOOKRAIL!')]] },
     { len: 200, turn: 30, c: 'red', slope: 0.44, bank: 0.2, items: [100], pads: [[60, 3.2], [140, 3.2]], rail: [4, 188, [[-3, 0, 0], [-4, 5, 0], [1, 7, -1], [5, 10, -1], [0, 12, -2], [-5, 9, -2], [-1, 6, -2], [4, 9, -3], [1, 5, -3], [0, 2.6, -3]]] },
-    { len: 60, turn: 0, c: 'red', zone: 'moguls' },
+    { len: 60, turn: 0, c: 'red' },
+    { len: 50, c: 'red' },   // na de rail tijd om je weg te kiezen
     ...splits({}, { a: { bully: [28, 7, 2] } }),
     // 4. Het spookslot: door de poort, de donkere gang in
     { len: 50, c: 'red', items: [20], warn: [[2, 0, t('HET SPOOKSLOT!')]] },

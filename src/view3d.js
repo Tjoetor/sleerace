@@ -10,6 +10,8 @@ import { bakeAll, REF as KREF, CRASH , hatless } from './kid2.js';
 import { prepareGear, gearMat, bootsGeo, GEAR_FILE, NO_GEAR, SLED_KEEP, cleanGear, gearKey, gearTint, wearsHelmet, KERST_FILE, KERST_PARTS, KERST_TIME, kerstMat, kerstLook, wearsSanta } from './gear3d.js';
 import { DS, bankY, bankYi, reliefH, mogulH, pipeH, railAt } from './track.js';
 import { buildProps } from './props.js';
+import { dierenBeeld } from './dieren3d.js';
+import { kicksBeeld } from './kicks3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
 import { T } from './tune.js';
@@ -315,7 +317,8 @@ export function* bouwView(canvas, W, bezig = {}) {
   };
   const C = (hex) => new THREE.Color(hex);
   const COL = { snow: C(0xf6faff), snowLo: C(0xdbe7f6), under: C(0xc4d3e6), rock: C(0x5d6677), rock2: C(0x7b7f88), forest: C(0x2c4a40), forestFar: C(0x22423d), piste: C(0xffffff), field: C(0xeef4fb) };
-  toverKleuren(W, COL);   // de Toverberg: maanstof of suikerglazuur in plaats van sneeuw
+  toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : [COL.snow, COL.snowLo];   // losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen
+    // de Toverberg: maanstof of suikerglazuur in plaats van sneeuw
   const tmpC = new THREE.Color(), _rk = new THREE.Color();
 
   function gridMesh(nx, nz, fn, mat) { // fn(ix, iz) -> [x, y, z, r, g, b]
@@ -754,7 +757,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     }
     const pisteTrees = [], freeTrees = [];
     const inCave = (o) => (W.tunnels || []).some((z) => z.cave && z.path === o.path && o.s > z.s0 && o.s < z.s1);
-    for (const o of W.obstacles) { if (o.mover || inCave(o)) continue; const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; if (W.free && o.path === 0) { const q = hash2(Math.round(x * 7), Math.round(z * 7)); freeTrees.push([x, F0.y + reliefH(W, o.s, o.d) - 0.35, z, 0.55 + q * 0.55, q * 6.283, 0.86 + q * 0.2]); continue; } pisteTrees.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
+    for (const o of W.obstacles) { if (o.mover || o.dier || inCave(o)) continue; const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; if (W.free && o.path === 0) { const q = hash2(Math.round(x * 7), Math.round(z * 7)); freeTrees.push([x, F0.y + reliefH(W, o.s, o.d) - 0.35, z, 0.55 + q * 0.55, q * 6.283, 0.86 + q * 0.2]); continue; } pisteTrees.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
     const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     const fill = (im, t, i) => { Qn.setFromAxisAngle(YA, t[4]); Sc.set(t[3], t[3] * (0.9 + (i % 7) * 0.04), t[3]); M.compose(V.set(t[0], t[1], t[2]), Qn, Sc); im.setMatrixAt(i, M); im.setColorAt(i, c.setRGB(t[5], t[5], Math.min(1, t[5] * 1.03))); };
     const hb = instancedBands(heroGeo, treeMat, near, (t) => t[2], fill, true, 'bomen dichtbij'), ib = instancedBands(impostorGeo, impostorMat, near, (t) => t[2], fill, false, 'bomen ver');
@@ -765,7 +768,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   // ijspilaar in de grot: van vloer tot plafond, in plaats van een boom
   for (const o of W.obstacles) {
-    if (o.mover || !(W.tunnels || []).some((z) => z.cave && z.path === o.path && o.s > z.s0 && o.s < z.s1)) continue;
+    if (o.mover || o.dier || !(W.tunnels || []).some((z) => z.cave && z.path === o.path && o.s > z.s0 && o.s < z.s1)) continue;
     const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d, hgt = (F0.wr - F0.wl) / 2 + 2.6;
     const m = new THREE.Mesh(new THREE.CylinderGeometry(o.r * 0.75, o.r, hgt + 1, 7), new THREE.MeshStandardMaterial({ color: 0x9fe6ff, roughness: 0.15, metalness: 0.1, emissive: 0x2a8fc0, emissiveIntensity: 0.6 }));
     m.position.set(x, F0.y + hgt / 2 - 0.5, z); m.castShadow = true; scene.add(m);
@@ -815,7 +818,7 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   yield;
   // ---------- dorp, gehuchten en rivier in het dal ----------
-  if (W.mood !== 'maan') {
+  if (W.mood !== 'maan' && !(W.wereld && W.wereld.leeg)) {
     const r = rng(31), wallG = new THREE.BoxGeometry(1, 1, 1), roofG = new THREE.ConeGeometry(0.8, 0.62, 4, 1); wallG.translate(0, 0.5, 0); roofG.rotateY(Math.PI / 4); roofG.translate(0, 1.3, 0);
     const ex = MAIN.x[MAIN.n - 1], ez = Z_END, H = [];
     const inLake = (x, z) => W.free && ((x - LAKE.x) / (LAKE.rx + 60)) ** 2 + ((z - LAKE.z) / (LAKE.rz + 60)) ** 2 < 1;
@@ -906,7 +909,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); skyRef = sky;
     { const nt = canvasTex(256, 256, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, n = tileNoise(x / w, y / h, 5) * 0.6 + tileNoise(x / w, y / h, 11) * 0.4; img.data[o] = img.data[o + 1] = img.data[o + 2] = n * 255; img.data[o + 3] = 255; } g.putImageData(img, 0, 0); }, { srgb: false });
       nt.wrapS = nt.wrapT = THREE.RepeatWrapping; sky.material.uniforms.tNoise.value = nt; }
-    if (GOUD && !['japan', 'vulkaan', 'maan', 'snoep'].includes(W.mood)) plaatje('assets/art/pano.webp', (tx) => { tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; sky.material.uniforms.tPano.value = tx; sky.material.uniforms.uPano.value = 1; });
+    if (GOUD && !['japan', 'vulkaan', 'maan', 'snoep'].includes(W.mood) && !(W.wereld && !(W.wereld.lucht[W.licht] || W.wereld.lucht.dag).pano)) plaatje('assets/art/pano.webp', (tx) => { tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; sky.material.uniforms.tPano.value = tx; sky.material.uniforms.uPano.value = 1; });
   }
   const sky = skyRef;
 
@@ -1062,7 +1065,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const plekken = [], Mx = new THREE.Matrix4(), Vx = new THREE.Vector3(), Qx = new THREE.Quaternion(), Sx = new THREE.Vector3(), cx = new THREE.Color(), P = W.main;
     for (let i = 0; i < P.n; i += 11) for (const kant of [0, 1]) { if ((W.mood !== 'kerst' && (i / 11 + kant) % 2) || (kant ? P.eR[i] : P.eL[i]) === 1 || gapAt(0, i)) continue; const d = kant ? P.wr[i] + 1.3 : P.wl[i] - 1.3; plekken.push([P.x[i] + Math.cos(P.th[i]) * d, P.y[i] + bankYi(P, i, kant ? P.wr[i] : P.wl[i]), P.z[i] + Math.sin(P.th[i]) * d, P.th[i], kant, i * DS]); }
     const inst = (geo, m, list) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach(([x, y, z, sc, kl], i) => { Mx.compose(Vx.set(x, y, z), Qx, Sx.setScalar(sc)); im.setMatrixAt(i, Mx); im.setColorAt(i, cx.setHex(kl)); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im; };
-    toverTik = toverDecor({ THREE, W, scene, lam, inst, plekken, bomen: lichtBomen, F });
+    toverTik = toverDecor({ THREE, W, scene, lam, inst, plekken, bomen: lichtBomen, F, grond: (x, z) => surface(x, z, {}) });
   }
   // Vulkaan: een stroom gloeiende lava langs beide randen van de piste (buiten de baan: je kan er niet in rijden)
   if (W.lava && W.lava.length) { const lavaMat = W.mood === 'snoep' ? new THREE.MeshStandardMaterial({ color: 0x5a2d14, roughness: 0.18 }) : new THREE.MeshBasicMaterial({ color: 0xff7a1a, fog: false });   // op de Snoepberg stroomt er chocolade
@@ -1138,6 +1141,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       return eigen[soort] = { base: m(base, -2), flow: pijl && m(pijl, -3), pijl, zuil: new THREE.MeshBasicMaterial({ map: zuil, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8 }) };
     };
     for (const p of W.pads || []) {
+      if (p.vel) continue;   // een varken als trampoline: dieren3d.js tekent het
       if (p.soort) {
         const E = plaat(p.soort), P = W.paths[p.path], s0 = p.s - p.len / 2 - 1, s1 = p.s + p.len / 2 + 1; lap(P, s0, s1, p.d - p.hw, p.d + p.hw, 0.07, E.base, 1, 1, 2);
         if (E.flow) { padFlow.push(lap(P, s0 + 0.8, s1 - 0.8, p.d - p.hw * 0.8, p.d + p.hw * 0.8, 0.09, E.flow, 1, 3, 3)); flowEigen.push(E.pijl); }
@@ -1158,6 +1162,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       }
     }
   }
+  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY }), kicksTik = kicksBeeld({ THREE, W, scene, F });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
   for (const q of W.rails || []) {
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1192,10 +1197,10 @@ export function* bouwView(canvas, W, bezig = {}) {
   // sneeuwhopen (22 dec): zachte bergen losse sneeuw, en in een kuip de losse sneeuw hoog tegen de buitenwand. Eén geometrie voor de hele piste.
   // De slee botst er niet op maar zakt erin. Een oranje paaltje op de kop, zoals op een echte piste, maakt hem van ver zichtbaar.
   if (W.hopen && W.hopen.length) {
-    const pos = [], col = [], uv = [], idx = [], NX = 8, hash = (a, b) => { const q = Math.sin(a * 12.99 + b * 78.23) * 43758.5453; return q - Math.floor(q); };
+    const POEL = { modder: 0x5b3a1e }, pos = [], col = [], uv = [], idx = [], NX = 8, hash = (a, b) => { const q = Math.sin(a * 12.99 + b * 78.23) * 43758.5453; return q - Math.floor(q); };
     const paal = new THREE.BoxGeometry(0.13, 2.1, 0.13), vlag = new THREE.BoxGeometry(0.07, 0.42, 0.7), oranje = lam(0xff6a13), donker = lam(0x23262e);
     for (const z of W.hopen) {
-      const L = z.s1 - z.s0, ns = Math.max(6, Math.round(L / 1.1)), H = z.wal ? 0.62 : 0.95, b0 = pos.length / 3, buiten = Math.sign(z.d);
+      const L = z.s1 - z.s0, ns = Math.max(6, Math.round(L / 1.1)), poel = POEL[z.soort], H = poel ? 0.13 : z.wal ? 0.62 : 0.95, b0 = pos.length / 3, buiten = Math.sign(z.d);
       for (let i = 0; i <= ns; i++) {
         const u = i / ns, s = z.s0 + u * L; W.main.at(s, F);
         const kop = Math.min(1, Math.min(u, 1 - u) * L / 3.2), lang = Math.sin(kop * Math.PI / 2);
@@ -1204,11 +1209,11 @@ export function* bouwView(canvas, W, bezig = {}) {
           const dwars = z.wal ? Math.pow(Math.max(0, (v * buiten + 1) / 2), 0.8) : Math.pow(Math.max(0, 1 - v * v), 0.62);
           const bult = 0.8 + 0.4 * hash(i * 0.71 + k, z.s0 + k * 3), h = H * lang * dwars * bult - (dwars * lang < 0.02 ? 0.06 : 0);
           pos.push(F.x + Math.cos(F.th) * d, F.y + bankY(F, d) + h, F.z + Math.sin(F.th) * d); uv.push(d / 3, s / 3);
-          tmpC.copy(COL.snowLo).lerp(COL.snow, clamp(dwars * lang * 1.25 - 0.1, 0, 1)).multiplyScalar(0.86 + 0.16 * bult * dwars); col.push(tmpC.r, tmpC.g, tmpC.b);
+          tmpC.copy(LOS[1]).lerp(LOS[0], clamp(dwars * lang * 1.25 - 0.1, 0, 1)).multiplyScalar(0.86 + 0.16 * bult * dwars); if (poel) tmpC.setHex(poel).multiplyScalar(0.7 + 0.5 * hash(i * 0.9, k * 2.3)); col.push(tmpC.r, tmpC.g, tmpC.b);
         }
       }
       for (let i = 0; i < ns; i++) for (let k = 0; k < NX; k++) { const a = b0 + i * (NX + 1) + k, c = a + NX + 1; idx.push(a, a + 1, c, c, a + 1, c + 1); }
-      if (z.wal) continue;
+      if (z.wal || poel) continue;
       W.main.at(z.s0 + 1.2, F); const x = F.x + Math.cos(F.th) * z.d, zz = F.z + Math.sin(F.th) * z.d, y = F.y + bankY(F, z.d);
       const m = new THREE.Mesh(paal, donker); m.position.set(x, y + 1.05, zz); m.castShadow = true; scene.add(m);
       for (const [q, h] of [[1, 1.86], [-1, 1.86]]) { const f = new THREE.Mesh(vlag, oranje); f.position.set(x + Math.cos(F.th) * q * 0.36, y + h, zz + Math.sin(F.th) * q * 0.36); f.rotation.y = Math.PI / 2 - F.th; scene.add(f); }
@@ -1791,7 +1796,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       sh.vertexShader = 'attribute float aAge; uniform float uHead; varying float vTA;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n { float age = uHead - aAge; vTA = smoothstep(${TN - 2}.0, ${Math.round(TN * 0.45)}.0, age) * smoothstep(0.0, 1.5, age); }`);
       sh.fragmentShader = 'varying float vTA;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= vTA; if (diffuseColor.a < 0.004) discard;');
     };
-    m.color.copy(COL.snowLo).lerp(COL.snow, 0.75);   // dezelfde tint als de poeder eromheen
+    m.color.copy(LOS[1]).lerp(LOS[0], 0.75);   // dezelfde tint als de poeder eromheen
     m.customProgramCacheKey = () => 'spoor';
     return { m, head };
   }
@@ -2470,7 +2475,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (o.ropes) for (const m of o.ropes) m.visible = !on;
   }
   function render(R, dt, stil) {
-    props.update(R, dt); if (toverTik) toverTik(R.t || 0);
+    props.update(R, dt); if (toverTik) toverTik(R.t || 0); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera);
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
       if (tag) tag.textContent = ''; if (sub) sub.textContent = sub.textContent.replace(/ · grijs prototype.*$/i, ''); if (tips) tips.innerHTML = tips.innerHTML.replace('pak een gele blok', 'pak een sneeuwvlok');

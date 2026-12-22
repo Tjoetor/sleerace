@@ -5,7 +5,7 @@ globalThis.localStorage = { getItem() { return null; }, setItem() {} };
 const { buildWorld } = await import('../src/track.js'); const { createRace, gridRace, goRace, stepRace, autopilot } = await import('../src/sim.js'); const { T, S } = await import('../src/tune.js');
 const [, , id = 'boost', lef = '0.9', weg = ''] = process.argv, sc = weg === 'sc', DT = 1 / 60, F = {};
 const W = buildWorld(id), R = createRace(W, 5); gridRace(R); goRace(R); const p = R.player;
-const doelen = [...W.pads.filter((q) => q.path === 0 || q.soort).map((q) => ({ path: q.path, s: q.s, d: q.d })), ...W.rails.map((q) => ({ path: 0, s: q.s0, d: q.pts[0][0] })), ...W.gates].sort((a, b) => a.s - b.s);
+const doelen = [...W.pads.filter((q) => q.path === 0 || q.soort).map((q) => ({ path: q.path, s: q.s, d: q.d })), ...W.rails.filter((q) => !q.geheim).map((q) => ({ path: 0, s: q.s0, d: q.pts[0][0] })), ...W.gates].sort((a, b) => a.s - b.s);
 function stuur() {
   const a = autopilot(p, W, T, { nerve: +lef, shortcut: sc }); if (p.mode !== 'race' || p.air) return a;
   const q = doelen.find((x) => x.path === p.path && x.s > p.s); if (!q || q.s - p.s > 70 || (sc && p.path === 0 && p.s > W.sA - 90 && p.s < W.sA)) return a;

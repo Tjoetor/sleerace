@@ -92,6 +92,21 @@ export function buildSounds(ctx, out) {
     vleugels: (t) => { notes(t, 'triangle', [523, 659, 784, 1047, 1319, 1568], 0.06, 0.4, 0.13); burst(t, 'bandpass', 300, 1600, 1.0, 0.3, 0.8); },
     raket: (t) => { burst(t, 'lowpass', 200, 5200, 1.3, 0.55, 0.9); tone(t, 'sawtooth', 60, 520, 1.1, 0.2); burst(t, 'lowpass', 700, 60, 0.5, 0.5, 0.8); },
     bevries: (t) => notes(t, 'sine', [2637, 1976, 1318], 0.05, 0.25, 0.13), raakflits: (t) => { burst(t, 'highpass', 2000, 8000, 0.12, 0.3, 0.6); },
+    // kicks en dieren (22 dec)
+    ko: (t) => { burst(t, 'lowpass', 1400, 60, 0.6, 0.6, 0.8); tone(t, 'sine', 120, 38, 0.5, 0.4); notes(t + 0.12, 'square', [C5, G5, C6], 0.07, 0.2, 0.12); },
+    wraak: (t) => { burst(t, 'lowpass', 1600, 60, 0.7, 0.6, 0.8); notes(t + 0.08, 'sawtooth', [392, C5, E5, G5, C6], 0.06, 0.24, 0.1); },
+    ko3: (t) => notes(t, 'square', [C5, E5, G5, C6, G5, C6, E6, G6], 0.06, 0.2, 0.12),
+    rakel: (t) => { burst(t, 'bandpass', 900, 3800, 0.18, 0.24, 1.4); tone(t, 'triangle', 700, 1100, 0.12, 0.1); },
+    rakel2: (t) => { burst(t, 'bandpass', 700, 5200, 0.26, 0.34, 1.4); notes(t, 'triangle', [880, 1320, 1760], 0.045, 0.14, 0.13); },
+    railster: (t) => notes(t, 'triangle', [1318, 1976], 0.04, 0.14, 0.13), railtop: (t) => notes(t, 'triangle', [C5, E5, G5, C6, E6, G6], 0.05, 0.24, 0.14),
+    kortOk: (t) => { notes(t, 'square', [G5, C6, E6], 0.05, 0.18, 0.1); burst(t, 'bandpass', 400, 4200, 0.4, 0.22, 1.2); },
+    beuk: (t) => { burst(t, 'lowpass', 1800, 160, 0.25, 0.5, 0.8); tone(t, 'sine', 160, 60, 0.2, 0.3); }, dier: (t) => { burst(t, 'lowpass', 900, 200, 0.16, 0.34, 0.8); },
+    'dier:koe': (t) => { syl(t, 1.05, [165, 178, 120], ['m', 'oe', 'oe'], 0.62); }, 'dier:stier': (t) => { syl(t, 0.7, [105, 128, 80], ['m', 'oe', 'o'], 0.75, 0.3); },
+    'dier:schaap': (t) => { for (let i = 0; i < 5; i++) syl(t + i * 0.09, 0.085, [400 - i * 8, 372 - i * 8], ['e', 'e'], 0.36); },
+    'dier:gans': (t) => { for (const d of [0, 0.2, 0.36]) syl(t + d, 0.13, [520, 400], ['a', 'o'], 0.42); }, 'dier:kip': (t) => { for (const [d, f] of [[0, 700], [0.12, 720], [0.24, 1050]]) syl(t + d, 0.09, [f, f * 0.8], ['o', 'a'], 0.36); },
+    'dier:varken': (t) => { for (const d of [0, 0.19]) { syl(t + d, 0.15, [150, 118], ['o', 'e'], 0.42); burst(t + d, 'bandpass', 420, 300, 0.14, 0.22, 2.4); } },
+    'dier:bus': (t) => notes(t, 'triangle', [1240, 930, 1480, 830], 0.05, 0.22, 0.14), 'dier:hooi': (t) => burst(t, 'bandpass', 2600, 700, 0.35, 0.36, 0.6), 'dier:baal': (t) => burst(t, 'bandpass', 2200, 500, 0.4, 0.4, 0.6), 'dier:mais': (t) => burst(t, 'highpass', 2600, 1500, 0.2, 0.26, 0.6),
+    'dier:tractor': (t) => { for (let i = 0; i < 9; i++) burst(t + i * 0.085, 'lowpass', 260, 90, 0.07, 0.36, 0.9); }, 'dier:pop': (t) => burst(t, 'bandpass', 900, 300, 0.25, 0.3, 0.8),
     ram: (t) => { burst(t, 'lowpass', 900, 120, 0.25, 0.5, 0.8); },
     pad: (t) => { tone(t, 'square', 520, 1560, 0.22, 0.1); burst(t, 'bandpass', 500, 4000, 0.35, 0.2, 1.2); },
     trickland: (t) => { notes(t, 'triangle', [E5, G5, C6], 0.06, 0.16); burst(t, 'bandpass', 500, 3600, 0.35, 0.16, 1.2); },
@@ -198,7 +213,7 @@ export function buildSounds(ctx, out) {
   };
   SHOTS['pb:mopper'] = (t, k = V()) => { syl(t, 0.22, [150 * k, 135 * k], ['m', 'o'], 0.5); syl(t + 0.25, 0.18, [170 * k, 120 * k], ['u', 'e'], 0.46, 0.1); syl(t + 0.46, 0.34, [140 * k, 160 * k, 105 * k], ['o', 'a', 'm'], 0.5); };
   SHOTS['pb:motor'] = (t) => { tone(t, 'sawtooth', 62, 118, 0.9, 0.06, 0.08); tone(t, 'square', 31, 59, 0.9, 0.04, 0.08); burst(t, 'lowpass', 300, 700, 0.9, 0.06, 0.7, 0.08); };
-  VOICES.pad = VOICES.boost; VOICES.rocket = VOICES.boost; VOICES.cannon = VOICES.jump; VOICES['use:thermos'] = VOICES.boost; VOICES['use:ster'] = VOICES.trickland;
+  VOICES.ko = VOICES.wraak = VOICES.raak; VOICES.ko3 = VOICES.kortOk = VOICES.boost; VOICES.railtop = VOICES.trickland; VOICES.rakel2 = VOICES.jump; VOICES.pad = VOICES.boost; VOICES.rocket = VOICES.boost; VOICES.cannon = VOICES.jump; VOICES['use:thermos'] = VOICES.boost; VOICES['use:ster'] = VOICES.trickland;
   for (const n in VOICES) SHOTS['stem:' + n] = (t) => VOICES[n](t);   // zo rekent test/geluid.mjs ook elk stemmetje na
   return { SHOTS, noiseBuf };
 }
@@ -275,7 +290,7 @@ export function createSound() {
 
   // een stemmetje bij de gebeurtenis, maar nooit twee door elkaar; boosts zijn vaak, dus daar hoogstens om de 2,5 s een "whoe-hoew"
   let talkUntil = 0; const lastVoice = {};
-  const BIG = { crash: 1, fall: 1, ravine: 1, buried: 1, pushed: 1, hit: 1, finish: 1 };   // deze mogen een ander stemmetje onderbreken
+  const BIG = { ko: 1, wraak: 1, crash: 1, fall: 1, ravine: 1, buried: 1, pushed: 1, hit: 1, finish: 1 };   // deze mogen een ander stemmetje onderbreken
   const GAP = { boost: 2.5, pad: 2.5, rocket: 2.5, jump: 1.5, item: 2, snow: 3, raak: 1 };
   // Met het kerstmanpak aan zegt je slee op vier momenten "Ho-ho-ho" in plaats van het kinderstemmetje (de rest blijft het kind).
   let santa = false, winning = () => false;
@@ -304,7 +319,7 @@ export function createSound() {
   // het stripfiguur-gebrabbel hierboven.
   const SAMPLES = {};
   const VARIANTS = { jump: ['jump', 'jump2', 'jump3'], push: ['push', 'push2', 'push3', 'push4'], pushed: ['pushed', 'pushed2'], raak: ['raak', 'raak2', 'raak3', 'raak4'], slip: ['slip', 'slip2'], trickland: ['trickland', 'trickland2'] };
-  const SAMPLE_OF = { ravine: 'fall', pad: 'boost', veer: 'jump', rail: 'jump', vuur: 'boost', ijs: 'boost', bliksem: 'boost', vleugels: 'jump', raket: 'boost', ram: 'push', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
+  const SAMPLE_OF = { ko: 'raak', wraak: 'raak', ko3: 'boost', railtop: 'trickland', kortOk: 'boost', rakel2: 'jump', ravine: 'fall', pad: 'boost', veer: 'jump', rail: 'jump', vuur: 'boost', ijs: 'boost', bliksem: 'boost', vleugels: 'jump', raket: 'boost', ram: 'push', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
   let voicesAsked = false;
   function loadVoices() {
     if (voicesAsked || typeof atob === 'undefined') return; voicesAsked = true;

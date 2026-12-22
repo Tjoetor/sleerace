@@ -7,6 +7,7 @@ import { t } from './i18n.js';
 import { starsOf } from './doelen.js';
 export const CUPS = [
   { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp'] },
+  { id: 'boer', naam: t('Boerenberg'), sub: t('koeien, varkens en een boze stier'), kleur: '#7ac943', pistes: ['alm', 'varken', 'schuur', 'mais', 'tractor', 'stier'], open: true },
   // de Toverberg (22 dec): voor iedereen meteen helemaal open, ook wie de andere bergen nog niet haalde.
   // Ze staat naast de Sneeuwberg zodat je haar vindt, maar telt niet mee in de keten van bergen die elkaar openen
   { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook'], open: true },

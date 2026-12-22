@@ -9,7 +9,8 @@
 //   kudde (n, v, gat, kant, phase)       steekt op een rij over, met een gat waar je door kan
 //   rol   (len, v, d, zwaai, n, phase)   rolt of rijdt met je mee naar beneden, trager dan jij, en begint daarna opnieuw
 //   spring (period, phase)               huppelt van links naar rechts
-// raak: 'zwaar' = crash; 'licht' = het vliegt opzij en je verliest wat vaart; 'breek' = breekt met boost, anders een crash
+// raak: 'zwaar' = crash; 'licht' = het vliegt opzij en je verliest wat vaart; 'zacht' = zelfde, maar je verliest veel vaart (hooi doet geen pijn);
+//       'breek' = breekt met boost, anders een crash. Met een boost knal je door alles wat niet zwaar is, zonder vaart te verliezen.
 export const SOORTEN = {
   koe: { r: 1.0, l: 0.75, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 13 },
   stier: { r: 0.9, l: 1.2, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 8 },
@@ -18,9 +19,10 @@ export const SOORTEN = {
   kip: { r: 0.32, l: 0.32, h: 0.6, raak: 'licht', gedrag: 'spring', period: 5 },
   varken: { r: 0.85, l: 0.6, h: 0.9, raak: 'licht', gedrag: 'steek', period: 9 },
   tractor: { r: 1.25, l: 2.3, h: 2.6, raak: 'zwaar', gedrag: 'rol', v: 17, len: 170, zwaai: 1.6 },
-  baal: { r: 0.95, l: 0.95, h: 1.7, raak: 'breek', gedrag: 'rol', v: 13, len: 90, zwaai: 1.2 },   // rollende hooibaal
-  hooi: { r: 1.0, l: 0.8, h: 1.3, raak: 'breek', gedrag: 'staat' },                                   // stapel strobalen
+  baal: { r: 0.95, l: 0.95, h: 1.7, raak: 'zacht', gedrag: 'rol', v: 13, len: 90, zwaai: 1.2 },   // rollende hooibaal
+  hooi: { r: 1.0, l: 0.8, h: 1.3, raak: 'zacht', gedrag: 'staat' },                                   // stapel strobalen
   bus: { r: 0.42, l: 0.42, h: 1.0, raak: 'licht', gedrag: 'staat' },                                  // melkbussen
+  mais: { r: 0.6, l: 0.6, h: 2.4, raak: 'licht', gedrag: 'staat' },                                  // een pol maïs: je kan erdoor, maar het remt
   pop: { r: 0.45, l: 0.45, h: 2.1, raak: 'licht', gedrag: 'staat' },                                  // vogelverschrikker
 };
 const frac = (x) => x - Math.floor(x), ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
@@ -46,5 +48,4 @@ export function zetDier(o, t) {
   } else if (q.gedrag === 'spring') {
     const u = frac(t / q.period + q.phase), A = q.hw - 1.2; o.d = Math.sin(u * 6.283) * A * 0.5 + Math.sin(u * 12.566 + q.i) * A * 0.4; q.op = Math.abs(Math.sin(u * 40)) * 0.35;
   }
-  if (o.weg > 0 && t > o.weg) o.weg = 0;
 }

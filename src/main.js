@@ -24,6 +24,7 @@ import { hapticOut, createHaptics } from './haptics.js';
 import { createGoals, starsOf, totalStars, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
 import * as KR from './kristal.js';
+import { geheimVind } from './geheim.js';
 import { MEDALS, medalOf, trickName } from './trick.js';
 import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX, feestVeld, KROON, kroonStart, kroonX, BOWL } from './feest.js';
 const MASSA_N = 30;   // massastart: zoveel sleeën (ontwerpcheck: met 30 beginnen, pas naar 50 als het op de iPhone vlot blijft)
@@ -1121,6 +1122,9 @@ let kontoOpen = () => {}, kontoPaint = null;
   }); }
 
 // in een gewone race zeggen het beeld en het geluid genoeg: hier komt geen tekst meer bij
+const JAGERTXT = { stier: ['DE STIER!', 'OP DE HOORNS!'] };   // wat er staat als de jager vertrekt, en als hij je heeft
+const VELTXT = { varken: 'KNOR!' };   // wat er staat als je op een levende trampoline springt
+const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken: 'KNOR!', bus: 'KLETTER!', pop: 'ZOEF!', mais: 'KRAAK!' };
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
 const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
 const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
@@ -1309,7 +1313,7 @@ function tick(dt) {
       else if (ev === 'super') { const q = SUPERTXT[player.vk]; hud.banner(t(q[0]), 1.4, 'go', t(q[1])); view.kick && view.kick(); }
       else if (ev === 'bevries') hud.klein(t('BEVROREN!'), 1, 'go');
       else if (ev === 'raakflits') hud.klein(t('BLIKSEM RAAK!'), 1, 'go');
-      else if (ev === 'veer') hud.banner(t('SPRINGVEER!'), 0.9, 'go', t('stuur in de lucht'));
+      else if (ev === 'veer') { hud.banner(t(VELTXT[player.velS] || 'SPRINGVEER!'), 0.9, 'go', t('stuur in de lucht')); if (player.velS) snd.ev('dier:' + player.velS); }
       else if (ev === 'rail') hud.banner(t('RAIL!'), 0.9, 'go');
       else if (ev === 'pad2') hud.klein(t('KETTING x2'), 1, 'go');
       else if (ev === 'pad3') hud.banner(t('KETTING x3!'), 0.9, 'go');
@@ -1344,9 +1348,9 @@ function tick(dt) {
       else if (ev === 'bigstar' && VRIJP) krisPak();
       else if (ev === 'bigstar') hud.banner(t('GROTE STER!'), 0.9, 'go');
       else if (ev === 'cannon') hud.banner(t('KANON!'), 1.0, 'go');
-      else if (ev === 'avalanche') hud.banner(t('LAWINE!'), 1.4, 'crash');
+      else if (ev === 'avalanche') hud.banner(t(W.jager ? JAGERTXT[W.jager][0] : 'LAWINE!'), 1.4, 'crash'), W.jager && snd.ev('dier:' + W.jager);
       else if (ev === 'avEnd') hud.banner(t('ONTSNAPT!'), 1.0, 'go');
-      else if (ev === 'buried') hud.banner(t('BEDOLVEN!'), 1.4, 'crash');
+      else if (ev === 'buried') hud.banner(t(W.jager ? JAGERTXT[W.jager][1] : 'BEDOLVEN!'), 1.4, 'crash');
       else if (ev === 'rock') hud.banner(t('SNEEUWBROK!'), 0.9, 'crash');
       else if (ev === 'ravine') hud.banner(t('IN HET RAVIJN!'), 1.6, 'crash');
       else if (ev === 'cave') hud.banner(t('DE GROT IN!'), 1.1, 'go');
@@ -1354,7 +1358,18 @@ function tick(dt) {
       else if (ev === 'item') hud.banner(ITEM_GOT[player.item], 0.8, 'go');
       else if (ev === 'block') hud.banner(t('GEBLOKT!'), 1.0, 'go');
       else if (ev === 'geblokt') hud.banner(t('AFGEKETST!'), 0.9, 'crash');
-      else if (ev === 'pushOff') hud.banner(t('VAN DE BERG GEDUWD!'), 1.1, 'go');
+      // K.O. (22 dec): iemand van de berg geduwd. Een halve tel vertraagd beeld, en wraak of drie op rij krijgen hun eigen tekst
+      else if (ev === 'ko') { koT = 0.5; hud.banner(t('K.O.!'), 1.1, 'go', t('van de berg geduwd')); view.kick && view.kick(); }
+      else if (ev === 'wraak') { koT = 0.6; hud.banner(t('WRAAK!'), 1.3, 'go', t('telt dubbel')); view.kick && view.kick(); }
+      else if (ev === 'ko3') hud.banner(t('ONSTUITBAAR!'), 1.4, 'go', t("drie K.O.'s"));
+      else if (ev === 'koDoor') hud.klein(t('NEEM WRAAK!'), 2.2, 'crash');
+      else if (ev === 'rakel') hud.klein(t('RAKELINGS!'), 0.8, 'go');
+      else if (ev === 'rakel2') hud.banner(t('RAKELINGS!'), 0.8, 'go', t('je boost laadt op'));
+      else if (ev === 'dier' || ev === 'beuk') { snd.ev('dier:' + player.dierS); if (ev === 'beuk') hud.klein(t('ERDOOR!'), 0.8, 'go'); else hud.klein(t(DIERTXT[player.dierS] || 'BOTS!'), 0.9, 'crash'); }
+      else if (ev === 'geheim') { const nieuw = !auto && geheimVind(PISTE); snd.ev('starline'); hud.banner(t('GEHEIME WEG!'), 1.6, 'go', nieuw ? t('nieuw gevonden') : ''); }
+      else if (ev === 'railster') hud.klein('★ ' + player.railN, 0.6, 'go');
+      else if (ev === 'railtop') hud.banner(t('PERFECTE RAIL!'), 1.1, 'go', t('dubbele boost'));
+      else if (ev === 'kortOk') hud.banner(t('GEDURFD!'), 0.9, 'go', t('volle boost'));
       else if (ev === 'kick') hud.banner(t('ERUIT GEDUWD!'), 1.0, 'crash');   // koning van de heuvel
       else if (ev === 'pop') { hud.banner(t('SNEEUWPOP! +1'), 0.8, 'go'); snd.ev('raak'); }
       else if (ev === 'knal') { hud.banner(t('KNAL!'), 1.0, 'crash', player.bal > 0 ? t(player.bal === 1 ? 'nog {0} ballon' : 'nog {0} ballonnen', player.bal) : ''); snd.ev('knal'); }   // ballonnengevecht
@@ -1424,9 +1439,9 @@ function pace(raw) {
   return k >= 1 && k <= 3 && Math.abs(raw - k * PACE.hz) < PACE.hz * 0.4 ? k * PACE.hz : raw;
 }
 // Spannende finish (22 dec): zit er iemand vlak bij je op de laatste meters, dan loopt de tijd even trager. Alleen als je solo rijdt.
-let traag = 1;
+let traag = 1, koT = 0;
 function finishTempo(dt) {
-  let doel = 1;
+  let doel = 1; if (koT > 0) { koT -= dt; if (!ONLINE && !auto && state === 'race' && player.mode === 'race') doel = 0.4; }   // een K.O. zie je even vertraagd
   if (RUSTIG && !ONLINE && !auto && (state === 'race' || (state === 'end' && endT > 1.5))) {
     const rest = W.sFinish - player.prog;
     if (rest < 26 && player.mode !== 'crash' && R.racers.some((r) => r !== player && Math.abs(r.prog - player.prog) < 9 && (!r.finished || player.finished))) doel = 0.32;
