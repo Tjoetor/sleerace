@@ -110,7 +110,7 @@ export function createRad(h) {
   // ---------- klaar om te draaien ----------
   function klaar() { zetFase('klaar'); rust = hoek; zetKnop(t('DRAAI!'), 'puls'); }
   function draai(v0 = 0, x = Math.random(), y = Math.random()) {
-    if (fase !== 'klaar' && fase !== 'sleep') return; uit = D.radDraai(x); if (!uit) return;
+    if (fase !== 'klaar' && fase !== 'sleep') return; uit = D.radDraai(x); if (!uit) { opnieuw(); return; }
     // meteen geboekt: ook wie nu het spel sluit, heeft zijn prijs. Op het scherm komt hij straks.
     if (uit.munt) h.verdien(uit.n); else if (uit.soort === 'sticker') { uit.st = []; for (let i = 0; i < uit.n; i++) { const s = h.sticker(); if (s) uit.st.push(s); } uit.rest = (uit.n - uit.st.length) * 100; if (uit.rest) h.verdien(uit.rest); }
     if (uit.week) uit.goud = h.goud(uit.week);
@@ -177,7 +177,7 @@ export function createRad(h) {
     // hij springt naar voren terwijl hij ronddraait, en midden in die sprong wordt het goud
     const zet = (k, u) => { const z = zacht(u); for (const q of ['x', 'z', 's']) k[q] = mix(R0[q], p[q], z); k.op = mix(R0.op, p.op, z) + Math.sin(u * Math.PI) * 0.5; k.kijk = a0 * (1 - z); k.draai = z * Math.PI * 3; }, R0 = k0 ? { x: k0.x, z: k0.z, s: k0.s, op: k0.op } : p; let om = false; const [gx, gy] = st ? [cx, cy + r * 0.5] : [cx, H * 0.62], [g0x, g0y] = waar();
     tween(0.95, (u) => { R.T.doek = Math.max(d0, u); R.gloed(mix(g0x, gx, zacht(u)), mix(g0y, gy, zacht(u))); if (u > 0.55 && !om) { om = true; g.toon(); neemKind(); R.T.flits = 1; tril('bonk'); snd('starline'); } if (R.kind()) zet(R.kind(), u); }, () => {
-      toon = h.munten(); telToon(); R.T.tril = 1; R.munten(60, 0, -0.4, 1.8); snd('radmunten'); const a = $('radTop').getBoundingClientRect(), sr = stage.getBoundingClientRect(); uitEl.innerHTML = `<em>${t(g.naam)}</em><small>${t('een week lang geen dag gemist')}</small>`; uitEl.style.top = (st ? cy - r * 1.02 : (a.bottom + knop.getBoundingClientRect().top - uitEl.offsetHeight) / 2 - sr.top + 2) + 'px'; if (!st) uitEl.style.left = (a.left + a.right) / 2 - sr.left + 'px'; straks(0.9, () => { zetFase('goud'); zetKnop(t('TOP!'), 'puls'); });
+      toon = h.munten(); telToon(); R.T.tril = 1; R.munten(60, 0, -0.4, 1.8); snd('radmunten'); const a = $('radTop').getBoundingClientRect(), sr = stage.getBoundingClientRect(); uitEl.innerHTML = `<em>${g.naam}</em><small>${t('een week lang geen dag gemist')}</small>`; uitEl.style.top = (st ? cy - r * 1.02 : (a.bottom + knop.getBoundingClientRect().top - uitEl.offsetHeight) / 2 - sr.top + 2) + 'px'; if (!st) uitEl.style.left = (a.left + a.right) / 2 - sr.left + 'px'; straks(0.9, () => { zetFase('goud'); zetKnop(t('TOP!'), 'puls'); });
     });
   }
 
@@ -201,6 +201,10 @@ export function createRad(h) {
     zetFase('rolt'); zetKnop(''); zin(''); for (const e of pad.querySelectorAll('.rT')) e.classList.toggle('kijk', +e.dataset.dag === d && !!kijk);
     zegKop(kijk ? t('DAG {0}', d) : S.klaar ? t('DAG {0}', d) : t('MORGEN ×{0}', D.maal(d))); rolNaar(d, () => { if (kijk) { zetFase('kijk'); zetKnop(t('TERUG'), 'stil'); } else if (S.klaar) klaar(); else { zetFase('wacht'); zetKnop(t('VERDER')); aftel(); } }, kijk || !S.klaar ? 0.35 : 0);
   }
+
+  // op een ander toestel al gedraaid (het account kwam net binnen): opnieuw beginnen met de juiste reeks
+  function opnieuw() { sluit(); open(); }
+  function ververs() { if (fase !== 'klaar' && fase !== 'wacht') return; const n = D.radStand(); if (n.dag !== S.dag || n.klaar !== S.klaar) opnieuw(); }
 
   // ---------- sluiten ----------
   function sluit() {
@@ -229,5 +233,5 @@ export function createRad(h) {
   pad.addEventListener('click', (e) => { const b = e.target.closest('[data-dag]'); if (b) kijkNaar(+b.dataset.dag); });
   $('radX').addEventListener('click', () => { snd('tik'); sluit(); });
 
-  return { open, sluit, beeld, maat, draai, get fase() { return fase; }, get aan() { return !!fase; }, get uitslag() { return uit; }, get R() { return R; }, get getikt() { return tikte; } };
+  return { open, sluit, ververs, beeld, maat, draai, get fase() { return fase; }, get aan() { return !!fase; }, get uitslag() { return uit; }, get R() { return R; }, get getikt() { return tikte; } };
 }

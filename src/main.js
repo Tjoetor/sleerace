@@ -1034,7 +1034,7 @@ function lookLaad() {
 }
 // er kwam iets nieuws van je account (op een ander toestel of in de browser veranderd): meteen tonen, maar nooit midden in een race
 let versWacht = false;
-function vers() { if (state !== 'menu' || acMode) { versWacht = true; return; } versWacht = false; lookLaad(); menu.teken(); duelsUi(); }
+function vers() { if (state !== 'menu' || acMode) { versWacht = true; return; } versWacht = false; lookLaad(); menu.teken(); duelsUi(); dagKnop(); if (rad) rad.ververs(); }
 function asGuest(naam) {
   guest = true; me = null; lsSet('sleerace.gast', '1'); lsSet('sleerace.naam', cleanName(naam));
   $('meChip').classList.remove('hide');
@@ -1046,6 +1046,9 @@ function asGuest(naam) {
 shopLoad();
 // ---- karaktermaker: na je naam (eerste keer), en later via je naam > MIJN SLEEËR of op het draai-scherm
 let mkLook = null, mkPart = 'jas', mkMode = 'look', prev = null, mkTry = null;   // mkTry = wat het voorbeeld draagt: wat je aanhebt, of wat je in de winkel aantikt om te passen   // mkMode: 'look' (uiterlijk) of 'shop' (winkel, soort = shopCat)
+// goud krijg je enkel aan het dagelijkse rad: elke volle week één onderdeel, in de volgorde van GOUDEN
+const goudNog = () => { const i = GOUDEN.indexOf(mkPart); return i < 0 ? -1 : Math.max(0, i + 1 - DAG.radStand().weken); };
+const goudKnop = () => { const n = goudNog(); return n < 0 ? '' : `<button ${n ? 'data-goud' : `data-c="${GOUD}"`} class="gd${n ? ' dicht' : ''}${mkLook[mkPart] === GOUD ? ' on' : ''}">${n ? miniRad('goud') : ''}<b>${t('GOUD')}</b></button>`; };
 const mkDraw = () => {
   const sh = mkMode === 'shop';
   $('mkMain').querySelector('[data-m]').classList.toggle('on', !sh);
@@ -1055,7 +1058,7 @@ const mkDraw = () => {
   const need = starNeed(mkPart), st = totalStars();
   $('mkSw').classList.toggle('tien', need > 0);
   $('mkSw').innerHTML = PALETTE[mkPart].map((c) => `<button data-c="${c}" aria-label="${c}" class="${mkLook[mkPart] === c ? 'on' : ''}" style="background:${c}"></button>`).join('') +
-    (need ? STAR_COLORS.map((c) => (st >= need ? `<button data-c="${c}" aria-label="${c}" class="sk${mkLook[mkPart] === c ? ' on' : ''}" style="background:${c}">${STAR(true)}</button>` : `<button data-need="${need}" aria-label="${c}" class="sk dicht" style="background:${c}"><span>${STAR(true)}${need}</span></button>`)).join('') : '');
+    (need ? STAR_COLORS.map((c) => (st >= need ? `<button data-c="${c}" aria-label="${c}" class="sk${mkLook[mkPart] === c ? ' on' : ''}" style="background:${c}">${STAR(true)}</button>` : `<button data-need="${need}" aria-label="${c}" class="sk dicht" style="background:${c}"><span>${STAR(true)}${need}</span></button>`)).join('') : '') + goudKnop();
   // op een laag scherm schuift de rij met kleuren: de gekozen kleur moet in beeld staan
   { const sw = $('mkSw'), on = sw.querySelector('.on');
     if (on && sw.scrollWidth > sw.clientWidth + 1) { const a = on.getBoundingClientRect(), b = sw.getBoundingClientRect(); if (a.left < b.left) sw.scrollLeft -= b.left - a.left + 6; else if (a.right > b.right) sw.scrollLeft += a.right - b.right + 6; } }
@@ -1076,6 +1079,7 @@ $('mkTabs').addEventListener('click', (e) => { const b = e.target.closest('butto
 $('mkSw').addEventListener('click', (e) => {
   const b = e.target.closest('button'), c = b && b.dataset.c;
   if (c) { mkLook[mkPart] = c; $('mkErr').textContent = ''; mkDraw(); }
+  else if (b && b.dataset.goud != null) { const n = goudNog(); $('mkErr').textContent = t(n === 1 ? 'Draai een week lang elke dag aan het rad.' : 'Draai {0} weken lang elke dag aan het rad.', n); }
   else if (b && b.dataset.need) { const n = Number(b.dataset.need) - totalStars(); $('mkErr').textContent = t(n === 1 ? 'Nog {0} ster voor deze kleur.' : 'Nog {0} sterren voor deze kleur.', n); }
 });
 $('mkRnd').addEventListener('click', () => { mkLook = randomLook(); mkDraw(); });
@@ -1277,7 +1281,7 @@ const menu = createMenu({ $, stage, basis: ASSETS, modi: [['race', t('RACE'), IC
   data: menuData, kies: menuKies, beeld: beeldVan, modus: (m) => hubSet(m), vast: () => { if (!ONLINE) return false; const h = starter(); return !!h && h.id !== net.id; },
   wereld: { is: (id, vr) => id === PISTE && !!vr === VRIJP && !bouwt, nu: () => PISTE, bezig: () => !!bouwt, wissel } });
 // ---- VANDAAG en de kaart (22 dec)
-const dagKnop = () => { const n = vandaag.tel(), q = DAG.radStand(); $('sDag').querySelector('em').textContent = n || ''; const e = $('sRad'), d = q.klaar ? q.dag : q.dag + 1; e.classList.toggle('vol', q.klaar); e.querySelector('span').innerHTML = miniRad(DAG.radVan(d).id, '×' + DAG.maal(d)); e.querySelector('b').textContent = q.klaar ? t('DAG {0}', d) : t('MORGEN'); e.querySelector('em').textContent = q.klaar ? '!' : ''; };
+const dagKnop = () => { const n = vandaag.tel(), q = DAG.radStand(); $('sDag').querySelector('em').textContent = n || ''; const e = $('sRad'), d = q.klaar ? q.dag : q.dag + 1; e.classList.toggle('vol', q.klaar); e.querySelector('span').innerHTML = miniRad(DAG.radVan(d).id) + `<u>×${DAG.maal(d)}</u>`; e.querySelector('b').textContent = q.klaar ? t('DAG {0}', d) : t('MORGEN'); e.querySelector('em').textContent = q.klaar ? '!' : ''; };
 const kBeeld = (id, k = '') => `${ASSETS}${k ? 'start' : 'pistes'}/${beeldVan(id).p}${k}.webp`;
 // een vriend uitdagen vanaf een kaartje: heb je er al een rit, dan meteen de link; anders eerst een tijd rijden (de knop op het eindscherm deelt hem dan)
 function daagVanaf(id, knop) {
@@ -1291,12 +1295,12 @@ const vandaag = createVandaag({ $, snd, hap, munt: COIN, dag: () => { const id =
 let radCv = null, radDag = 0;
 rad = createRad({ $, stage, snd, hap, munt: COIN, pano: ART + 'pano.webp', renderer: motor, kind: () => (view.mannetje ? view.mannetje() : null) || null, kop: () => $('meAv').getAttribute('src') || '', munten: () => shop.p, verdien: earn,
   sticker: () => { const id = ST.willekeurig(); return id ? [id, ST.naamVan(id), stickBeeld(id)] : null; },
-  goud: (n) => { const k = GOUDEN[n - 1]; if (!k) { earn(2000); return { naam: '+2000', toon() {} }; } const lk = { ...LOOK0, ...(player.look && !Array.isArray(player.look) ? player.look : {}), [k]: GOUD }; lsSet('sleerace.look', JSON.stringify(lk)); return { toon: lookLaad, naam: ['GOUDEN SLEE!', 'GOUDEN MUTS!', 'GOUDEN SJAAL!', 'GOUDEN JAS!', 'GOUDEN BROEK!', 'GOUDEN BRIL!', 'GOUDEN HAAR!'][n - 1] }; },
+  goud: (n) => { const k = GOUDEN[n - 1]; if (!k) { earn(2000); return { naam: '+2000', toon() {} }; } const lk = { ...LOOK0, ...(player.look && !Array.isArray(player.look) ? player.look : {}), [k]: GOUD }; lsSet('sleerace.look', JSON.stringify(lk)); return { toon: lookLaad, naam: [t('GOUDEN SLEE!'), t('GOUDEN MUTS!'), t('GOUDEN SJAAL!'), t('GOUDEN JAS!'), t('GOUDEN BROEK!'), t('GOUDEN BRIL!'), t('GOUDEN HAAR!')][n - 1] }; },
   open: (aan) => { const c = $('c'); if (aan) { radDag = DAG.radDag(); radCv = [c.style.scale, c.style.transform]; c.style.scale = c.style.transform = ''; } else { if (radCv) [c.style.scale, c.style.transform] = radCv; radCv = null; dagKnop(); boekPrijs(); if (!$('endScr').classList.contains('hide')) eDag(DAG.teHalen() > 0); view.resetCamera(); } } });
 const radOpen = () => { if (!ONLINE && motor()) rad.open(); };
 // het rad gaat elke dag één keer vanzelf open: zodra je op het startscherm staat en er niets anders open is. Een nieuwe speler rijdt eerst een race.
 function radVanzelf() {
-  if (rad.aan || ONLINE || state !== 'menu' || splashN >= 0 || acMode || DUEL || !motor() || navigator.webdriver && !Q.has('rad') || radDag === DAG.radDag() || !DAG.radKlaar() || !BK.PISTES.some(BK.gereden) || $('startScr').classList.contains('hide') || $('startScr').classList.contains('vertrek') || document.querySelector('.pop:not(.hide), #kaart:not(.hide)')) return;
+  if (rad.aan || konto.bezig || ONLINE || state !== 'menu' || splashN >= 0 || acMode || DUEL || !motor() || navigator.webdriver && !Q.has('rad') || radDag === DAG.radDag() || !DAG.radKlaar() || !BK.PISTES.some(BK.gereden) || $('startScr').classList.contains('hide') || $('startScr').classList.contains('vertrek') || document.querySelector('.pop:not(.hide), #kaart:not(.hide)')) return;
   rad.open();
 }
 $('sRad').addEventListener('click', radOpen); setInterval(radVanzelf, 700);

@@ -6,7 +6,7 @@ import { readFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const { chromium } = createRequire(import.meta.url)('playwright');
 // berg: [piste, meter vanaf het begin, hoogte van de camera, afstand erachter, hoeveel meter vooruit kijken]
-export const PLEK = { sneeuw: ['flachau', 520, 34, 26, 46], boer: ['alm', 640, 30, 24, 46], tover: ['snoep', 700, 32, 24, 46], ijs: ['vlieg', 760, 34, 26, 46], zwart: ['muur', 420, 40, 26, 46], wereld: ['japan', 620, 32, 24, 46], woestijn: ['oase', 640, 32, 24, 46], kermis: ['achtbaan', 300, 34, 26, 46] };
+export const PLEK = { sneeuw: ['flachau', 520, 34, 26, 46], boer: ['alm', 640, 30, 24, 46], tover: ['snoep', 700, 32, 24, 46], ijs: ['vlieg', 760, 34, 26, 46], zwart: ['muur', 420, 40, 26, 46], wereld: ['japan', 620, 32, 24, 46], woestijn: ['oase', 640, 32, 24, 46], kermis: ['rad', 520, 34, 26, 46] };
 const welke = process.argv[2] ? process.argv[2].split(',') : Object.keys(PLEK), root = new URL('../docs', import.meta.url).pathname; mkdirSync(root + '/assets/kaart', { recursive: true });
 const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' };
 const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; const f = root + p; if (p.includes('..') || !existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[f.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(f)); }).listen(0);

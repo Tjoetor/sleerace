@@ -17,6 +17,9 @@ export function duelsSamen(a, b) {
 const WINST = {   // wat je verdiende gaat nooit verloren
   'sleerace.records2': perStuk(min), 'sleerace.bekers': perStuk(min), 'sleerace.gereden': perStuk(max), 'sleerace.coach': perStuk(max),
   'sleerace.kristal': perStuk((x, y) => x | y), 'sleerace.doelen': perStuk((x, y) => (Array.isArray(x) && Array.isArray(y) ? x.map((v, i) => v || y[i] || 0) : x)),
+  'sleerace.stickers': perStuk(max), 'sleerace.geheim': perStuk(max), 'sleerace.boekprijs': perStuk(max),
+  // het dagelijkse rad: wie het laatst draaide, heeft de juiste reeks (ook als het andere toestel daarna nog iets bewaarde); wat je ooit haalde, blijft
+  'sleerace.rad': (a, b) => { const l = (a.d | 0) > (b.d | 0) || (a.d | 0) === (b.d | 0) && (a.r | 0) >= (b.r | 0) ? a : b, o = { ...l }; for (const k of ['b', 't', 'g']) o[k] = Math.max(a[k] | 0, b[k] | 0); return o; },
   'sleerace.prijzen': (a, b) => ({ won: { ...(b.won || {}), ...(a.won || {}) }, n: perStuk(max)(a.n || {}, b.n || {}), p: uniek(a.p, b.p) }),
 };
 const GETAL = new Set(['sleerace.medaille', 'sleerace.trickrecord']);

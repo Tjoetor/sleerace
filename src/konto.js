@@ -68,11 +68,12 @@ function samen(r) {
   me.rev = r.rev; if (verschil(daar, uit).length) me.dirty = true; keep();
   if (nieuw.length && onNieuw) onNieuw(nieuw);
 }
-let keekT = 0;
+let keekT = 0, kijkt = 0;
 async function kijk() {   // is er op een ander toestel (of in de browser) iets veranderd?
-  if (!me || Date.now() - keekT < 4000) return; keekT = Date.now(); const who = me;
+  if (!me || Date.now() - keekT < 4000) return; keekT = kijkt = Date.now(); const who = me;
   try { const r = await call('GET', 'me', undefined, who.token); if (me !== who) return; me.admin = !!r.admin; samen(r); if (me.dirty) push(); }
   catch (e) { if (e.status === 401 && me === who) { logoutLocal(); if (onLost) onLost(); } }
+  finally { kijkt = 0; }
 }
 const merk = (k) => { const o = (() => { try { return JSON.parse(get(TIJDEN)) || {}; } catch (e) { return {}; } })(); o[k] = Date.now(); put(TIJDEN, JSON.stringify(o)); dirty(); };   // wanneer veranderde deze sleutel?
 const telt = (o, k) => o === LS && synced(k) && k !== TIJDEN;
@@ -87,6 +88,7 @@ let onLost = null, onNieuw = null;
 // ---- wat main.js gebruikt
 export const konto = {
   get me() { return me; },
+  get bezig() { return kijkt > 0 && Date.now() - kijkt < 6000; },   // de server wordt net gevraagd of er iets nieuws is (het dagelijkse rad wacht daarop, anders ziet het een oude reeks)
   // Bij het opstarten: ingelogd = meteen verder (en op de achtergrond kijken of de server iets nieuwers heeft).
   // Niet ingelogd = het accountscherm, tenzij je eerder "zonder account" koos.
   start({ show, ready, lost, nieuw }) {

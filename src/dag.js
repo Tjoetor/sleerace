@@ -5,7 +5,8 @@
 // Elk onderdeel heeft zijn eigen schakelaar.
 import { t } from './i18n.js';
 import { dagVan, dagNr } from './virtueel.js';
-import { BERGEN } from './beker.js';
+import { BERGEN, isOpen } from './beker.js';
+import { totalStars } from './doelen.js';
 export const AAN = { rad: true, dagpiste: true, opdrachten: true, stickers: true, kaart: true };
 
 const lees = (k, leeg) => { try { const o = JSON.parse(localStorage.getItem(k)); return o && typeof o === 'object' ? o : leeg; } catch (e) { return leeg; } };
@@ -36,21 +37,21 @@ export const PRIJS = {
   raket: { naam: 'RAKETSTART', zin: '{0} races lang', zin1: 'in je volgende race' },
   ster: { naam: 'START MET EEN STER', zin: '{0} races lang', zin1: 'in je volgende race' },
   schild: { naam: 'START MET EEN SCHILD', zin: '{0} races lang', zin1: 'in je volgende race' },
-  dubbel: { naam: 'DUBBELE MUNTEN', zin: '{0} races lang', zin1: 'in je volgende race' },
+  dubbel: { naam: 'DUBBELE PUNTEN', zin: '{0} races lang', zin1: 'in je volgende race' },
 };
-// d = de laatste dag dat je draaide, r = de hoeveelste dag op rij dat was, b = je langste reeks, t = ooit gedraaid, g = volle weken, v = de dag waarop je zag dat je reeks weg was
+// d = de laatste dag dat je draaide, r = de hoeveelste dag op rij dat was, b = je langste reeks, t = ooit gedraaid, g = volle weken, v = de draaidag van de reeks waarvan je al zag dat ze weg was
 const rad = () => { const o = lees(RAD, {}), k = {}; for (const x of 'drbtgv') k[x] = o[x] | 0; return k; };
 export const maal = (dag) => Math.min(MAAL, dag);
 export const radVan = (dag) => RADEREN[(dag - 1) % WEEK];
 // hoe het rad er vandaag bij staat. dag = de hoeveelste dag op rij (vandaag telt mee), klaar = je mag nog draaien, kwijt = zo lang was de reeks die je net verloor
 export function radStand(d = dagVan()) {
   const o = rad(), weg = o.r ? dagNr(d) - dagNr(o.d) : 99, al = weg <= 0 && weg > -3;   // de klok een dag of twee terug: gewoon wachten. Verder terug: opnieuw beginnen
-  const dag = al ? o.r : weg === 1 ? o.r + 1 : 1, kwijt = !al && dag === 1 && o.r > 1 && o.v !== d ? o.r : 0;
+  const dag = al ? o.r : weg === 1 ? o.r + 1 : 1, kwijt = !al && dag === 1 && o.r > 1 && o.v !== o.d ? o.r : 0;
   return { dag, klaar: AAN.rad && !al, kwijt, maal: maal(dag), rad: radVan(dag), langst: o.b, weken: o.g, ooit: o.t };
 }
 export const radDag = dagVan;
 export const radKlaar = (d) => (radStand(d).klaar ? 1 : 0);
-export function radGezien(d = dagVan()) { const o = rad(); o.v = d; zet(RAD, o); }   // je zag dat je terug naar af moet: één keer per dag tonen
+export function radGezien() { const o = rad(); o.v = o.d; zet(RAD, o); }   // je zag dat je terug naar af moet: één keer tonen per verloren reeks
 // draaien. De prijs wordt meteen geboekt, ook als je het spel halverwege sluit; munten en stickers geeft rad.js door aan main.js.
 export function radDraai(x = Math.random(), d = dagVan()) {
   const s = radStand(d); if (!s.klaar) return null;
@@ -102,7 +103,7 @@ export function opdrachten(d = dagVan(), rnd = Math.random) {
   while (o.q.length < 3) {
     const kan = POOL.filter(([id]) => !o.q.some((x) => x.id === id) && !weg.some((x) => x.id === id) && !(VRIEND.includes(id) && o.q.some((x) => VRIEND.includes(x.id))));
     const vriend = !o.q.some((x) => VRIEND.includes(x.id)) && o.q.length === 2 && rnd() < 0.6, l = vriend ? kan.filter(([id]) => VRIEND.includes(id)) : kan.filter(([id]) => !VRIEND.includes(id));
-    const p = l.length ? l[Math.floor(rnd() * l.length)] : kan[0], q = { id: p[0], n: 0 }; if (p[0] === 'berg') q.w = BERGEN[Math.floor(rnd() * BERGEN.length)].id;
+    const p = l.length ? l[Math.floor(rnd() * l.length)] : kan[0], q = { id: p[0], n: 0 }; if (p[0] === 'berg') { const ster = totalStars(), l2 = BERGEN.filter((b) => isOpen(b.id, ster)); q.w = l2[Math.floor(rnd() * l2.length)].id; }   // alleen een berg waar je al mag rijden
     o.q.push(q);
   }
   zet(OPDR, o); return o.q;
