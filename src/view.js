@@ -381,3 +381,5 @@ export function createView(canvas, W) {
 
   return { addRider, removeRider, setLook: () => {}, setBoxes, render, resize, resetCamera: () => { cam.init = false; }, renderer, scene, camera };
 }
+// eslint-disable-next-line require-yield
+export function* bouwView(canvas, W) { return createView(canvas, W); }   // zie view3d.js: wisselen van piste zonder herladen

@@ -12,7 +12,7 @@ const KEY = (id) => 'sleerace.spook.' + id;
 const lerp = (a, b, f) => a + (b - a) * f;
 
 // Spelregels tellen mee in de sleutel: met de voetslip van 22 dec rijd je sneller, dus oude spookritten en rankings zijn niet meer te vergelijken.
-const REGELS = 'b';
+const REGELS = 'c';
 // sleutel van de baan: verandert zodra het pad anders loopt of de finish verschuift
 export function trackKey(W) {
   let h = 7;
@@ -46,7 +46,7 @@ export function createSpook(W, store = (typeof localStorage !== 'undefined' ? lo
   const key = trackKey(W), G = createRacer('spook');
   G.ghost = true; G.on = false; G.look = SPOOK_LOOK; G.mode = 'race';
   const MARKS = [0.25, 0.5, 0.75].map((f) => W.sFinish * f);
-  let run = null, rec = null, show = false, mark = 0, markT = [], duel = null, cur = null;   // duel: de rit van wie je uitdaagde (Versla mij-link); cur: wat nu meerijdt
+  let run = null, rec = null, show = false, wijs = 1, mark = 0, markT = [], duel = null, cur = null;   // duel: de rit van wie je uitdaagde (Versla mij-link); cur: wat nu meerijdt
   const load = () => { try { const o = JSON.parse(store.getItem(KEY(W.id))); if (o && o.v === 1 && o.k === key && o.n > 20 && o.S.length === o.n && o.D.length === o.n) return decode(o, W); } catch (e) { /* geen of kapotte opslag: geen spook */ } return null; };
   run = load();
   function move(t) {
@@ -74,7 +74,7 @@ export function createSpook(W, store = (typeof localStorage !== 'undefined' ? lo
     // bij de start van elke race. tonen = solo, geen beker, geen free ride, niet de stuurautomaat en de instelling staat aan
     start(tonen, opnemen) {
       rec = opnemen ? { s: [], d: [], h: [], f: [], c: [], was: false, pt: -1, ps: 0, pd: 0, ph: 0, pp: 0 } : null;
-      cur = duel || run; show = !!((tonen || duel) && cur); mark = 0; markT = show ? MARKS.map((m) => timeAt(cur, m)) : [];
+      cur = duel || run; show = !!((tonen || duel) && cur); mark = 0; wijs = 1; markT = show ? MARKS.map((m) => timeAt(cur, m)) : [];
       G.on = false; if (show) { move(0); G.v = 0; G.vd = 0; }
     },
     // na elke simulatiestap van de race: jouw rit opnemen en de spookrijder verzetten
@@ -92,6 +92,14 @@ export function createSpook(W, store = (typeof localStorage !== 'undefined' ? lo
         rec.pt = p.time; rec.ps = p.s; rec.pd = p.d; rec.ph = p.h || 0; rec.pp = p.path;
       }
       if (show) move(p.time);
+    },
+    // het verschil op dit punt van de piste, de hele rit door (negatief = jij bent sneller); null zonder spookrit
+    live(p) {
+      if (!show || !cur || p.finished) return null;
+      while (wijs < cur.n && cur.prog[wijs] < p.prog) wijs++;
+      if (wijs >= cur.n) return p.time - cur.t;
+      const a = cur.prog[wijs - 1], b = cur.prog[wijs];
+      return p.time - (wijs - 1 + (b > a ? Math.min(1, Math.max(0, (p.prog - a) / (b - a))) : 1)) / HZ;
     },
     // tussentijd: één keer per vast punt (kwart, half, driekwart). Geeft het verschil in seconden (negatief = jij bent sneller) of null.
     split(p) {

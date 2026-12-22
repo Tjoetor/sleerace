@@ -67,6 +67,10 @@ export function buildSounds(ctx, out) {
 
   const SHOTS = {
     count: (t) => tone(t, 'square', 440, 440, 0.16, 0.12),
+    // je plaats (22 dec): omhoog, omlaag, op kop, kop kwijt; en de laatste meters met een tik per seconde
+    plaatsOp: (t) => notes(t, 'triangle', [G5, C6], 0.05, 0.1, 0.1), plaatsNeer: (t) => notes(t, 'triangle', [E5, 392], 0.06, 0.12, 0.09),
+    kop: (t) => notes(t, 'square', [C5, E5, G5, C6, E6], 0.055, 0.16, 0.12), kopKwijt: (t) => notes(t, 'square', [E5, C5, 349.2], 0.08, 0.16, 0.12),
+    eind: (t) => { tone(t, 'square', 660, 660, 0.12, 0.12); tone(t + 0.16, 'square', 660, 660, 0.12, 0.12); tone(t + 0.32, 'square', 990, 990, 0.3, 0.13); }, tik: (t) => tone(t, 'square', 1320, 1320, 0.05, 0.07),
     go: (t) => { tone(t, 'square', 880, 880, 0.45, 0.14); tone(t, 'triangle', 1320, 1320, 0.45, 0.1); },
     // rijden
     jump: (t) => { tone(t, 'sine', 300, 900, 0.28, 0.2); burst(t, 'bandpass', 700, 2600, 0.3, 0.16); },
@@ -105,6 +109,9 @@ export function buildSounds(ctx, out) {
     early: (t) => notes(t, 'square', [260, 180], 0.14, 0.2, 0.13),
     back: (t) => notes(t, 'triangle', [G5, E5, C5], 0.1, 0.2, 0.14),
     snow: (t) => burst(t, 'lowpass', 700, 180, 0.6, 0.4, 0.7, 0.05),
+    hoop: (t) => { burst(t, 'lowpass', 900, 160, 0.42, 0.42, 0.7, 0.02); tone(t, 'sine', 110, 55, 0.2, 0.2); },   // plof in een sneeuwhoop
+    hoopOk: (t) => { burst(t, 'bandpass', 1400, 500, 0.3, 0.34, 1.2); notes(t + 0.03, 'triangle', [G5, C6], 0.05, 0.12, 0.1); },   // met een boost erdoorheen
+    wal: (t) => burst(t, 'lowpass', 800, 240, 0.3, 0.2, 0.7, 0.05),
     hit: (t) => { burst(t, 'lowpass', 2600, 300, 0.22, 0.4); tone(t, 'triangle', 520, 170, 0.35, 0.16); },
     rock: (t) => { burst(t, 'lowpass', 1500, 160, 0.3, 0.26); tone(t, 'sine', 140, 50, 0.25, 0.22); },
     slip: (t) => { tone(t, 'sine', 1300, 260, 0.6, 0.16); tone(t + 0.02, 'sine', 1340, 280, 0.6, 0.08); },

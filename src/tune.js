@@ -62,7 +62,7 @@ export const DEFAULTS = {
   padBoost: 0.5,      // boostplaat: zoveel boost krijg je (1 = volle meter)
   // achtbaan (22 dec, Andy: "De start is traag", "Meer boost types. De boosts zelf unieker.")
   startTrek: 1.7,     // de eerste 130 m trekt de piste je zoveel harder op gang
-  valV: 150, valA: 15,   // een val: tot zoveel km/u, met hoogstens zoveel m/s²
+  valV: 150, valA: 15, valSteer: 0.75,   // een val: tot zoveel km/u, met hoogstens zoveel m/s²
   kettingV: 0.35,     // pijlketting: elke volgende plaat binnen 2,5 s duwt zoveel harder
   veerUp: 11, veerV: 5, veerGrav: 0.85, veerSteer: 0.9,   // springveer: zo steil omhoog (m/s), zoveel sneller vooruit, je zweeft (minder zwaartekracht) en kan in de lucht sturen
   railV: 150, railGreep: 1.7,   // rail: snelheid (km/u), en hoe dicht (m) je bij het begin moet zijn
@@ -70,6 +70,8 @@ export const DEFAULTS = {
   gateBoost: 0.2,     // poortje: zoveel boost per poortje
   starBoost: 0.06,    // free ride: zoveel boost per ster (een hele sliert van 9 = volle meter)
   snowV: 60,          // diepe sneeuw: zo traag ga je erdoor zonder boost (km/u)
+  hoopV: 30, hoopDrag: 15,   // sneeuwhoop (22 dec): zo traag ploeg je erdoor zonder boost (km/u), en hoe hard hij je afremt (m/s²)
+  walV: 62, walDrag: 9,      // losse sneeuw hoog tegen de buitenwand van een kuip
   snowDrag: 14,       // diepe sneeuw: hoe hard ze je afremt (m/s²)
   draftV: 15,         // slipstream: extra snelheid vlak achter een andere slee (km/u)
   draftDist: 16,      // slipstream: tot zoveel meter achter de ander

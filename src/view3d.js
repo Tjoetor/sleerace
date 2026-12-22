@@ -44,7 +44,35 @@ function vnoise(x, z) {
 function fbm(x, z, oct = 4) { let s = 0, a = 0.5, f = 1, n = 0; for (let i = 0; i < oct; i++) { s += a * vnoise(x * f + i * 13.7, z * f - i * 7.3); n += a; f *= 2.03; a *= 0.5; } return s / n; }
 function ridged(x, z, oct = 4) { const wx = (vnoise(x * 0.7 + 31, z * 0.7 - 12) - 0.5) * 0.5, wz = (vnoise(x * 0.7 - 5, z * 0.7 + 44) - 0.5) * 0.5; x += wx; z += wz; let s = 0, a = 0.5, f = 1, w = 1, n = 0; for (let i = 0; i < oct; i++) { let v = 1 - Math.abs(vnoise(x * f + i * 17.3, z * f - i * 9.1) * 2 - 1); v *= v; s += v * a * w; n += a; w = clamp(v * 1.8, 0.15, 1); f *= 2.1; a *= 0.5; } return s / n; }
 
-export function createView(canvas, W) {
+// ---------- wisselen van wereld zonder de pagina te herladen (22 dec, Andy: "Het zou 1 vloeiende ervaring moeten zijn") ----------
+// Wat bij elke piste hetzelfde is, blijft hier staan: de 3D-motor (met al zijn shaders), de modellen, de grote texturen. bouwView is een generator:
+// main.js laat hem in kleine hapjes werken, zodat het scherm intussen blijft bewegen en je vinger meteen antwoord krijgt.
+const GL = { renderer: null, level: 2, files: new Map(), tex: new Map(), blijf: new Set(), model: null, fps: null };
+const bestand = (f, haal) => { let p = GL.files.get(f); if (!p) { p = haal(); GL.files.set(f, p); p.catch(() => GL.files.delete(f)); } return p; };
+const texBlijf = (m) => { for (const k in m) if (m[k] && m[k].isTexture) GL.blijf.add(m[k]); return m; };   // plaatjes uit een model: gedeeld door alle werelden
+// een plaatje uit assets: staat het er al, dan meteen (geen beeld zonder)
+function plaatjeG(url, cb) {
+  const t = GL.tex.get(url); if (t && t.klaar) { cb(t.tx); return; }
+  if (t) { t.wacht.push(cb); return; }
+  const o = { klaar: false, tx: null, wacht: [cb] }; GL.tex.set(url, o);
+  new THREE.TextureLoader().load(url, (tx) => { o.tx = tx; o.klaar = true; GL.blijf.add(tx); for (const f of o.wacht) f(tx); o.wacht = []; }, undefined, () => GL.tex.delete(url));
+}
+export function createView(canvas, W) { const g = bouwView(canvas, W); let r; do r = g.next(); while (!r.done); return r.value; }
+export function* bouwView(canvas, W, bezig = {}) {
+  // Wat uit het geheugen komt, is er meteen, dus soms vóór deze bouw klaar is. Alles wat iets in de wereld zet, wacht daarom tot de laatste regel (af).
+  let af; const klaar = new Promise((ok) => { af = ok; }), plaatje = (url, cb) => plaatjeG(url, (tx) => klaar.then(() => { if (!dood) cb(tx); }));
+  let dood = false; const rommel = [];   // rommel = wat niet in de scène hangt en toch opgeruimd moet worden
+  bezig.weg = weg;
+  // de hele wereld uit het geheugen van de videokaart. De shaders blijven (de materialen worden niet weggegooid): de volgende wereld gebruikt dezelfde.
+  function weg() {
+    if (dood) return; dood = true; af();
+    const tex = new Set(), mats = new Set();
+    scene.traverse((o) => { if (o.geometry && !GL.blijf.has(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh || (o.isLight && o.dispose)) o.dispose(); if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) mats.add(m); });
+    for (const m of mats) { for (const k in m) if (m[k] && m[k].isTexture) tex.add(m[k]); if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) tex.add(v); } }
+    for (const t of tex) if (!GL.blijf.has(t)) t.dispose();
+    for (const x of rommel) x.dispose();
+    scene.clear(); renderer.renderLists.dispose();
+  }
   // ---------- de baan ----------
   const MAIN = W.main;
   const F0 = {};
@@ -154,7 +182,7 @@ export function createView(canvas, W) {
 
   // ---------- renderer ----------
   const QS = new URLSearchParams(location.search), tBuild = performance.now();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = GL.renderer || (GL.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -167,14 +195,16 @@ export function createView(canvas, W) {
   const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 26000);
   const MAXA = renderer.capabilities.getMaxAnisotropy();
 
+  yield;
   // ---------- texturen (in de browser getekend, geen bestanden) ----------
-  function canvasTex(w, h, draw, opt = {}) {
+  function canvasTex(w, h, draw, opt = {}) {   // opt.k = een naam: dit plaatje is in elke wereld hetzelfde en wordt maar één keer getekend
+    if (opt.k && GL.tex.has(opt.k)) return GL.tex.get(opt.k);
     const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXA;
-    if (opt.srgb !== false) t.colorSpace = THREE.SRGBColorSpace; return t;
+    if (opt.srgb !== false) t.colorSpace = THREE.SRGBColorSpace; if (opt.k) { GL.tex.set(opt.k, t); GL.blijf.add(t); } return t;
   }
   // normal map uit een hoogtefunctie die naadloos herhaalt
-  function normalTex(n, height, strength) {
+  function normalTex(n, height, strength, k) {
     return canvasTex(n, n, (g) => {
       const img = g.createImageData(n, n), H = new Float32Array(n * n);
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) H[y * n + x] = height(x / n, y / n);
@@ -184,13 +214,13 @@ export function createView(canvas, W) {
         img.data[o] = (-dx / l * 0.5 + 0.5) * 255; img.data[o + 1] = (-dy / l * 0.5 + 0.5) * 255; img.data[o + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[o + 3] = 255;
       }
       g.putImageData(img, 0, 0);
-    }, { srgb: false });
+    }, { srgb: false, k });
   }
   const tileNoise = (u, v, f) => { // naadloze ruis via vier gemengde hoeken
     const a = fbm(u * f, v * f), b = fbm((u - 1) * f, v * f), c = fbm(u * f, (v - 1) * f), d = fbm((u - 1) * f, (v - 1) * f);
     return lerp(lerp(a, b, u), lerp(c, d, u), v);
   };
-  const snowNormal = normalTex(256, (u, v) => tileNoise(u, v, 6) + 0.4 * tileNoise(u, v, 19), 26);
+  const snowNormal = normalTex(256, (u, v) => tileNoise(u, v, 6) + 0.4 * tileNoise(u, v, 19), 26, 'sneeuwN');
   // piste: geprepareerde ribbels in de rijrichting + sleesporen
   const pisteMap = canvasTex(1024, 2048, (g, w, h) => {
     g.fillStyle = '#fbfdff'; g.fillRect(0, 0, w, h);
@@ -207,19 +237,20 @@ export function createView(canvas, W) {
         g.strokeStyle = `rgba(255,255,255,${al * 1.4})`; g.lineWidth = 1.6; g.translate(3, 0); g.stroke(); g.translate(-3, 0);
       }
     }
-  });
-  const pisteNormal = normalTex(64, (u, v) => Math.sin(u * Math.PI * 2 * 4) * 0.5 + 0.12 * Math.sin(v * Math.PI * 2 * 3 + u * 40), 3.2);
+  }, { k: 'pisteMap' });
+  const pisteNormal = normalTex(64, (u, v) => Math.sin(u * Math.PI * 2 * 4) * 0.5 + 0.12 * Math.sin(v * Math.PI * 2 * 3 + u * 40), 3.2, 'pisteN');
 
+  yield;
   // ---------- materialen ----------
   const snowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, normalMap: snowNormal, normalScale: new THREE.Vector2(0.55, 0.55) });
   const pisteMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, map: pisteMap, normalMap: pisteNormal, normalScale: new THREE.Vector2(0.09, 0.09) });
   const powderMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, normalMap: snowNormal, normalScale: new THREE.Vector2(0.2, 0.2) });   // free ride: verse poeder, glad en zacht (geen vlekken bij lage zon)
   sparkle(snowMat, 9, GOUD ? { macro: 0.8, cav: 0.35, dune: 0.6 } : null); sparkle(pisteMat, 7, GOUD ? { macro: 0, cav: 0.55 } : null); sparkle(powderMat, 11, { macro: 0.8, cav: 0.35, dune: 1 });
   if (GOUD) {
-    const tl = new THREE.TextureLoader(), prep = (tx, rx, ry) => { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rx, ry); tx.anisotropy = MAXA; tx.colorSpace = THREE.NoColorSpace; return tx; };
-    tl.load('assets/art/sneeuw_n.webp', (tx) => { prep(tx, 4.25, 4.25); for (const m of [snowMat, powderMat]) { m.normalMap = tx; m.needsUpdate = true; } snowMat.normalScale.set(1, 1); powderMat.normalScale.set(1, 1); });   // 1 tegel = 4 m
-    tl.load('assets/art/duin_n.webp', (tx) => { prep(tx, 1, 1); DUNE.value = tx; });
-    tl.load('assets/art/ribbel_n.webp', (tx) => { prep(tx, 8, 16); pisteMat.normalMap = tx; pisteMat.normalScale.set(0.8, 0.8); pisteMat.needsUpdate = true; });   // 1 tegel = 2 m, 16 ribbels
+    const prep = (tx, rx, ry) => { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rx, ry); tx.anisotropy = MAXA; tx.colorSpace = THREE.NoColorSpace; return tx; };
+    plaatje('assets/art/sneeuw_n.webp', (tx) => { prep(tx, 4.25, 4.25); for (const m of [snowMat, powderMat]) { m.normalMap = tx; m.needsUpdate = true; } snowMat.normalScale.set(1, 1); powderMat.normalScale.set(1, 1); });   // 1 tegel = 4 m
+    plaatje('assets/art/duin_n.webp', (tx) => { prep(tx, 1, 1); DUNE.value = tx; });
+    plaatje('assets/art/ribbel_n.webp', (tx) => { prep(tx, 8, 16); pisteMat.normalMap = tx; pisteMat.normalScale.set(0.8, 0.8); pisteMat.needsUpdate = true; });   // 1 tegel = 2 m, 16 ribbels
   }
   pisteNormal.repeat.set(32, 16);
   // Glinstering: kleine fonkelende puntjes in de sneeuw waar de zon op schijnt. Per cel van 14 cm een kristalletje met een eigen schuine stand;
@@ -271,7 +302,7 @@ export function createView(canvas, W) {
     const img = g.createImageData(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / w, v = y / h, o = (y * w + x) * 4; img.data[o] = ss(0.47, 0.6, tileNoise(u, v, 23) * 0.7 + tileNoise(u, v, 7) * 0.3) * 255; img.data[o + 1] = tileNoise(u, v, 4) * 255; img.data[o + 2] = 0; img.data[o + 3] = 255; }
     g.putImageData(img, 0, 0);
-  }, { srgb: false });
+  }, { srgb: false, k: 'dapple' });
   dapple.repeat.set(17 / 320, 17 / 320);
   const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map: dapple });
   farMat.onBeforeCompile = (sh) => {
@@ -304,6 +335,7 @@ export function createView(canvas, W) {
   }
   const forestMask = (x, z) => ss(0.44, 0.56, fbm(x / 150 + 5.5, z / 150 + 9.1, 3) * 0.75 + fbm(x / 520 + 2, z / 520 - 4, 2) * 0.25);
 
+  yield;
   // ---------- stukken: de wereld in banden langs de afdaling, zodat alleen getekend wordt wat in beeld is ----------
   const BANDLEN = 180, bandOf = (z) => Math.floor((220 - z) / BANDLEN);
   function splitMesh(mesh, keyFn, tag) {
@@ -326,6 +358,7 @@ export function createView(canvas, W) {
   }
   const CORR = 275, offAxis = (x, z) => Math.abs(x - tab(rawX, z));
 
+  yield;
   // ---------- terrein dichtbij ----------
   let minX = 1e9, maxX = -1e9;
   for (let i = 0; i < MAIN.n; i++) { minX = Math.min(minX, MAIN.x[i]); maxX = Math.max(maxX, MAIN.x[i]); }
@@ -349,6 +382,7 @@ export function createView(canvas, W) {
   }
   function tmpRock(x, y, z) { return _rk.copy(COL.rock).lerp(COL.rock2, fbm(x / 9, (z + y) / 9, 2)); }
 
+  yield;
   // ---------- bergen en dal (grof, ver weg) ----------
   {
     const X0 = -9500, X1 = 9500, ZA = -12800 + ZSH, ZB = 1700, cell = 100;
@@ -381,6 +415,7 @@ export function createView(canvas, W) {
     scene.add(mesh);
   }
 
+  yield;
   // ---------- piste en randen ----------
   const BAND = [0x2f7de1, 0xe5352b, 0x16181d];
   const isleMain = [], isleShort = [];
@@ -461,6 +496,7 @@ export function createView(canvas, W) {
     }
   });
 
+  yield;
   // ---------- ravijn: rotswanden met sneeuwrand en ijspegels, naar onder donker (zo lijkt het bodemloos) ----------
   // Piste, rand en terrein laten het gat open (gapAt, inRavine); deze wanden sluiten het af. Een strook sneeuw rond de bovenrand dekt het grove terrein af.
   {
@@ -538,6 +574,7 @@ export function createView(canvas, W) {
     }
   }
 
+  yield;
   // ---------- bomen ----------
   // Dichtbij: een spar uit takken (vlakken met een getekende dennentak met sneeuw erop) rond een donkere kern.
   // Verder weg: dezelfde boom als plaatje op drie gekruiste vlakken (12 driehoeken per boom).
@@ -560,7 +597,7 @@ export function createView(canvas, W) {
     for (const [x, y, rad] of snow) { const gr = g.createRadialGradient(x - rad * 0.15, y - rad * 0.25, rad * 0.1, x, y, rad); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(240,246,254,1)'); gr.addColorStop(0.85, GOUD ? 'rgba(190,208,238,1)' : 'rgba(206,222,242,0.95)'); gr.addColorStop(1, GOUD ? 'rgba(170,190,228,0)' : 'rgba(206,222,242,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.3); g.fill(); }
     if (GOUD) for (const [x, y, rad] of snow) { if (rad < 9) continue; for (let k = 0; k < 3; k++) { const a = r() * 6.283, d = r() * rad * 0.6; g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - rad * 0.1, rad * (0.18 + r() * 0.2), 0, 6.3); g.fill(); } }   // klontjes op de sneeuwlast
     g.fillStyle = '#fff'; g.fillRect(0, h - 60, 60, 60);        // effen hoekje voor stam en kern
-  });
+  }, { k: 'tak' });
   boughTex.wrapS = boughTex.wrapT = THREE.ClampToEdgeWrapping;
   // Wat tussen de camera en de slee komt (boomtak, valmat, rots) lost op in puntjes. De camera hangt 5 m achter de slee en vloog er
   // anders dwars doorheen: dan vulde één boom het hele beeld (16 dec). Schaduwen blijven: enkel het gewone beeld knipt.
@@ -677,7 +714,7 @@ export function createView(canvas, W) {
     const sc = new THREE.Scene(); sc.add(new THREE.AmbientLight(0xffffff, 2.0)); const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(0.5, 1, 0.7); sc.add(dl); sc.add(new THREE.Mesh(heroGeo, treeMat));
     const cam = new THREE.OrthographicCamera(-4.6, 4.6, 14.2, -0.5, 0.1, 60); cam.position.set(0, 0, 25);
     const old = renderer.getClearAlpha(); renderer.setRenderTarget(rt); renderer.setClearColor(0x16301f, 0); renderer.clear(); renderer.render(sc, cam); renderer.setRenderTarget(null); renderer.setClearColor(0x000000, old);
-    rt.texture.anisotropy = MAXA; return rt.texture;
+    rt.texture.anisotropy = MAXA; rommel.push(rt); return rt.texture;
   })();
   const impostorMat = new THREE.MeshLambertMaterial({ map: impostorTex, alphaTest: 0.33, color: new THREE.Color(1.22, 1.22, 1.22) });
   const impostorGeo = (() => {
@@ -737,6 +774,7 @@ export function createView(canvas, W) {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.02, rad * 1.02, 0.22, 14), nearCut(new THREE.MeshStandardMaterial({ color: 0xffe14d, roughness: 0.7 }))); b.position.set(x, y + 1.05, z); scene.add(b);
   }
 
+  yield;
   // ---------- pistepaaltjes ----------
   {
     const list = [];
@@ -748,6 +786,7 @@ export function createView(canvas, W) {
     instancedBands(poleG, pMat, list, (o) => o.p[2], fill(true), true, 'paaltjes'); instancedBands(discG, pMat, list, (o) => o.p[2], fill(false), true, 'paaltjes');
   }
 
+  yield;
   // ---------- bevroren meer in het dal (free ride, 16 dec): het doel van de afdaling, zoals op het referentiebeeld ----------
   // Een groot vlak ijs op de dalbodem, lichtblauw met barsten en sneeuwvlekken; glad, zodat de lage zon er een gouden baan op legt.
   const LAKE = { x: MAIN.x[MAIN.n - 1] - 150, z: Z_END - 1040, rx: 1900, rz: 560 };
@@ -771,6 +810,7 @@ export function createView(canvas, W) {
     const m = new THREE.Mesh(g, ice); m.receiveShadow = false; m.userData.tag = 'meer'; scene.add(m);
   }
 
+  yield;
   // ---------- dorp, gehuchten en rivier in het dal ----------
   {
     const r = rng(31), wallG = new THREE.BoxGeometry(1, 1, 1), roofG = new THREE.ConeGeometry(0.8, 0.62, 4, 1); wallG.translate(0, 0.5, 0); roofG.rotateY(Math.PI / 4); roofG.translate(0, 1.3, 0);
@@ -791,6 +831,7 @@ export function createView(canvas, W) {
     scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x5d86b3, roughness: 0.35, side: THREE.DoubleSide })));
   }
 
+  yield;
   // ---------- lucht ----------
   let skyRef = null;
   {
@@ -862,7 +903,7 @@ export function createView(canvas, W) {
     sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); skyRef = sky;
     { const nt = canvasTex(256, 256, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, n = tileNoise(x / w, y / h, 5) * 0.6 + tileNoise(x / w, y / h, 11) * 0.4; img.data[o] = img.data[o + 1] = img.data[o + 2] = n * 255; img.data[o + 3] = 255; } g.putImageData(img, 0, 0); }, { srgb: false });
       nt.wrapS = nt.wrapT = THREE.RepeatWrapping; sky.material.uniforms.tNoise.value = nt; }
-    if (GOUD && W.mood !== 'japan' && W.mood !== 'vulkaan') new THREE.TextureLoader().load('assets/art/pano.webp', (tx) => { tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; sky.material.uniforms.tPano.value = tx; sky.material.uniforms.uPano.value = 1; });
+    if (GOUD && W.mood !== 'japan' && W.mood !== 'vulkaan') plaatje('assets/art/pano.webp', (tx) => { tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; sky.material.uniforms.tPano.value = tx; sky.material.uniforms.uPano.value = 1; });
   }
   const sky = skyRef;
 
@@ -872,6 +913,7 @@ export function createView(canvas, W) {
   const F = {}, G = {}, buildMs = Math.round(performance.now() - tBuild);
   const lam = (hex, o) => new THREE.MeshLambertMaterial({ color: hex, ...o });
 
+  yield;
   // ---------- licht: de zon staat vast; de schaduwkaart schuift mee met de speler ----------
   // zon schuin voor je (links), 26 graden hoog: tegenlicht, lange schaduwen naar je toe, glinsterende sneeuw, warm goudgeel zonlicht tegen koel blauwe schaduw (de hemel vult de schaduw blauw)
   const SUN_AZ = Number(QS.get('zaz') || (GOUD ? -0.62 : -1.78)), SUN_EL = Number(QS.get('zel') || (GOUD ? 0.25 : 0.55));   // ?zaz=&zel= om andere zonnestanden te proberen
@@ -890,8 +932,10 @@ export function createView(canvas, W) {
     sun.target.position.copy(sunT); sun.position.copy(sunT).addScaledVector(sunDir, 300);
   }
 
+  yield;
   // ---------- Nachtpiste (8 dec): donkere lucht met sterren en een maan, mist die alles verder dan een bocht inslikt,
   // een koplamp die met de camera meedraait en fakkels langs de piste (vlam + gloed op de sneeuw, geen echte lampen: dat blijft vlot op een iPad)
+  yield;
   // ---------- werelden (20 dec, uit Sleddor): een eigen lucht en licht per wereld, op dezelfde bergen ----------
   if (W.mood === 'japan' || W.mood === 'vulkaan') {   // de grote berg staat een beetje rechts van de richting van start naar finish
     const P = W.paths[0], A = {}, B = {}; P.at(0, A); P.at(P.len - 1, B); const u = sky.material.uniforms;
@@ -952,6 +996,7 @@ export function createView(canvas, W) {
     headlamp.userData.halos = { pool: haloPool, flames };
   }
 
+  yield;
   // ---------- vaste dingen op de baan: schansen, poorten, borden, brugleuning ----------
   function label(text, bg, fg = '#fff') {
     const c = document.createElement('canvas'); c.width = 512; c.height = 160;
@@ -1123,12 +1168,41 @@ export function createView(canvas, W) {
       for (let k = 0; k < 4; k++) { const lump = strip(P, s + 0.6 + k, mid + ((k * 37 + s * 13) % 100 / 100 - 0.5) * (w - 1.2), 0.9 + (k % 2) * 0.5, 1.1, 0.5 + (k % 3) * 0.12, 0xf7fbff); lump.rotation.y += k * 0.7; }
     }
   }
+  // sneeuwhopen (22 dec): zachte bergen losse sneeuw, en in een kuip de losse sneeuw hoog tegen de buitenwand. Eén geometrie voor de hele piste.
+  // De slee botst er niet op maar zakt erin. Een oranje paaltje op de kop, zoals op een echte piste, maakt hem van ver zichtbaar.
+  if (W.hopen && W.hopen.length) {
+    const pos = [], col = [], uv = [], idx = [], NX = 8, hash = (a, b) => { const q = Math.sin(a * 12.99 + b * 78.23) * 43758.5453; return q - Math.floor(q); };
+    const paal = new THREE.BoxGeometry(0.13, 2.1, 0.13), vlag = new THREE.BoxGeometry(0.07, 0.42, 0.7), oranje = lam(0xff6a13), donker = lam(0x23262e);
+    for (const z of W.hopen) {
+      const L = z.s1 - z.s0, ns = Math.max(6, Math.round(L / 1.1)), H = z.wal ? 0.62 : 0.95, b0 = pos.length / 3, buiten = Math.sign(z.d);
+      for (let i = 0; i <= ns; i++) {
+        const u = i / ns, s = z.s0 + u * L; W.main.at(s, F);
+        const kop = Math.min(1, Math.min(u, 1 - u) * L / 3.2), lang = Math.sin(kop * Math.PI / 2);
+        for (let k = 0; k <= NX; k++) {
+          const v = k / NX * 2 - 1, breed = z.hw * (z.wal ? 1.05 : 0.72 + 0.28 * lang) * (0.94 + hash(i, z.s0) * 0.12), d = z.d + v * breed;
+          const dwars = z.wal ? Math.pow(Math.max(0, (v * buiten + 1) / 2), 0.8) : Math.pow(Math.max(0, 1 - v * v), 0.62);
+          const bult = 0.8 + 0.4 * hash(i * 0.71 + k, z.s0 + k * 3), h = H * lang * dwars * bult - (dwars * lang < 0.02 ? 0.06 : 0);
+          pos.push(F.x + Math.cos(F.th) * d, F.y + bankY(F, d) + h, F.z + Math.sin(F.th) * d); uv.push(d / 3, s / 3);
+          tmpC.copy(COL.snowLo).lerp(COL.snow, clamp(dwars * lang * 1.25 - 0.1, 0, 1)).multiplyScalar(0.86 + 0.16 * bult * dwars); col.push(tmpC.r, tmpC.g, tmpC.b);
+        }
+      }
+      for (let i = 0; i < ns; i++) for (let k = 0; k < NX; k++) { const a = b0 + i * (NX + 1) + k, c = a + NX + 1; idx.push(a, a + 1, c, c, a + 1, c + 1); }
+      if (z.wal) continue;
+      W.main.at(z.s0 + 1.2, F); const x = F.x + Math.cos(F.th) * z.d, zz = F.z + Math.sin(F.th) * z.d, y = F.y + bankY(F, z.d);
+      const m = new THREE.Mesh(paal, donker); m.position.set(x, y + 1.05, zz); m.castShadow = true; scene.add(m);
+      for (const [q, h] of [[1, 1.86], [-1, 1.86]]) { const f = new THREE.Mesh(vlag, oranje); f.position.set(x + Math.cos(F.th) * q * 0.36, y + h, zz + Math.sin(F.th) * q * 0.36); f.rotation.y = Math.PI / 2 - F.th; scene.add(f); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, powderMat); m.receiveShadow = true; m.castShadow = true; scene.add(m);
+  }
   const gate = (s, text, bg) => {
     W.main.at(s, F);
     const g = new THREE.Group(), w = F.wr - F.wl + 2;
     for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.7, 7.4, 0.7), woodD); p.position.set(sd * w / 2, 3.5, 0); p.castShadow = true; g.add(p); }
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, 2.2, 0.4), [woodD, woodD, woodD, woodD, label(text, bg), label(text, bg)]);
+    const bw = Math.min(w, 17);   // op een brede weide hangt het bord in het midden aan een balk (uitgerekt was het onleesbaar)
+    const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 2.2, 0.4), [woodD, woodD, woodD, woodD, label(text, bg), label(text, bg)]);
     b.position.y = 6.4; b.castShadow = true; g.add(b);
+    if (bw < w) { const q = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, 0.35), woodD); q.position.y = 7.2; g.add(q); }
     const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.35, 0.9), lam(0xf7fbff)); cap.position.y = 7.65; g.add(cap);   // sneeuw op de balk
     g.position.set(F.x + Math.cos(F.th) * (F.wl + F.wr) / 2, F.y, F.z + Math.sin(F.th) * (F.wl + F.wr) / 2); g.rotation.y = -F.th; scene.add(g);
   };
@@ -1324,6 +1398,7 @@ export function createView(canvas, W) {
     }
   });
 
+  yield;
   // ---------- figuren: het echte kind op de slee ----------
   // Speler = volledig model; de anderen een lichtere versie met eigen jas- en mutskleur.
   // Houdingen zijn gebakken: zitten, één voet uit (de andere kant is het spiegelbeeld), en beide voeten uit (twee gespiegelde helften).
@@ -1398,6 +1473,7 @@ export function createView(canvas, W) {
     o.sled.traverse((x) => { if (x.isMesh && x.userData.wood) x.material = woodMat(o, x.userData.wood); });
     gearBuild(o);   // kuip, ski's, zit en helm nemen de kleur van het kind over
   }
+  yield;
   // ---------- onderdelen uit de winkel op de slee en op het kind (17 dec; vormen en stof: gear3d.js) ----------
   // Slee: de houten slee (of een deel ervan) maakt plaats voor de kuip, de ski's of het buisframe. Hoofd en boots hangen per houding op hun bot
   // (kid2.js geeft per houding waar hoofd en voeten staan). Een helm vervangt de muts: het kind krijgt dan de vorm zonder muts.
@@ -1461,7 +1537,8 @@ export function createView(canvas, W) {
   }
   let maskData = null;
   const maskPx = (mask) => { if (!maskData) { const c = document.createElement('canvas'), im = mask.image; c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); maskData = { data: x.getImageData(0, 0, c.width, c.height).data, size: c.width }; } return maskData; };
-  const loader = new GLTFLoader(), load = (f) => loader.loadAsync('assets/' + f);
+  const loader = new GLTFLoader(), load = (f) => bestand(f, () => loader.loadAsync('assets/' + f).then((g) => { g.scene.traverse((o) => { if (o.isMesh) { GL.blijf.add(o.geometry); texBlijf(o.material); } }); return g; })).then((g) => klaar.then(() => g));
+  yield;
   // ---------- rotsen met sneeuwkap en chalets (16 dec) ----------
   // De rotsen zijn in Blender gemaakt (tools3d/blender/rots.py: hoekige vorm, barsten en sneeuwkap gebakken in plaatjes), het chalet komt van Higgsfield.
   // Ze staan naast de baan (nooit erop): het spel botst er niet tegen. In de free ride kom staan er meer.
@@ -1477,8 +1554,8 @@ export function createView(canvas, W) {
     }
     const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V4 = new THREE.Vector3(), S4 = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0);
     const fill = (im, t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.set(t[3], t[3] * (0.85 + (i % 5) * 0.06), t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); };
-    const first = (g) => { let m = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !m) m = o; }); const geo = m.geometry.clone().applyMatrix4(m.matrixWorld); if (m.material.map) m.material.map.anisotropy = MAXA; return [geo, m.material]; };
-    Promise.all(['rots1.glb', 'rots2.glb', 'rots3.glb'].map(load)).then((gs) => gs.forEach((g, i) => { if (!spots[i].length) return; const [geo, mat] = first(g); mat.roughness = 0.9; nearCut(mat); instancedBands(geo, mat, spots[i], (t) => t[2], fill, true, 'rotsen'); for (const im of scene.children) if (im.userData.tag === 'rotsen') im.receiveShadow = true; })).catch((e) => console.warn('rotsen niet geladen:', e && e.message));
+    const first = (g) => { let m = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !m) m = o; }); const geo = m.geometry.clone().applyMatrix4(m.matrixWorld); if (m.material.map) m.material.map.anisotropy = MAXA; return [geo, m.material.clone()]; };
+    Promise.all(['rots1.glb', 'rots2.glb', 'rots3.glb'].map(load)).then((gs) => gs.forEach((g, i) => { if (dood || !spots[i].length) return; const [geo, mat] = first(g); mat.roughness = 0.9; nearCut(mat); instancedBands(geo, mat, spots[i], (t) => t[2], fill, true, 'rotsen'); for (const im of scene.children) if (im.userData.tag === 'rotsen') im.receiveShadow = true; })).catch((e) => console.warn('rotsen niet geladen:', e && e.message));
     // chalets: bij de finish (free ride: het doel aan het meer) en hier en daar naast de baan
     const ch = [];
     const putChalet = (sAt, side, off, size) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = side < 0 ? F0.wl - off : F0.wr + off, x = F0.x + Math.cos(F0.th) * d, z = F0.z + Math.sin(F0.th) * d; surface(x, z, s); if (s.cliff > 0.02 || inRavine(x, z, 14)) return; ch.push([x, s.h + size * 0.9, z, size, -F0.th + (side < 0 ? -Math.PI / 2 : Math.PI / 2)]); };
@@ -1487,20 +1564,23 @@ export function createView(canvas, W) {
     if (W.spel === 'bowling' && W.reus) { const r0 = W.reus.s; for (const [sAt, side, size] of [[r0 - 30, -1, 5.2], [r0 - 8, -1, 4.6], [r0 + 16, -1, 5.4], [r0 - 22, 1, 4.8], [r0 + 4, 1, 5.2], [r0 + 26, 1, 4.6], [r0 + 70, -1, 5], [r0 + 100, -1, 4.8]]) putChalet(sAt, side, 8, size); }   // Sneeuwpoppenwand: een dorp rond het plein
     if (W.spel === 'ballon') { const b = W.lifts[0].s0 - W.arena.topLen; for (const [sAt, side, size] of [[b + 25, -1, 5.2], [b + 60, -1, 4.6], [b + 92, -1, 5], [W.sB + 14, 1, 4.8]]) putChalet(sAt, side, 10, size); }   // Sneeuwballenberg: een dorpje rond het dalplein, een hut op het plein halverwege
     else if (W.arena) for (const [sAt, size] of W.arena.berg ? [[168, 4.8], [196, 5.2]] : [[30, 4.6], [72, 5.2], [116, 4.8], [150, 5]]) putChalet(sAt, -1, 9, size);   // sneeuwbalfeest: chalets rond het plein
-    if (ch.length) load('chalet.glb').then((g) => { const [geo, mat] = first(g); mat.roughness = 0.85; const im = new THREE.InstancedMesh(geo, mat, ch.length); ch.forEach((t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.setScalar(t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); smokeSpots.push([t[0], t[1] + t[3] * 1.0, t[2]]); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'chalets'; scene.add(im); }).catch((e) => console.warn('chalet niet geladen:', e && e.message));
+    if (ch.length) load('chalet.glb').then((g) => { if (dood) return; const [geo, mat] = first(g); mat.roughness = 0.85; const im = new THREE.InstancedMesh(geo, mat, ch.length); ch.forEach((t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.setScalar(t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); smokeSpots.push([t[0], t[1] + t[3] * 1.0, t[2]]); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'chalets'; scene.add(im); }).catch((e) => console.warn('chalet niet geladen:', e && e.message));
   }
   const modelFail = (e) => { console.warn('3D-modellen niet geladen, blokfiguren in de plaats:', e && e.message); MODEL.state = 'mislukt'; for (const o of riders.values()) buildFallback(o); };
   const loadOld = () => Promise.all(['kid_sled_hi.glb', 'kid_foot_hi.glb', 'kid_sled_lo.glb', 'kid_foot_lo.glb'].map(load)).then(([a, b, c, d]) => {
     MODEL.hi = prepare(a, b); MODEL.lo = prepare(c, d); MODEL.state = 'klaar'; for (const o of riders.values()) buildModel(o);
   }).catch(modelFail);
   if (QS.get('kind') === 'oud') loadOld();   // het mannetje van vóór 16 dec
+  else if (GL.model) { MODEL.hi = GL.model.hi; MODEL.lo = GL.model.lo; MODEL.state = 'klaar'; load(PB_FILE).then((g) => { if (!dood) pbPending = () => pbBuild(g, GL.model.l, GL.model.mask, MODEL.lo.mat); }).catch(() => {}); }
   else Promise.all([load('kid2_hi.glb'), load('kid2_lo.glb'), load('slee.glb'), new THREE.TextureLoader().loadAsync('assets/kid2_mask.png')]).then(([h, l, sl, mask]) => {
     mask.flipY = false; mask.magFilter = mask.minFilter = THREE.NearestFilter; mask.generateMipmaps = false; mask.colorSpace = THREE.NoColorSpace; mask.needsUpdate = true;
     MODEL.hi = prepare2(h, sl, mask); MODEL.lo = prepare2(l, sl, mask); MODEL.state = 'klaar'; for (const o of riders.values()) buildModel(o);
-    load(PB_FILE).then((g) => { pbPending = () => pbBuild(g, l, mask, MODEL.lo.mat); }).catch((e) => console.warn('pistebeheerder niet geladen:', e && e.message));
+    GL.model = { hi: MODEL.hi, lo: MODEL.lo, l, mask }; GL.blijf.add(mask);
+    for (const set of [MODEL.hi, MODEL.lo]) { for (const k of ['pose', 'poseNoHat']) for (const q in set[k]) GL.blijf.add(set[k][q]); for (const q of [...set.sled, ...set.rope]) { GL.blijf.add(q.g); texBlijf(q.m); } texBlijf(set.mat); }
+    load(PB_FILE).then((g) => { if (!dood) pbPending = () => pbBuild(g, l, mask, MODEL.lo.mat); }).catch((e) => console.warn('pistebeheerder niet geladen:', e && e.message));
   }).catch((e) => { console.warn('nieuw mannetje niet geladen, het oude in de plaats:', e && e.message); loadOld(); });
-  if (QS.get('kind') !== 'oud') load(GEAR_FILE).then((g) => { GEAR.G = prepareGear(g, MAXA); if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('onderdelen niet geladen:', e && e.message));
-  if (QS.get('kind') !== 'oud') load(KERST_FILE).then((g) => { GEAR.K = prepareGear(g, MAXA); if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('kerstpak niet geladen:', e && e.message));
+  if (QS.get('kind') !== 'oud') bestand('onderdelen', () => load(GEAR_FILE).then((g) => { const q = prepareGear(g, MAXA); for (const k in q.geo) GL.blijf.add(q.geo[k]); texBlijf(q.mat); return q; })).then((q) => klaar.then(() => q)).then((q) => { if (dood) return; GEAR.G = q; if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('onderdelen niet geladen:', e && e.message));
+  if (QS.get('kind') !== 'oud') bestand('kerst', () => load(KERST_FILE).then((g) => { const q = prepareGear(g, MAXA); for (const k in q.geo) GL.blijf.add(q.geo[k]); texBlijf(q.mat); return q; })).then((q) => klaar.then(() => q)).then((q) => { if (dood) return; GEAR.K = q; if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('kerstpak niet geladen:', e && e.message));
 
   // zachte vlek onder de slee voor toestellen zonder echte schaduwen: donker in het midden, uitlopend naar niets (geen harde schijf)
   const shadowGeo = new THREE.CircleGeometry(1.5, 16); shadowGeo.rotateX(-Math.PI / 2);
@@ -1537,6 +1617,7 @@ export function createView(canvas, W) {
   }
   function removeRider(id) { const o = riders.get(id); if (o) { scene.remove(o.root, o.shadow); if (o.trail) { scene.remove(o.trail.m); o.trail.g.dispose(); o.trail.m.material.dispose(); } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } riders.delete(id); } }
 
+  yield;
   // ---------- publiek aan de finish (22 dec): twee rijen kinderen en ouders langs de laatste zestig meter, die springen als jij eraan komt ----------
   const pub = { im: [], pl: [], t: 0 };
   if (!W.arena && !W.free) {
@@ -1578,6 +1659,7 @@ export function createView(canvas, W) {
     return [G.x + Math.cos(G.th) * cd, Math.max(G.y, y0) + 2.6, G.z + Math.sin(G.th) * cd, x, y0 + r.h + 0.7 - fall, z];
   }
 
+  yield;
   // ---------- naam boven de slee van een andere speler ----------
   function nameTag(o, name, ijs) {   // ijs = het bordje van de spookrijder: ijsblauw in plaats van donker
     if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); }
@@ -1593,6 +1675,7 @@ export function createView(canvas, W) {
     o.tag.renderOrder = 10; o.tagName = name; scene.add(o.tag);
   }
 
+  yield;
   // ---------- sneeuwspray ----------
   // Poedersneeuw (sfeer, dec 2026): zachte wolkjes die opstuiven achter de slee, groeien en uitdoven, plus kleine brokjes die terugvallen.
   // Eén puntenwolk = één tekenopdracht. Het plaatje van een wolkje is boven licht (zon) en onder blauwig (schaduw), zodat het ook op witte sneeuw te zien is.
@@ -1619,7 +1702,7 @@ export function createView(canvas, W) {
       const o = (y * W2 + x + w) * 4; img.data[o] = 255; img.data[o + 1] = (a > haze ? lit : clamp(1.05 - v * 0.55, 0, 1)) * 255; img.data[o + 2] = 0; img.data[o + 3] = Math.max(a, haze) * 255;
     }
     g.putImageData(img, 0, 0);
-  }, { srgb: false });
+  }, { srgb: false, k: 'wolk' });
   puffTex.wrapS = puffTex.wrapT = THREE.ClampToEdgeWrapping;
   // vlakjes die altijd naar de camera kijken (geen gl.POINTS: die verdwijnen in hun geheel zodra hun midden net buiten beeld valt, en zijn op sommige toestellen klein begrensd)
   const pGeo = new THREE.InstancedBufferGeometry(); pGeo.instanceCount = NP;
@@ -1659,6 +1742,7 @@ export function createView(canvas, W) {
     for (let k = 0; k < n * 0.7; k++) { const a = Math.random() * 6.283, v = spd * (0.6 + Math.random()); spray(x, y + 0.2, z, Math.cos(a) * v + fx, 2 + Math.random() * 3.5, Math.sin(a) * v + fz, 0); }
   }
 
+  yield;
   // ---------- gloed en vonken (16 dec): één wolk van lichtgevende vlakjes (optellend licht), voor de boost, de powerslide en de sterren ----------
   const SLIPHEX = [0xffffff, 0x2f8dff, 0xff7a10, 0xa93dff];   // voetslip: wit, blauw, oranje, paars
   // Geen kegels en scherven meer: een zachte gouden straal achter de slee, met sterretjes erin.
@@ -1702,6 +1786,7 @@ export function createView(canvas, W) {
     if (live) for (const k of ['aPos', 'aSize', 'aCol', 'aShape']) fxGeo.attributes[k].needsUpdate = true;
   }
 
+  yield;
   // ---------- spoor in de sneeuw (16 dec): achter de slee blijft een geul liggen ----------
   // Een lint van TN stukjes dat in een kring wordt hergebruikt, met een echt profiel: links en rechts een opgeworpen randje sneeuw, ertussen de platgedrukte
   // bodem met de twee glijderlijnen. Het krijgt hetzelfde licht en dezelfde schaduwen als de sneeuw eromheen. In de free ride poeder is de geul breed en diep
@@ -1766,6 +1851,7 @@ export function createView(canvas, W) {
     P.needsUpdate = true; N.needsUpdate = true; A.needsUpdate = true; tr.head.value = tr.n - 1;   // het nieuwste punt is nog onzichtbaar: zo is ook het stuk van het nieuwste naar het oudste punt (de naad van de kring) nooit te zien
   }
 
+  yield;
   // ---------- één slee in de wereld zetten ----------
   let shadowsOn = true, camKick = 0;
   // vuurboost: een krans van vlammen rond de slee (plaatjes die naar de camera kijken en flakkeren)
@@ -1907,6 +1993,11 @@ export function createView(canvas, W) {
           if (Math.random() < dtk * (4 + r.v * 0.4)) spray(x + cx * sd * 0.5 - fwx * 0.9, y + 0.1, z + sx * sd * 0.5 - fwz * 0.9, cx * sd * (0.6 + Math.random() * 1.2) + fwx * r.v * 0.5, 0.2 + Math.random() * 0.5, sx * sd * (0.6 + Math.random() * 1.2) + fwz * r.v * 0.5, 1, 0.4 + sp * 0.2, 0.3);
         }
       }
+      if (r.hoop) {   // door een sneeuwhoop: een golf poeder links en rechts, en een wolk op de kop
+        if (o.hoop !== r.hoop) burst(x + fwx * 0.6, y, z + fwz * 0.6, r.hoop.wal ? 6 : 16, 3.4, 1.05, fwx * r.v * 0.55, fwz * r.v * 0.55);
+        for (const sd of [-1, 1]) if (Math.random() < dtk * 60) spray(x + cx * sd * 0.5 + fwx * 0.4, y + 0.25, z + sx * sd * 0.5 + fwz * 0.4, cx * sd * (1.5 + Math.random() * 2.5) + fwx * r.v * 0.7, 1.4 + Math.random() * 2, sx * sd * (1.5 + Math.random() * 2.5) + fwz * r.v * 0.7, 1, 0.75);
+      }
+      o.hoop = r.hoop;
       if (r.v > 16 && Math.random() < dtk * (r.v - 14) * 0.9) {   // pluim achter de slee
         const bx = x - fwx * 1.2 + rnd(0.5) * cx, bz = z - fwz * 1.2 + rnd(0.5) * sx;
         spray(bx, y + 0.2, bz, fwx * r.v * 0.45 + rnd(1.2), 0.5 + Math.random() * 1.2, fwz * r.v * 0.45 + rnd(1.2), 1, (0.55 + r.v * 0.015) * (W.free ? 0.6 : 1), W.free ? 0.35 : 1);
@@ -1993,6 +2084,7 @@ export function createView(canvas, W) {
     return { x, y: yb, z, th: F.th, sl: F.sl, rel, bk: F.bk };
   }
 
+  yield;
   // ---------- pistebeheerder (17 dec 2026, beheerder.js) ----------
   // Een mopperende man op een sneeuwscooter haalt je slee na een val boven en trekt hem aan een touw terug naar waar je verder rijdt.
   // Alleen beeld, binnen de tijd die een val al duurde. Twee exemplaren, allebei al in de scène voor de start (warm() zet hun shaders klaar);
@@ -2087,6 +2179,7 @@ export function createView(canvas, W) {
   }
 
   const LIEPOSE = ['Y', 'Z', 'Y', 'W'];   // languit in de sneeuw, om beurten een been omhoog
+  yield;
   // ---------- sleeën vlak voor de camera (tussen camera en speler) worden doorzichtig, zodat ze het beeld niet vullen ----------
   const CF = new THREE.Vector3(), CD = new THREE.Vector3();
   function ghostList(o) { // per slee eigen kopieën van de materialen; de gewone blijven gedeeld
@@ -2107,6 +2200,7 @@ export function createView(canvas, W) {
     for (const [m, , g] of ghostList(o)) { m.material = g; g.opacity = a; }
     o.faded = o.ghosts.length > 0;
   }
+  yield;
   // ---------- spookrijder (spook.js): je beste rit als doorzichtige, ijsblauwe slee. Hij zit niet in het veld: geen schaduw, geen sneeuw, geen vlam.
   // Hij vervaagt vlak voor de camera (zoals de andere sleeën) en waar hij met jouw slee samenvalt, anders flikkert hij door je eigen slee heen. ----------
   function spook(g, player, dt) {
@@ -2135,6 +2229,7 @@ export function createView(canvas, W) {
     }
   }
 
+  yield;
   // ---------- camera achter de speler (zelfde regels als de grijze versie) ----------
   const RL = {};
   const cam = { th: 0, sl: 0.06, init: false };
@@ -2198,9 +2293,10 @@ export function createView(canvas, W) {
   }
 
   // ---------- kwaliteit: past zich aan het toestel aan (minder scherp, dan schaduwen uit) ----------
-  let level = QS.has('kw') ? clamp(Number(QS.get('kw')) | 0, 0, 2) : 2, vw = 2, vh = 2, ft = 16, lastT = 0, cool = 4, slow = 0, shadowClear = false;
+  let level = QS.has('kw') ? clamp(Number(QS.get('kw')) | 0, 0, 2) : GL.level, vw = 2, vh = 2, ft = 16, lastT = 0, cool = 4, slow = 0, shadowClear = false;
   const levelFixed = QS.has('kw');
   function applyLevel() {
+    GL.level = level;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, [1, 1.25, 1.5][level])); renderer.setSize(vw, vh, false);
     // Schaduwen uit = de schaduwkaart één keer leeg tekenen en daarna niet meer bijwerken. De zon zelf blijft een schaduwlamp: zet je die uit,
     // dan moet elk materiaal een nieuwe shader krijgen, midden in de race (seconden haperen op een toestel dat al moeite had).
@@ -2212,8 +2308,10 @@ export function createView(canvas, W) {
   }
   function resize(w, h) { vw = w; vh = h; applyLevel(); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   let fpsEl = null;
-  if (QS.has('fps')) { fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99;font:700 12px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(fpsEl); Object.assign(fpsEl, { worst: 0, hik: 0, hikAll: 0, shownWorst: 0, shownHik: 0, t0: 0 }); }
+  if (GL.fps) GL.fps.remove();
+  if (QS.has('fps')) { GL.fps = fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99;font:700 12px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(fpsEl); Object.assign(fpsEl, { worst: 0, hik: 0, hikAll: 0, shownWorst: 0, shownHik: 0, t0: 0 }); }
 
+  yield;
   // ---------- power-ups (sneeuwvlokken) en sneeuwballen ----------
   function flakeGeo() {
     const parts2 = [], Tk = 0.36;
@@ -2250,6 +2348,7 @@ export function createView(canvas, W) {
     boxMesh.frustumCulled = false; boxMesh.castShadow = true; scene.add(boxMesh);
     for (const b of list) { W.paths[b.path].at(b.s, F); b.w = [F.x + Math.cos(F.th) * b.d, F.y + bankY(F, b.d) + mogulH(W, b.path, b.s, b.d) + 1.45, F.z + Math.sin(F.th) * b.d]; b.th = F.th; const sp = new THREE.Sprite(glowMat); sp.scale.setScalar(3.6); sp.position.set(b.w[0], b.w[1], b.w[2]); scene.add(sp); glows.push(sp); }   // op de sneeuw: ook in een kombocht (Andy, 17 dec: "de boost packs zitten in de sneeuw")
   }
+  yield;
   // ---------- sterren (free ride): gouden sterren die draaien en gloeien; raap je er één, dan spat ze uiteen in gouden vonken ----------
   let starMesh = null, starGlow = null, starList = null, starK = null, starSeen = null;
   const sparks = [];   // gouden vonken: { p, v, life }
@@ -2303,6 +2402,7 @@ export function createView(canvas, W) {
   const ballMat = lam(0xf4f8ff), ballPool = [];
   for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 2), ballMat); m.visible = false; m.castShadow = true; scene.add(m); ballPool.push(m); }
 
+  yield;
   // ---------- lucht om je heen (sfeer, dec 2026) ----------
   // Windstrepen: dunne lichte lijnen die bij hoge snelheid of boost langs de camera schieten. Ze staan in camerakoordinaten, dus de vertex shader doet alles;
   // de processor telt alleen de afgelegde weg op. 90 smalle strookjes, één tekenopdracht.
@@ -2573,5 +2673,6 @@ export function createView(canvas, W) {
     }
   }
 
-  return { three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  af();
+  return { weg, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

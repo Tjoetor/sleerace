@@ -17,29 +17,32 @@ export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen o
       else on.msg(m.e, m.d, m.f);
     };
     bc.onmessage = (ev) => { if (lag) setTimeout(() => got(ev), lag); else got(ev); };
-    hello(); setInterval(hello, 2000); addEventListener('pagehide', () => bc.postMessage({ e: '_bye', f: id }));
-    on.status(t('verbonden (lokale test)'));
-    return { id, send: (e, d) => bc.postMessage({ e, d, f: id }), rename: hello };
+    const dag = () => bc.postMessage({ e: '_bye', f: id }), klop = setInterval(hello, 2000);
+    hello(); addEventListener('pagehide', dag);
+    setTimeout(() => on.status('', true));
+    return { id, send: (e, d) => bc.postMessage({ e, d, f: id }), rename: hello, weg() { dag(); clearInterval(klop); removeEventListener('pagehide', dag); bc.onmessage = null; bc.close(); } };
   }
   const sb = client();
   const ch = sb.channel('sleerace-' + room, { config: { broadcast: { self: false }, presence: { key: id } } });
-  let ready = false;
-  ch.on('broadcast', { event: 'm' }, ({ payload: m }) => on.msg(m.e, m.d, m.f));
+  let ready = false, dicht = false;
+  ch.on('broadcast', { event: 'm' }, ({ payload: m }) => { if (!dicht) on.msg(m.e, m.d, m.f); });
   ch.on('presence', { event: 'sync' }, () => {
-    const st = ch.presenceState(), list = [];
+    if (dicht) return; const st = ch.presenceState(), list = [];
     for (const k in st) if (k !== id && st[k][0]) list.push({ ...st[k][0], id: k });
     on.peers(list);
   });
   ch.subscribe((s) => {
     ready = s === 'SUBSCRIBED';
-    on.status(ready ? t('verbonden') : s === 'CHANNEL_ERROR' ? t('geen verbinding') : s === 'TIMED_OUT' ? t('verbinding duurt te lang') : t('verbinden…'));
+    if (dicht) return; on.status(ready ? '' : s === 'CHANNEL_ERROR' ? t('geen verbinding') : s === 'TIMED_OUT' ? t('verbinding duurt te lang') : t('verbinden…'), ready);
     if (ready) ch.track(me());
   });
   // Terug uit de achtergrond (iPhone, iPad): de verbinding kan dood zijn zonder dat de pagina het al weet. We sturen meteen een hartslag; komt daar binnen
   // 2,5 s geen antwoord op, dan merkt de tweede dat en verbindt de bibliotheek opnieuw (kamer en aanwezigen komen dan vanzelf terug).
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+  const wakker = () => {
     if (document.hidden) return;
     try { const rt = sb.realtime; rt.sendHeartbeat(); setTimeout(() => { try { if (rt.pendingHeartbeatRef) rt.sendHeartbeat(); } catch (e) { /* niets */ } }, 2500); } catch (e) { /* wachten op de gewone hartslag */ }
-  });
-  return { id, send: (e, d) => { if (ready) ch.send({ type: 'broadcast', event: 'm', payload: { e, d, f: id } }); }, rename: () => { if (ready) ch.track(me()); } };
+  };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', wakker);
+  return { id, send: (e, d) => { if (ready) ch.send({ type: 'broadcast', event: 'm', payload: { e, d, f: id } }); }, rename: () => { if (ready) ch.track(me()); },
+    weg() { dicht = true; ready = false; document.removeEventListener('visibilitychange', wakker); try { sb.removeChannel(ch); } catch (e) { /* al dicht */ } } };   // de kamer uit, zonder de pagina te herladen
 }

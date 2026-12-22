@@ -53,7 +53,7 @@ export class Path {
 // Bouwt een pad uit segmenten {len, turn (graden, + = rechts), c, hw?, mark?, jump?}
 function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
-  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [], vallen = [], rails = [];
+  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [], vallen = [], rails = [], hopen = [];
   const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [], stars = [], pins = [], reus = [];
   let s = 0; const ring = [];
   for (const g of segs) {
@@ -77,6 +77,10 @@ function build(segs, start) {
     if (g.zone) zones.push({ kind: g.zone, s0: s + (g.zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (g.zone === 'tunnel' ? 6 : 2), lane: g.lane || null, div: g.div || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
     if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1], hw: g.cannon[2] || 1.5, s1: g.air ? s + n * DS : null });   // een kanon voor een klim (air): het schiet je tot over de top
     if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
+    // sneeuwhoop (22 dec, Andy: "in het begin kan je een tijdje gewoon loslaten"): een berg losse sneeuw op de baan [plek, lengte, zijwaarts, halve breedte].
+    // Je botst er niet, maar je zakt erin en verliest vaart; met een boost knal je erdoor. In een kuip ligt de sneeuw vanzelf hoog tegen de buitenwand.
+    for (const [o, l, d, w] of g.hoop || []) hopen.push({ s0: s + o, s1: s + o + l, d, hw: w });
+    if ((g.goot || g.cave) && g.bank && Math.abs(g.turn || 0) >= 40) hopen.push({ s0: s + g.len * 0.15, s1: s + g.len - 4, d: -Math.sign(g.turn) * ((g.hw || HW) - 1.1), hw: 1.1, wal: true });
     for (const [o, d] of g.trees || []) trees.push({ s: s + o, d });
     for (const [o, d] of g.pins || []) pins.push({ s: s + o, d });   // sneeuwpoppen-bowling: vaste plekken
     if (g.reus != null) reus.push({ s: s + g.reus, d: 0 });
@@ -106,7 +110,7 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails };
+  return { path: p, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen };
 }
 
 // ---------------------------------------------------------------------------
@@ -114,10 +118,10 @@ function build(segs, start) {
 // Kleurvolgorde is in dit prototype op ritme gekozen, niet van de pistekaart.
 // ---------------------------------------------------------------------------
 const FLACHAU = [
-  // 1. Blauw: startplateau, leren sturen
-  { len: 70, c: 'blue', mark: 'start' },
-  { len: 80, turn: 30, c: 'blue', items: [40] },                  // itemrijen: om de ±185 m; wie springt of het kanon neemt, slaat er geen over
-  { len: 80, turn: -30, c: 'blue' },
+  // 1. Blauw: de slalomstart. Rechtdoor ligt een sneeuwhoop, daarna drie poortjes om en om (22 dec: van bij GO moet je sturen)
+  { len: 70, c: 'blue', mark: 'start', hoop: [[42, 13, 0, 2.6]], pads: [[48, -4.6], [48, 4.6]] },
+  { len: 80, turn: 30, c: 'blue', items: [40], hoop: [[8, 13, -2.2, 3], [54, 13, 2.2, 3]], gates: [[14, 3.8], [60, -3.8]] },   // itemrijen: om de ±185 m; wie springt of het kanon neemt, slaat er geen over
+  { len: 80, turn: -30, c: 'blue', hoop: [[26, 13, -2.2, 3]], gates: [[32, 3.8]] },
   // 2. Rood: bochtig stuk met bomen en schans
   { len: 50, c: 'red', slope: 0.6, trees: [[30, -3]] },              // eerste val: van blauw meteen een steil stuk in (Andy, 30 nov: meer steile hellingen)
   { len: 110, turn: -70, c: 'red', trees: [[70, 3.5]], items: [20] },
@@ -200,9 +204,9 @@ const FLACHAU = [
 // en een shortcut die zelf een smalle graat is. Geen lawine, kanon of pistenbully: hier draait het om duwen en als eerste op de brug zijn.
 // ---------------------------------------------------------------------------
 const DUWGRAAT = [
-  // 1. Blauw: start, het veld zit dicht op elkaar
-  { len: 70, c: 'blue', mark: 'start' },
-  { len: 60, turn: 20, c: 'blue', items: [30] },
+  // 1. Blauw: de trechterstart. Een sneeuwwal van links, dan een van rechts: iedereen moet door dezelfde opening, dus meteen duwen
+  { len: 70, c: 'blue', mark: 'start', hoop: [[38, 12, -3, 4.4]], pads: [[44, 4.6]] },
+  { len: 60, turn: 20, c: 'blue', items: [34], hoop: [[2, 12, 3, 4.4], [44, 12, -3, 4.4]], pads: [[8, -4.6]] },
   // 2. Eerste graat: meteen smal met afgrond aan beide kanten, en iedereen zit nog naast elkaar
   { len: 40, c: 'red' },
   { len: 110, turn: -25, c: 'red', hw: 4.5, cliff: 'LR' },
@@ -260,11 +264,11 @@ const DUWGRAAT = [
 // Op het eind spring je met een schans uit de grot het daglicht in, naar de finish. cave = in de grot, lift = optakeling.
 // ---------------------------------------------------------------------------
 const IJSGROT = [
-  { len: 30, c: 'blue', slope: 0, mark: 'start' },
-  { len: 60, c: 'blue', slope: -0.4, lift: true },                             // optakeling: iedereen wordt even traag omhoog getrokken
-  { len: 16, c: 'red', slope: 0 },                                             // de top: even stil...
-  { len: 120, c: 'black', slope: 1.25 },                                       // ...en dan de duik
-  { len: 60, c: 'black', slope: 0.5, cave: true, items: [40] },                // de mond van de gletsjer
+  { len: 30, c: 'blue', slope: 0.15, mark: 'start' },
+  { len: 32, c: 'blue', slope: -0.4, lift: 60 },                               // optakeling: iedereen wordt even omhoog getrokken (22 dec: korter en vlotter)
+  { len: 12, c: 'red', slope: 0 },                                             // de top: even stil...
+  { len: 120, c: 'black', slope: 1.25, val: true },                            // ...en dan de duik: je vliegt, en in de lucht kies je waar je landt
+  { len: 70, c: 'black', slope: 0.5, cave: true, items: [66], pads: [[44, -4.4], [44, 4.4]], hoop: [[38, 16, 0, 2.6]] },   // de mond van de gletsjer: ijspuin in het midden
   { len: 120, turn: 70, c: 'black', bank: 0.3, cave: true },                   // kombocht van ijs
   { len: 80, turn: -50, c: 'red', cave: true, items: [60] },
   { len: 60, c: 'red', zone: 'moguls', cave: true },                           // ijsbobbels
@@ -304,9 +308,11 @@ const IJSGROT = [
 // De laatste vlucht gaat over het dal, met het dorp voor je.
 // ---------------------------------------------------------------------------
 const VLIEG = [
-  { len: 70, c: 'blue', mark: 'start' },
-  { len: 60, turn: 20, c: 'blue', items: [30] },
-  { len: 40, c: 'red' },
+  // de schansstart: links een schans, dan rechts een. Wie rechtdoor blijft, ploegt door de sneeuw terwijl de rest erover vliegt
+  { len: 44, c: 'blue', mark: 'start' },
+  { len: 42, c: 'red', slope: 0.3, jump: 14, jumpD: -3.8, hoop: [[8, 14, 2.4, 2.6]] },
+  { len: 42, c: 'red', slope: 0.3, jump: 20, jumpD: 3.8, hoop: [[14, 14, -2.4, 2.6]] },
+  { len: 42, turn: 20, c: 'red', items: [28] },
   { len: 36, c: 'red', slope: 0, jump: 30 },                                   // opwarmer
   { len: 70, c: 'black', slope: 0.9 },
   { len: 80, turn: -40, c: 'red', items: [40] },
@@ -347,8 +353,8 @@ const VLIEG = [
 // bomen, twee smalle doorgangen tussen rotsen waar iedereen tegelijk door wil, kammen om over te vliegen.
 // ---------------------------------------------------------------------------
 const LAWINE = [
-  { len: 60, c: 'blue', mark: 'start' },
-  { len: 60, c: 'red', zone: 'lawine', warn: [[4, 0, t('LAWINE! RIJDEN!')]] },
+  { len: 60, c: 'blue', mark: 'start', hoop: [[40, 12, 0, 2.6]], pads: [[45, -4.6], [45, 4.6]] },   // de sneeuw van de vorige lawine ligt er nog
+  { len: 60, c: 'red', zone: 'lawine', warn: [[4, 0, t('LAWINE! RIJDEN!')]], hoop: [[14, 12, 2.4, 3], [42, 12, -2.4, 3]], pads: [[20, -3.8]] },
   { len: 100, turn: 30, c: 'black', hw: 9, zone: 'lawine', items: [50], trees: [[70, -4]] },
   { len: 90, turn: -50, c: 'black', hw: 9, zone: 'lawine', trees: [[30, 3], [60, -2]] },
   { len: 50, c: 'red', hw: 4.5, zone: 'lawine', warn: [[2, 0, t('SMALLE DOORGANG')]] },   // tussen de rotsen: één of twee tegelijk
@@ -396,14 +402,14 @@ const forkLoop = (x = {}) => [
 // ---------------------------------------------------------------------------
 const goot = (g) => ({ hw: 5, goot: true, ...g });
 const BOB = [
-  { len: 60, c: 'blue', mark: 'start' },
-  goot({ len: 40, c: 'red', items: [20] }),                                    // de goot in
+  { len: 44, c: 'blue', mark: 'start' },
+  goot({ len: 56, c: 'red', items: [44], slope: 0.4, hoop: [[2, 12, -1.6, 2.4], [28, 12, 1.6, 2.4]], pads: [[8, 3], [34, -3]] }),                                    // de goot in
   goot({ len: 70, turn: 80, c: 'red', bank: 0.5 }),
-  goot({ len: 50, c: 'black', slope: 0.55 }),
-  goot({ len: 80, turn: -60, c: 'red', bank: 0.55, items: [40] }),
-  goot({ len: 40, c: 'black' }),
-  goot({ len: 90, turn: 85, c: 'red', bank: 0.55 }),
-  goot({ len: 60, c: 'black', slope: 0.6, items: [30] }),
+  goot({ len: 50, c: 'black', slope: 0.55, hoop: [[18, 12, -1.8, 2.2]], pads: [[24, 3]] }),
+  goot({ len: 80, turn: -60, c: 'red', bank: 0.55, items: [54], hoop: [[24, 12, -1, 2]] }),
+  goot({ len: 40, c: 'black', hoop: [[12, 12, 1.6, 2.2]], pads: [[18, -3]] }),
+  goot({ len: 90, turn: 85, c: 'red', bank: 0.55, hoop: [[30, 12, 0, 2]] }),
+  goot({ len: 60, c: 'black', slope: 0.6, items: [30], hoop: [[6, 12, -1.8, 2.2], [40, 12, 0, 2]] }),
   goot({ len: 200, turn: -210, c: 'red', bank: 0.6, warn: [[2, 0, t('KREISEL!')]] }),   // kreisel: een hoefijzerbocht met een muur als bodem (een volle spiraal zou boven zijn eigen uitgang liggen)
   goot({ len: 60, c: 'black', items: [30] }),
   goot({ len: 80, turn: 100, c: 'red', bank: 0.5 }),
@@ -431,8 +437,8 @@ const BOB = [
 // dus een bocht of een boom zie je pas laat. De sneeuwvlokken (items) gloeien.
 // ---------------------------------------------------------------------------
 const NACHT = [
-  { len: 60, c: 'blue', mark: 'start' },
-  { len: 80, turn: 30, c: 'blue', items: [40] },
+  { len: 60, c: 'blue', mark: 'start', hoop: [[38, 13, 1.6, 3]], gates: [[44, -3.8]] },   // slalom in het donker: je koplamp vindt het poortje pas laat
+  { len: 80, turn: 30, c: 'blue', items: [36], hoop: [[10, 13, -1.6, 3], [52, 13, 1.6, 3]], gates: [[16, 3.8], [58, -3.8]] },
   { len: 60, c: 'red', slope: 0.5, trees: [[30, -3]] },
   { len: 100, turn: -60, c: 'red', trees: [[50, 3]], items: [30] },
   { len: 50, c: 'red', hw: 5, cliff: 'R' },
@@ -463,8 +469,8 @@ const NACHT = [
 // een stenen brug waar je onderdoor rijdt, en een reuzenschans die je over de daken van het dorpsplein laat vliegen.
 // ---------------------------------------------------------------------------
 const DORP = [
-  { len: 60, c: 'blue', mark: 'start' },
-  { len: 80, turn: -20, c: 'blue', items: [40] },
+  { len: 60, c: 'blue', mark: 'start', hoop: [[38, 12, 2.2, 3.4]], pads: [[44, -4.2]] },   // de straat is geruimd: de sneeuw ligt in hopen, links en rechts
+  { len: 80, turn: -20, c: 'blue', items: [34], hoop: [[8, 12, -2.2, 3.4], [50, 12, 2.2, 3.4]], pads: [[14, 4.2], [56, -4.2]] },
   { len: 70, c: 'red', hw: 5, dorp: true },                                   // het eerste straatje
   { len: 60, turn: 60, c: 'red', hw: 5, dorp: true, items: [30] },
   { len: 40, c: 'red', slope: 0.5, hw: 5, dorp: true, trap: true, warn: [[0, 0, t('TRAP!')]] },
@@ -504,13 +510,13 @@ const kuip = (g) => ({ goot: true, hw: 7.5, bank: 0.5, c: 'blue', slope: 0.22, .
 const BOOST = [
   // 1. De val: 18 m na het startpoortje valt de piste weg
   { len: 44, c: 'blue', slope: 0.08, mark: 'start' },
-  { len: 90, c: 'black', slope: 1.05, val: true },
-  { len: 40, c: 'red', slope: 0.1 },
-  { len: 40, c: 'red', slope: 0.02, pads: [[10, 0]], jump: 32 },
+  { len: 90, c: 'black', slope: 1.05, val: true },                              // je vliegt eroverheen, en in een val stuur je ook in de lucht: kies waar je landt
+  { len: 40, c: 'red', slope: 0.1, pads: [[25, -4.6], [25, 4.6]], hoop: [[22, 14, 0, 2.8]] },
+  { len: 40, c: 'red', slope: 0.02, pads: [[10, 3.6]], jump: 32, jumpD: 3.6, hoop: [[24, 12, -2, 2]] },
   { len: 90, c: 'red', slope: 0.6 },
   // 2. Twee kuipen: hoge wanden, je mag er voluit door en slidet er je eerste boost bij
-  kuip({ len: 120, turn: -65, warn: [[4, 0, 'SLIDEN = BOOST']], pads: [[70, -4.8]], items: [105] }),
-  kuip({ len: 140, turn: 115, pads: [[70, 4.8]] }),
+  kuip({ len: 120, turn: -65, warn: [[4, 0, 'SLIDEN = BOOST']], pads: [[70, -4.8]], items: [105], hoop: [[34, 13, 0.4, 2.4], [84, 13, 1.5, 2.4]] }),
+  kuip({ len: 140, turn: 115, pads: [[70, 4.8]], hoop: [[22, 13, 0.8, 2.4], [90, 13, -1.5, 2.6]] }),
   kuip({ len: 60, turn: -50, bank: 0.35, slope: 0.2, gates: [[30, 0]] }),
   // 3. De springveer: hoog over de tweede val
   { len: 50, c: 'red', slope: 0.05, pads: [[34, 0, 2.6, 'veer']], warn: [[2, -3, t('SPRINGVEER!')]] },
@@ -555,8 +561,8 @@ const BOOST = [
 // voor de laatste bocht. Alleen op de korte blauwe stukjes laadt hij snel bij.
 // ---------------------------------------------------------------------------
 const MUUR = [
-  { len: 60, c: 'blue', mark: 'start' },
-  { len: 70, turn: -45, c: 'red', items: [35] },
+  { len: 44, c: 'blue', mark: 'start' },
+  { len: 86, turn: -45, c: 'black', slope: 0.75, items: [56], hoop: [[6, 14, 0, 2.6], [66, 14, 3, 3]], pads: [[12, -4.6], [72, -3.6]] },   // na het startpoortje valt de piste meteen weg, en de bocht duwt je naar de sneeuw buiten
   // 1. De eerste muur en een haarspeld naar rechts
   { len: 36, c: 'black', slope: 0, warn: [[2, 0, t('DE MUUR!')]] },
   { len: 120, c: 'black', slope: 1.2 },
@@ -635,8 +641,8 @@ export const PIPE = { h: 5, w: 11 };
 // waar je moet remmen. Eén splitsing zoals overal.
 // ---------------------------------------------------------------------------
 const NOORD = [
-  { len: 60, c: 'blue', mark: 'start' },
-  { len: 90, turn: 35, c: 'blue', items: [45] },
+  { len: 44, c: 'blue', mark: 'start' },
+  { len: 106, turn: 35, c: 'blue', hw: 9, zone: 'ijs', items: [48], hoop: [[8, 14, 0, 2.8], [70, 16, -4.6, 3.4]], pads: [[14, 5], [76, 4]] },   // van bij de start op het ijs: op tijd beginnen sturen, want de slee glijdt door
   { len: 80, c: 'red', slope: 0.45, trees: [[40, -3]] },
   { len: 40, c: 'blue', slope: 0.12, hw: 9, warn: [[4, 0, t('IJS!')]] },
   { len: 140, turn: -70, c: 'blue', slope: 0.14, hw: 10, zone: 'ijs', items: [70] },
@@ -687,8 +693,8 @@ const NOORD = [
 // en een brug, een reuzenschans over de daken, en lange snelle bochten ertussen.
 // ---------------------------------------------------------------------------
 const JAPAN = [
-  { len: 60, c: 'blue', mark: 'start' },
-  { len: 90, turn: -30, c: 'blue', items: [45], torii: [20, 50, 80] },
+  { len: 60, c: 'blue', mark: 'start', torii: [46], hoop: [[42, 12, -1.6, 3]], gates: [[47, 3.8]] },   // onder elke rode poort ligt de weg aan de andere kant
+  { len: 90, turn: -30, c: 'blue', items: [38], torii: [20, 62], hoop: [[15, 12, 1.6, 3], [57, 12, -1.6, 3]], gates: [[21, -3.8], [63, 3.8]] },
   { len: 70, c: 'red', slope: 0.5 },
   { len: 110, turn: 65, c: 'red', items: [55], trees: [[30, -3], [80, 3]] },
   { len: 60, c: 'red', gates: [[15, -2.5], [45, 2.5]] },
@@ -737,9 +743,9 @@ const JAPAN = [
 // smalle graten met afgronden, muren met haarspelden waar je moet remmen, en een kloof met een reuzenschans.
 // ---------------------------------------------------------------------------
 const VULKAAN = [
-  { len: 60, c: 'blue', mark: 'start' },
-  { len: 80, turn: 30, c: 'red', items: [40] },
-  { len: 90, c: 'black', slope: 0.9, zone: 'lava' },
+  { len: 44, c: 'blue', mark: 'start' },
+  { len: 96, turn: 30, c: 'red', slope: 0.4, items: [44], zone: 'lava', hoop: [[8, 14, 0, 2.8], [64, 14, -3, 3]], pads: [[14, 4.8], [70, 3.4]] },   // van bij de start tussen de lava
+  { len: 90, c: 'black', slope: 0.9, zone: 'lava', pads: [[24, -4], [62, 4]], hoop: [[56, 14, -0.6, 2.6]] },
   { len: 100, turn: -60, c: 'red', items: [50], zone: 'lava' },
   { len: 70, c: 'red', pads: [[20, 0]], jump: 50, gap: 14, warn: [[2, 0, t('LAVA! SPRINGEN')]] },
   { len: 80, c: 'red', items: [40] },
@@ -1004,7 +1010,7 @@ export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !T
 
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
-  const { path: main, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
   if (TR.berg) {   // de lus sluit op een paar decimeter na (alles ligt op een raster van 2 m): die rest verdwijnt over de uitloop (of het laatste plein)
     const ring = TR.course.filter((g) => g.ring), iL = ring.reduce((a, g) => a + Math.round(g.len / DS), 0), i0 = softs.length ? Math.round(softs[softs.length - 1].s0 / DS) : iL - Math.round(ring[ring.length - 1].len / DS);
@@ -1117,7 +1123,7 @@ export function buildWorld(id = 'flachau') {
     lifts: lifts.map((l) => ({ path: 0, s0: l.s0, s1: l.s1, v: l.v })), airs: airs.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })).concat(SC.weg ? [{ path: 1, s0: -20, s1: 1e5 }] : []), softs: softs.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })),
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
     // achtbaan (22 dec): vallen (de zwaartekracht sleurt je mee), rails, en een eigen snelheid op blauw
-    vallen: vallen.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), rails: rails.map((z) => ({ path: 0, ...z })), vBlauw: TR.vBlauw || 0,
+    vallen: vallen.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), rails: rails.map((z) => ({ path: 0, ...z })), hopen: hopen.map((z) => ({ path: 0, ...z })), vBlauw: TR.vBlauw || 0,
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
     mood: TR.mood || null, torii: zones.filter((z) => z.kind === 'torii').map((z) => z.s0), lava: zones.filter((z) => z.kind === 'lava').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),

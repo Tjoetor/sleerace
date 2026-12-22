@@ -20,7 +20,18 @@ const ICON = {
 const ITEMNAAM = { bal: t('Sneeuwbal'), bal3: t('Sneeuwbal'), schild: t('Schild'), thermos: t('Thermos'), ijs: t('IJsplek'), ster: t('Ster'), storm: t('Sneeuwstorm'), lawine: t('Lawine') };
 export function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; }
 
+let pill0 = null;
+// alles wat een vorige piste of een feestspel aan het vaste beeld veranderde, terug naar het begin
+function begin(W) {
+  $('map').textContent = ''; $('balHud').className = 'hide'; $('balHud').textContent = '';
+  for (const [id, uit] of [['piste', !!(W.free || W.arena)], ['time', !!W.arena], ['gain', true], ['av', true], ['combo', true], ['doel', true]]) $(id).classList.toggle('hide', uit);
+  $('stage').classList.toggle('vrij', !!W.free); $('stage').classList.remove('eind'); $('fin').classList.remove('laatst');
+  $('dist').nextElementSibling.textContent = W.free ? t('trickpunten') : W.arena ? t('nog te gaan') : t('tot de finish');
+  for (const id of ['footL', 'footR']) { delete $(id).dataset.t; $(id).classList.remove('on'); } for (const id of ['ringL', 'ringR']) $(id).style.opacity = 0;
+  $('banner').classList.remove('show'); $('klein').className = ''; $('koers').className = 'koers'; $('klok').className = 'klok'; $('avfog').style.opacity = 0; $('storm').classList.add('hide');
+}
 export function createHud(W, R) {
+  begin(W); pill0 = pill0 || $('piste').parentElement;
   // ---- kaartje van de afdaling: de echte vorm van de baan van boven, gedraaid zodat de start boven staat en de finish onder.
   // De baan is lang en smal; zijwaarts tekenen we ze 2,4 keer breder, anders is het een rechte streep (schematisch, zoals een circuitkaartje).
   const NS = 'http://www.w3.org/2000/svg', mk = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
@@ -60,7 +71,6 @@ export function createHud(W, R) {
     for (let k = 0; k < 6; k++) mk('rect', { x: fx + (-0.75 + (k % 3) * 0.5 + (k > 2 ? 0.25 : 0)) * em, y: fy + (-0.2 + (k > 2 ? 0.375 : 0)) * em, width: 0.25 * em, height: 0.375 * em, fill: '#16202e' }, gTrack);
     gDots.textContent = ''; dots.clear(); spDot = null;
   }
-  const pill0 = $('piste').parentElement;
   function dot(o) {
     let d = dots.get(o.id);
     const human = o.isPlayer || (o.remote && !o.bot);
@@ -95,7 +105,7 @@ export function createHud(W, R) {
   // free ride: geen plaats, geen pistekleur, geen itemvak; wel een sterrenteller
   const starEl = $('stars'), starN = $('starN');
   if (starEl) starEl.classList.toggle('hide', !W.free);
-  if (W.free) { $('piste').classList.add('hide'); document.getElementById('stage').classList.add('vrij'); const sm = el.dist.nextElementSibling; if (sm) sm.textContent = t('trickpunten'); }   // free ride: bovenaan je trickpunten in plaats van de afstand
+  
   // rustig beeld (gewone race): een voortgangsbalk in plaats van het kaartje, en de rem en de voetslip als ring rond de voeten
   const rustig = !W.arena && !W.free, pMe = $('progMe'), pRv = $('progRv'), pSp = $('progSp'), ringL = $('ringL'), ringR = $('ringR'), kleinEl = $('klein'); let kleinT = 0, itemT = 0;
   const RING = ['#ffffff', '#2f8dff', '#ff8a1f', '#a93dff'];
@@ -110,7 +120,26 @@ export function createHud(W, R) {
     const st = (slip ? 'on' + (r.slipN >= 3 ? ' vol' : '') : boost ? 'on' : ''); if (last.bms !== st) { last.bms = st; bm.className = 'bm ' + st; }
     set('bmt', bmTxt, slip ? (r.slipN >= 3 ? t('LAAT LOS!') : t('HOU VAST')) : boost ? t('BOOST!') : '');
   }
+  // Je plaats in het midden bovenaan, je tijd links (22 dec, Andy: "Staat die normaal niet centraal bovenaan? Ook met effecten"). Een plaats winnen springt groen op,
+  // een plaats verliezen schudt rood, eerste rijden is goud met een kroontje. In het gedrang wisselt je plaats soms tien keer per seconde: ze telt pas als ze even blijft.
+  const koers = $('koers'), kPijl = $('kPijl'), klok = $('klok'), rand = $('goudrand'), stage = $('stage'); let plek = 0, nieuwP = 0, nieuwT = 0, kopT = -99, eindAan = false, eindSec = 0;
+  const speel = (e, k) => { e.classList.remove('win', 'verlies', 'op', 'neer', 'aan', 'rood'); void e.offsetWidth; if (k) e.classList.add(...k.split(' ')); };
+  function plaats(R, r, dt) {
+    if (r.rank !== nieuwP) { nieuwP = r.rank; nieuwT = 0; } else nieuwT += dt;
+    if (plek === r.rank || (plek && nieuwT < 0.22 && !r.finished)) return;
+    const was = plek; plek = r.rank; $('kRank').textContent = plek; $('kSup').textContent = ordSuf(plek);
+    const race = r.mode !== 'grid' && r.time > 1.5; koers.classList.toggle('eerste', plek === 1 && race);
+    if (!was || !race || r.finished) return;
+    const op = plek < was; speel(koers, op ? 'win' : 'verlies'); kPijl.textContent = (op ? '▲ ' : '▼ ') + Math.abs(plek - was); speel(kPijl, op ? 'op' : 'neer');
+    if (plek === 1 && r.time - kopT > 6) { kopT = r.time; speel(rand, 'aan'); uit.op('kop'); } else if (was === 1) { speel(rand, 'aan rood'); uit.op('kopKwijt'); } else uit.op(op ? 'plaatsOp' : 'plaatsNeer');
+  }
+  function eindspurt(R, r) {   // de laatste 450 meter: de klok klopt elke seconde
+    const aan = r.mode !== 'grid' && !r.finished && W.total - r.prog < 450 && r.time > 5;
+    if (aan !== eindAan) { eindAan = aan; stage.classList.toggle('eind', aan); if (aan) { eindSec = Math.floor(r.time); uit.op('eind'); } }
+    if (aan && Math.floor(r.time) !== eindSec) { eindSec = Math.floor(r.time); uit.op('tik'); }
+  }
   function rustigHud(R, r, dt) {
+    set('kt', $('kTime'), fmtTime(r.time)); plaats(R, r, dt); eindspurt(R, r);
     if ((mapT -= dt) <= 0) {
       mapT = 0.1; const pos = (o) => Math.round(Math.min(1, Math.max(0, (o.prog - W.sStart) / (W.total - W.sStart))) * 1000) / 10;
       const a = pos(r); if (last.pm !== a) { last.pm = a; pMe.style.left = a + '%'; $('progBar').style.width = a + '%'; }
@@ -130,7 +159,7 @@ export function createHud(W, R) {
   const pct = (v) => Math.round(v * 100);
   // Sneeuwbalfeest: groot je eigen treffers, daaronder wie er voorop staat; rechts de klok die naar 0 loopt.
   const feest = { left: 0, name: (r) => '' };
-  if (W.arena) { $('piste').classList.add('hide'); el.time.classList.add('hide'); const sm = el.dist.nextElementSibling; if (sm) sm.textContent = t('nog te gaan'); }   // de racetijd heb je niet nodig: de klok loopt af
+  
   function feestHud(R, r) {
     const left = Math.max(0, Math.ceil(feest.left)); set('dist', el.dist, Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'));
     const laatst = left > 0 && left <= 10; if (last.laatst !== laatst) { last.laatst = laatst; el.dist.parentElement.classList.toggle('laatst', laatst); }
@@ -168,8 +197,15 @@ export function createHud(W, R) {
     }
     if (last.lead !== lead) { last.lead = lead; el.gain.classList.toggle('hide', !lead); el.gain.classList.toggle('down', rood); el.gain.textContent = lead; }
   }
-  return {
-    feest,
+  let vT = 0, vWas = '';
+  const uit = {
+    feest, op: () => {},   // op(naam): main.js hangt hier geluid en letters aan
+    // het verschil met je spookrit (of met wie je uitdaagde), onder de klok; vijf keer per seconde is genoeg
+    verschil(d) {
+      if (d == null) { if (vWas) { vWas = ''; klok.className = 'klok'; } return; }
+      const nu = performance.now(); if (nu - vT < 200) return; vT = nu; const a = Math.round(d * 10) / 10, x = (a > 0 ? '+' : a < 0 ? '−' : '') + dec(Math.abs(a)); if (x === vWas) return;
+      vWas = x; $('kDelta').textContent = x; klok.className = 'klok ' + (a <= 0 ? 'voor' : 'na');
+    },
     update(R, feet, P, dt) {
       const r = R.player;
       set('spd', el.spd, String(Math.round(r.v * 3.6)));
@@ -231,4 +267,5 @@ export function createHud(W, R) {
     split(text, snel, secs = 3) { if (!spk) return; spk.textContent = text; spk.className = 'on' + (snel ? '' : ' traag'); splitT = secs; },
     splitOff() { splitT = 0; if (spk) spk.classList.remove('on'); },
   };
+  return uit;
 }

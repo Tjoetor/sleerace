@@ -236,7 +236,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.braking = braking;
     let steer = both ? (r.hold || 0) : (R ? 1 : 0) - (L ? 1 : 0);
     if (!r.air) r.kanon = false;
-    if (r.air) steer *= W.free || r.kanon ? 0 : r.zweef ? T.veerSteer : T.airSteer;   // in de boog van het kanon stuur je niet: je landt midden op de top   // free ride: in de lucht zijn de duimen voor tricks
+    if (r.air) steer *= W.free || r.kanon ? 0 : r.zweef ? T.veerSteer : inVal(W, r) ? T.valSteer : T.airSteer;   // in de boog van het kanon stuur je niet: je landt midden op de top   // free ride: in de lucht zijn de duimen voor tricks
     if (r.wob > 0) steer += Math.sin(r.time * 11) * 0.9;
     // ijsplek: even geen sturing, de slee tolt één keer rond (zelfde draai als een trick, dus ook te zien op de andere toestellen)
     if (r.ice > 0) { r.ice -= dt; steer = Math.sin(r.time * 9) * 0.7; r.spin = r.ice > 0 ? 1 - r.ice / T.iceTime : 0; }
@@ -295,6 +295,12 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (snow !== !!r.inSnow) { r.inSnow = snow; if (snow) r.ev.push(r.boosting || r.vuur > 0 ? 'snowOk' : 'snow'); }
     const bogged = snow && !r.boosting && !(r.star > 0) && !(r.vuur > 0);
     if (bogged) vT = Math.min(vT, T.snowV / 3.6);
+    // sneeuwhoop, of de losse sneeuw hoog in een kuip: je zakt erin. Met een boost knal je erdoor.
+    let hoop = null; if (!r.air && r.h < 0.6) for (const z of W.hopen || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1 && Math.abs(r.d - z.d) < z.hw + 0.25) { hoop = z; break; }
+    const door = r.boosting || r.vuur > 0 || r.star > 0;
+    if (hoop && hoop !== r.hoop) r.ev.push(hoop.wal ? 'wal' : door ? 'hoopOk' : 'hoop');
+    r.hoop = hoop; const vHoop = hoop && !door ? (hoop.wal ? T.walV : T.hoopV) / 3.6 : 0;
+    if (vHoop) vT = Math.min(vT, vHoop);
     const g = 0.6 + F.sl * 2.8;   // hoe steiler, hoe harder de piste je meetrekt
     let a = r.v < vT ? Math.min(r.boosting ? T.boostAccel : T.accelMax * g, (vT - r.v) * T.accel * g + (r.boosting ? 4 : 0.6)) : -(r.v - vT) * T.decay;
     if (r.v < vT) { if (r.vuur > 0) a = Math.max(a, 14); else if (val && !r.air) a = Math.min(T.valA, (vT - r.v) * 0.9 + 1); else if (r.path === 0 && r.s < W.sStart + 130 && !W.arena) a *= T.startTrek; }
@@ -302,6 +308,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     // de rem (10 m/s²) bijna op: een volle remmeter bracht je van 105 maar naar 74 km/u, boven de crashsnelheid.
     if (!r.air) { if (braking) { const vrij = steer !== 0 ? a - T.steerDrag : a; a = Math.min(a, 0) - T.brake; if (r.sw) r.sw.dv += (vrij - a) * dt; } else if (steer !== 0) a -= T.steerDrag; }
     if (bogged && r.v > vT) a -= T.snowDrag;
+    if (vHoop && r.v > vHoop) a = Math.min(a, -(hoop.wal ? T.walDrag : T.hoopDrag));
     // optakeling: iedereen wordt aan dezelfde trage snelheid omhoog getrokken, remmen of boosten doet niets
     for (const l of W.lifts || []) if (l.path === r.path && r.s > l.s0 && r.s < l.s1) { a = ((l.v || T.liftV || 25) / 3.6 - r.v) * 4; r.boost = 0; }   // l.v: een eigen snelheid (turbotapijt, de vlucht van het kanon)
     // Sneeuwballenberg: na het kanon land je in verse sneeuw, die je snel terug naar plateausnelheid brengt
@@ -643,6 +650,9 @@ export function autopilot(r, W, T, o = {}) {
   let near = null;
   for (const ob of W.obstacles) if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && (!near || ob.s < near.s)) near = ob;
   if (near && Math.abs(target - near.d) < 2.4) target = near.d + (near.d > c ? -2.6 : 2.6);
+  // om de sneeuwhoop heen, langs de kant waar je al rijdt; van de losse sneeuw in een kuip blijf je gewoon weg
+  for (const z of W.hopen || []) if (z.path === r.path && z.s1 > r.s && z.s0 < r.s + 8 + r.v * 1.1 && Math.abs(target - z.d) < z.hw + 1) {
+    let sg = z.wal ? -Math.sign(z.d) : Math.sign(r.d - z.d || o.bias || 1); if (z.d + sg * (z.hw + 1.2) > G.wr - 0.8 || z.d + sg * (z.hw + 1.2) < G.wl + 0.8) sg = -sg; target = z.d + sg * (z.hw + 1.2); break; }
   for (const q of W.gates || []) if (q.path === r.path && q.s > r.s && q.s < r.s + 22 && Math.abs(target - q.d) < q.hw + 1) { target = q.d; break; }   // poortje vlakbij: er middenin, niet tegen een stok
   if (G.eR === 1) target -= 1.8; if (G.eL === 1) target += 1.8;       // weg van de afgrond
   const mg = Math.min(1.6, half * 0.4);
@@ -669,6 +679,7 @@ export function autopilot(r, W, T, o = {}) {
 // (thermos, ster, sneeuwstorm, lawine), vooraan wat je beschermt of wat een achtervolger hindert (schild, ijsplek, sneeuwbal).
 // het veld in een gewone solorace: tempo van de traagste slee en hoeveel de snelste daarboven zit
 export const VELD = { van: 0.95, over: 0.12, achter: 0.94, voor: 1.025 };
+const inVal = (W, r) => { if (r.path === 0) for (const z of W.vallen) if (r.s > z.s0 && r.s < z.s1 + 30) return true; return false; };   // achtbaan: in de vlucht over een val stuur je naar je landing
 export const RIVAAL = { voor: 14, eind: 0.82, slot: 1.0 };   // zo ver (m) voor je hangt hij, vanaf welk deel van de race hij voluit gaat, en hoe snel dan
 export const ITEMS = ['thermos', 'bal', 'bal3', 'schild', 'ijs', 'ster', 'storm', 'lawine'];
 export const ITEM_ODDS = [[0.26, 0.12, 0.12, 0.08, 0.06, 0.12, 0.12, 0.12], [0.16, 0.22, 0.10, 0.22, 0.22, 0.03, 0.05, 0]];

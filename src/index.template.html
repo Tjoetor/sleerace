@@ -24,11 +24,9 @@
   .hud { position:absolute; inset:0; pointer-events:none; }
   .panel { background:rgba(18,28,44,.62); border:.16em solid rgba(255,255,255,.85); border-radius:1.1em; box-shadow:0 .3em .9em rgba(10,20,40,.25); }
   .shadow { text-shadow:0 .08em 0 rgba(10,20,40,.55), 0 .2em .5em rgba(10,20,40,.35); }
-
   /* iPhone liggend: het beeld loopt tot in de hoeken (viewport-fit=cover), knoppen en teksten blijven binnen de veilige zone (notch, thuisbalk) */
-  .hud, .s-top, .s-bottom, #typ .tb { margin-left:env(safe-area-inset-left); margin-right:env(safe-area-inset-right); }
+  .hud, #typ .tb { margin-left:env(safe-area-inset-left); margin-right:env(safe-area-inset-right); }
   .hud { left:env(safe-area-inset-left); right:env(safe-area-inset-right); bottom:env(safe-area-inset-bottom); margin:0; }
-  .s-bottom { margin-bottom:env(safe-area-inset-bottom); }
   /* afstand tot de finish, groot bovenaan in het midden (de routebalk is vervangen door het kaartje) */
   .fin { position:absolute; left:50%; top:1.2em; transform:translateX(-50%); text-align:center; font-weight:900; line-height:1; white-space:nowrap; }
   /* sneeuwstorm: twee lagen sneeuwvlokken die schuin over het scherm jagen, met een witte rand; het midden blijft half zichtbaar */
@@ -46,7 +44,6 @@
   .map { position:absolute; left:1.6em; border-radius:1.1em; background:rgba(18,28,44,.42); border:.14em solid rgba(255,255,255,.75); }
   .map svg { display:block; }   /* geen schaduwfilter: het kaartje verandert tijdens de race en dan moet Safari de filter telkens opnieuw rekenen */
   .map text { font-weight:900; fill:#fff; text-anchor:middle; font-family:inherit; }
-
   .right { position:absolute; right:2em; top:1.2em; text-align:right; font-weight:900; line-height:1; }
   .right b { font-size:4.2em; font-variant-numeric:tabular-nums; } .right small { font-size:1.3em; font-weight:800; margin-left:.2em; }
   .right div { font-size:1.35em; font-weight:800; margin-top:.5em; font-variant-numeric:tabular-nums; }
@@ -90,18 +87,7 @@
   .trow { display:grid; grid-template-columns:1fr 4em; gap:.1em .8em; align-items:center; padding:.45em 0; border-bottom:1px solid rgba(255,255,255,.12); font-size:1.15em; font-weight:700; }
   .trow b { text-align:right; font-variant-numeric:tabular-nums; } .trow.chg b { color:var(--yellow); }
   .trow input { grid-column:1 / 3; width:100%; height:2.2em; touch-action:pan-y; accent-color:var(--ice); }
-  .btns { display:flex; gap:1em; justify-content:flex-end; } .btns button { font-size:1.3em; margin-top:.7em; }
   button.ghost { background:rgba(255,255,255,.14); color:#fff; box-shadow:none; }
-  #lobby { width:min(44em, 86%); margin:0 auto; box-sizing:border-box; padding:1em 1.6em 1.1em; border-radius:1.2em; background:rgba(15,23,34,.88); border:.15em solid rgba(255,255,255,.3); box-shadow:0 .4em 1.2em rgba(0,0,0,.35); text-align:center; }
-  #lobby p { margin:.2em 0 .5em; font-size:1.25em; font-weight:700; line-height:1.3; }
-  #lobby .room { display:flex; align-items:center; justify-content:center; gap:.6em; flex-wrap:wrap; margin-top:.7em; padding-top:.7em; border-top:1px solid rgba(255,255,255,.15); }
-  #share { font-size:1.15em; margin:0; padding:.35em 1.1em; }
-  #nameIn { font:inherit; font-size:1.5em; font-weight:800; text-align:center; width:12em; max-width:100%; padding:.3em .6em; border-radius:.6em; border:.12em solid #fff; background:#fff; color:#16202e; -webkit-user-select:text; user-select:text; touch-action:manipulation; pointer-events:auto; }
-  #netTxt { opacity:.7; font-size:.9em !important; }
-  /* kamers: favorieten met een eigen naam (8 dec 2026) */
-  #lobby .rname { text-align:left; line-height:1.1; margin-right:.4em; } #lobby .rname b { display:block; font-size:1.5em; font-weight:900; color:var(--yellow); } #lobby .rname small { font-size:.95em; font-weight:700; opacity:.7; letter-spacing:.08em; }
-  #lobby .room button { font-size:1.05em; margin:0; padding:.35em .9em; }
-  #lobby { width:min(54em, 92%); } #lobby .room { flex-wrap:nowrap; }
   /* typbalk: tekst intikken gebeurt bovenaan het scherm, zodat het toetsenbord van de iPhone niets belangrijks bedekt */
   #typ { position:absolute; inset:0; z-index:40; background:rgba(15,23,34,.8); pointer-events:auto; }
   #typ .tb { position:absolute; left:0; right:0; top:0; display:flex; align-items:center; justify-content:center; gap:.8em; padding:1em 2em; background:#0f1722; border-bottom:.15em solid rgba(255,255,255,.3); }
@@ -109,18 +95,7 @@
   #typIn { font:inherit; font-size:1.6em; font-weight:800; padding:.3em .6em; border-radius:.5em; border:0; width:11em; color:#16202e; -webkit-user-select:text; user-select:text; touch-action:manipulation; }
   #typIn.code { letter-spacing:.08em; text-transform:uppercase; }
   #typ button { font-size:1.4em; margin:0; padding:.35em 1.2em; }
-  #favHint { font-size:1.05em; margin:.8em 0 0; opacity:.8; }
-  #roomPop .card { width:min(56em, 94vw); max-height:94%; overflow-y:auto; padding:1em 1.6em 1.2em; } #roomPop h3 { margin-bottom:.4em; }
   .favs { display:grid; grid-template-columns:repeat(auto-fill, minmax(13em, 1fr)); gap:.8em; }
-  .fav { position:relative; margin:0; padding:.7em 1em; font-size:1em; text-align:left; color:#fff; background:rgba(255,255,255,.1); border:.16em solid rgba(255,255,255,.45); border-radius:1em; box-shadow:none; }
-  .fav b { display:block; font-size:1.7em; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fav small { font-size:1em; font-weight:700; opacity:.7; letter-spacing:.08em; }
-  .fav.last { border-style:dashed; }
-  .fav.here { border-color:var(--yellow); background:rgba(255,201,40,.16); } .fav.here::after { content:'HIER BEN JE'; position:absolute; top:.5em; right:.6em; font-size:.8em; font-weight:900; color:var(--yellow); }
-.fav .del { position:absolute; top:-.6em; right:-.6em; width:2.2em; height:2.2em; padding:0; margin:0; font-size:1em; border-radius:50%; display:grid; place-items:center; background:#e5352b; box-shadow:none; }
-  .fav .del svg { width:1em; height:1em; }
-  #roomPop .btns { flex-wrap:nowrap; gap:.7em; } #roomPop .btns button { font-size:1.15em; white-space:nowrap; padding:.45em 1.2em; }
-  #roomIn { font:inherit; font-weight:800; letter-spacing:.08em; text-align:center; width:8.5em; padding:.15em .4em; border-radius:.5em; border:.1em solid rgba(255,255,255,.8); background:rgba(255,255,255,.15); color:#fff; -webkit-user-select:text; user-select:text; touch-action:manipulation; pointer-events:auto; }
-
   .foot { position:absolute; bottom:1.6em; width:11.5em; height:11.5em; border-radius:50%; display:grid; place-items:center; text-align:center; background:rgba(18,28,44,.42); border:.3em solid rgba(255,255,255,.85); font-weight:900; }
   .foot.l { left:2em; } .foot.r { right:2em; }
   .foot svg { width:4.6em; height:4.6em; display:block; margin:0 auto .2em; }
@@ -139,7 +114,6 @@
   .hud.wijsV .foot.r::after { animation:veeg .9s ease-out infinite; }
   @keyframes veeg { 0% { transform:translateY(0) scale(.82); opacity:0; } 15% { opacity:1; } 65% { opacity:1; } 100% { transform:translateY(-15em) scale(.62); opacity:0; } }
   .tag { position:absolute; left:50%; bottom:.15em; transform:translateX(-50%); font-size:.72em; font-weight:700; opacity:.75; white-space:nowrap; }
-
   .banner { position:absolute; left:50%; top:30%; transform:translate(-50%,-50%) scale(.6); font-size:6em; font-weight:900; letter-spacing:.02em; opacity:0; transition:opacity .15s, transform .15s; -webkit-text-stroke:.06em #16202e; paint-order:stroke fill; white-space:nowrap; }
   .banner.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
   .banner.crash { color:#ff5a4f; } .banner.go { color:var(--yellow); } .banner.count { font-size:10em; }
@@ -149,16 +123,11 @@
   .vrij .fin b.tik { animation:starpop .28s ease-out; display:inline-block; }
   .foot[data-t]::before { content:attr(data-t); position:absolute; top:-.9em; left:50%; transform:translateX(-50%); padding:.25em .7em; border-radius:2em; background:#16202e; color:#fff; font-size:.95em; letter-spacing:.06em; white-space:nowrap; }
   .foot[data-t] { border-color:var(--yellow); box-shadow:0 0 0 .5em rgba(255,201,40,.35), 0 0 2.2em rgba(255,201,40,.8); }
-
   .screen { position:absolute; inset:0; display:grid; place-items:center; background:rgba(15,23,34,.55); text-align:center; padding:1em; }
   .screen.solid { background:#0f1722; }
   .hide { display:none !important; }
-
   /* winkel (8 dec 2026): punten naast je naam, venster met een kaartje per onderdeel, punten na de race */
-  .coin { width:1.5em; height:1.5em; flex:none; } #shopBtn { padding-left:.35em; }
-  #shopPop .card { width:min(84em, 98vw); max-width:none; padding:.9em 1.4em 1em; text-align:left; }
-  .shTop { display:flex; align-items:center; gap:1.2em; } .shTop h3 { margin:0; flex:1; font-size:2.4em; text-transform:uppercase; }
-  .shTop button { margin:0; font-size:1.3em; padding:.4em 1.4em; }
+  .coin { width:1.5em; height:1.5em; flex:none; }
   .shPts { display:flex; align-items:center; gap:.4em; padding:.25em 1em .25em .4em; border:.14em solid var(--yellow); border-radius:2em; background:rgba(18,28,44,.8); font-size:1.7em; font-weight:900; font-variant-numeric:tabular-nums; }
   .shTabs { display:flex; gap:.7em; margin:.7em 0; }
   .shTabs button { margin:0; font-size:1.3em; padding:.35em 1.6em; background:rgba(18,28,44,.6); color:#fff; border-color:rgba(255,255,255,.6); box-shadow:none; }
@@ -174,213 +143,49 @@
   .shCard button { margin:auto 0 0; width:100%; font-size:1.3em; padding:.45em .3em; display:flex; align-items:center; justify-content:center; gap:.4em; white-space:nowrap; }
   .shCard button.act { background:#23b26d; color:#fff; box-shadow:none; } .shCard button.lock { background:rgba(255,255,255,.1); color:#9fb0c4; box-shadow:none; border-color:rgba(255,255,255,.3); }
   #shMsg { margin:.7em 0 0; text-align:center; font-size:1.15em; }
-  #cupBar { display:flex; flex-direction:column; align-items:center; gap:.35em; padding:.8em 1.6em; border-radius:1.2em; background:rgba(18,28,44,.82); border:.14em solid rgba(255,255,255,.35); text-align:center; max-width:40em; margin:0 auto; }
-  #cupBar b { font-size:2.2em; font-weight:900; color:#fff; text-shadow:0 .06em 0 var(--k); letter-spacing:.02em; } #cupBar span { font-size:1.3em; font-weight:800; }
-  #cupBar small { font-size:1.05em; font-weight:700; opacity:.85; } #cupBar .link { background:none; border:0; box-shadow:none; color:#fff; opacity:.7; text-decoration:underline; font-size:.95em; padding:.2em; margin:0; }
-  .cupDots { display:flex; gap:.5em; } .cupDots i { font-style:normal; font-size:.95em; font-weight:800; padding:.25em .7em; border-radius:1em; background:rgba(255,255,255,.12); opacity:.7; }
-  .cupDots i.d { background:#23b26d; opacity:1; } .cupDots i.n { background:var(--yellow); color:#16202e; opacity:1; }
-  #cupPop .card { width:min(92em, 96vw); max-width:none; max-height:94%; overflow-y:auto; padding:1em 1.4em 1.2em; } #cupPop .cupHint, #sterPop .cupHint { margin:.2em 0 .9em; font-weight:700; opacity:.85; }
-  /* sterren: wat je ermee opent, op een rij */
-  #sterPop .card { width:min(84em, 96vw); max-width:none; max-height:94%; overflow-y:auto; padding:1em 1.4em 1.2em; }
-  #sterNu { max-width:34em; margin:0 auto .9em; } #sterNu b { display:flex; align-items:center; justify-content:center; gap:.3em; font-size:1.5em; font-weight:900; color:#ffe27a; } #sterNu .ster { width:1.2em; height:1.2em; } #sterNu .cupMeter { height:.9em; }
-  #sterPad { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:.7em; }
-  .padStap { display:flex; flex-direction:column; align-items:center; gap:.3em; padding:.6em .4em .7em; border-radius:1em; border:.16em dashed rgba(255,255,255,.4); background:rgba(14,8,48,.35); text-align:center; }
-  .padStap em { font-style:normal; font-weight:900; font-size:1.3em; display:flex; align-items:center; gap:.2em; opacity:.75; } .padStap em .ster { width:1em; height:1em; }
-  .padStap b { font-size:1.1em; font-weight:900; line-height:1.1; } .padStap small { font-size:.9em; font-weight:700; opacity:.7; line-height:1.1; }
-  .padStap .dots { display:flex; gap:.3em; } .padStap .dots i { width:1.9em; height:1.9em; border-radius:.5em; border:.14em solid rgba(255,255,255,.7); opacity:.45; } .padStap .trof { width:2.2em; height:2.2em; opacity:.5; }
-  .padStap.ok { border:.16em solid #ffc928; background:linear-gradient(170deg, #55429f, #2a2170); box-shadow:0 0 1em rgba(255,201,40,.35); } .padStap.ok em { opacity:1; color:#ffe27a; } .padStap.ok .dots i, .padStap.ok .trof { opacity:1; }
   /* sterrenkleuren in Mijn sleeër: 8 gewone + 2 met een ster = twee rijen van vijf */
   #mkSw.tien { grid-template-columns:repeat(5, 1fr); } #mkSw button.sk { display:flex; align-items:center; justify-content:center; } #mkSw button.sk .ster { width:1.3em; height:1.3em; fill:#fff; stroke:rgba(14,8,48,.55); stroke-width:3; paint-order:stroke; }
   #mkSw button.sk.dicht { opacity:.6; border-style:dashed; } #mkSw button.sk.dicht span { display:flex; align-items:center; gap:.15em; padding:.1em .45em; border-radius:.6em; background:rgba(14,8,48,.7); color:#fff; font-size:.95em; font-weight:900; } #mkSw button.sk.dicht .ster { width:1em; height:1em; fill:#ffc928; stroke:none; }
-  .cups { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:.6em; align-items:stretch; }
   /* het pad: dicht = slot en hoe je hem opent; goud = gouden gloed; nieuw open = oranje vlagje */
-  .cupCard { position:relative; display:flex; flex-direction:column; justify-content:flex-start; align-items:stretch; } .cupCard .nw { position:absolute; top:-.55em; right:-.4em; padding:.15em .55em; border-radius:.5em; background:#ff8a1f; color:#fff; font-size:.85em; font-weight:900; letter-spacing:.05em; box-shadow:0 .12em 0 rgba(14,8,48,.5); }
-  .cupCard.lock { opacity:1; border-style:dashed; border-color:rgba(255,255,255,.4); box-shadow:none; filter:none; } .cupCard.lock ol, .cupCard.lock .cupTop small { opacity:.45; } .cupCard.lock .cupTop b { opacity:.8; }
-  .cupLock { width:2.6em; height:2.6em; flex:none; border-radius:50%; background:rgba(14,8,48,.55); display:flex; align-items:center; justify-content:center; } .cupLock svg { width:1.5em; height:1.5em; }
-  .cupCard .cupHow { margin:.6em 0 0; font-weight:800; font-size:1em; line-height:1.2; color:#ffe27a; display:flex; align-items:center; gap:.3em; text-align:left; } .cupHow .ster { width:1.2em; height:1.2em; flex:none; }
-  .cupMeter { height:.7em; margin:.45em 0 0; border-radius:.4em; background:rgba(14,8,48,.6); overflow:hidden; } .cupMeter i { display:block; height:100%; border-radius:.4em; background:linear-gradient(90deg, #ffb41a, #ffe27a); }
-  .cupCard .cupHint2 { margin:.6em 0 0; font-size:.92em; font-weight:700; line-height:1.3; opacity:.7; text-align:left; }
-  .cupCard.goud { border-color:#ffc928; box-shadow:0 .25em 0 #c88a00, 0 0 1.4em rgba(255,201,40,.6); }
-  .cupOpen { display:block; color:#fff; font-size:1.05em; }
-  #cupBtn { position:relative; } #cupBtn.nieuw::after { content:attr(data-nw); position:absolute; top:-.7em; right:-.5em; padding:.15em .5em; border-radius:.5em; background:#ff8a1f; color:#fff; font-size:.5em; font-weight:900; letter-spacing:.05em; box-shadow:0 .12em 0 rgba(14,8,48,.5); }
-  #resDoel span.open { background:linear-gradient(#ffeb96, #ffb41a); color:#3a1d05; }
-  .cupCard { margin:0; padding:.8em 1em; font-size:1em; text-align:left; color:#fff; background:rgba(255,255,255,.08); border:.18em solid var(--k); border-radius:1em; box-shadow:0 .25em 0 var(--k); }
-  .cupTop { display:flex; gap:.6em; align-items:center; } .cupTop b { display:block; font-size:1.5em; font-weight:900; } .cupTop small { font-size:.95em; font-weight:700; opacity:.75; }
-  .cupCard ol { margin:.6em 0 0 1.2em; padding:0; font-weight:700; font-size:1em; line-height:1.45; opacity:.9; }
-  .medal { width:2.6em; height:3.1em; flex:none; } .medal.big { width:4.5em; height:5.4em; } .cupNone { width:2.6em; height:2.6em; border-radius:50%; border:.15em dashed rgba(255,255,255,.4); flex:none; }
-  .cupWin { display:flex; align-items:center; justify-content:center; gap:.8em; color:var(--yellow); font-weight:900; margin-bottom:.4em; }
-  #resPts .cupTab { display:block; border:0; padding:0; } #resPts .cupWin { border:0; justify-content:center; }
-  .cupTab div { display:flex; gap:.6em; padding:.18em .3em; border-bottom:1px solid rgba(255,255,255,.15); } .cupTab span { flex:1; } .cupTab em { font-style:normal; opacity:.65; width:3em; text-align:right; }
-  .cupTab b { width:2.5em; text-align:right; color:var(--yellow); } .cupTab .me { background:rgba(255,201,40,.18); border-radius:.4em; }
-  .cupShop { display:flex; align-items:center; justify-content:center; gap:.3em; margin:.5em 0 0; font-weight:800; opacity:.9; } .cupShop .coin { width:1.2em; height:1.2em; }
+  .medal { width:2.6em; height:3.1em; flex:none; }
   .pauseBtn { position:absolute; left:calc(50% + 10em); top:1.3em; font-size:1em !important; width:3.6em !important; height:3.6em !important; min-width:44px; min-height:44px; pointer-events:auto; }
   .pauseBtn svg { width:1.7em; height:1.7em; }
   button.danger { color:#ffb4a8; border-color:#ffb4a8; } #meDelMsg { color:#ffb4a8; font-weight:800; }
-  #pausePop { z-index:40; } #pausePop .card { text-align:center; min-width:22em; } #pausePop h3 { font-size:2.4em; margin:.1em 0; } #psNote { font-weight:800; opacity:.85; margin:.2em 0 .8em; }
-  #resMed { display:flex; gap:.6em; justify-content:center; margin:.5em 0 .2em; }   /* free ride: de drie medailles, wat je haalde in kleur */
-  #resMed > div { min-width:6.4em; padding:.4em .6em; border-radius:.9em; background:rgba(255,255,255,.08); color:rgba(255,255,255,.5); font-weight:900; line-height:1.1; }
-  #resMed b { display:block; font-size:1.25em; } #resMed small { font-size:.8em; }
-  #resMed .brons.on { background:#cd7f32; color:#2a1a05; } #resMed .zilver.on { background:#d4dce8; color:#1d2633; } #resMed .goud.on { background:#ffd84a; color:#3a2205; box-shadow:0 0 1.2em rgba(255,216,74,.7); }
-  #resRec { margin:.1em 0 0; font-weight:900; font-size:1.2em; opacity:.85; min-height:0; } #resRec.new { color:var(--yellow); opacity:1; font-size:1.5em; }
-  .pk .rec { position:absolute; top:.5em; left:.5em; padding:.15em .5em; border-radius:.5em; background:rgba(18,28,44,.85); color:var(--yellow); font-size:.85em; font-weight:900; }
-  #resPts { width:24em; max-width:100%; margin:.6em auto 0; font-size:1.3em; font-weight:800; text-align:left; }
-  #resPts div { display:flex; justify-content:space-between; padding:.22em 0; border-bottom:1px solid rgba(255,255,255,.15); } #resPts div b { color:var(--yellow); font-weight:900; }
-  #resPts div.tot { border:0; font-size:1.3em; font-weight:900; align-items:center; } #resPts div.tot b { display:flex; align-items:center; gap:.3em; }
-  /* online: de uitslag voor iedereen. Links het podium van de kinderen (met hun echte plaats in het veld), rechts het hele veld. */
   /* het pad (stap 5): sterren per piste */
   .ster { width:1.15em; height:1.15em; flex:none; fill:rgba(255,255,255,.22); stroke:rgba(255,255,255,.75); stroke-width:3.5; stroke-linejoin:round; } .ster.on { fill:#ffd23a; stroke:#fff; }
   #doel { display:inline-block; margin:.6em 0 0 .4em; padding:.3em .75em; border-radius:2em; background:rgba(18,28,44,.62); border:.14em solid rgba(255,255,255,.6); font-size:1.05em; font-weight:900; letter-spacing:.04em; white-space:nowrap; text-shadow:none; vertical-align:top; }
   #doel.ok { background:#23b26d; border-color:#fff; animation:doelPop .5s ease-out; }
   @keyframes doelPop { 0% { transform:scale(.6); opacity:0; } 60% { transform:scale(1.25); opacity:1; } 100% { transform:scale(1); } }
-  #resDoel { display:flex; justify-content:center; flex-wrap:wrap; gap:.5em; margin:.5em 0 0; }
-  #resDoel span { display:inline-flex; align-items:center; gap:.3em; padding:.22em .7em .22em .5em; border-radius:2em; background:rgba(255,255,255,.1); font-weight:800; font-size:1.12em; opacity:.6; }
-  #resDoel span.on { opacity:1; background:rgba(255,201,40,.2); } #resDoel span.new { background:linear-gradient(#ffeb96, #ffb41a); color:#3a1d05; animation:doelPop .6s ease-out both; } #resDoel span.new .ster { stroke:#3a1d05; }
-  .pk .sts { position:absolute; top:.6em; right:.6em; z-index:1; display:flex; gap:.1em; padding:.25em .35em; border-radius:.6em; background:rgba(22,16,60,.6); } .pk.sel .sts { top:2.5em; }
-  .pk .pt small.dl { display:flex; flex-wrap:wrap; gap:.1em .6em; opacity:1; } .pk .pt small.dl i { font-style:normal; display:inline-flex; align-items:center; gap:.2em; opacity:.75; white-space:nowrap; } .pk .pt small.dl i.on { opacity:1; color:#ffe27a; }
-  .pk .pt small.dl .ster { width:.95em; height:.95em; }
   /* doelen in free ride (17 dec): tekeningetje + 2 tot 4 woorden. Op de kaart, bij het vertrek (.vk), in de pauze (#psVrij) en op het eindscherm. */
   svg.vi { width:1.15em; height:1.15em; flex:none; fill:#ffd23a; vertical-align:-.18em; } svg.vi.vink { fill:none; }
-  .pk.vrij .pt small.dl { height:auto; min-height:2.3em; max-height:3.5em; } .pk .pt small.dl svg.vi { width:.95em; height:.95em; }
   .vk { position:absolute; left:50%; top:6.3em; transform:translateX(-50%); display:flex; gap:.5em; opacity:0; visibility:hidden; transition:opacity .5s, visibility 0s .5s; pointer-events:none; }
   .vk.on { opacity:1; visibility:visible; transition:opacity .5s; } .inMenu .vk { display:none; }
   .vk { flex-wrap:wrap; justify-content:center; width:min(92vw, 50em); } .vk span.tr { flex-basis:100%; justify-content:center; background:linear-gradient(#ffe066,#ffb21f); color:#3a2205; border-color:#fff; white-space:normal; text-align:center; }   /* trickrun: de regel in één zin, boven de doelen */
   .vk span { display:inline-flex; align-items:center; gap:.35em; padding:.32em .8em .32em .6em; border-radius:2em; background:rgba(18,28,44,.62); border:.14em solid rgba(255,255,255,.6); font-weight:900; font-size:1.1em; white-space:nowrap; }
   .vk span.on { background:#23b26d; border-color:#fff; }
-  #psVrij { display:grid; gap:.35em; margin:0 0 1em; text-align:left; }
-  #psVrij div { display:flex; align-items:center; gap:.6em; padding:.4em .8em; border-radius:.9em; background:rgba(255,255,255,.1); font-weight:800; font-size:1.15em; }
-  #psVrij div span { flex:1; } #psVrij div b { font-variant-numeric:tabular-nums; opacity:.9; } #psVrij div.on { background:#23b26d; } #psVrij div.on b { color:#fff3a8; opacity:1; }
-  @media (max-height: 500px) { #resPts.veel { display:grid; grid-template-columns:1fr 1fr; column-gap:1.8em; width:40em; } #resPts.veel .tot { grid-column:1 / -1; justify-content:center; gap:.8em; } }
-  #resDoel i.br { flex-basis:100%; height:0; } #resDoel em { font-style:normal; font-weight:800; opacity:.7; align-self:center; font-size:1.05em; }
-  #resDoel span svg.vi.vink path { stroke:#3a1d05; }
-  #sterChip .ster { width:1.9em; height:1.9em; }
-  #verTxt { margin:.5em 0 0; font-size:.85em; font-weight:700; opacity:.5; text-align:center; } #verTxt:empty { display:none; }
-  #endScr.uit .card { width:min(64em, 96vw); max-width:none; padding:1em 1.6em 1.2em; }
-  #resStats { display:flex; gap:.6em; justify-content:center; margin:.35em 0 .1em; } #resStats:empty { display:none; }
-  #resStats .st { min-width:7.2em; padding:.25em .8em .35em; border-radius:.9em; background:linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.07)); border:1px solid rgba(255,255,255,.4); text-align:center; }
-  #resStats .st b { display:block; font-size:1.75em; font-weight:900; color:var(--yellow); line-height:1.1; } #resStats .st b i { font-style:normal; font-size:.5em; margin-left:.2em; color:#fff; opacity:.85; } #resStats .st small { font-size:.8em; font-weight:800; opacity:.85; }
-  #endScr.uit #resStats { display:none; }
-  @media (max-height: 500px) { #resStats { gap:.4em; margin:.2em 0 0; } #resStats .st { min-width:0; display:flex; align-items:baseline; gap:.35em; padding:.12em .7em; border-radius:2em; } #resStats .st b { font-size:1.25em; } #resStats .st small { font-size:.85em; }
-    #endScr:has(#resDoel:not(.hide)) #resInfo { display:none; } }   /* laag scherm (iPhone liggend): de cijfers als pilletjes op één rij; met de sterrendoelen erbij valt de regel met crashes weg */
-  #endScr.uit h2 { font-size:3.2em; } #endScr.uit #resTime, #endScr.uit #resRec, #endScr.uit #resPts, #endScr.uit #menu, #endScr.uit #endShop { display:none; }
-  #endScr.uit #resInfo { margin:.25em 0 .5em; font-weight:800; font-size:1.25em; }
-  #endScr.uit.solo #menu { display:revert; }   /* sneeuwbalfeest alleen: terug naar het startscherm */
-  #uit { display:flex; gap:1.6em; align-items:flex-end; justify-content:center; }
-  #uitPod { display:flex; align-items:flex-end; gap:.5em; flex:none; } #uitPod:empty { display:none; }
-  .podS { display:flex; flex-direction:column; align-items:center; width:9em; } .podS.p0 { order:2; } .podS.p1 { order:1; } .podS.p2 { order:3; }
-  .podS b { font-size:1.45em; font-weight:900; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .podS.me b { color:var(--yellow); }
-  .podS small { font-weight:800; font-size:1em; opacity:.9; white-space:nowrap; } .podS small i { font-style:normal; color:var(--yellow); font-weight:900; }
-  .podS .blk { width:100%; margin-top:.35em; border-radius:.7em .7em 0 0; background:linear-gradient(#4a86d6, #24487e); border:.16em solid #16202e; border-bottom:0; display:grid; place-items:center; }
-  .podS.p0 .blk { height:5.6em; background:linear-gradient(#ffd75a, #d99a12); } .podS.p1 .blk { height:4.2em; } .podS.p2 .blk { height:3.2em; } .podS .medal { width:2.3em; height:2.8em; }
-  #uitList { flex:1; min-width:0; max-width:34em; columns:2; column-gap:1.2em; text-align:left; font-weight:800; font-size:1.08em; }
-  #uitList div { display:flex; gap:.5em; padding:.14em .45em; break-inside:avoid; border-bottom:1px solid rgba(255,255,255,.12); }
-  #uitList span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #uitList em { font-style:normal; opacity:.85; font-variant-numeric:tabular-nums; }
-  #uitList b { color:var(--yellow); min-width:2.2em; text-align:right; } #uitList .bot { opacity:.5; font-weight:700; } #uitList .me { background:rgba(255,201,40,.22); border-radius:.4em; }
+     /* sneeuwbalfeest alleen: terug naar het startscherm */
   #konf { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
   #konf i { position:absolute; top:-1.4em; width:.7em; height:1.1em; border-radius:.15em; animation:konf linear forwards; will-change:transform; }
   @keyframes konf { to { transform:translate3d(var(--dx), var(--dy), 0) rotate(var(--rot)); } }
   .card { padding:1.6em 2.4em 1.9em; max-width:52em; max-height:96vh; overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
-  /* online: de kaart moet op elk scherm passen, dus uitleg en computer-niveau weg */
-  #startScr.online #settings .seg:nth-child(2), #startScr.online #settings .seg:nth-child(3) { display:none; }   /* online: geen niveau en geen spookrijder */
-  #startScr.online h2 { font-size:2.6em; }
-
   /* startscherm zoals bij mobiele racegames: titel, piste en een grote START; uitleg (?) en instellingen (tandwiel) in een eigen venster */
-  #stage.inMenu .hud { opacity:0; }   /* inMenu zet main.js zolang het startscherm open is (was :has(), dat Safari bij elke wijziging in het spelbeeld opnieuw moest nakijken) */
-  #startScr { display:block; padding:0; background:linear-gradient(rgba(15,23,34,.55), rgba(15,23,34,.15) 40%, rgba(15,23,34,.6)); }
-  .s-top { position:absolute; left:2em; right:2em; top:1.4em; display:flex; justify-content:space-between; align-items:flex-start; }
-  .s-title { text-align:left; }
-  .s-title h2 { margin:0; font-size:6em; font-weight:900; letter-spacing:.03em; line-height:.95; -webkit-text-stroke:.05em #16202e; paint-order:stroke fill; }
-  .s-title p { margin:.2em 0 0; font-size:1.6em; font-weight:800; }
-  .s-icons { display:flex; gap:1em; }
+  #stage.inMenu .hud, #stage.bijEind .hud { opacity:0; }   /* inMenu zet main.js zolang het startscherm open is (was :has(), dat Safari bij elke wijziging in het spelbeeld opnieuw moest nakijken) */
   button.ico { margin:0; width:2.3em; height:2.3em; padding:0; font-size:2.4em; border-radius:50%; display:grid; place-items:center; background:rgba(18,28,44,.7); color:#fff; box-shadow:none; }
-  .s-mid { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); }
   /* pistekeuze: horizontale rij kaartjes; vergrendelde pistes doorzichtiger met een slotje */
-  .s-mid { width:100%; }
-  .pistes { display:flex; gap:1.2em; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; touch-action:pan-x; padding:.8em 2em; scrollbar-width:none; }
-  .pistes::-webkit-scrollbar { display:none; }
-  .pk { flex:0 0 17em; scroll-snap-align:center; margin:0; padding:0; font-size:1em; text-align:left; color:#fff; background:rgba(18,28,44,.82); border:.2em solid rgba(255,255,255,.55); border-radius:1.1em; box-shadow:0 .3em .8em rgba(0,0,0,.3); overflow:hidden; position:relative; }
-  .pk svg.mm { display:block; width:100%; height:7.4em; background:linear-gradient(#dfe9f3, #b9cde0); }
-  .pk .pt { padding:.55em .8em .7em; }
-  .pk .pt b { display:block; overflow:hidden; text-overflow:ellipsis; font-size:1.55em; font-weight:900; line-height:1.05; white-space:nowrap; }
-  .pk .pt small { display:block; font-size:1em; font-weight:700; opacity:.8; margin-top:.2em; line-height:1.15; height:2.3em; overflow:hidden; }
-  .pk .lv { position:absolute; top:.5em; left:.5em; display:flex; gap:.25em; } .pk .lv i { width:1.3em; height:.45em; border-radius:.25em; border:1px solid rgba(255,255,255,.9); }
-  .pk.sel { border-color:var(--yellow); box-shadow:0 0 0 .2em var(--yellow), 0 .4em 1em rgba(0,0,0,.35); transform:translateY(-.3em); }
-  .pk.sel::after { content:'GEKOZEN'; position:absolute; top:.5em; right:.5em; padding:.15em .5em; border-radius:.5em; background:var(--yellow); color:#16202e; font-size:.85em; font-weight:900; }
-  .pk.lock { background:rgba(18,28,44,.92); border-color:rgba(255,255,255,.3); } .pk.lock > *:not(.lk) { opacity:.42; }
-  .pk.lock svg.mm { filter:grayscale(1) blur(.08em); }
-  .pk .lk { position:absolute; top:2.2em; left:50%; transform:translateX(-50%); width:3em; height:3em; border-radius:50%; background:rgba(18,28,44,.85); display:grid; place-items:center; }
-  .pk .lk svg { width:1.6em; height:1.6em; }
-  .s-bottom { position:absolute; left:0; right:0; bottom:1.8em; display:flex; justify-content:center; align-items:center; gap:1.4em; }
-  .s-bottom button { margin:0; }
-  .s-bottom #go { font-size:3.2em; padding:.35em 2.2em; }
-  .s-bottom .ghost { font-size:1.7em; }
-  .pop { position:absolute; inset:0; display:grid; place-items:center; background:rgba(15,23,34,.75); }
-  .pop .card { background:rgba(15,23,34,.95); padding:1.2em 1.8em 1.4em; max-height:none; overflow:visible; }
-  .pop h3 { margin:0 0 .6em; font-size:2.2em; font-weight:900; }
-  .pop .btns { justify-content:center; }
-  #helpPop .card { width:min(70em, 94vw); }
-  #helpPop .how { margin:0 0 1em; }
-  #tips { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:.7em; }
-  #tips li { display:flex; flex-direction:column; align-items:center; gap:.25em; padding:.7em .5em; border-radius:1em; background:rgba(255,255,255,.1); font-size:1.15em; font-weight:700; line-height:1.15; }
-  #tips b { color:var(--yellow); font-size:1.6em; font-weight:900; letter-spacing:.04em; }
-  #tips span { opacity:.9; }
   button.ico svg { width:1.1em; height:1.1em; display:block; }
-  #setPop .card { width:min(56em, 94vw); }
-  #setPop .seg span { flex:0 0 8em; text-align:left; }
-  #startScr.online .s-mid { top:50%; } #startScr.online .pistes { display:none; }
   /* startscherm met tegels (17 dec, Andy: "Allemaal ok" op blad 37): Samen, Race, Kampioenschap, Feest, Free ride. Een tegel tikken opent hoogstens één keuze. */
-  #hubBack { display:none; font-size:1.9em; min-width:44px; min-height:44px; margin:0 .2em 0 0; background:linear-gradient(rgba(255,255,255,.32), rgba(255,255,255,.12)); border:.06em solid rgba(255,255,255,.9); }
-  #startScr.sub #hubBack { display:grid; } #startScr.sub .s-title h2 { flex:0 0 auto; font-size:4.2em; } #startScr.sub .s-title { align-items:center; }
-  #startScr.hubOn .s-title h2 { flex:0 0 auto; font-size:4.2em; margin-right:.25em; } #startScr.hubOn .s-title .meChip { margin-top:0; }
-  #startScr.hubOn .s-title { align-items:center; flex-wrap:nowrap; }
-  #startScr.hubOn .s-mid, #startScr.hubOn .s-bottom { display:none; } #startScr:not(.hubOn) #hub { display:none; }
-  #startScr.sub #cupBtn, #startScr.sub #online { display:none; }
-  .hub { position:absolute; left:max(2em, env(safe-area-inset-left)); right:max(2em, env(safe-area-inset-right)); top:6.6em; bottom:max(1.4em, env(safe-area-inset-bottom)); display:grid; grid-template-columns:1.32fr 1fr 1fr; grid-template-rows:1fr 1fr; gap:1.1em; }
-  .hub .t { position:relative; margin:0; padding:0; font-size:1em; text-align:left; color:#fff; border-radius:1.6em; overflow:hidden; border:.22em solid rgba(255,255,255,.8); background:#3a2f7c center / cover; box-shadow:0 .6em 1.3em rgba(14,8,48,.55), inset 0 1px 0 rgba(255,255,255,.3); }
-  .hub .t::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(30,22,80,.25), rgba(30,22,80,0) 30%, rgba(30,22,80,.25) 45%, rgba(30,22,80,.96)); pointer-events:none; }
-  .hub .t:active { transform:scale(.97); }
-  .hub .tx { position:absolute; left:1em; right:.9em; bottom:.75em; z-index:1; display:block; }
-  .hub .tx > b { display:block; font-size:2.3em; font-weight:900; letter-spacing:.02em; line-height:1.05; text-shadow:0 .08em .2em rgba(14,8,48,.7); }
-  .hub .tx > span { display:block; font-size:1.25em; font-weight:800; opacity:.94; margin-top:.1em; line-height:1.2; text-shadow:0 .06em .2em rgba(14,8,48,.8); }
-  .hub .t.big { grid-row:1 / span 2; border-color:#ffd84a; box-shadow:0 0 0 .22em #ffc928, 0 0 1.8em rgba(255,201,40,.55), 0 .6em 1.3em rgba(14,8,48,.55); }
-  .hub .t.big .tx > b { font-size:3.7em; } .hub .t.big .tx > span { font-size:1.5em; } .hub .t.big .tx { bottom:1.2em; left:1.3em; }
-  .hub .t.cup .tx > b { font-size:2em; }
-  .hub .samen { background-image:url(assets/pistes/massa.webp); } .hub .race { background-image:url(assets/pistes/duwgraat.webp); } .hub .cup { background-image:url(assets/pistes/muur.webp); }
-  .hub .feest { background-image:url(assets/pistes/feest.webp); } .hub .vrij { background-image:url(assets/pistes/vrij.webp); }
-  .hub .pill { position:absolute; z-index:2; top:.75em; left:.75em; display:flex; align-items:center; gap:.45em; padding:.3em .8em; border-radius:1em; font-size:1.15em; font-weight:900; background:rgba(22,16,60,.72); }
-  .hub .pill i { width:.65em; height:.65em; border-radius:50%; background:#4be38a; box-shadow:0 0 .4em #4be38a; } .hub .pill em { font-style:normal; }
-  .hub .nw { position:absolute; z-index:2; top:.75em; right:.75em; padding:.2em .6em; border-radius:.6em; font-size:1em; font-weight:900; color:#fff; background:linear-gradient(#ff9a3d, #f26b12); box-shadow:0 .15em 0 #a8460a; }
-  .hub .gold { display:inline-block !important; margin-top:.55em; padding:.4em 1.1em; border-radius:1.1em; font-size:2em !important; font-weight:900; color:#3a1d05; opacity:1 !important; text-shadow:none !important; background:linear-gradient(#ffeb96, #ffc928 48%, #ffa90f); box-shadow:0 .2em 0 #b9690a, 0 .4em .6em rgba(14,8,48,.35), inset 0 1px 0 rgba(255,255,255,.8); }
-  .hub .heads { display:flex !important; margin-top:.6em; font-size:1em !important; } .hub .heads img, .hub .heads em { width:3em; height:3em; border-radius:50%; border:.15em solid #fff; margin-right:-.6em; box-shadow:0 .15em .3em rgba(14,8,48,.5); background:#43349c; object-fit:cover; }
-  .hub .heads em { display:grid; place-items:center; font-style:normal; font-size:1.3em; font-weight:900; background:linear-gradient(#7b62d6, #43349c); width:2.3em; height:2.3em; }
-  .hub .heads img:not([src]), .hub .heads img[src=""] { display:none; }
-  .hub .cupI { position:absolute; z-index:1; right:.9em; top:.9em; width:3.6em; height:3.6em; filter:drop-shadow(0 .2em .4em rgba(14,8,48,.5)); }
-  .hub .t.cup .nw { right:5em; }
-  .hub .hster { display:flex !important; align-items:center; gap:.3em; margin-top:.25em; font-size:1.2em !important; font-weight:900; } .hub .hster svg { width:1.2em; height:1.2em; fill:#ffd23a; }
-  .hub .inset { position:absolute; z-index:1; right:.75em; top:2.9em; width:44%; aspect-ratio:16/10; border-radius:.9em; border:.15em solid rgba(255,255,255,.85); background:url(assets/pistes/massa.webp) center / cover; box-shadow:0 .3em .7em rgba(14,8,48,.5); }
-  @media (max-aspect-ratio: 16/10) { .hub .inset { display:none; } }
-
   #lastTxt { font-size:1.4em !important; font-weight:900; color:var(--yellow); }
   .card h2 { margin:0; font-size:4em; font-weight:900; letter-spacing:.03em; line-height:1; }
   .card p { margin:.7em 0 0; font-size:1.25em; font-weight:700; opacity:.92; }
-  .how { display:flex; gap:1em; justify-content:center; margin:1.4em 0 .4em; }
-  .how div { flex:1; padding:.9em .6em; border-radius:1em; background:rgba(255,255,255,.12); font-size:1.15em; font-weight:800; }
-  .how b { display:block; font-size:1.6em; margin-bottom:.2em; }
-  .big { font-size:6.5em; font-weight:900; line-height:1.05; font-variant-numeric:tabular-nums; margin-top:.1em; }
   button { font:inherit; font-size:2em; font-weight:900; color:#16202e; background:var(--yellow); border:.14em solid #fff; border-radius:2em; padding:.45em 1.8em; margin-top:1em; box-shadow:0 .25em 0 #c9950d; pointer-events:auto; touch-action:manipulation; cursor:pointer; }
   button:active { transform:translateY(.15em); box-shadow:0 .1em 0 #c9950d; }
   /* aanraakmaat (15 dec 2026): op een kleine iPhone maakt de schaal (1,25vw) knoppen te klein voor een kindervinger; elke knop minstens 44 pt */
-  #stage button:not(.ico):not(.del):not(.pk):not(.cupCard), #stage input:not([type=range]), #acct .ac > button, #acct .row button { min-height:44px; }
+  #stage input:not([type=range]), #acct .ac > button, #acct .row button { min-height:44px; }
   #stage button.link, #acct button.link { min-width:44px; }
   /* pistes in de instellingen: tien knoppen passen niet op één rij, dus twee rijen van vijf; vensters scrollen als het scherm te laag is */
-  #setPop .seg:first-child { display:grid; grid-template-columns:8em repeat(5, minmax(0, 1fr)); } #setPop .seg:first-child span { grid-row:span 2; align-self:center; }
-  #setPop .seg:first-child button { font-size:.9em; padding:.3em .15em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  @media (max-height: 430px) { #setPop .card { padding:.5em 1.8em .7em; } #setPop h3 { font-size:1.8em; margin-bottom:.1em; min-height:44px; display:flex; align-items:center; justify-content:center; } #setPop .seg { margin-top:.25em; } 
-    #setPop .card { position:relative; } #setPop .btns { position:absolute; top:.5em; right:1.2em; } #setPop .btns button { margin:0; font-size:1.5em; } }
-  #setPop .card, #helpPop .card, #mePop .card { max-height:calc(100% - 1em); overflow-y:auto; touch-action:pan-y; }
   /* laag liggend scherm (iPhone met adresbalk): zes instellingen onder elkaar passen niet meer, dus twee kolommen in een breder venster */
-  @media (max-height: 430px) and (orientation: landscape) { #setPop .card { width:min(84em, 95vw); max-width:none; } #settings { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); column-gap:1.8em; } #setPop .seg span { flex:0 0 6.6em; } }
-
-  /* ---- accounts: aanmelden staand, met eigen maten (los van de HUD-schaal, die op liggend rekent) */
+  
+  
   /* welkom (16 dec): schermvullende prent, titel, naam, spelen. Staand: titel boven in de lucht, invullen onderaan. Liggend: links naast de sleeër. */
   #acct { position:fixed; inset:0; z-index:50; font-size:16px; overflow-y:auto; background:#2a2d5e; pointer-events:auto; }
   #acct .art { position:fixed; inset:0; background:#6b63b5 center / cover no-repeat; }
@@ -417,14 +222,7 @@
     #acct .logo { margin-top:0; text-align:left; }
     #acct .art::after { background:linear-gradient(to right, rgba(32,26,80,.5), rgba(32,26,80,0) 55%); }
   }
-  .meChip { display:inline-flex; align-items:center; gap:.5em; margin-top:.5em; padding:.2em 1em .2em .2em; font-size:1.5em; font-weight:900; color:#fff; background:rgba(18,28,44,.88); border:.12em solid var(--yellow); border-radius:2em; box-shadow:none; }
-  .meChip svg { width:1.9em; height:1.9em; } .meChip small { font-size:.65em; opacity:.75; font-weight:700; }
-  #mePop .card { width:min(40em, 92vw); text-align:center; }
-  #mePop input { font:inherit; font-size:1.3em; font-weight:700; padding:.4em .6em; border-radius:.5em; border:0; width:10em; margin:.2em; }
-  #meCode { font-size:3em; font-weight:900; color:var(--yellow); letter-spacing:.05em; margin:.2em 0; }
-  #mePop .btns { flex-wrap:wrap; gap:.6em; }
-  #mePop button { font-size:1.5em; margin-top:.4em; }
-
+  
   /* karaktermaker: 3D-voorbeeld, tabbladen per onderdeel, kleurstalen */
   #acMaak .mkPrev { position:relative; height:min(38vh, 17em); border-radius:1.2em; background:radial-gradient(closest-side, rgba(255,255,255,.35), transparent); }
   #mkCv { width:100%; height:100%; display:block; touch-action:none; }
@@ -441,6 +239,7 @@
     #acMaak .grow, #acMaak .sm { display:none; }
     #acMaak h3 { font-size:1.4em; } #mkSw button { height:2.2em; } #mkSw { padding:.5em; gap:.45em; }
   }
+  
   /* 16 dec: rustiger beeld tijdens het rijden. De wereld moet te zien zijn: de voetknoppen zijn kleiner en doorzichtiger (je tikt nog altijd op de hele
      linker- of rechterhelft van het scherm), de meters smaller, en in de free ride is er geen kaartje (er is geen piste om te volgen). */
   .foot { width:8.4em; height:8.4em; bottom:1.3em; background:rgba(18,28,44,.16); border:.2em solid rgba(255,255,255,.5); }
@@ -450,52 +249,19 @@
   .meters.panel { background:rgba(18,28,44,.4); border-width:.12em; border-color:rgba(255,255,255,.6); }
   .m { font-size:.82em; } .m .t { height:.85em; }
   .stage.vrij .map, .vrij .map { display:none; }
-  /* free ride-kaart op het startscherm: het beeld van de poederkom in plaats van een pistekaartje */
-  .pk .mm.art { display:block; width:100%; height:7.4em; background:#b9cde0 url(assets/art/vrij-kaart.webp) center/cover; }
-  .pk.vrij { flex-basis:19em; border-color:rgba(255,220,150,.9); }
-  .pk .nw { position:absolute; top:.5em; left:.5em; padding:.15em .55em; border-radius:.5em; background:#ff8a1f; color:#fff; font-size:.85em; font-weight:900; letter-spacing:.05em; }
-  html[lang=en] .pk.sel::after { content:'SELECTED'; } html[lang=en] .fav.here::after { content:'YOU ARE HERE'; }
-  #resTime.txt { font-size:3.4em; line-height:1.15; }   /* free ride: hier staan je sterren in plaats van een tijd */
+     /* free ride: hier staan je sterren in plaats van een tijd */
   .vrij #time { display:none; }   /* free ride: geen klok */
-  #favAdd { min-width:44px; }
   /* ================= MENU-STIJL (16 dec, Andy: "de rest van de graphics is nog te plat, dat moet funkier") =================
      Alles buiten de race in de wereld van het welkomscherm: paars avondglas in plaats van vlak donkerblauw, dikke gouden knoppen
      met een rand eronder, ijsblauwe keuzes, en overal echte beelden (3D-kop, winkelplaatjes, pistebeelden). */
   :root { --goldEdge:#b9690a; --iceEdge:#1b7fc0; }
-  .panel:not(.meters), .pop .card, #lobby, #cupBar { background:linear-gradient(165deg, rgba(92,72,170,.93), rgba(44,35,112,.95) 55%, rgba(26,22,70,.97)); border:.13em solid rgba(255,255,255,.6); border-radius:1.5em; box-shadow:inset 0 .12em 0 rgba(255,255,255,.3), 0 .7em 2em rgba(14,8,48,.55); }
-  .pop { background:rgba(22,16,60,.6); -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px); }
+  .panel:not(.meters) { background:linear-gradient(165deg, rgba(92,72,170,.93), rgba(44,35,112,.95) 55%, rgba(26,22,70,.97)); border:.13em solid rgba(255,255,255,.6); border-radius:1.5em; box-shadow:inset 0 .12em 0 rgba(255,255,255,.3), 0 .7em 2em rgba(14,8,48,.55); }
   button { color:#3a1d05; background:linear-gradient(#ffeb96, #ffc928 48%, #ffa90f); box-shadow:0 .25em 0 var(--goldEdge), 0 .5em .8em rgba(14,8,48,.35), inset 0 .1em 0 rgba(255,255,255,.8); }
   button:active { transform:translateY(.15em); box-shadow:0 .1em 0 var(--goldEdge), inset 0 .1em 0 rgba(255,255,255,.8); }
   button.ghost, .seg button { color:#fff; background:linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.1)); border-color:rgba(255,255,255,.85); box-shadow:0 .2em 0 rgba(14,8,48,.55), inset 0 .08em 0 rgba(255,255,255,.4); }
   button.ghost:active, .seg button:active { box-shadow:0 .06em 0 rgba(14,8,48,.55); }
   .seg button.sel { color:#0b2a4a; background:linear-gradient(#c9f5ff, #53caff); border-color:#fff; box-shadow:0 .2em 0 var(--iceEdge), inset 0 .1em 0 rgba(255,255,255,.8); }
   button.ico { background:linear-gradient(rgba(255,255,255,.32), rgba(255,255,255,.12)); border:.07em solid rgba(255,255,255,.9); box-shadow:0 .1em 0 rgba(14,8,48,.55), inset 0 .05em 0 rgba(255,255,255,.4); }   /* geen wazig glas: de pauzeknop staat boven het lopende spelbeeld en dat kost op iPhone elk beeld een extra doorgang (haperen, 16 dec) */
-  .how div { background:linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.08)); border:1px solid rgba(255,255,255,.3); }
-  /* startscherm */
-  #startScr::before { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(to bottom, rgba(40,28,98,.78), rgba(40,28,98,.1) 36%, rgba(40,28,98,0) 58%, rgba(22,16,58,.78)); }
-  #stage.inMenu #c { filter:blur(.45em) saturate(1.15); transform:scale(1.04); }
-  .s-title h2 { -webkit-text-stroke:0; letter-spacing:.05em; text-shadow:0 .045em 0 #e9a46b, 0 .1em .3em rgba(40,20,90,.6); }
-  .s-title { display:flex; flex-wrap:wrap; align-items:center; column-gap:.9em; } .s-title h2 { flex:0 0 100%; } .meChip { margin-top:.45em; }
-  .meChip { gap:.45em; padding:.18em .85em .18em .18em; font-size:1.55em; color:#fff; background:linear-gradient(rgba(96,76,178,.95), rgba(40,31,104,.96)); border:.1em solid rgba(255,255,255,.9); box-shadow:0 .18em 0 rgba(14,8,48,.6), inset 0 .08em 0 rgba(255,255,255,.35); }
-  .meChip:active { box-shadow:0 .05em 0 rgba(14,8,48,.6); }
-  .meChip .kop { width:2.5em; height:2.5em; flex:none; border-radius:50%; overflow:hidden; border:.1em solid #fff; background:radial-gradient(circle at 50% 30%, #ffe0b0, #f59a72 55%, #7a4fc0); box-shadow:0 .1em .3em rgba(14,8,48,.5); }
-  .meChip .kop img { width:100%; height:100%; object-fit:cover; display:block; } .meChip .kop img:not([src]) { visibility:hidden; }
-  .meChip .pen { width:.85em; height:.85em; opacity:.85; }
-  #shopBtn { padding-left:.3em; } #shopBtn .coin { width:2.2em; height:2.2em; filter:drop-shadow(0 .1em .15em rgba(14,8,48,.5)); }
-  /* pistekaarten: een echt beeld uit de piste, het lijntje van de baan klein erbovenop */
-  .pk { flex:0 0 17.5em; background:linear-gradient(170deg, #55429f, #2a2170 60%, #1d1850); border:.18em solid rgba(255,255,255,.75); border-radius:1.35em; box-shadow:0 .5em 1.3em rgba(14,8,48,.55), inset 0 .1em 0 rgba(255,255,255,.3); transition:transform .15s; }
-  .pk .th { display:block; position:relative; height:8.4em; background:#3a2f7c center / cover no-repeat; }
-  .pk .th::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(30,22,80,.32), rgba(30,22,80,0) 30%, rgba(30,22,80,0) 62%, rgba(36,28,96,.95)); }
-  .pk .th svg.mm { position:absolute; right:.35em; bottom:.3em; width:7.4em; height:3.2em; background:none; z-index:1; filter:drop-shadow(0 .1em .15em rgba(14,8,48,.7)); }
-  .pk .mm.art { height:8.4em; } .pk.vrij .mm.art::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(30,22,80,0) 62%, rgba(36,28,96,.95)); } .pk .mm.art { position:relative; }
-  .pk .pt { padding:.3em .85em .7em; } .pk .pt b { font-size:1.6em; text-shadow:0 .06em .12em rgba(14,8,48,.6); }
-  .pk .lv { top:.6em; left:.6em; padding:.3em .4em; border-radius:.6em; background:rgba(22,16,60,.6); z-index:1; }
-  .pk .rec { top:auto; bottom:.35em; left:.55em; z-index:1; background:rgba(22,16,60,.75); position:absolute; }   /* in het beeld (.th), niet over de doelen */
-  .pk.sel { border-color:#ffd84a; box-shadow:0 0 0 .18em #ffc928, 0 0 1.8em rgba(255,201,40,.65), 0 .5em 1.3em rgba(14,8,48,.55); transform:translateY(-.35em) scale(1.02); }
-  .pk.sel::after { background:linear-gradient(#ffeb96, #ffb41a); color:#3a1d05; border-radius:.6em; box-shadow:0 .12em 0 var(--goldEdge); z-index:2; }
-  .pk .nw { z-index:2; }
-  .pk.lock { background:linear-gradient(170deg, #3a316f, #1d1850); }
-  .cupCard { background:linear-gradient(170deg, #55429f, #2a2170 60%, #1d1850) !important; }
   /* Mijn sleeër: voorbeeld links, rechts naam, uiterlijk en winkel */
   #acct.maak .art::after { background:linear-gradient(120deg, rgba(60,40,130,.72), rgba(26,20,72,.86)); -webkit-backdrop-filter:blur(12px) saturate(1.2); backdrop-filter:blur(12px) saturate(1.2); }
   #acMaak .mkPrev { background:radial-gradient(closest-side at 50% 58%, rgba(255,214,160,.55), rgba(255,170,150,.22) 55%, transparent 75%); }
@@ -507,8 +273,6 @@
   #acct .mkNm input { flex:1; min-width:0; min-height:44px; padding:.35em .8em; border-radius:2em; font-size:1.15em; }
   #acct .shPts { display:flex; align-items:center; gap:.35em; padding:.2em .9em .2em .25em; border:0; border-radius:2em; background:rgba(20,14,60,.5); box-shadow:inset 0 0 0 1px rgba(255,220,120,.8); font-size:1.35em; font-weight:900; font-variant-numeric:tabular-nums; } #acct .shPts .coin { width:1.7em; height:1.7em; }
   #acMaak.nieuw #mkMain { display:none; }
-  #setPop .seg:first-child { display:flex; } #setPop .seg:first-child span { grid-row:auto; } #setPop .seg:first-child button { font-size:1em; padding:.5em .4em; }
-  #setPop .seg { margin-top:.55em; } @media (max-height: 430px) { #setPop .seg { margin-top:.42em; } }
   #mkMain, #shTabs { display:flex; gap:.4em; } #shTabs { flex:3 0 auto; } #acct #mkMain > button { flex:1.25 0 auto; } #acct #shTabs button { flex:1 0 auto; } #mkMain { overflow-x:auto; scrollbar-width:none; padding-bottom:.25em; } #mkMain::-webkit-scrollbar { display:none; }
   #acct #mkMain button { width:auto; flex:1 0 auto; min-height:44px; font-size:1em; padding:.4em 1em; white-space:nowrap; color:#fff; background:linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.1)); border:.12em solid rgba(255,255,255,.85); box-shadow:0 .2em 0 rgba(14,8,48,.55), inset 0 .08em 0 rgba(255,255,255,.4); }
   #acct #mkMain button.on { color:#0b2a4a; background:linear-gradient(#c9f5ff, #53caff); border-color:#fff; box-shadow:0 .2em 0 var(--iceEdge), inset 0 .1em 0 rgba(255,255,255,.8); }
@@ -517,7 +281,8 @@
   /* Laag scherm (iPhone liggend met de adresbalk van Safari): de rij met onderdelen werd platgedrukt onder de kleuren. De rij krimpt niet meer,
      en de acht kleuren staan dan op één rij in plaats van twee. */
   #mkSw { min-height:0; overflow-y:auto; scrollbar-width:none; } #mkSw::-webkit-scrollbar { display:none; }
-  @media (orientation: landscape) and (max-height: 360px) { #mkSw { grid-template-columns:repeat(8, 1fr); gap:.3em; padding:.4em; } #mkSw.tien { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:max(44px, calc((100% - 2.1em) / 7.4)); overflow-x:auto; overflow-y:hidden; touch-action:pan-x; } }   /* tien op een rij past niet met knoppen van 44: de rij schuift (zoals de rij met onderdelen) en de achtste kleur steekt half uit, zodat je ziet dat er meer is */
+  @media (orientation: landscape) and (max-height: 360px) { #mkSw { grid-template-columns:repeat(8, 1fr); gap:.3em; padding:.4em; } #mkSw.tien { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:max(44px, calc((100% - 2.1em) / 7.4)); overflow-x:auto; overflow-y:hidden; touch-action:pan-x; } }
+     /* tien op een rij past niet met knoppen van 44: de rij schuift (zoals de rij met onderdelen) en de achtste kleur steekt half uit, zodat je ziet dat er meer is */
   #acct #mkTabs button { flex:none; border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.14); }
   #acct #mkTabs button.on { background:linear-gradient(#ffeb96, #ffb41a); color:#3a1d05; border-color:#fff; }
   #mkSw { background:rgba(20,14,60,.5); border:1px solid rgba(255,255,255,.3); }
@@ -546,6 +311,7 @@
     #acct #shMsg { font-size:.8em; }
   }
   @media (orientation: portrait) { #acct .shCard { flex-basis:11em; } #acct .shCard .pic { flex-basis:6em; } }
+  
   /* iPad en andere hoge liggende schermen: kaarten groeien mee in plaats van lange smalle stroken of lege banden */
   @media (orientation: landscape) and (max-aspect-ratio: 16/10) {
     #acMaak #mkShopBox { flex:0 1 auto; } #acMaak #mkShopBox:not(.hide) ~ .grow { display:block; }
@@ -553,8 +319,7 @@
     #acMaak #shMsg { display:block; font-size:1em; margin:.5em 0 0; }   /* hier is plaats voor de regel onder de kaarten ("Aero-helm gepast. Koop het om ermee te rijden.") */
     .pk { flex-basis:21em; } .pk.vrij { flex-basis:22.5em; } .pk .th, .pk .mm.art { height:14em; } .pk .th svg.mm { width:9.5em; height:4.1em; }
   }
-  .cupHint { margin-bottom:.6em; }
-  #lobby .room { border-top-color:rgba(255,255,255,.28); } #cupBar .chips i, #cupBar .chips span { box-shadow:none; }
+  
   /* laadscherm (16 dec): de startprent met een laadbalk in plaats van een zwart scherm tot de 3D-wereld klaar is */
   #splash { position:fixed; inset:0; z-index:90; font-size:16px; background:linear-gradient(160deg,#4a3a8f,#2b2466 55%,#1c1848); display:flex; align-items:flex-end; justify-content:center; transition:opacity .6s ease; }
   #splash .spArt { position:absolute; inset:0; background:url(assets/art/start-l.webp) center / cover no-repeat; }
@@ -570,40 +335,9 @@
   #splash.gone { opacity:0; pointer-events:none; }
   /* UX MOBIEL (17 dec, Andy's iPhone 16 Pro Max liggend): de bovenbalk volgt dezelfde randen als de tegels (inkeping), past altijd op één regel,
      en de tegels liggen in hun eigen laag zodat hun teksten en badges niet meer door de vensters schijnen. */
-  #startScr .s-top { left:max(2em, env(safe-area-inset-left)); right:max(2em, env(safe-area-inset-right)); margin-left:0; margin-right:0; gap:1em; align-items:center; }
-  #startScr .s-title { flex:1 1 auto; min-width:0; column-gap:.7em; } #startScr.hubOn .s-title, #startScr.sub .s-title { flex-wrap:nowrap; }
-  #startScr.hubOn .s-title .meChip, #startScr.sub .s-title .meChip { margin-top:0; }
-  #startScr.hubOn .s-title h2, #startScr.sub .s-title h2 { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:3.7em; margin-right:.1em; }
-  #startScr .s-title .meChip { flex:0 0 auto; margin-top:.45em; font-size:1.35em; white-space:nowrap; }
-  #startScr #meChip { flex:0 1 auto; min-width:0; } #startScr #meName { overflow:hidden; text-overflow:ellipsis; max-width:7em; }
-  #startScr .s-icons { flex:0 0 auto; gap:.7em; } #startScr .s-icons button.ico { width:max(44px, 2.1em); height:max(44px, 2.1em); font-size:2.1em; }
-  .hub { z-index:0; } .pop { z-index:5; }
-  #startScr .pistes { padding-left:max(2em, env(safe-area-inset-left)); padding-right:max(2em, env(safe-area-inset-right)); scroll-padding-left:max(2em, env(safe-area-inset-left)); scroll-padding-right:max(2em, env(safe-area-inset-right)); }
-  #startScr.sub .s-title h2 { font-size:3em; } #startScr.sub #sterChip { display:none; } #startScr.sub #meChip { flex:0 0 auto; }   /* een subscherm (Race, Feest, Kampioenschap) heeft een langere titel; de sterren staan daar al op de kaarten */
-  @media (max-width:760px) { #startScr.sub .s-title h2 { font-size:2.5em; } #startScr.sub #meChip { flex:0 0 auto; } #startScr.sub #sterChip { display:none; } #startScr.hubOn .s-title .meChip small, #startScr.sub .s-title .meChip small { display:none; } }
-
   /* STAAND (20 dec, Andy: "Sleerace is de basis ... sterke designpunten zoals het logo. Dan portrait zetten."): het spel speelt rechtop.
      #stage.staand komt uit layout() in main.js; de maat is dan 40 em breed. Liggend verandert er niets. */
-  .logo { display:none; }
   .staand .hud { top:env(safe-area-inset-top); }
-  .staand #startScr .s-top { top:calc(1em + env(safe-area-inset-top)); left:1.4em; right:1.4em; gap:.6em; }
-  .staand #startScr.hubOn .s-title h2 { display:none; }
-  .staand #startScr.hubOn .logo { display:block; position:absolute; left:50%; top:calc(6.4em + env(safe-area-inset-top)); width:34em; transform:translateX(-50%) rotate(-4deg); filter:drop-shadow(0 .5em .5em rgba(20,14,60,.45)); pointer-events:none; }
-  .staand #startScr.hubOn .logo svg { display:block; width:100%; }
-  .staand .hub { left:1.4em; right:1.4em; top:calc(17.6em + env(safe-area-inset-top)); bottom:max(1.6em, env(safe-area-inset-bottom)); grid-template-columns:1fr 1fr; grid-template-rows:1.3fr 1fr 1fr; gap:1em; }
-  .staand .hub .t.big { grid-row:auto; grid-column:1 / span 2; }
-  .staand .hub .t.big .tx > b { font-size:3.2em; } .staand .hub .t.big .tx > span { font-size:1.3em; max-width:15em; }
-  .staand .hub .gold { position:absolute; right:0; bottom:0; margin:0; font-size:1.7em !important; }
-  .staand .hub .heads { display:none !important; }
-  .staand .hub .tx > b { font-size:2em; } .staand .hub .t.cup .tx > b { font-size:1.55em; } .staand .hub .tx > span { font-size:1.1em; }
-  .staand #startScr .s-icons { gap:.4em; } .staand #startScr .s-icons button.ico { font-size:1.7em; }
-  .staand #startScr .s-title .meChip { font-size:1.15em; }
-  .staand #startScr.sub #shopBtn, .staand #startScr.sub #sterChip { display:none; } .staand #startScr.sub .s-title h2 { display:none; }
-  /* pistekeuze rechtop: de kaartjes onder elkaar in twee kolommen, START onderaan */
-  .staand #startScr.sub .s-mid { position:absolute; left:0; right:0; top:calc(7em + env(safe-area-inset-top)); bottom:calc(8.5em + env(safe-area-inset-bottom)); transform:none; overflow-y:auto; overflow-x:hidden; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
-  .staand #startScr.sub .pistes { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:1em; overflow:visible; scroll-snap-type:none; padding:.6em 1.4em 1em; touch-action:pan-y; }
-  .staand #startScr.sub .pk { flex:none; width:auto; } .staand .pk.sel { transform:none; }
-  .staand .s-bottom { bottom:calc(1.6em + env(safe-area-inset-bottom)); flex-wrap:wrap; gap:.8em; } .staand .s-bottom #go { font-size:2.8em; }
   /* tijdens de rit */
   .staand .left { left:1.4em; } .staand .right { right:1.4em; } .staand .stars { left:1.4em; }
   .staand .pos b { font-size:5em; } .staand .pos sup { font-size:1.8em; } .staand .pos span { font-size:1.2em; }
@@ -619,55 +353,19 @@
   .staand .av { top:9em; font-size:1.3em; }
   .staand .vk { top:9.6em; width:38em; } .staand .vk span { font-size:.95em; }
   /* vensters */
-  .staand .pop .card, .staand .card { max-width:37em; box-sizing:border-box; padding:1.2em 1.3em 1.4em; }
-  .staand #tips { grid-template-columns:repeat(2, 1fr); }
   .staand #settings { display:block; }
   /* Versla mij: wie je uitdaagt, boven de pistes; de knop op het eindscherm in het groen van WhatsApp */
-  #duelBox { margin:0 auto .6em; width:min(36em, 90%); padding:.6em 1em; border-radius:1em; background:linear-gradient(#45d2ff, #1d8fd0); color:#fff; border:.15em solid #fff; font-size:1.3em; font-weight:800; text-align:center; box-shadow:0 .3em .8em rgba(0,0,0,.3); }
-  #duelBox small { display:block; font-size:.8em; font-weight:700; opacity:.92; margin-top:.15em; }
-  #duelBtn { background:linear-gradient(#5fe08a, #25b45a); color:#fff; }
-  #endScr #duelBtn { line-height:1.15; } #duelBtn b { display:block; font-size:1.25em; } #duelBtn small { display:block; font-size:.72em; font-weight:700; opacity:.95; margin-top:.15em; text-transform:none; }
-  #duelUit { display:flex; align-items:center; justify-content:center; gap:.8em; margin:.5em 0; } #duelUit.hide { display:none; } #duelUit div { flex:1; max-width:13em; padding:.5em .6em; border-radius:.9em; background:rgba(255,255,255,.12); color:#fff; } #duelUit div.win { background:linear-gradient(#5fe08a, #25b45a); } #duelUit span { display:block; font-size:1.2em; font-weight:800; } #duelUit b { display:block; font-size:2em; font-weight:900; } #duelUit i { font-style:normal; font-weight:900; font-size:1.3em; color:#ffd23f; }
   #eersteGo.lang { font-size:2.1em; width:min(17em, 92%); overflow:hidden; text-overflow:ellipsis; }
-  /* liggend: de knoppen blijven altijd in beeld, ook als de uitslag hoger is dan het scherm */
-  #stage:not(.staand) #endScr .btns { position:sticky; bottom:-1px; z-index:2; margin:.5em -1em 0; padding:.6em 1em .7em; background:linear-gradient(rgba(38,28,96,0), rgba(38,28,96,.96) 28%); }
-  #stage:not(.staand) #endScr .btns { gap:.6em; } #stage:not(.staand) #endScr .btns button { white-space:nowrap; padding-left:1em; padding-right:1em; font-size:1.15em; } #stage:not(.staand) #endScr:has(#duelBtn:not(.hide)):has(#nextP:not(.hide)) #endShop { display:none; }
-  #stage:not(.staand) #duelBtn small { display:none; } #stage:not(.staand) #duelBtn b { font-size:1em; } #stage:not(.staand) #endScr:has(#duelUit:not(.hide)) #resInfo { display:none; }
-  .staand #endScr .btns { flex-wrap:wrap; gap:.6em; } .staand #endScr .btns button { margin-top:.4em; } .staand #endScr #duelBtn { order:-2; flex:1 0 100%; }
   /* prijzenkast (20 dec) */
-  #startScr .s-icons button.prijsBtn { width:auto; padding:0 .45em 0 .3em; gap:.15em; display:flex; align-items:center; } .prijsBtn svg { width:1.15em !important; height:1.15em !important; } .prijsBtn span { font-size:.6em; font-weight:900; }
-  #prijsPop .card { width:min(60em, 94vw); max-height:92%; overflow-y:auto; }
-  #prijsList { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:.6em; margin-bottom:.4em; text-align:left; }
-  .pz { position:relative; padding:.6em .7em .7em 2.6em; border-radius:.9em; background:rgba(255,255,255,.08); border:.12em solid rgba(255,255,255,.2); opacity:.75; }
-  .pz i { position:absolute; left:.55em; top:.55em; font-style:normal; font-size:1.4em; filter:grayscale(1); }
-  .pz b { display:block; font-size:1.1em; line-height:1.1; } .pz small { display:block; font-size:.9em; opacity:.85; margin-top:.15em; line-height:1.2; }
-  .pz em { display:inline-block; margin-top:.3em; font-style:normal; font-weight:900; font-size:.85em; padding:.1em .5em; border-radius:1em; background:rgba(255,255,255,.15); }
-  .pz.won { opacity:1; background:linear-gradient(#ffe38a, #ffb92e); color:#3a2205; border-color:#fff; } .pz.won i { filter:none; }
-  #resPrijs { margin:.4em auto 0; padding:.35em .9em; border-radius:1em; background:linear-gradient(#ffe38a, #ffb92e); color:#3a2205; font-weight:800; font-size:1.1em; display:inline-block; }
-  #resPrijs.hide { display:none; }
   #rankPop .card { width:min(40em, 94vw); max-height:92%; overflow-y:auto; }
   #rankList { display:flex; flex-direction:column; gap:.35em; margin-bottom:.4em; }
-  .rk { display:flex; align-items:center; gap:.7em; margin:0; padding:.5em .8em; border-radius:.8em; font-size:1.15em; text-align:left; color:#fff; background:rgba(255,255,255,.08); border:.1em solid rgba(255,255,255,.2); box-shadow:none; }
-  .rk span { width:1.8em; font-weight:900; opacity:.8; } .rk b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rk em { font-style:normal; font-weight:900; font-variant-numeric:tabular-nums; }
-  .rk i { font-style:normal; font-size:.7em; font-weight:900; padding:.25em .6em; border-radius:1em; background:#45d2ff; color:#06263a; }
-  .rk.me { background:linear-gradient(#ffe38a, #ffb92e); color:#3a2205; }
-  .rk:nth-child(1) span { color:#ffd23a; opacity:1; } .rk.me span { color:#3a2205; }
-  .staand #prijsList { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  .staand .cups { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   /* RUSTIG BEELD (22 dec, Andy koos 'vlotte start en betere race'): plaats, voortgang, snelheid en item. De rest is weg of een ring rond je voeten. */
   .hud .left, .hud .fin, .hud .right, .prog, #klein, .hud .item, .hud .foot, .hud .pauseBtn, .hud .av, .hud .tip, .hud .banner { z-index:2; } .hud .storm, .hud .avfog { z-index:1; }   /* de sneeuwstorm ligt achter de cijfers */
   /* bergen en freeride op een piste (22 dec) */
   .krisTel { display:none; } .vrijP .krisTel { display:flex; align-items:center; gap:.35em; position:absolute; z-index:2; left:1.8em; top:1.2em; color:#fff; } .krisTel svg { height:3em; } .krisTel b { font-size:2.6em; font-weight:900; } .vrijP .hud .left { visibility:hidden; }
   .kris { width:.95em; height:1.1em; vertical-align:-.15em; margin-right:.2em; }
-  .bergKop { flex:0 0 13em; align-self:stretch; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:.5em; padding:.7em; border-radius:1.1em; border:.18em solid var(--k); background:rgba(18,12,60,.55); color:#fff; text-align:center; }
-  .bergKop b { display:block; font-size:1.5em; font-weight:900; line-height:1.1; } .bergKop small { display:block; font-size:.95em; font-weight:700; opacity:.85; margin-top:.2em; } .bergKop small .ster { width:1.05em; height:1.05em; vertical-align:-.15em; margin-right:.15em; }
-  .bergKop .bergI { width:3.2em; height:2.7em; flex:none; } .bergKop .medal { width:2.4em; height:2.9em; flex:none; } .bergKop button { margin:0; padding:.5em .9em; font-size:1em; } .bergKop.dicht { border-style:dashed; opacity:.75; }
-  .staand .bergKop { grid-column:1 / -1; flex-direction:row; text-align:left; gap:.8em; padding:.6em .8em; margin-top:.4em; } .staand .bergKop > div { flex:1; min-width:0; }
-  .pk.lock .th { filter:grayscale(.8) brightness(.6); } .sts.kr { align-items:center; font-weight:900; font-size:1em; }
-  .spoorRij { flex:0 0 auto; display:flex; align-items:center; gap:.5em; } .staand .spoorRij { grid-column:1 / -1; } .spoorRij > b { font-size:1.6em; font-weight:900; white-space:nowrap; }
-  #stage .spoorRij .spoor { flex:1; min-width:3.6em; margin:0; padding:.45em .3em .3em; min-height:44px; border-radius:.8em; background:rgba(18,12,60,.6); border:.16em solid rgba(255,255,255,.35); box-shadow:none; color:#fff; font-size:1em; } #stage .spoorRij .spoor.sel { border-color:var(--yellow); } .spoor i { display:block; height:.7em; border-radius:.4em; } .spoor small { display:block; margin-top:.35em; font-size:.8em; font-weight:800; white-space:nowrap; } .spoor[disabled] i { opacity:.35; }
-  .vrijHint { grid-column:1 / -1; margin:.2em 0; font-weight:700; font-size:1.1em; text-align:center; opacity:.85; align-self:center; } #stage:not(.staand) .vrijHint { flex:0 0 14em; }
-  .krBalk { height:.8em; border-radius:.5em; background:rgba(255,255,255,.18); overflow:hidden; } .krBalk i { display:block; height:100%; background:linear-gradient(90deg,#2f8dff,#7de8ff); border-radius:.5em; } #resTime .kris { height:.9em; width:.75em; vertical-align:-.1em; }
+   .sts.kr { align-items:center; font-weight:900; font-size:1em; }
+    .spoor i { display:block; height:.7em; border-radius:.4em; } .spoor small { display:block; margin-top:.35em; font-size:.8em; font-weight:800; white-space:nowrap; } .spoor[disabled] i { opacity:.35; }
   /* boostmeter (22 dec, Andy: "een boostfiller indicator zou leuk zijn"): drie vakjes tussen je voeten lopen vol in blauw, oranje en paars; tijdens de boost lopen ze weer leeg */
   .bm { display:none; position:absolute; z-index:2; left:50%; bottom:3.4em; width:21em; transform:translateX(-50%); opacity:.55; transition:opacity .15s, transform .15s; } .rustig .bm { display:block; }
   .bm > div { display:flex; gap:.35em; padding:.4em; border-radius:1.4em; background:rgba(18,28,44,.6); border:.2em solid rgba(255,255,255,.75); }
@@ -701,16 +399,119 @@
   #eersteDuel { margin-top:1em; padding:.6em 1.2em; border-radius:1em; background:linear-gradient(#45d2ff, #1d8fd0); border:.15em solid #fff; color:#fff; font-size:1.3em; font-weight:800; text-align:center; } #eersteDuel small { display:none; }
   #eersteGo { width:min(12.4em, 92%); padding:.75em .3em; font-size:2.9em; white-space:nowrap; animation:eersteP 1.6s ease-in-out infinite; } @keyframes eersteP { 50% { transform:scale(1.04); } }
   #eersteIn { margin-top:1.1em; background:none; border:0; box-shadow:none; color:#fff; font-size:1.45em; font-weight:800; text-shadow:0 .1em .4em rgba(10,20,40,.9); padding:.7em 1em; }
-  /* eindscherm: je naam na de eerste race, en het aanbod om te bewaren */
-  #resNaam { margin:.5em auto .7em; padding:.7em .9em .5em; border-radius:1em; background:rgba(255,255,255,.12); } #resNaam b { font-size:1.4em; } #resNaam > div { display:flex; gap:.5em; justify-content:center; margin-top:.4em; } #resNaam input { flex:1; min-width:0; max-width:12em; font:inherit; font-size:max(16px, 1.4em); font-weight:800; padding:.45em .7em; border-radius:.7em; border:.12em solid #fff; user-select:text; -webkit-user-select:text; } #resNaam button { margin:0; font-size:1.4em; padding:.45em 1em; } #resNaam .err { color:#ffc9c4; font-weight:800; margin:.3em 0 0; } #resNaam .err:empty { display:none; }
-  #resAcc { background:none; border:0; box-shadow:none; color:#fff; text-decoration:underline; font-size:1.15em; font-weight:700; margin:.5em auto 0; padding:.5em; }
-  .staand #endScr #nextP { order:-1; flex:1 0 100%; }
+  /* ================= DE SCHERMEN IN DE STIJL VAN DE RACE (22 dec, Andy: "Té veel info. Té veel tekst. Niet in het design van de races zelf") =================
+     Overal dezelfde taal als onderweg: de berg zelf als achtergrond, witte letters met een donkere rand (zoals GO!), het gele van de voortgangsbalk,
+     blauw en rood van de pistevlaggen en de blokjes van de finishvlag. Geen kaders in kaders, hoogstens één regel uitleg. */
+  :root { --lijn:#16202e; --nacht:rgba(18,28,44,.62); --groen:#25b45a; }
+  .koers, #mKop h1, #endScr h2, #resTime, .rust h2, .blad h3, #resStats b, #kTime, #spd { font-weight:900; color:#fff; -webkit-text-stroke:.14em var(--lijn); paint-order:stroke fill; }
+  button { color:#2b1a00; background:var(--yellow); border:.11em solid var(--lijn); border-radius:.75em; box-shadow:0 .16em 0 var(--lijn), inset 0 .1em 0 rgba(255,255,255,.65), inset 0 -.14em 0 rgba(224,130,0,.55); }
+  button:active { transform:translateY(.12em); box-shadow:0 .04em 0 var(--lijn), inset 0 .1em 0 rgba(255,255,255,.65), inset 0 -.1em 0 rgba(224,130,0,.55); }
+  button[disabled] { filter:grayscale(.75) brightness(.86); }
+  .blad .in > button, .blad .in button.ghost { min-height:44px; } button.ghost, .seg button { color:#fff; background:rgba(255,255,255,.14); border:.11em solid rgba(255,255,255,.75); box-shadow:none; } button.ghost:active, .seg button:active { box-shadow:none; }
+  .seg button.sel { color:#06263a; background:#45d2ff; border-color:#fff; box-shadow:none; }
+  button.ico { width:auto; height:auto; margin:0; padding:0; display:grid; place-items:center; border-radius:50%; font-size:1em; width:max(4.6em, 46px); height:max(4.6em, 46px); color:#fff; background:var(--nacht); border:.22em solid #fff; box-shadow:0 .3em .8em rgba(10,20,40,.25); } button.ico:active { transform:scale(.94); box-shadow:none; }
+  button.ico svg { width:2.5em; height:2.5em; display:block; } button.ico .coin { width:2.9em; height:2.9em; }
+  button.groot { flex:1; min-width:0; margin:0; padding:.28em .4em .32em; font-size:3.6em; line-height:1; letter-spacing:.01em; white-space:nowrap; } button.groot .slot { height:1em; width:1em; vertical-align:-.14em; }
+  .doek { display:inline-block; position:relative; padding:.28em 1em .32em; font-weight:900; font-size:1.35em; letter-spacing:.05em; text-transform:uppercase; color:#fff; background:var(--k, var(--blue)); border:.12em solid var(--lijn); clip-path:polygon(0 0, 100% 0, calc(100% - .55em) 50%, 100% 100%, 0 100%, .55em 50%); }
+  .mSter { display:inline-flex; gap:.1em; } .ster { stroke-linejoin:round; }
+
+  /* de laag met het beeld van een andere piste: ligt over de wereld, onder de knoppen */
+  #beeld { position:absolute; inset:0; overflow:hidden; pointer-events:none; display:none; isolation:isolate; } .inMenu #beeld { display:block; }
+  #beeld > div { position:absolute; inset:0; background:#cfe0ee center / cover no-repeat; opacity:0; will-change:transform; } #beeld.dicht > div { filter:grayscale(.75) brightness(.62); }
+  #startScr.vertrek .mTop, #startScr.vertrek .pijl, #startScr.vertrek #mModi, #startScr.vertrek #mDots { opacity:0; transition:opacity .2s; }
+
+  /* het startscherm = je staat aan de start */
+  #startScr { display:block; padding:0; background:linear-gradient(rgba(16,32,60,.42), rgba(16,32,60,0) 30%, rgba(16,32,60,0) 66%, rgba(16,32,60,.62)); touch-action:none; }
+  .mTop { position:absolute; left:max(1.4em, env(safe-area-inset-left)); right:max(1.4em, env(safe-area-inset-right)); top:calc(1em + env(safe-area-inset-top)); display:flex; justify-content:space-between; align-items:flex-start; }
+  .mTop .logo { width:15em; margin-top:-.2em; transform:rotate(-4deg); pointer-events:none; filter:drop-shadow(0 .3em .3em rgba(20,30,60,.4)); } .mTop .logo svg { display:block; width:100%; }
+  #meChip { position:relative; margin:0; padding:0; font-size:1em; width:max(5.4em, 52px); height:max(5.4em, 52px); border-radius:50%; border:.22em solid #fff; background:linear-gradient(#9fdcff, #3f8fe0); box-shadow:0 .3em .8em rgba(10,20,40,.25); } #meChip:active { transform:scale(.95); }
+  #meChip .kop { display:block; width:100%; height:100%; border-radius:50%; overflow:hidden; } #meChip .kop img { width:100%; height:100%; object-fit:cover; display:block; } #meChip .kop img:not([src]) { visibility:hidden; }
+  .munt { position:absolute; left:50%; bottom:-1.1em; transform:translateX(-50%); display:flex; align-items:center; gap:.2em; padding:.06em .55em .06em .12em; border-radius:2em; background:var(--lijn); color:#fff; font-weight:900; font-size:1.2em; line-height:1.2; font-variant-numeric:tabular-nums; } .munt .coin { width:1.25em; height:1.25em; }
+  #mKop { position:absolute; left:1em; right:1em; top:calc(9.6em + env(safe-area-inset-top)); text-align:center; pointer-events:none; animation:mKop .34s cubic-bezier(.2,.9,.3,1.2); } #mKop .mSter { pointer-events:auto; }
+  @keyframes mKop { from { transform:translateX(var(--van, 0)); opacity:0; } }
+  #mKop h1 { margin:.12em 0 0; font-size:var(--g, 4em); line-height:.92; letter-spacing:-.01em; text-transform:uppercase; transform:rotate(-3deg); filter:drop-shadow(0 .07em 0 var(--lijn)); }
+  #mKop p { display:inline-block; margin:.7em 0 0; padding:.3em 1em; font-size:1.35em; font-weight:800; border-radius:2em; background:var(--nacht); }
+  .mRij { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:.5em; margin-top:1.1em; font-size:1em; text-shadow:0 .1em .3em rgba(10,20,40,.7); } .mRij .ster { width:3.1em; height:3.1em; filter:drop-shadow(0 .12em .1em rgba(10,20,40,.5)); fill:rgba(18,28,44,.45); } .mRij .ster.on { fill:#ffd23a; } .mRij b { font-size:2.2em; font-weight:900; font-variant-numeric:tabular-nums; margin-left:.2em; } .mRij .kris { width:2.4em; height:2.8em; margin:0; } .mRij .medal { width:3em; height:3.6em; } .mRij .nog { opacity:.35; filter:grayscale(1); }
+  .mRij em { display:none; flex-basis:100%; font-style:normal; font-weight:800; font-size:1.35em; } #mKop.doelen .mRij em { display:block; }
+  .mWeg { display:flex; align-items:center; } .mWeg i { position:relative; font-style:normal; font-weight:900; font-size:1.5em; width:2em; height:2em; line-height:1.72em; text-align:center; border-radius:50%; color:#fff; background:var(--nacht); border:.14em solid #fff; text-shadow:none; } .mWeg i + i { margin-left:1.1em; } .mWeg i + i::before { content:""; position:absolute; right:100%; top:50%; width:1.4em; height:.2em; margin:-.1em .06em 0 0; background:#fff; } .mWeg i.d { background:var(--groen); } .mWeg i.n { background:var(--yellow); color:var(--lijn); }
+  .mWie { display:flex; flex-wrap:wrap; justify-content:center; gap:.4em; max-width:34em; } .mWie i { font-style:normal; font-weight:900; font-size:1.4em; padding:.25em .8em .25em .4em; border-radius:2em; background:var(--nacht); text-shadow:none; } .mWie i::before { content:""; display:inline-block; width:.95em; height:.95em; margin-right:.35em; border-radius:50%; background:var(--j); border:.13em solid #fff; vertical-align:-.13em; }
+  button.pijl { position:absolute; top:52%; margin:0; padding:0; width:max(4em, 46px); height:7em; font-size:1em; color:#fff; background:none; border:0; border-radius:0; box-shadow:none; filter:drop-shadow(0 .15em .25em rgba(10,20,40,.6)); } button.pijl svg { width:3.4em; height:3.4em; } button.pijl:active { transform:scale(.9); box-shadow:none; } #mVor { left:max(.3em, env(safe-area-inset-left)); } #mVol { right:max(.3em, env(safe-area-inset-right)); }
+  .mOnder { position:absolute; left:1.6em; right:1.6em; bottom:calc(.9em + env(safe-area-inset-bottom)); }
+  #mDots { display:flex; justify-content:center; gap:.5em; min-height:.8em; margin-bottom:1em; } #mDots i { width:.8em; height:.8em; border-radius:50%; background:rgba(255,255,255,.55); transition:width .2s; } #mDots i.dicht { background:rgba(18,28,44,.45); } #mDots i.berg { margin-left:.7em; } #mDots i.on { width:2.2em; border-radius:1em; background:var(--yellow); }
+  .mGa { display:flex; align-items:center; gap:1em; } .mGa .hide { display:none !important; }
+  #mModi { display:flex; justify-content:space-between; margin-top:1.5em; } #mModi button { flex:1; margin:0; padding:0 0 .1em; font-size:1em; min-height:48px; color:#fff; background:none; border:0; box-shadow:none; text-shadow:0 .1em .35em rgba(10,20,40,.8); } #mModi svg { display:block; width:2.9em; height:2.9em; margin:0 auto .25em; filter:drop-shadow(0 .1em .2em rgba(10,20,40,.5)); } #mModi span { font-size:1.15em; font-weight:900; letter-spacing:.04em; } #mModi button.on { color:var(--yellow); } #mModi button:active { transform:scale(.94); } #mModi button.on svg { transform:scale(1.18) translateY(-.08em); }
+
+  /* de uitslag: je plaats groot, zoals onderweg */
+  #endScr { display:flex; flex-direction:column; justify-content:space-between; align-items:center; gap:.6em; padding:calc(1.6em + env(safe-area-inset-top)) max(1.6em, env(safe-area-inset-right)) calc(1.4em + env(safe-area-inset-bottom)) max(1.6em, env(safe-area-inset-left)); overflow:hidden; background:linear-gradient(rgba(14,26,50,.5), rgba(14,26,50,.18) 30%, rgba(14,26,50,.42) 60%, rgba(14,26,50,.78)); } #endScr.hide { display:none; }
+  .eKop, .eMid, .eOnder { position:relative; z-index:1; width:100%; max-width:40em; } .eMid { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:none; touch-action:pan-y; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1em; } .eMid::-webkit-scrollbar { display:none; } .eMid > * { flex:none; }
+  #endScr h2 { margin:.02em 0 0; font-size:11em; line-height:.95; letter-spacing:-.02em; animation:ePlof .5s cubic-bezier(.2,1.4,.4,1) both; } #endScr h2.lang { font-size:4.6em; text-transform:uppercase; } #endScr h2 sup { font-size:.42em; vertical-align:top; position:relative; top:.2em; } #endScr h2.eerste { color:var(--yellow); }
+  @keyframes ePlof { from { transform:scale(2.2); opacity:0; } }
+  #resTime { font-size:4em; line-height:1.05; font-variant-numeric:tabular-nums; } #resTime:empty, #resTime.hide { display:none; } #resTime .kris { height:.9em; width:.75em; vertical-align:-.1em; } #resTime.txt { font-size:3em; }
+  #resRec { margin:.4em 0 0; font-size:1.6em; font-weight:900; text-shadow:0 .1em .3em rgba(10,20,40,.8); } #resRec:empty, #resInfo:empty { display:none; } #resRec.new { display:inline-block; color:var(--lijn); background:var(--yellow); padding:.2em .9em; border-radius:2em; text-shadow:none; }
+  #resDoel { display:flex; justify-content:center; gap:1.2em; } #resDoel span { flex:1 1 0; min-width:7em; max-width:10em; font-weight:800; font-size:1.15em; line-height:1.15; opacity:.75; text-shadow:0 .1em .3em rgba(10,20,40,.8); } #resDoel .ster { display:block; width:4.4em; height:4.4em; margin:0 auto .3em; fill:rgba(18,28,44,.5); filter:drop-shadow(0 .15em .1em rgba(10,20,40,.4)); } #resDoel .ster.on { fill:#ffd23a; } #resDoel span:nth-child(2) .ster { transform:translateY(-.5em) scale(1.12); } #resDoel span.on { opacity:1; } #resDoel span.new .ster { animation:doelPop .6s .35s ease-out both; }
+  #resDoel.pil { flex-wrap:wrap; gap:.5em; } #resDoel.pil span { flex:0 0 auto; max-width:none; display:inline-flex; align-items:center; gap:.35em; padding:.3em .9em .3em .6em; border-radius:2em; background:var(--nacht); opacity:1; text-shadow:none; } #resDoel.pil span.on { background:var(--groen); }
+  #resStats { display:flex; justify-content:center; gap:1.8em; } #resStats:empty { display:none; } #resStats .st { min-width:8em; } #resStats b { display:block; font-size:3em; line-height:1; } #resStats b i { font-style:normal; font-size:.42em; margin-left:.15em; } #resStats small { display:block; margin-top:.25em; font-size:1.1em; font-weight:800; text-shadow:0 .1em .3em rgba(10,20,40,.9); }
+  #resInfo { margin:0; font-size:1.35em; font-weight:800; text-shadow:0 .1em .3em rgba(10,20,40,.8); }
+  .pillen { display:flex; flex-wrap:wrap; justify-content:center; gap:.6em; } .pillen span { display:inline-flex; align-items:center; gap:.35em; padding:.22em .9em .22em .4em; border-radius:2em; background:var(--lijn); color:#fff; font-size:1.6em; font-weight:900; } .pillen .coin { width:1.4em; height:1.4em; } #resPrijs { background:var(--yellow); color:var(--lijn); padding-left:.7em; } .pillen svg:not(.coin) { width:1.1em; height:1.1em; }
+  #duelUit { display:flex; align-items:center; justify-content:center; gap:.8em; width:100%; } #duelUit div { flex:1; max-width:14em; padding:.5em .6em; border-radius:.9em; background:var(--nacht); } #duelUit div.win { background:var(--groen); box-shadow:0 0 0 .2em #fff; } #duelUit span { display:block; font-size:1.3em; font-weight:800; } #duelUit b { display:block; font-size:2.3em; font-weight:900; font-variant-numeric:tabular-nums; } #duelUit i { font-style:normal; font-weight:900; font-size:1.8em; color:var(--yellow); }
+  .eOnder { display:flex; flex-direction:column; gap:1em; } #duelBtn { margin:0; width:100%; font-size:2.3em; padding:.36em .5em; color:#fff; background:var(--groen); box-shadow:0 .16em 0 var(--lijn), inset 0 .1em 0 rgba(255,255,255,.45), inset 0 -.14em 0 rgba(0,70,30,.35); } #duelBtn svg { width:1em; height:1em; vertical-align:-.12em; margin-right:.35em; }
+  #endScr .groot { font-size:2.9em; padding:.36em .3em .4em; }
+  #resNaam { padding:.8em 1em; border-radius:1em; background:var(--nacht); } #resNaam b { font-size:1.6em; } #resNaam > div { display:flex; gap:.5em; justify-content:center; margin-top:.5em; } #resNaam input { flex:1; min-width:0; max-width:12em; font:inherit; font-size:max(16px, 1.5em); font-weight:800; padding:.45em .7em; border-radius:.6em; border:0; color:var(--lijn); user-select:text; -webkit-user-select:text; } #resNaam button { margin:0; font-size:1.5em; padding:.4em 1em; } #resNaamErr { margin:.4em 0 0; font-size:1.1em; font-weight:800; color:#ffd0c8; } #resNaamErr:empty { display:none; }
+  #resAcc { margin:0; background:none; border:0; box-shadow:none; color:#fff; text-decoration:underline; font-size:1.25em; font-weight:800; padding:.5em; min-height:44px; text-shadow:0 .1em .3em rgba(10,20,40,.8); }
+  #resMed { display:flex; gap:1.6em; justify-content:center; } #resMed > div { opacity:.4; filter:grayscale(1); font-weight:900; } #resMed > div.on { opacity:1; filter:none; } #resMed .medal { width:5em; height:6em; } #resMed small { display:block; font-size:1.2em; }
+  #resPts { width:100%; max-width:30em; font-weight:800; } #resPts:empty { display:none; } .krBalk { height:1em; margin-top:.6em; border-radius:.6em; background:var(--nacht); overflow:hidden; } .krBalk i { display:block; height:100%; background:#45d2ff; border-radius:.6em; } .krTxt { display:flex; justify-content:space-between; font-size:1.35em; text-shadow:0 .1em .3em rgba(10,20,40,.8); }
+  .stand div { display:flex; align-items:center; gap:.7em; padding:.35em .8em; font-size:1.5em; border-radius:.5em; margin-top:.25em; background:var(--nacht); } .stand span { width:1.2em; text-align:center; opacity:.75; } .stand b { flex:1; text-align:left; } .stand em { font-style:normal; opacity:.6; } .stand i { font-style:normal; min-width:1.6em; text-align:right; font-weight:900; } .stand .me { background:var(--yellow); color:var(--lijn); }
+  #uit { width:100%; } #uitPod { display:flex; align-items:flex-end; justify-content:center; gap:.5em; } #uitPod:empty { display:none; } .podS { display:flex; flex-direction:column; align-items:center; width:10.5em; text-shadow:0 .1em .3em rgba(10,20,40,.8); } .podS.p0 { order:2; } .podS.p1 { order:1; } .podS.p2 { order:3; } .podS b { font-size:1.6em; font-weight:900; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .podS.me b { color:var(--yellow); } .podS small { font-weight:800; font-size:1.15em; white-space:nowrap; } .podS small i { font-style:normal; color:var(--yellow); }
+  .podS .blk { width:100%; margin-top:.35em; border-radius:.5em .5em 0 0; background:#d98a4e; border:.2em solid var(--lijn); border-bottom:0; display:grid; place-items:center; } .podS.p0 .blk { height:9em; background:var(--yellow); } .podS.p1 .blk { height:6.8em; background:#cfd8e3; } .podS.p2 .blk { height:5em; } .podS .medal { width:3em; height:3.6em; }
+  #uitList { display:grid; grid-template-columns:1fr 1fr; gap:.2em .8em; margin-top:.8em; text-align:left; font-weight:800; font-size:1.2em; } #uitList div { display:flex; gap:.5em; padding:.15em .5em; border-radius:.4em; } #uitList span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #uitList em { font-style:normal; font-variant-numeric:tabular-nums; } #uitList b { color:var(--yellow); } #uitList .bot { opacity:.7; } #uitList .me { background:var(--yellow); color:var(--lijn); } #uitList .me b { color:inherit; }
+  #endScr.uit h2 { font-size:7em; } #endScr.uit h2.lang { font-size:4.2em; } #endScr.uit #resTime, #endScr.uit #resRec, #endScr.uit #resPts, #endScr.uit #resStats { display:none; }
+
+  /* pauze */
+  .pop { position:absolute; inset:0; z-index:20; display:grid; place-items:center; padding:1em; background:rgba(14,26,50,.55); } #typ { z-index:40; }
+  .rust { width:min(30em, 90%); text-align:center; } .rust h2 { margin:0; font-size:6em; line-height:1; transform:rotate(-3deg); } #psNote { margin:.5em 0 1.6em; font-size:1.35em; font-weight:800; text-shadow:0 .1em .3em rgba(10,20,40,.8); } .rust .groot { width:100%; } .rust .rond { display:flex; justify-content:center; gap:1.4em; margin-top:1.8em; } .rust .rond .ico { font-size:1.15em; }
+  #psVrij { display:grid; gap:.4em; margin:0 0 1.2em; text-align:left; } #psVrij div { display:flex; align-items:center; gap:.6em; padding:.4em .8em; border-radius:.7em; background:var(--nacht); font-weight:800; font-size:1.25em; } #psVrij div span { flex:1; } #psVrij div.on { background:var(--groen); }
+
+  /* vensters: één blad met een pistevlag als kop en de blokjes van de finishvlag eronder */
+  .blad { width:min(38em, 100%); max-height:min(100%, 74em); display:flex; flex-direction:column; border-radius:1.4em; overflow:hidden; background:#15243b; border:.22em solid var(--lijn); box-shadow:0 1em 3em rgba(6,14,30,.5); animation:blad .22s cubic-bezier(.2,1.2,.4,1); } @keyframes blad { from { transform:translateY(2.5em); opacity:0; } }
+  .blad header { flex:none; display:flex; align-items:center; justify-content:space-between; gap:.8em; padding:.7em .8em 1.3em 1.4em; background:var(--blue); position:relative; } .blad header::after { content:""; position:absolute; left:0; right:0; bottom:0; height:.8em; background:repeating-conic-gradient(var(--lijn) 0 25%, #fff 0 50%) 0 0 / .8em .8em; }
+  .blad h3 { margin:0; font-size:2.6em; line-height:1; text-align:left; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:.08em; } .blad .sluit { flex:none; width:max(3.4em, 44px); height:max(3.4em, 44px); background:rgba(18,28,44,.45); } .blad .sluit svg { width:1.7em; height:1.7em; }
+  .blad .in { flex:1 1 auto; min-height:0; overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:1.2em; } .blad .in::-webkit-scrollbar { display:none; } .blad .leeg { margin:1.5em 0; text-align:center; font-size:1.5em; font-weight:800; }
+  .rk { display:flex; align-items:center; gap:.7em; width:100%; margin:0 0 .3em; padding:.42em .7em; min-height:44px; font-size:1.6em; text-align:left; color:#fff; background:rgba(255,255,255,.08); border:0; border-radius:.55em; box-shadow:none; } .rk:active { box-shadow:none; background:rgba(255,255,255,.18); } .rk span { width:1.5em; text-align:center; } .rk b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:900; } .rk em { font-style:normal; font-variant-numeric:tabular-nums; } .rk i { display:grid; } .rk i svg { width:1em; height:1em; } .rk .medal { width:1.4em; height:1.7em; display:block; } .rk.me { background:var(--yellow); color:var(--lijn); }
+  #prijsList { display:grid; grid-template-columns:repeat(4, 1fr); gap:.7em; } .pz { margin:0; padding:.6em .2em .5em; font-size:1em; color:#fff; background:rgba(255,255,255,.07); border:.18em solid transparent; border-radius:.9em; box-shadow:none; text-align:center; } .pz:active { transform:none; box-shadow:none; } .pz svg { display:block; width:3.4em; height:3.4em; margin:0 auto .35em; color:rgba(255,255,255,.28); } .pz.won svg { color:var(--yellow); } .pz b { display:block; font-size:1.05em; line-height:1.1; font-weight:900; opacity:.65; } .pz.won b { opacity:1; } .pz.kies { border-color:#45d2ff; } #prijsUitleg { min-height:2.6em; margin:1em 0 0; font-size:1.35em; font-weight:800; line-height:1.25; text-align:center; }
+  #spoorTel { display:flex; align-items:center; justify-content:center; gap:.5em; margin-bottom:.8em; } #spoorTel b { font-size:3em; } #spoorTel .kris { width:2.6em; height:3em; } #spoorRij { display:grid; grid-template-columns:repeat(3, 1fr); gap:.7em; } .spoor { margin:0; padding:1em .4em .7em; font-size:1em; color:#fff; background:rgba(255,255,255,.08); border:.18em solid transparent; border-radius:.9em; box-shadow:none; } .spoor.sel { border-color:var(--yellow); } .spoor i { display:block; height:1.2em; margin:0 .6em; border-radius:1em; } .spoor small { display:block; margin-top:.6em; font-size:1.15em; font-weight:900; } .spoor[disabled] i { opacity:.35; } .kris { width:.95em; height:1.1em; vertical-align:-.15em; margin-right:.2em; }
+  #tips { list-style:none; margin:0; padding:0; display:grid; gap:.5em; } #tips li { display:flex; align-items:center; gap:.9em; padding:.5em .9em .5em .6em; border-radius:.9em; background:rgba(255,255,255,.08); font-size:1.4em; font-weight:800; text-align:left; } #tips svg { flex:none; width:2.6em; height:2.6em; }
+  .favs { display:grid; gap:.4em; } .fav { position:relative; display:flex; align-items:center; gap:.8em; width:100%; margin:0; padding:.4em .8em; min-height:48px; font-size:1.5em; text-align:left; color:#fff; background:rgba(255,255,255,.08); border:0; border-radius:.55em; box-shadow:none; } .fav:active { box-shadow:none; } .fav b { flex:1; font-weight:900; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .fav small { opacity:.6; font-size:.7em; } .fav.here { background:var(--yellow); color:var(--lijn); } .fav .del { width:1.8em; height:1.8em; border-radius:50%; display:grid; place-items:center; background:#e5352b; } .fav .del svg { width:.9em; height:.9em; } #favHint { margin:.8em 0; text-align:center; font-size:1.25em; font-weight:800; } #favHint:empty { display:none; }
+  .blad .btns { display:flex; flex-wrap:wrap; gap:.7em; justify-content:center; margin-top:1em; } .blad .btns button { flex:1 1 auto; margin:0; font-size:1.4em; padding:.45em .8em; white-space:nowrap; } #newRoom { flex-basis:100% !important; font-size:1.8em !important; }
+  #settings .seg { display:flex; align-items:center; gap:.4em; margin:0 0 .7em; font-size:1.3em; } #settings .seg span { flex:0 0 6.6em; text-align:left; padding:0; } #settings .seg button { flex:1; min-width:0; min-height:44px; margin:0; font-size:.95em; padding:.3em .2em; border-radius:.6em; border:0; } button.breed { width:100%; min-height:44px; margin:.6em 0 0; font-size:1.4em; } #verTxt { margin:1em 0 0; font-size:1em; opacity:.5; text-align:center; } #verTxt:empty { display:none; }
+  .samenAan #settings .seg:nth-child(2), .samenAan #settings .seg:nth-child(3) { display:none; }   /* in een kamer: geen niveau en geen spookrijder */
+
+  /* in de race (22 dec 14u17, Andy: "is tijd daar niet belangrijk? ... Ook je plaats is niet zo duidelijk. Staat die normaal niet centraal bovenaan?"):
+     links de klok, in het midden je plaats, rechts je snelheid, en de afdaling als balk erboven. Alleen opacity en transform bewegen. */
+  .koers, .klok, .goudrand { display:none; position:absolute; z-index:2; pointer-events:none; } .rustig .koers, .rustig .klok, .rustig .goudrand { display:block; } .rustig .hud .left { display:none; }
+  .koers { left:50%; top:1.9em; transform:translateX(-50%); line-height:.9; text-align:center; } .koers span { display:inline-block; font-size:7em; letter-spacing:-.03em; } .koers sup { font-size:.42em; vertical-align:top; position:relative; top:.22em; letter-spacing:0; }
+  .kroontje { position:absolute; left:50%; top:-.6em; width:3.8em; height:2.5em; margin-left:-2.9em; transform:rotate(-14deg) scale(0); transition:transform .25s cubic-bezier(.2,1.6,.4,1); } .koers.eerste { color:var(--yellow); } .koers.eerste .kroontje { transform:rotate(-14deg) scale(1); }
+  #kPijl { position:absolute; left:100%; top:50%; margin:-1.1em 0 0 .3em; font-style:normal; font-size:1.7em; line-height:1.4; padding:.1em .55em; border-radius:1em; -webkit-text-stroke:0; background:var(--groen); color:#fff; opacity:0; white-space:nowrap; } #kPijl.op { animation:kPijlOp 1.1s ease-out; } #kPijl.neer { background:#e5352b; animation:kPijlNeer 1.1s ease-out; }
+  @keyframes kPijlOp { 0% { opacity:0; transform:translateY(1.6em); } 18%, 70% { opacity:1; transform:none; } 100% { opacity:0; transform:translateY(-1em); } } @keyframes kPijlNeer { 0% { opacity:0; transform:translateY(-1.6em); } 18%, 70% { opacity:1; transform:none; } 100% { opacity:0; transform:translateY(1em); } }
+  .koers.win span { animation:kWin .5s cubic-bezier(.2,1.5,.4,1); } .koers.verlies span { animation:kVerlies .45s ease-out; } @keyframes kWin { 0% { transform:scale(1.7) translateY(.1em); color:#7dffa6; } 60% { color:#7dffa6; } 100% { transform:none; } } @keyframes kVerlies { 0% { transform:scale(.7); color:#ff5a4f; } 25% { transform:translateX(-.09em); } 50% { transform:translateX(.09em); } 75% { transform:translateX(-.05em); color:#ff5a4f; } 100% { transform:none; } }
+  .goudrand { inset:0; opacity:0; background:radial-gradient(ellipse at 50% 45%, rgba(255,201,40,0) 52%, rgba(255,201,40,.6) 100%); } .goudrand.aan { animation:goudrand 1.3s ease-out; } .goudrand.rood { background:radial-gradient(ellipse at 50% 45%, rgba(229,53,43,0) 55%, rgba(229,53,43,.5) 100%); } @keyframes goudrand { 0% { opacity:0; } 15% { opacity:1; } 100% { opacity:0; } }
+  .klok { left:1.8em; top:2.4em; text-align:left; line-height:1; } .klok b { font-size:2.9em; font-variant-numeric:tabular-nums; letter-spacing:-.02em; } .klok span { display:none; margin-top:.3em; padding:.16em .6em; border-radius:2em; font-size:1.5em; font-weight:900; font-variant-numeric:tabular-nums; } .klok.voor span { display:table; background:var(--groen); } .klok.na span { display:table; background:#e5352b; }
+  .rustig #spk { display:none !important; } .eind .klok b { color:var(--yellow); animation:klok 1s ease-in infinite; transform-origin:0 50%; } @keyframes klok { 0% { transform:scale(1.16); } 30% { transform:none; } } .eind .prog i { background:#ff8a1f; }
+  .rustig .right { top:2.4em; } .rustig .prog { top:.9em; left:50% !important; width:34em; height:.7em; } .rustig #klein { top:9.8em; } .rustig .fin { top:12.6em; }
+  .staand .koers span { font-size:6.6em; } .staand.rustig .right { right:1.8em; top:2.4em; } .staand.rustig .right b { font-size:2.9em; } .staand.rustig .prog { top:.8em; width:36em; } .staand.rustig .pauseBtn { top:7.4em; right:1.4em; } .staand.rustig #klein { top:10em; } .staand.rustig .fin { top:13em; } .staand .banner { top:29%; }
+  #stage:not(.staand).rustig .pauseBtn { left:auto; right:1.8em; top:7.6em; }
+
+  /* liggend: titel links, knoppen onderaan naast elkaar */
+  #stage:not(.staand) .mTop .logo { width:11em; } #stage:not(.staand) #mKop { left:calc(max(2em, env(safe-area-inset-left)) + 3em); right:auto; top:10.4em; width:44em; font-size:.82em; text-align:left; transform-origin:0 0; } #stage:not(.staand) #mKop h1 { transform-origin:0 50%; } #stage:not(.staand) .mRij { justify-content:flex-start; } #stage:not(.staand) .mWie { justify-content:flex-start; }
+  #stage:not(.staand) .mOnder { left:max(2em, env(safe-area-inset-left)); right:max(2em, env(safe-area-inset-right)); display:grid; grid-template-columns:1fr 31em; align-items:end; column-gap:3em; } #stage:not(.staand) #mDots { grid-column:2; grid-row:1; } #stage:not(.staand) .mGa { grid-column:2; grid-row:2; } #stage:not(.staand) #mModi { grid-column:1; grid-row:2; margin:0; max-width:38em; } #stage:not(.staand) .pijl { top:42%; }
+  #stage:not(.staand) #endScr { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows:minmax(0, 1fr) auto; column-gap:2em; } #stage:not(.staand) #endScr.hide { display:none; } #stage:not(.staand) .eKop { grid-row:1; align-self:center; justify-self:center; } #stage:not(.staand) .eMid { max-width:none; } #stage:not(.staand) .eOnder { grid-column:1 / 3; max-width:none; flex-direction:row; align-items:center; justify-content:center; } #stage:not(.staand) .eOnder #duelBtn { width:auto; flex:0 1 13em; } #stage:not(.staand) .eOnder .mGa { flex:0 1 36em; } #stage:not(.staand) #endScr h2 { font-size:9em; } #stage:not(.staand) #endScr h2.lang { font-size:4em; } #stage:not(.staand) #endScr.uit h2 { font-size:4.4em; }
+  #stage:not(.staand) .eMid { gap:.7em; } #stage:not(.staand) .blad { width:min(58em, 94vw); } #stage:not(.staand) #prijsList { grid-template-columns:repeat(6, 1fr); } #stage:not(.staand) #tips { grid-template-columns:1fr 1fr; } #stage:not(.staand) .favs { grid-template-columns:1fr 1fr; } #stage:not(.staand) #settings { display:grid; grid-template-columns:1fr 1fr; column-gap:2em; } #stage:not(.staand) #settings .seg { font-size:1.15em; } @media (max-height:480px) { #stage:not(.staand) #setPop .in { padding-top:.7em; padding-bottom:.7em; } #stage:not(.staand) #settings .seg { margin-bottom:.35em; } #stage:not(.staand) #settings .seg button { min-height:38px; } #stage:not(.staand) #helpBtn { margin-top:.2em; min-height:38px; } #stage:not(.staand) #verTxt { margin-top:.4em; } } #stage:not(.staand) .podS.p0 .blk { height:6em; } #stage:not(.staand) .podS.p1 .blk { height:4.8em; } #stage:not(.staand) .podS.p2 .blk { height:4em; } #stage:not(.staand) .rust h2 { font-size:5em; } #stage:not(.staand) .rust .rond { margin-top:1em; } #stage:not(.staand) #psNote { margin:.3em 0 .8em; }
 </style>
 </head>
 <body>
 <div id="splash"><div class="spArt"></div><div class="spIn"><h1 class="lgH"><svg class="lgSvg" viewBox="0 0 518 144" role="img" aria-label="Sleddor"><defs> <linearGradient id="snowcapSp" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#bcdeff"/></linearGradient> <linearGradient id="amberSp" x2="0" y2="1"><stop stop-color="#fff89b"/><stop offset=".38" stop-color="#ffce1d"/><stop offset="1" stop-color="#ff9512"/></linearGradient> <path id="lettersSp" fill-rule="evenodd" d="M79 26H37Q20 26 20 44V61Q20 73 32 76L57 82V92H19V114H61Q81 114 81 96V78Q81 67 69 63L44 57V48H79Z M89 26H114V92H139V114H89Z M146 26H202V47H170V59H197V79H170V93H202V114H146Z M210 26H247Q274 26 274 52V88Q274 114 247 114H210Z M234 48V92H242Q250 92 250 83V57Q250 48 242 48Z M282 26H319Q346 26 346 52V88Q346 114 319 114H282Z M306 48V92H314Q322 92 322 83V57Q322 48 314 48Z M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z M428 26H468Q492 26 492 48V64Q492 77 481 81L498 114H470L456 84H452V114H428Z M452 47V65H463Q469 65 469 59V53Q469 47 463 47Z"/></defs><g transform="translate(14 0) skewX(-10)" stroke-linejoin="round"> <use href="#lettersSp" y="11" stroke="#101f46" stroke-width="15" fill="#101f46"/> <use href="#lettersSp" y="7" stroke="#254571" stroke-width="11" fill="#17315e"/> <use href="#lettersSp" stroke="#192e56" stroke-width="12" fill="#16284d"/> <use href="#lettersSp" y="4" fill="#6ba6de" stroke="#6ba6de" stroke-width="2"/> <use href="#lettersSp" fill="url(#snowcapSp)" stroke="white" stroke-width="1.4"/> <path fill-rule="evenodd" d="M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z" fill="url(#amberSp)" stroke="#fff1a7" stroke-width="2"/> <path d="M362 55Q360 33 385 32" stroke="#fffad5" stroke-width="4" fill="none" stroke-linecap="round"/></g></svg></h1><div class="spBar"><i></i></div></div></div>
 <div id="stage">
   <canvas id="c"></canvas>
+  <div id="beeld" aria-hidden="true"><div></div><div></div></div>
   <div class="hud">
     <div class="stars shadow hide" id="stars"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l5.9 12.600 13.600 1.700-10 9.500 2.600 13.600L24 34.700 11.900 41.400l2.600-13.600-10-9.500 13.600-1.700z" fill="#ffd23a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg><b id="starN">0</b></div>
     <div class="left shadow"><div class="pos" id="pos"><b id="rank">7</b><sup>e</sup><span id="rankOf">van 13 sleeën</span><div class="gain hide" id="gain"></div><div id="balHud" class="hide"></div></div><span id="piste">BLAUW</span></div>
@@ -734,6 +535,9 @@
     <div class="ui" id="corner"></div>
     <div class="krisTel shadow" id="krisTel"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1l9 9-9 17L3 10z" fill="#5fdcff" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg><b id="krisN">0/10</b></div>
     <div class="bm" id="bm"><em id="bmTxt"></em><div><i><b></b></i><i><b></b></i><i><b></b></i></div></div>
+    <div class="koers" id="koers"><svg class="kroontje" viewBox="0 0 40 26" aria-hidden="true"><path d="M3 23L1 6l10 7L20 1l9 12 10-7-2 17z" fill="#ffc928" stroke="#16202e" stroke-width="2.600" stroke-linejoin="round"/></svg><span><b id="kRank">1</b><sup id="kSup">e</sup></span><i id="kPijl"></i></div>
+    <div class="klok" id="klok"><b id="kTime">0:00.0</b><span id="kDelta"></span></div>
+    <div class="goudrand" id="goudrand"></div>
     <div class="prog" id="prog"><i id="progBar"></i><b id="progSp" class="sp hide"></b><b id="progRv" class="rv hide"></b><b id="progMe"></b></div>
     <div class="banner" id="banner"></div>
     <div id="klein"></div>
@@ -741,10 +545,11 @@
     <div class="tag shadow" id="tag"></div>
   </div>
 
-  <div class="pop ui hide" id="pausePop"><div class="card panel">
-      <h3>Pauze</h3><p id="psNote"></p>
+  <div class="pop ui hide" id="pausePop"><div class="rust">
+      <h2>PAUZE</h2><p id="psNote"></p>
       <div id="psVrij" class="hide"></div>
-      <div class="btns" style="justify-content:center"><button id="psStop" class="ghost">STOPPEN</button><button id="psAgain" class="ghost">OPNIEUW</button><button id="psGo">VERDER</button></div>
+      <button id="psGo" class="groot">VERDER</button>
+      <div class="rond"><button id="psStop" class="ico" aria-label="Stoppen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500L1.500 12H5v9h5v-6h4v6h5v-9h3.500z"/></svg></button><button id="psAgain" class="ico" aria-label="Opnieuw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.500-5.800"/><path d="M20.500 2.500v5h-5"/></svg></button></div>
     </div></div>
   <div class="screen ui hide" id="eerst">
     <div class="langSw" role="group" aria-label="Taal / Language"><button data-lang="nl">NL</button><button data-lang="en">EN</button></div>
@@ -754,78 +559,36 @@
     <button id="eersteIn">Ik heb al een account</button>
   </div>
   <div class="screen ui" id="startScr">
-    <div class="s-top">
-      <div class="s-title shadow"><button id="hubBack" class="ico back" aria-label="Terug"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="sTitle">SAMEN</h2><button id="meChip" class="meChip hide"><span class="kop"><img id="meAv" alt=""></span><span id="meName"></span><svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></button> <button id="shopBtn" class="meChip"><svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="19" fill="#b9690a"/><circle cx="20" cy="19" r="18.500" fill="#ffc21f"/><path d="M4.500 16a15.500 15.500 0 0 1 31 0a15.500 12 0 0 0-31 0z" fill="#fff0a0" opacity=".85"/><circle cx="20" cy="19" r="13.600" fill="none" stroke="#fff3bd" stroke-width="1.300" opacity=".9"/><g stroke="#8a4a04" stroke-width="2.700" stroke-linecap="round"><path d="M20 9.500v19M11.800 14.300l16.400 9.400M11.800 23.700l16.400-9.400"/></g></svg><span id="ptsTxt">0</span><small>winkel</small></button> <button id="sterChip" class="meChip hide"><svg class="ster on" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l5.900 12.600 13.600 1.700-10 9.500 2.600 13.600L24 34.700 11.900 41.400l2.600-13.600-10-9.500 13.600-1.700z"/></svg><span id="sterTxt">0</span><small id="sterMax">/30</small></button></div>
-      <div class="s-icons"><button id="prijsBtn" class="ico prijsBtn" aria-label="Prijzenkast"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v12a10 10 0 0 1-20 0z" fill="#ffc928" stroke="#7a3d05" stroke-width="2.5"/><path d="M14 10H7v3a7 7 0 0 0 7 7M34 10h7v3a7 7 0 0 1-7 7" fill="none" stroke="#7a3d05" stroke-width="3"/><path d="M21 28h6v7h-6zM15 35h18v6H15z" fill="#ffc928" stroke="#7a3d05" stroke-width="2.5"/></svg><span id="prijsN">0</span></button><button id="helpBtn" class="ico" aria-label="Zo speel je">?</button><button id="setBtn" class="ico" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="snd" class="ico" aria-label="Geluid"></button></div>
-    </div>
-    <div class="logo" id="logo"><svg viewBox="0 0 518 144" role="img" aria-label="Sleddor"><defs> <linearGradient id="snowcap" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#bcdeff"/></linearGradient> <linearGradient id="amber" x2="0" y2="1"><stop stop-color="#fff89b"/><stop offset=".38" stop-color="#ffce1d"/><stop offset="1" stop-color="#ff9512"/></linearGradient> <path id="letters" fill-rule="evenodd" d="M79 26H37Q20 26 20 44V61Q20 73 32 76L57 82V92H19V114H61Q81 114 81 96V78Q81 67 69 63L44 57V48H79Z M89 26H114V92H139V114H89Z M146 26H202V47H170V59H197V79H170V93H202V114H146Z M210 26H247Q274 26 274 52V88Q274 114 247 114H210Z M234 48V92H242Q250 92 250 83V57Q250 48 242 48Z M282 26H319Q346 26 346 52V88Q346 114 319 114H282Z M306 48V92H314Q322 92 322 83V57Q322 48 314 48Z M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z M428 26H468Q492 26 492 48V64Q492 77 481 81L498 114H470L456 84H452V114H428Z M452 47V65H463Q469 65 469 59V53Q469 47 463 47Z"/></defs><g transform="translate(14 0) skewX(-10)" stroke-linejoin="round"> <use href="#letters" y="11" stroke="#101f46" stroke-width="15" fill="#101f46"/> <use href="#letters" y="7" stroke="#254571" stroke-width="11" fill="#17315e"/> <use href="#letters" stroke="#192e56" stroke-width="12" fill="#16284d"/> <use href="#letters" y="4" fill="#6ba6de" stroke="#6ba6de" stroke-width="2"/> <use href="#letters" fill="url(#snowcap)" stroke="white" stroke-width="1.4"/> <path fill-rule="evenodd" d="M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z" fill="url(#amber)" stroke="#fff1a7" stroke-width="2"/> <path d="M362 55Q360 33 385 32" stroke="#fffad5" stroke-width="4" fill="none" stroke-linecap="round"/></g></svg></div>
-    <div class="s-mid">
-      <div id="duelBox" class="hide"></div>
-      <div class="pistes" id="pistes"></div><div id="cupBar" class="hide"></div><small id="sub" class="hide"></small>
-      <div id="lobby" class="hide ui"><p id="lastTxt"></p><p id="roomTxt"></p><input id="nameIn" maxlength="12" placeholder="Jouw naam" autocomplete="off"><p id="who">Nog niemand anders.</p><p id="netTxt">verbinden…</p><div class="room"><div class="rname"><b id="roomName"></b><small id="roomCode"></small></div><button id="favAdd" class="ghost">BEWAAR</button><button id="roomOther" class="ghost">ANDERE KAMER</button><button id="share">DEEL LINK</button></div></div>
-    </div>
-    <div id="hub" class="hub">
-      <button class="t big samen" data-t="samen"><span class="pill"><i></i><em id="hubRoom">Gezin</em></span><span class="tx"><b>SAMEN</b><span>Speel met het gezin, elk op zijn eigen toestel</span><span class="heads"><img id="hubKop" alt=""><em>+</em></span><span class="gold">SPEEL SAMEN</span></span></button>
-      <button class="t race" data-t="race"><span class="tx"><b>RACE</b><span>Kies een piste en ga</span><span class="hster" id="hubSter"></span></span></button>
-      <button class="t cup" data-t="cup"><svg class="cupI" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="cupG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#e08a0c"/></linearGradient></defs><path d="M14 6h20v12a10 10 0 0 1-20 0z" fill="url(#cupG)" stroke="#7a3d05" stroke-width="2"/><path d="M14 10H7v3a7 7 0 0 0 7 7M34 10h7v3a7 7 0 0 1-7 7" fill="none" stroke="#7a3d05" stroke-width="2.5"/><path d="M21 28h6v7h-6zM15 35h18v6H15z" fill="url(#cupG)" stroke="#7a3d05" stroke-width="2"/></svg><span class="nw hide" id="hubCupNw">NIEUW</span><span class="tx"><b>KAMPIOENSCHAP</b><span id="hubCup">4 races, 1 beker</span></span></button>
-      <button class="t feest" data-t="feest"><span class="nw">NIEUW</span><span class="inset"></span><span class="tx"><b>FEEST</b><span id="hubFeest">Ballonnen, de kroon, bowling en meer</span></span></button>
-      <button class="t vrij" data-t="vrij"><span class="tx"><b>FREE RIDE</b><span id="hubVrij">Tricks en kristallen zoeken</span></span></button>
-    </div>
-    <div class="s-bottom"><button id="cupBtn" class="ghost">KAMPIOENSCHAP</button><button id="online" class="ghost hide">ONLINE SPELEN</button><button id="rankBtn" class="ghost hide">RANKING</button><button id="go">START</button><button id="solo" class="ghost hide">SOLO</button></div>
-    <div class="pop hide" id="rankPop"><div class="card panel"><h3 id="rankTitle">Ranking</h3><div id="rankList"></div><div class="btns"><button id="rankOk">OK</button></div></div></div>
-    <div class="pop hide" id="prijsPop"><div class="card panel"><h3>Prijzenkast</h3><p class="cupHint" id="prijsSub"></p><div id="prijsList"></div><div class="btns"><button id="prijsOk">OK</button></div></div></div>
-    <div class="pop hide" id="helpPop"><div class="card panel">
-      <h3>Zo speel je</h3>
-      <div class="how">
-        <div><b>◀ Links</b>linkerduim houden</div>
-        <div><b>Remmen</b>beide duimen · kost remenergie</div>
-        <div><b>Rechts ▶</b>rechterduim houden</div>
-      </div>
-      <ul id="tips"></ul>
-      <div class="btns"><button id="helpOk">OK!</button></div>
-    </div></div>
-    <div class="pop hide" id="cupPop"><div class="card panel">
-      <h3>Kampioenschap</h3><p class="cupHint">Kies een berg: alle pistes na elkaar, punten na elke race. Een podium opent de volgende berg.</p>
-      <div class="cups" id="cups"></div>
-      <div class="btns" style="justify-content:center"><button id="cupClose" class="ghost">TERUG</button></div>
-    </div></div>
-    <div class="pop hide" id="sterPop"><div class="card panel">
-      <h3>Sterren</h3><p class="cupHint">Elke piste heeft 3 sterren: eindig in de top 3, haal het pistedoel en win de race.</p>
-      <div id="sterNu"></div>
-      <div id="sterPad"></div>
-      <div class="btns" style="justify-content:center"><button id="sterOk">OK!</button></div>
-    </div></div>
-    <div class="pop hide" id="roomPop"><div class="card panel">
-      <h3>Kies een kamer</h3>
-      <div class="favs" id="favs"></div>
-      <p class="sm" id="favHint"></p>
-      <div class="btns"><button id="codeGo" class="ghost">CODE INTIKKEN</button><button id="newRoom" class="ghost">NIEUWE KAMER</button><button id="favEdit" class="ghost">AANPASSEN</button><button id="roomClose">SLUITEN</button></div>
-    </div></div>
-    <div class="pop hide" id="setPop"><div class="card panel">
-      <h3>Instellingen</h3>
-      <div id="settings" class="hide"></div>
-      <div class="btns"><button id="setOk">KLAAR</button></div>
-      <p id="verTxt"></p>
-    </div></div>
+    <div class="mTop"><button id="meChip" aria-label="Mijn sleeër"><span class="kop"><img id="meAv" alt=""></span><span class="munt"><svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="19" fill="#b9690a"/><circle cx="20" cy="19" r="18.500" fill="#ffc21f"/><path d="M4.500 16a15.500 15.500 0 0 1 31 0a15.500 12 0 0 0-31 0z" fill="#fff0a0" opacity=".85"/><circle cx="20" cy="19" r="13.600" fill="none" stroke="#fff3bd" stroke-width="1.300" opacity=".9"/><g stroke="#8a4a04" stroke-width="2.700" stroke-linecap="round"><path d="M20 9.500v19M11.800 14.300l16.400 9.400M11.800 23.700l16.400-9.400"/></g></svg><b id="chipPts">0</b></span></button><div class="logo" id="logo"><svg viewBox="0 0 518 144" role="img" aria-label="Sleddor"><defs> <linearGradient id="snowcap" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#bcdeff"/></linearGradient> <linearGradient id="amber" x2="0" y2="1"><stop stop-color="#fff89b"/><stop offset=".38" stop-color="#ffce1d"/><stop offset="1" stop-color="#ff9512"/></linearGradient> <path id="letters" fill-rule="evenodd" d="M79 26H37Q20 26 20 44V61Q20 73 32 76L57 82V92H19V114H61Q81 114 81 96V78Q81 67 69 63L44 57V48H79Z M89 26H114V92H139V114H89Z M146 26H202V47H170V59H197V79H170V93H202V114H146Z M210 26H247Q274 26 274 52V88Q274 114 247 114H210Z M234 48V92H242Q250 92 250 83V57Q250 48 242 48Z M282 26H319Q346 26 346 52V88Q346 114 319 114H282Z M306 48V92H314Q322 92 322 83V57Q322 48 314 48Z M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z M428 26H468Q492 26 492 48V64Q492 77 481 81L498 114H470L456 84H452V114H428Z M452 47V65H463Q469 65 469 59V53Q469 47 463 47Z"/></defs><g transform="translate(14 0) skewX(-10)" stroke-linejoin="round"> <use href="#letters" y="11" stroke="#101f46" stroke-width="15" fill="#101f46"/> <use href="#letters" y="7" stroke="#254571" stroke-width="11" fill="#17315e"/> <use href="#letters" stroke="#192e56" stroke-width="12" fill="#16284d"/> <use href="#letters" y="4" fill="#6ba6de" stroke="#6ba6de" stroke-width="2"/> <use href="#letters" fill="url(#snowcap)" stroke="white" stroke-width="1.4"/> <path fill-rule="evenodd" d="M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z" fill="url(#amber)" stroke="#fff1a7" stroke-width="2"/> <path d="M362 55Q360 33 385 32" stroke="#fffad5" stroke-width="4" fill="none" stroke-linecap="round"/></g></svg></div><button id="setBtn" class="ico" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1.500h4l.6 2.900 2 .85 2.500-1.650 2.800 2.800-1.650 2.500.85 2 2.900.6v4l-2.900.6-.85 2 1.650 2.500-2.800 2.800-2.500-1.650-2 .85-.6 2.900h-4l-.6-2.900-2-.85-2.500 1.650-2.800-2.800 1.650-2.500-.85-2-2.900-.6v-4l2.900-.6.85-2L2.100 6.400l2.800-2.800 2.500 1.650 2-.85zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" transform="translate(.9 .9) scale(.925)"/></svg></button></div>
+    <div id="mKop"></div>
+    <button id="mVor" class="pijl" aria-label="Vorige"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.500 4L7 12l8.500 8"/></svg></button><button id="mVol" class="pijl" aria-label="Volgende"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 4L17 12l-8.500 8"/></svg></button>
+    <div class="mOnder"><div id="mDots"></div>
+      <div class="mGa"><button id="mL" class="ico hide"></button><button id="go" class="groot">START</button><button id="mR" class="ico hide"></button></div>
+      <nav id="mModi"></nav></div>
   </div>
-  <div id="typ" class="hide"><div class="tb"><label id="typLbl" for="typIn"></label><input id="typIn" maxlength="16" autocomplete="off" spellcheck="false"><button id="typOk">OK</button><button id="typX" class="ghost">TERUG</button></div></div>
-  <div class="screen hide" id="endScr">
-    <div class="card panel">
-      <h2 id="resPlace">FINISH!</h2>
-      <div class="big" id="resTime">0:00.0</div>
-      <div id="resNaam" class="hide"><b>Hoe heet je?</b><div><input id="resNaamIn" maxlength="12" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="bv. Lotte"><button id="resNaamGo">OK</button></div><p class="err" id="resNaamErr"></p></div>
-      <p id="resRec"></p>
+  <div class="pop ui hide" id="rankPop"><div class="blad"><header><h3 id="rankTitle">Ranking</h3><button class="sluit ico" aria-label="Sluiten" id="rankOk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="in"><div id="rankList"></div></div></div></div>
+  <div class="pop ui hide" id="prijsPop"><div class="blad"><header><h3>Prijzen</h3><button class="sluit ico" aria-label="Sluiten" id="prijsOk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="in"><div id="prijsList"></div><p id="prijsUitleg"></p></div></div></div>
+  <div class="pop ui hide" id="spoorPop"><div class="blad"><header><h3>Je spoor</h3><button class="sluit ico" aria-label="Sluiten" id="spoorOk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="in"><div id="spoorTel"></div><div id="spoorRij"></div></div></div></div>
+  <div class="pop ui hide" id="helpPop"><div class="blad"><header><h3>Zo speel je</h3><button class="sluit ico" aria-label="Sluiten" id="helpOk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="in"><ul id="tips"></ul></div></div></div>
+  <div class="pop ui hide" id="roomPop"><div class="blad"><header><h3>Kamers</h3><button class="sluit ico" aria-label="Sluiten" id="roomClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="in"><div class="favs" id="favs"></div><p id="favHint"></p><div class="btns"><button id="newRoom">NIEUWE KAMER</button><button id="codeGo" class="ghost">CODE</button><button id="favEdit" class="ghost">AANPASSEN</button></div></div></div></div>
+  <div class="pop ui hide" id="setPop"><div class="blad"><header><h3>Instellingen</h3><button class="sluit ico" aria-label="Sluiten" id="setOk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="in"><div id="settings" class="hide"></div><button id="helpBtn" class="ghost breed">ZO SPEEL JE</button><p id="verTxt"></p></div></div></div>
+    <div id="typ" class="hide"><div class="tb"><label id="typLbl" for="typIn"></label><input id="typIn" maxlength="16" autocomplete="off" spellcheck="false"><button id="typOk">OK</button><button id="typX" class="ghost">TERUG</button></div></div>
+  <div class="screen hide ui" id="endScr">
+    <div class="eKop"><span class="doek" id="eDoek"></span><h2 id="resPlace">FINISH!</h2><div id="resTime"></div><p id="resRec"></p></div>
+    <div class="eMid">
       <div id="duelUit" class="hide"></div>
-      <p id="resPrijs" class="hide"></p>
       <div id="resMed" class="hide"></div>
+      <div id="resDoel" class="hide"></div>
       <div id="resStats"></div>
       <p id="resInfo"></p>
-      <div id="resDoel" class="hide"></div>
-      <div id="resPts"></div>
       <div id="uit" class="hide"><div id="uitPod"></div><div id="uitList"></div></div>
-      <div class="btns" style="justify-content:center"><button id="menu" class="ghost">MENU</button><button id="endShop" class="ghost">WINKEL</button><button id="uitBack" class="ghost hide">TERUG NAAR DE KAMER</button><button id="duelBtn" class="hide">VERSLA MIJ</button><button id="again">OPNIEUW</button><button id="nextP" class="hide">VOLGENDE PISTE</button><button id="cupNext" class="hide">VOLGENDE RACE</button></div>
-      <button id="resAcc" class="hide">Bewaar je sterren en records met een account</button>
+      <div id="resPts"></div>
+      <div class="pillen"><span id="resMunt" class="hide" role="button"></span><span id="resPrijs" class="hide"></span></div>
+      <div id="resNaam" class="hide"><b>Hoe heet je?</b><div><input id="resNaamIn" maxlength="12" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="bv. Lotte"><button id="resNaamGo">OK</button></div><p class="err" id="resNaamErr"></p></div>
+      <button id="resAcc" class="hide">Bewaar je sterren met een account</button>
     </div>
+    <div class="eOnder"><button id="duelBtn" class="hide">VERSLA MIJ</button>
+      <div class="mGa"><button id="menu" class="ico" aria-label="Startscherm"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500L1.500 12H5v9h5v-6h4v6h5v-9h3.500z"/></svg></button><button id="uitBack" class="ico hide" aria-label="Terug naar de kamer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500L1.500 12H5v9h5v-6h4v6h5v-9h3.500z"/></svg></button><button id="nextP" class="groot hide">VOLGENDE PISTE</button><button id="cupNext" class="groot hide">VOLGENDE RACE</button><button id="again" class="groot">OPNIEUW</button><button id="againR" class="ico hide" aria-label="Opnieuw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.500-5.800"/><path d="M20.500 2.500v5h-5"/></svg></button><button id="nextR" class="ico hide" aria-label="Volgende piste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 4L17 12l-8.500 8"/></svg></button></div></div>
     <div id="konf" aria-hidden="true"></div>
   </div>
   <div class="screen hide ui" id="tune">
