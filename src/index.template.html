@@ -649,6 +649,15 @@
   .staand .cups { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   /* RUSTIG BEELD (22 dec, Andy koos 'vlotte start en betere race'): plaats, voortgang, snelheid en item. De rest is weg of een ring rond je voeten. */
   .hud .left, .hud .fin, .hud .right, .prog, #klein, .hud .item, .hud .foot, .hud .pauseBtn, .hud .av, .hud .tip, .hud .banner { z-index:2; } .hud .storm, .hud .avfog { z-index:1; }   /* de sneeuwstorm ligt achter de cijfers */
+  /* boostmeter (22 dec, Andy: "een boostfiller indicator zou leuk zijn"): drie vakjes tussen je voeten lopen vol in blauw, oranje en paars; tijdens de boost lopen ze weer leeg */
+  .bm { display:none; position:absolute; z-index:2; left:50%; bottom:3.4em; width:21em; transform:translateX(-50%); opacity:.55; transition:opacity .15s, transform .15s; } .rustig .bm { display:block; }
+  .bm > div { display:flex; gap:.35em; padding:.4em; border-radius:1.4em; background:rgba(18,28,44,.6); border:.2em solid rgba(255,255,255,.75); }
+  .bm i { flex:1; height:1.5em; border-radius:.35em; overflow:hidden; background:rgba(255,255,255,.16); } .bm i:first-child { border-radius:1em .35em .35em 1em; } .bm i:last-child { border-radius:.35em 1em 1em .35em; }
+  .bm b { display:block; height:100%; width:100%; transform:scaleX(0); transform-origin:0 50%; }
+  .bm em { display:block; height:1.3em; margin-bottom:.25em; font-size:1.5em; font-style:normal; font-weight:900; text-align:center; color:#fff; text-shadow:0 .1em .3em rgba(10,20,40,.85); }
+  .bm.on { opacity:1; transform:translateX(-50%) scale(1.12); } .bm.vol > div { animation:bmVol .3s ease-in-out infinite alternate; } @keyframes bmVol { to { border-color:#d9a6ff; box-shadow:0 0 1.6em #a93dff; } }
+  #stage:not(.staand).rustig .tip { bottom:5.6em; }
+  .staand .bm { bottom:5.4em; width:15.5em; } .terugblik .bm { display:none; }
   .hud { isolation:isolate; }   /* de cijfers blijven onder de vensters */
   .prog { display:none; position:absolute; left:50%; top:2.6em; width:34em; height:.75em; transform:translateX(-50%); border-radius:1em; background:rgba(255,255,255,.38); box-shadow:0 .1em .4em rgba(10,20,40,.35); }
   .prog i { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:1em; background:var(--yellow); }
@@ -704,6 +713,7 @@
     </div>
     <div class="item ui empty shadow" id="item"><div></div><span id="itemLbl"></span></div>
     <div class="ui" id="corner"></div>
+    <div class="bm" id="bm"><em id="bmTxt"></em><div><i><b></b></i><i><b></b></i><i><b></b></i></div></div>
     <div class="prog" id="prog"><i id="progBar"></i><b id="progSp" class="sp hide"></b><b id="progRv" class="rv hide"></b><b id="progMe"></b></div>
     <div class="banner" id="banner"></div>
     <div id="klein"></div>

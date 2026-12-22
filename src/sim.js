@@ -57,6 +57,8 @@ function startCrash(r, cause, dir) {
 // langste sprong (eindscherm): gemeten langs de piste, van de schans of de rand tot de landing
 function landJump(r) { if (r.jumpS != null && r.s > r.jumpS) r.bestJump = Math.max(r.bestJump || 0, r.s - r.jumpS); r.jumpS = null; }
 
+// Telt deze voet als voetslip? In een bocht aan de binnenkant, of vlak ervoor (T.slideAhead seconden): wie iets te vroeg begint, hoeft niet opnieuw.
+const slipBocht = (P, r, k, kant, T) => (Math.abs(k) > T.slideMinK ? Math.sign(k) === kant : (k = P.kAt(r.s + r.v * T.slideAhead), Math.abs(k) > T.slideMinK && Math.sign(k) === kant));
 function maxK(P, s, look) { let kA = 0; for (let ds = 0; ds <= look; ds += 4) { const k = P.kAt(s + ds); if (Math.abs(k) > Math.abs(kA)) kA = k; } return kA; }
 
 const FJ = {}, FB = {};   // hulpobject voor de hoogte van de piste onder een slee in de lucht
@@ -240,12 +242,12 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
     // powerslide: voet lang houden in de bocht laadt de boost; loslaten = boost
     if (STAGE >= 2) {
-      const inBend = !both && !r.air && steer !== 0 && Math.abs(F.k) > T.slideMinK && Math.sign(steer) === Math.sign(F.k) && r.wob <= 0;
+      const inBend = !both && !r.air && steer !== 0 && slipBocht(P, r, F.k, Math.sign(steer), T) && r.wob <= 0, blauw = F.col === 0;
       if (inBend) {
         r.slideT += dt;
-        if (r.slideT > T.slideDelay) {
+        if (r.slideT > (blauw ? T.slideDelayBlue : T.slideDelay)) {
           if (!r.sliding) { r.sliding = true; r.curSlide = 0; r.lading = 0; r.slipN = 0; r.ev.push('slide'); }
-          r.slideDir = Math.sign(steer); r.curSlide += dt; r.lading += T.slideCharge * dt;
+          r.slideDir = Math.sign(steer); r.curSlide += dt; r.lading += T.slideCharge * (blauw ? T.slideBlue : 1) * dt;
           const n = slipNiveau(r.lading);
           if (n > r.slipN) { r.slipN = n; r.boost = Math.max(r.boost, SLIP[n].boost); r.ev.push('slip' + n); }   // blauw, oranje, paars
           if (r.curSlide > T.slideMax && !r.ai) {   // te lang: de slee breekt uit, de lading is weg
@@ -316,7 +318,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     }
     if (!r.air) vdT -= push;
     // voetslip: je glijdt met de bocht mee, je snijdt niet harder naar binnen dan T.slideIn. Net uitgebroken: even geen grip.
-    if (r.sliding && !r.air) vdT = r.slideDir > 0 ? Math.min(vdT, T.slideIn) : Math.max(vdT, -T.slideIn);
+    if (r.sliding && !r.air) { const naar = F.col === 0 ? T.slideInBlue : T.slideIn; vdT = r.slideDir > 0 ? Math.min(vdT, naar) : Math.max(vdT, -naar); }
     if (r.uitT > 0) { r.uitT -= dt; vdT = r.vd; }
     // halfpipe: de wand duwt je terug naar het midden (hoe hoger je komt, hoe harder). Zo rij je erop en eraf, zonder er af te vliegen.
     if (W.pipes && r.path === 0 && !r.air) { const g = (pipeH(W, r.s, r.d + 0.3) - pipeH(W, r.s, r.d - 0.3)) / 0.6; if (g) { vdT -= g * VRIJ_PIPE_PUSH; r.pipeG = g; } else r.pipeG = 0; }

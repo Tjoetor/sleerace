@@ -100,6 +100,16 @@ export function createHud(W, R) {
   const rustig = !W.arena && !W.free, pMe = $('progMe'), pRv = $('progRv'), pSp = $('progSp'), ringL = $('ringL'), ringR = $('ringR'), kleinEl = $('klein'); let kleinT = 0, itemT = 0;
   const RING = ['#ffffff', '#2f8dff', '#ff8a1f', '#a93dff'];
   function ring(node, key, pct, col) { const v = pct == null ? '' : pct + col; if (last[key] === v) return; last[key] = v; node.style.opacity = pct == null ? '0' : '1'; if (pct != null) node.style.background = `conic-gradient(${col} ${pct}%, rgba(255,255,255,.22) 0)`; }
+  // Boostmeter: elk vakje is een niveau van de voetslip. Tijdens de boost loopt de balk leeg in de kleur van je niveau (geel = een boostplaat of een thermos).
+  const bm = $('bm'), bmTxt = $('bmTxt'), vakken = [...bm.querySelectorAll('b')], BMC = ['', '#2f8dff', '#ff8a1f', '#a93dff'];
+  function boostmeter(r, slip) {
+    const boost = r.boosting && r.mode === 'race', v = [0, 0, 0]; let kl = null;
+    if (slip) for (let n = 1; n <= 3; n++) { const a = n > 1 ? SLIP[n - 1].van : 0; v[n - 1] = Math.min(1, Math.max(0, (r.lading - a) / (SLIP[n].van - a))); }
+    else if (boost) { for (let n = 0; n < 3; n++) v[n] = Math.min(1, Math.max(0, r.boost * 3 - n)); kl = r.boostK !== 1 && r.boostN ? BMC[r.boostN] : '#ffc928'; }
+    for (let n = 0; n < 3; n++) { const w = Math.round(v[n] * 25) / 25, c = kl || BMC[n + 1]; if (last['bm' + n] !== w) { last['bm' + n] = w; vakken[n].style.transform = `scaleX(${w})`; } if (last['bc' + n] !== c) { last['bc' + n] = c; vakken[n].style.background = c; } }
+    const st = (slip ? 'on' + (r.slipN >= 3 ? ' vol' : '') : boost ? 'on' : ''); if (last.bms !== st) { last.bms = st; bm.className = 'bm ' + st; }
+    set('bmt', bmTxt, slip ? (r.slipN >= 3 ? t('LAAT LOS!') : t('HOU VAST')) : boost ? t('BOOST!') : '');
+  }
   function rustigHud(R, r, dt) {
     if ((mapT -= dt) <= 0) {
       mapT = 0.1; const pos = (o) => Math.round(Math.min(1, Math.max(0, (o.prog - W.sStart) / (W.total - W.sStart))) * 1000) / 10;
@@ -112,6 +122,7 @@ export function createHud(W, R) {
     const rr = remAan ? [rem, r.brakeLock ? '#ff5a4f' : '#6fd8ff'] : [null], bo = r.boosting ? [Math.round(r.boost * 50) * 2, '#ffc928'] : null;
     const L = slip && r.slideDir < 0 ? [vol, RING[r.slipN]] : bo || rr, Q = slip && r.slideDir > 0 ? [vol, RING[r.slipN]] : bo || rr;
     ring(ringL, 'rl', L[0], L[1]); ring(ringR, 'rr', Q[0], Q[1]);
+    boostmeter(r, slip);
     if (kleinT > 0 && (kleinT -= dt) <= 0) kleinEl.classList.remove('on');
   }
   let bannerT = 0, mapT = 0, splitT = 0; const last = {}, spk = $('spk');

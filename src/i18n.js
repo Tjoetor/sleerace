@@ -382,7 +382,7 @@ const EN = {
  "{0} plaats": "{0} place",
  "{0} trick op de schans": "{0} trick on the ramp",
  "{0} tricks op de schans": "{0} tricks on the ramp",
- "{0} voetslip": "{0} foot slide",
+ "{0} voetslip": "{0} foot slide", "LAAT LOS!": "LET GO!", "HOU VAST": "HOLD ON",
  "{0} voetslips": "{0} foot slides",
  "BOOM! RECHTS →": "TREE! RIGHT →",
  "BRUG: 1 SLEE!": "BRIDGE: 1 SLED!",

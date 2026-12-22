@@ -25,6 +25,10 @@ export const DEFAULTS = {
   slideDelay: 0.35,   // zo lang voet houden in een bocht voor de powerslide begint
   slideCharge: 0.55,  // boost die een powerslide per seconde oplaadt
   // Drie niveaus (22 dec, Andy koos 'betere race'): blauw, oranje, paars. Hoe langer je voet in de bocht sleept, hoe sterker de boost als je loslaat.
+  // Blauw (22 dec, Andy: "het boosten lukt bijna niet op blauwe stukken"): je rijdt er traag, dus duwt de bocht je amper naar buiten en stond je tegen de
+  // binnenwand vóór er iets geladen was. Op blauw begint de slide vroeger, laadt ze sneller en snijd je minder naar binnen.
+  slideBlue: 1.25, slideDelayBlue: 0.2, slideInBlue: 1.7,
+  slideAhead: 0.35,   // je voet mag al zo lang (s) vóór de bocht slepen: dan telt het al mee
   slideMax: 3.3,      // zo lang (s) na het begin van de slide breekt de slee uit: lading weg en je schuift naar buiten
   slideIn: 3.6,       // tijdens de slide snijd je hoogstens zo snel naar binnen (m/s): je glijdt met de bocht mee in plaats van tegen de binnenwand
   slideOut: 5,        // uitbreken: zo hard (m/s) schuif je naar buiten
