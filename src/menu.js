@@ -6,6 +6,7 @@
 // veegde schuift de volgende piste even een stukje in beeld.
 //   data(modus)  -> { n, i, tegel(k): [piste, dicht, nieuwe berg], stuk(k) } ; stuk = { wereld: [id, vr], naam, doek, kleur, rij, zin, dicht, go, goUit, links, rechts }
 //   kies(modus, k) = de speler koos dit; vast() = true: vegen kan nu niet (een ander kiest de piste)
+import { t } from './i18n.js';
 const SLOT = '<svg viewBox="0 0 24 24" class="slot" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
 export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wereld }) {
   const el = $('startScr'), kop = $('mKop'), doos = $('beeld'), cv = $('c'), dock = $('mModi'), rij = $('mStrook');
@@ -56,8 +57,8 @@ rij.classList.toggle('hide', !pijl); if (pijl) strookTeken(d, ri);
   // de strook: elke piste een beeldje, de gekozen piste in het midden. Tikken kiest, de strook zelf schuift met je vinger
   function strookTeken(d, ri) {
     const l = Array.from({ length: n }, (_, i) => d.tegel(i)), wie = mode + l.map((x) => x[0]).join();
-    if (wie !== strook) { strook = wie; ri = null; rij.innerHTML = l.map(([id, , berg], i) => `<button data-i="${i}" class="${berg ? 'berg' : ''}" style="background-image:url(${basis}start/${id}-k.webp)" aria-label="${d.stuk(i).naam}">${SLOT}</button>`).join(''); }
-    l.forEach((x, i) => { const b = rij.children[i]; b.classList.toggle('on', i === k); b.classList.toggle('dicht', !!x[1]); });
+    if (wie !== strook) { strook = wie; ri = null; rij.innerHTML = l.map(([id, , berg], i) => `<button data-i="${i}" class="${berg ? 'berg' : ''}" style="background-image:url(${basis}start/${id}-k.webp)" aria-label="${d.stuk(i).naam}" data-nw="${t('NIEUW')}">${SLOT}</button>`).join(''); }
+    l.forEach((x, i) => { const b = rij.children[i]; b.classList.toggle('on', i === k); b.classList.toggle('dicht', !!x[1]); b.classList.toggle('nieuw', !!x[3]); });
     const b = rij.children[k]; rij.scrollTo({ left: b.offsetLeft - (rij.clientWidth - b.offsetWidth) / 2, behavior: ri == null ? 'auto' : 'smooth' });
   }
   rij.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'), i = b ? +b.dataset.i : k; if (i === k) return; const ri = i > k ? 1 : -1; kies(mode, i); teken(ri); });

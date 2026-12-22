@@ -10,7 +10,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 let fout = 0; const ok = (v, wat) => { console.log(v ? 'ok   ' : 'FOUT ', wat); if (!v) fout++; };
 const c = await b.newContext({ viewport: { width: 215, height: 466 }, hasTouch: true, isMobile: true, deviceScaleFactor: 0.5 }), fouten = [];
 await c.route(/workers\.dev|supabase/, (r) => r.abort());
-await c.addInitScript(() => { for (const [k, v] of Object.entries({ 'sleerace.races': '9', 'sleerace.uitleg': '1', 'sleerace.gast': '1', 'sleerace.openingen': '1', 'sleerace.gereden': '{"boost":1,"flachau":1,"bob":1}' })) if (localStorage.getItem(k) == null) localStorage.setItem(k, v);
+await c.addInitScript(() => { for (const [k, v] of Object.entries({ 'sleerace.races': '9', 'sleerace.uitleg': '1', 'sleerace.gast': '1', 'sleerace.openingen': '2', 'sleerace.gereden': '{"boost":1,"flachau":1,"bob":1}' })) if (localStorage.getItem(k) == null) localStorage.setItem(k, v);
   window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 150); });   // op een klok: een tabblad op de achtergrond krijgt geen beelden, en er draaien drie werelden op één processor
 const tab = async (naam, q) => { const p = await c.newPage(); p.on('pageerror', (e) => fouten.push(naam + ': ' + e.message)); await p.addInitScript((n) => { sessionStorage.setItem('wie', n); }, naam); await p.goto(`http://localhost:${srv.address().port}/?lokaal=1&account=nep&kw=1&${q}`); await p.waitForFunction(() => window.__game, null, { timeout: 30000 }); return p; };
 const wacht = (p, f, arg, t = 12000) => p.waitForFunction(f, arg, { timeout: t }).then(() => true, () => false);

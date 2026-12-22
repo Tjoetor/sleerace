@@ -7,12 +7,13 @@ import { t } from './i18n.js';
 import { starsOf } from './doelen.js';
 export const CUPS = [
   { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp'] },
+  // de Toverberg (22 dec): voor iedereen meteen helemaal open, ook wie de andere bergen nog niet haalde.
+  // Ze staat naast de Sneeuwberg zodat je haar vindt, maar telt niet mee in de keten van bergen die elkaar openen
+  { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook'], open: true },
   { id: 'ijs', naam: t('IJsberg'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'nacht', 'vlieg'] },
   { id: 'zwart', naam: t('Zwarte Berg'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'lawine', 'muur'] },
   // de vierde beker (21 dec): de drie werelden uit Sleddor (Lapland, Japan, de vulkaan)
   { id: 'wereld', naam: t('Wereldberg'), sub: t('Lapland, Japan en de vulkaan'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan'] },
-  // de Toverberg (22 dec): voor iedereen open, ook wie de andere bergen nog niet haalde; de eerste piste is er meteen, de volgende na elke race
-  { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook'], open: true },
   // de geheime vierde beker (17 dec): gaat open met sterren (doelen.js), de vier zwaarste pistes tegen de snelste computer-sleeën
   { id: 'ster', naam: t('Sterrenbeker'), sub: t('tegen de snelste sleeën'), kleur: '#ffc928', pistes: ['flachau', 'duwgraat', 'lawine', 'muur'], snel: true, sterren: 24 },
 ];
@@ -37,7 +38,7 @@ export const gereden = (piste) => !!((get(GEREDEN) || {})[piste] || (get('sleera
 export const sterrenOp = (c) => c.pistes.reduce((n, p) => n + starsOf(p).filter(Boolean).length, 0);
 export const nodig = (c) => Math.ceil(c.pistes.length * 3 / 2);
 export function pisteOpen(piste) {
-  const c = bergVan(piste); if (!c || gereden(piste)) return true;
+  const c = bergVan(piste); if (!c || c.open || gereden(piste)) return true;
   const k = c.pistes.indexOf(piste); return isOpen(c.id) && (k === 0 || gereden(c.pistes[k - 1]));
 }
 // lopende beker: { cup, i (race die nu komt, 0..3), pts {id: punten}, done (laatste afgewerkte race), last [[id, plaats, punten]...] }
@@ -53,15 +54,16 @@ export const best = () => get(BEST) || {};   // { cupId: 0 (goud) | 1 | 2 }
 
 // Het pad (17 dec): de eerste beker is open, een podium (ook brons) opent de volgende; goud is extra. De Sterrenbeker gaat open met sterren.
 // Wat je ooit won blijft open. De losse pistes blijven allemaal vrij. stars = totaal aantal sterren (doelen.js).
+const KETEN = CUPS.filter((c) => !c.open);   // de bergen die elkaar openen
+export const vorigeBerg = (c) => KETEN[KETEN.indexOf(c) - 1] || null;
 export function isOpen(id, stars = 0) {
-  const b = best(), k = CUPS.findIndex((c) => c.id === id), c = CUPS[k];
-  if (!c) return false;
-  if (k === 0 || c.open || b[id] != null) return true;
+  const b = best(), c = CUPS.find((x) => x.id === id); if (!c) return false;
+  const v = vorigeBerg(c); if (!v || b[id] != null) return true;   // de eerste berg en de Toverberg zijn altijd open
   if (c.sterren) return stars >= c.sterren;
-  return b[CUPS[k - 1].id] != null || sterrenOp(CUPS[k - 1]) >= nodig(CUPS[k - 1]) || CUPS.slice(k + 1).some((x) => !x.sterren && !x.open && b[x.id] != null);
+  return b[v.id] != null || sterrenOp(v) >= nodig(v) || KETEN.slice(KETEN.indexOf(c) + 1).some((x) => !x.sterren && b[x.id] != null);
 }
 // welke beker gaat open met een podium in deze (null = geen)
-export const opens = (id) => { const k = CUPS.findIndex((c) => c.id === id), n = CUPS[k + 1]; return k >= 0 && n && !n.sterren && !n.open ? n : null; };
+export const opens = (id) => { const k = KETEN.findIndex((c) => c.id === id), n = KETEN[k + 1]; return k >= 0 && n && !n.sterren ? n : null; };
 // bekers die open zijn maar die je nog niet zag in de lijst: krijgen "NIEUW" (de eerste beker telt niet mee)
 const SEEN = 'sleerace.bekerGezien';
 export const fresh = (stars = 0) => { const z = get(SEEN) || []; return CUPS.slice(1).filter((c) => isOpen(c.id, stars) && best()[c.id] == null && !z.includes(c.id)).map((c) => c.id); };

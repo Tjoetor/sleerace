@@ -1179,20 +1179,20 @@ function menuLijst(m) { return m === 'race' ? RACE_IDS : m === 'feest' ? TRACK_I
 function menuData(m) {
   const l = menuLijst(m), i = Math.max(0, l.indexOf(keuze[m]));
   if (m === 'samen' && !ONLINE) { const id = bouwt ? bouwt.id : PISTE, vr = bouwt ? bouwt.vr : VRIJP; return { n: 1, i: 0, tegel: () => [id, false, false], stuk: () => ({ hub: true, wereld: [id, vr], naam: t('SAMEN'), go: '' }) }; }
-  return { n: l.length, i, tegel: (k) => (m === 'race' ? [l[k], !open(l[k]), !!k && BK.bergVan(l[k]) !== BK.bergVan(l[k - 1])] : m === 'beker' ? [BK.CUPS[k].pistes[0], !BK.isOpen(l[k], totalStars()), false] : [l[k], false, false]), stuk: (k) => {
+  return { n: l.length, i, tegel: (k) => (m === 'race' ? [l[k], !open(l[k]), !!k && BK.bergVan(l[k]) !== BK.bergVan(l[k - 1]), !!(BK.bergVan(l[k]) || {}).open && !BK.gereden(l[k])] : m === 'beker' ? [BK.CUPS[k].pistes[0], !BK.isOpen(l[k], totalStars()), false] : [l[k], false, false]), stuk: (k) => {
     const id = l[k], berg = BK.bergVan(id), prijzen = [TROF, prijsOpen, t('Prijzenkast')];
     if (m === 'race') {
-      const los = open(id), rec = records()[id], vorige = berg && berg.pistes[berg.pistes.indexOf(id) - 1], nb = berg ? BK.CUPS.indexOf(berg) : 0;
+      const los = open(id), rec = records()[id], vorige = berg && berg.pistes[berg.pistes.indexOf(id) - 1], nb = berg && BK.vorigeBerg(berg);
       return { wereld: [id, false], naam: TRACKS[id].name, doek: berg ? berg.naam : '', kleur: berg && berg.kleur, dicht: !los, go: 'START',
         rij: los ? `<span class="mSter">${starsOf(id).map(STAR).join('')}</span>${rec ? `<b>${fmtTime(rec)}</b>` : ''}<em>${[0, 1, 2].map((q) => goalText(id, q, true)).join(' · ')}</em>` : '',
-        zin: los ? '' : vorige && BK.isOpen(berg.id, totalStars()) ? t('Rij eerst {0} uit', TRACKS[vorige].name) : nb ? t('Eerst een podium op de {0}', BK.CUPS[nb - 1].naam) : '',
+        zin: los ? '' : vorige && BK.isOpen(berg.id, totalStars()) ? t('Rij eerst {0} uit', TRACKS[vorige].name) : nb ? t('Eerst een podium op de {0}', nb.naam) : '',
         links: los ? [ICO.podium, rankOpen, t('Ranking')] : null, rechts: prijzen };
     }
     if (m === 'beker') {
       const c = BK.CUPS[k], st = totalStars(), los = BK.isOpen(c.id, st), b = BK.best()[c.id], loopt = CUP && CUP.cup === c.id && CUP.i > 0 ? CUP : null, nu = loopt ? loopt.i : 0;
       return { wereld: [c.pistes[nu], false], naam: c.naam, dicht: !los, go: loopt ? t('RACE {0}', nu + 1) : 'START',
         rij: los ? (b != null && !loopt ? MEDAL(b) : '') + `<span class="mWeg">${c.pistes.map((p, q) => `<i class="${q < nu ? 'd' : q === nu ? 'n' : ''}">${q < nu ? '✓' : q + 1}</i>`).join('')}</span>` : c.sterren ? `<span class="mSter">${STAR(true)}</span><b>${Math.min(st, c.sterren)}/${c.sterren}</b>` : '',
-        zin: loopt ? t('Je staat {0}', ord(BK.standings(CUP).findIndex(([x]) => x === String(player.id)) + 1)) : los || c.sterren ? '' : t('Eerst een podium op de {0}', BK.CUPS[k - 1].naam),
+        zin: loopt ? t('Je staat {0}', ord(BK.standings(CUP).findIndex(([x]) => x === String(player.id)) + 1)) : los || c.sterren ? '' : t('Eerst een podium op de {0}', (BK.vorigeBerg(c) || c).naam),
         links: loopt ? [ICO.weg, () => { BK.stop(); CUP = null; menu.teken(); }, t('stoppen met de beker')] : null, rechts: prijzen };
     }
     if (m === 'vrij') {

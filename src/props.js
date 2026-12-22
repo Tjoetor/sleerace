@@ -418,7 +418,8 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   function update(R, dt) {
     for (const b of bullies) {
       const P = W.paths[b.o.path]; P.at(b.o.s, F);
-      if (b.spook) { const v = b.o.d - b.last; b.last = b.o.d; b.g.position.set(F.x + Math.cos(F.th) * b.o.d, F.y + Math.sin(avT * 2.3 + b.o.s) * 0.35, F.z + Math.sin(F.th) * b.o.d); b.g.rotation.y = -F.th; b.spook.rotation.z += (Math.max(-0.35, Math.min(0.35, -v * 3)) - b.spook.rotation.z) * 0.1; continue; }
+      if (b.spook) { const v = b.o.d - b.last; b.last = b.o.d; b.g.position.set(F.x + Math.cos(F.th) * b.o.d, F.y + Math.sin(avT * 2.3 + b.o.s) * 0.35, F.z + Math.sin(F.th) * b.o.d); b.g.rotation.y = -F.th; const op = R.player.s - b.o.s; b.g.visible = !(R.player.path === b.o.path && op > 0.4 && op < 14);   // ben je erdoor, dan is het weg: anders vult het laken even het hele beeld
+        b.spook.rotation.z += (Math.max(-0.35, Math.min(0.35, -v * 3)) - b.spook.rotation.z) * 0.1; continue; }
       b.g.position.set(F.x + Math.cos(F.th) * b.o.d, F.y, F.z + Math.sin(F.th) * b.o.d);
       const dir = b.o.d >= b.last ? 1 : -1; if (Math.abs(b.o.d - b.last) > 1e-4) b.g.rotation.y = -F.th + (dir > 0 ? 0 : Math.PI); b.last = b.o.d;
     }

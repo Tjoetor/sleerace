@@ -31,7 +31,7 @@ const rit = async (p, n) => { await wacht(p, () => __game.state !== 'menu' && !_
 const rust = (p, aan) => p.evaluate((v) => { window.rust = v; }, aan);   // een toestel dat even niet kijkt, tekent bijna niet (vier werelden op één processor)
 const terug = (p) => p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });   // de app komt weer in beeld
 const kaart = (p) => p.evaluate(() => [...document.querySelectorAll('.du')].map((e) => [e.className.replace('du ', ''), e.querySelector('.duN').textContent, ...[...e.querySelectorAll('.duV span')].map((x) => x.textContent)].join('|')));
-const oud = { 'sleerace.uitleg': '1', 'sleerace.coach': '{"n":5}', 'sleerace.openingen': '1', 'sleerace.gereden': '{"boost":1}', 'sleerace.look': '{"jas":"#2f7de1","muts":"#ffc928"}' };
+const oud = { 'sleerace.uitleg': '1', 'sleerace.coach': '{"n":5}', 'sleerace.openingen': '2', 'sleerace.gereden': '{"boost":1}', 'sleerace.look': '{"jas":"#2f7de1","muts":"#ffc928"}' };
 
 const a = await toestel('Andy', 'p=boost', { ...oud, 'sleerace.naam': 'Andy', 'sleerace.kamer': 'GEZINTEST', 'sleerace.kamers': '[{"naam":"Gezin","code":"GEZINTEST"}]' });
 if (deel.includes('duel')) {
