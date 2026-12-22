@@ -20,6 +20,7 @@ const EN = {
  "langste voetslip {0} s": "longest foot slide {0} s",
  "voet vast in de bocht: blauw, oranje, paars, dan los": "hold your foot in the bend: blue, orange, purple, then let go",
  "HOU VAST: ORANJE!": "HOLD ON: ORANGE!",
+ "{0}, ik was {1} sneller dan jij op {2}. Pak me terug!": "{0}, I was {1} faster than you on {2}. Get me back!", "STUUR TERUG": "SEND BACK", "Laat {0} zien wie de snelste is": "Show {0} who is fastest", "Stuur je beste rit ({0}): je vriend racet meteen tegen jou": "Send your best run ({0}): your friend races you right away", "REVANCHE": "REMATCH", "Even geduld…": "One moment…", "TIK OM TE DELEN": "TAP TO SHARE", "RACE TEGEN {0}": "RACE {0}",
  "Ik reed {0} op {1} in Sleddor. Versla mij!": "I did {0} on {1} in Sleddor. Beat me!",
  "Sneeuwbal": "Snowball",
  "Schild": "Shield",

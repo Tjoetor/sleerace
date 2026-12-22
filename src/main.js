@@ -106,21 +106,38 @@ if (duelUrl && !ONLINE) {
   fetch(duelUrl).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
     if (d.p !== PISTE && TRACKS[d.p] && !RK) { goPiste(d.p, 'duel'); return; }
     if (!spook || !spook.setDuel(d.g)) { hud.banner(t('Deze piste is veranderd: de uitdaging past niet meer'), 2.5, 'crash'); return; }
-    DUEL = { naam: String(d.naam).slice(0, 16), t: d.t, p: d.p }; spook.racer.name = DUEL.naam; duelPaint();
+    DUEL = { naam: String(d.naam).slice(0, 16), t: d.t, p: d.p }; spook.racer.name = DUEL.naam; duelPaint(); if (state === 'menu' && !RK) eerst(true);   // een uitdaging opent meteen op één grote knop
   }).catch(() => { hud.banner(t('Uitdaging niet gevonden'), 2, 'crash'); });
+}
+// Versla mij (22 dec, Andy: "Versla mij: OK"): staat centraal na de race. Eén tik maakt een link van je beste rit en opent delen (WhatsApp). Wie jou uitdaagde
+// en verloor, krijgt je rit terug met dezelfde knop. De link van een rit wordt onthouden: nog eens delen maakt geen nieuwe rij op de server.
+let duelLink = null;   // { t, url }
+const duelTekst = (o) => (DUEL && o.t < DUEL.t ? t('{0}, ik was {1} sneller dan jij op {2}. Pak me terug!', DUEL.naam, dec(Math.round((DUEL.t - o.t) * 10) / 10) + ' s', W.name) : t('Ik reed {0} op {1} in Sleddor. Versla mij!', fmtTime(o.t), W.name));
+function duelKnop() {   // tekst op de knop en de stand van het duel op het eindscherm
+  const b = $('duelBtn'), o = spook && !CUP && !ONLINE ? spook.raw() : null, u = $('duelUit'), won = !!DUEL && !!spookEnd && spookEnd.duel && spookEnd.versla;
+  b.classList.toggle('hide', !o || (!!DUEL && o.t >= DUEL.t)); b.disabled = false;
+  if (o) b.innerHTML = `<b>${DUEL ? t('STUUR TERUG') : t('VERSLA MIJ')}</b><small>${DUEL ? t('Laat {0} zien wie de snelste is', esc(DUEL.naam)) : t('Stuur je beste rit ({0}): je vriend racet meteen tegen jou', fmtTime(o.t))}</small>`;
+  u.classList.toggle('hide', !DUEL || !spookEnd || !spookEnd.duel);
+  if (DUEL && spookEnd && spookEnd.duel) { const ik = [t('Jij'), player.time, won], hij = [esc(DUEL.naam), DUEL.t, !won]; u.innerHTML = [ik, hij].map(([n, s, w]) => `<div class="${w ? 'win' : ''}"><span>${n}</span><b>${fmtTime(s)}</b></div>`).join('<i>VS</i>'); }
+  $('again').textContent = DUEL && !won ? t('REVANCHE') : t('OPNIEUW');
 }
 async function duelShare() {
   const b = $('duelBtn'), o = spook && spook.raw(); if (!o) return;
-  const naam = (lsGet('sleerace.naam') || t('Iemand')).slice(0, 16), was = b.textContent; b.disabled = true; b.textContent = '…';
-  try {
-    const r = await fetch(DUEL_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: PISTE, naam, t: o.t, g: o }) });
-    const j = await r.json(); if (!j.id) throw new Error(j.error || 'fout');
-    const root = location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://tjoetor.github.io/sleddor/sleerace/';
-    const url = root + '?p=' + PISTE + '&duel=' + j.id, text = t('Ik reed {0} op {1} in Sleddor. Versla mij!', fmtTime(o.t), W.name);
-    if (navigator.share) { try { await navigator.share({ title: 'Sleddor', text: text + ' ' + url + ' ' }); } catch (e) { /* geannuleerd */ } }
-    else { await navigator.clipboard.writeText(text + ' ' + url); b.textContent = t('GEKOPIEERD!'); setTimeout(() => { b.textContent = was; }, 1600); b.disabled = false; return; }
-  } catch (e) { b.textContent = t('NIET GELUKT'); setTimeout(() => { b.textContent = was; }, 1600); b.disabled = false; return; }
-  b.textContent = was; b.disabled = false;
+  const zeg = (x, ms = 1800) => { b.innerHTML = `<b>${x}</b>`; b.disabled = false; if (ms) setTimeout(duelKnop, ms); };
+  const naam = (lsGet('sleerace.naam') || t('Iemand')).slice(0, 16);
+  if (!duelLink || duelLink.t !== o.t || duelLink.naam !== naam) {
+    b.disabled = true; b.innerHTML = `<b>${t('Even geduld…')}</b>`;
+    try {
+      const r = await fetch(DUEL_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: PISTE, naam, t: o.t, g: o }) });
+      const j = await r.json(); if (!j.id) throw new Error(j.error || 'fout');
+      const root = location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://tjoetor.github.io/sleddor/sleerace/';
+      duelLink = { t: o.t, naam, url: root + '?p=' + PISTE + '&duel=' + j.id };
+    } catch (e) { zeg(t('NIET GELUKT')); return; }
+  }
+  const text = duelTekst(o) + ' ' + duelLink.url + ' ';
+  if (!navigator.share) { try { await navigator.clipboard.writeText(text); zeg(t('GEKOPIEERD!')); } catch (e) { zeg(t('NIET GELUKT')); } return; }
+  try { await navigator.share({ title: 'Sleddor', text }); duelKnop(); }
+  catch (e) { if (e && e.name === 'NotAllowedError') zeg(t('TIK OM TE DELEN'), 0); else duelKnop(); }   // iPhone: duurde het maken van de link te lang, dan mag delen pas na een nieuwe tik (de link staat dan klaar)
 }
 let spookEnd = null, autoRace = false, autoZelf = false;   // autoZelf: alleen voor de testen (setAuto(true, true)): de automaat stuurt, maar de rit telt als een eigen rit
 const spookTxt = (d) => { const a = Math.round(Math.abs(d) * 10) / 10; return (a === 0 ? '' : d < 0 ? '−' : '+') + dec(a) + ' s'; };
@@ -466,7 +483,7 @@ function finish() {
   else if (se && se.nieuw && S.spook) recTxt += (recTxt ? ' · ' : '') + t('Volgende keer rijdt je spook mee!');
   $('resRec').textContent = recTxt;
   $('resRec').classList.toggle('new', newRec || !!(se && se.versla));
-  $('duelBtn').classList.toggle('hide', !(spook && !CUP && !ONLINE && spook.raw()));
+  duelKnop();
   // Andy, 17 dec: aan het einde je cijfers groot: topsnelheid, langste sprong, hoeveel je van de berg duwde (je plaats staat erboven)
   $('resStats').innerHTML = [[Math.round(player.topV * 3.6) + `<i>${t('km/u')}</i>`, t('topsnelheid')], [Math.round(player.bestJump || 0) + '<i>m</i>', t('langste sprong')], [String(player.pushOff || 0), t('van de berg geduwd')]].map(([v, l]) => `<div class="st"><b>${v}</b><small>${l}</small></div>`).join('');
   const bits = [t(player.crashes === 1 ? '{0} crash' : '{0} crashes', player.crashes) + (player.falls ? ' ' + t('({0}x de afgrond in)', player.falls) : '')];
@@ -496,7 +513,7 @@ function krisPak() {
 }
 function vrijPisteEind() {
   const n = KR.aantal(PISTE);
-  $('resStats').innerHTML = ''; $('resMed').classList.add('hide'); $('resPrijs').classList.add('hide'); $('duelBtn').classList.add('hide'); $('resAcc').classList.add('hide');
+  $('resStats').innerHTML = ''; $('resMed').classList.add('hide'); $('resPrijs').classList.add('hide'); $('duelBtn').classList.add('hide'); $('duelUit').classList.add('hide'); $('resAcc').classList.add('hide');
   $('resPlace').textContent = W.name; $('resTime').innerHTML = `${KR.KRIS}${n}/${KR.PER}`; $('resTime').classList.remove('txt');
   $('resRec').textContent = krisSpoor ? t('Nieuw spoor: {0}!', krisSpoor) : krisRit ? t(krisRit === 1 ? '{0} nieuw kristal' : '{0} nieuwe kristallen', krisRit) : n >= KR.PER ? t('Alle kristallen van deze piste gevonden!') : t('Kijk ook aan de randen, na de schansen en in de shortcut.');
   $('resRec').classList.toggle('new', !!krisRit);
@@ -935,6 +952,7 @@ function eerst(on) {
   el.classList.toggle('hide', !on); stage.classList.toggle('eerste', on);
   if (on) $('startScr').classList.add('hide'); else if (state === 'menu') $('startScr').classList.remove('hide');
   $('eersteDuel').classList.toggle('hide', !DUEL); if (DUEL) $('eersteDuel').innerHTML = $('duelBox').innerHTML;
+  $('eersteGo').textContent = DUEL ? t('RACE TEGEN {0}', DUEL.naam.toUpperCase()) : t('TIK OM TE RACEN'); $('eersteGo').classList.toggle('lang', !!DUEL);
 }
 $('eersteGo').addEventListener('click', () => { if (state === 'menu') start(); });
 // op het eindscherm: je naam na de eerste race, en daarna (zolang je geen account hebt en het niet wegtikte) de vraag om je voortgang te bewaren

@@ -626,7 +626,14 @@
   #duelBox { margin:0 auto .6em; width:min(36em, 90%); padding:.6em 1em; border-radius:1em; background:linear-gradient(#45d2ff, #1d8fd0); color:#fff; border:.15em solid #fff; font-size:1.3em; font-weight:800; text-align:center; box-shadow:0 .3em .8em rgba(0,0,0,.3); }
   #duelBox small { display:block; font-size:.8em; font-weight:700; opacity:.92; margin-top:.15em; }
   #duelBtn { background:linear-gradient(#5fe08a, #25b45a); color:#fff; }
-  .staand #endScr .btns { flex-wrap:wrap; gap:.6em; } .staand #endScr .btns button { margin-top:.4em; } .staand #endScr #duelBtn { order:-1; flex:1 0 100%; }
+  #endScr #duelBtn { line-height:1.15; } #duelBtn b { display:block; font-size:1.25em; } #duelBtn small { display:block; font-size:.72em; font-weight:700; opacity:.95; margin-top:.15em; text-transform:none; }
+  #duelUit { display:flex; align-items:center; justify-content:center; gap:.8em; margin:.5em 0; } #duelUit.hide { display:none; } #duelUit div { flex:1; max-width:13em; padding:.5em .6em; border-radius:.9em; background:rgba(255,255,255,.12); color:#fff; } #duelUit div.win { background:linear-gradient(#5fe08a, #25b45a); } #duelUit span { display:block; font-size:1.2em; font-weight:800; } #duelUit b { display:block; font-size:2em; font-weight:900; } #duelUit i { font-style:normal; font-weight:900; font-size:1.3em; color:#ffd23f; }
+  #eersteGo.lang { font-size:2.1em; width:min(17em, 92%); overflow:hidden; text-overflow:ellipsis; }
+  /* liggend: de knoppen blijven altijd in beeld, ook als de uitslag hoger is dan het scherm */
+  #stage:not(.staand) #endScr .btns { position:sticky; bottom:-1px; z-index:2; margin:.5em -1em 0; padding:.6em 1em .7em; background:linear-gradient(rgba(38,28,96,0), rgba(38,28,96,.96) 28%); }
+  #stage:not(.staand) #endScr .btns { gap:.6em; } #stage:not(.staand) #endScr .btns button { white-space:nowrap; padding-left:1em; padding-right:1em; font-size:1.15em; } #stage:not(.staand) #endScr:has(#duelBtn:not(.hide)):has(#nextP:not(.hide)) #endShop { display:none; }
+  #stage:not(.staand) #duelBtn small { display:none; } #stage:not(.staand) #duelBtn b { font-size:1em; } #stage:not(.staand) #endScr:has(#duelUit:not(.hide)) #resInfo { display:none; }
+  .staand #endScr .btns { flex-wrap:wrap; gap:.6em; } .staand #endScr .btns button { margin-top:.4em; } .staand #endScr #duelBtn { order:-2; flex:1 0 100%; }
   /* prijzenkast (20 dec) */
   #startScr .s-icons button.prijsBtn { width:auto; padding:0 .45em 0 .3em; gap:.15em; display:flex; align-items:center; } .prijsBtn svg { width:1.15em !important; height:1.15em !important; } .prijsBtn span { font-size:.6em; font-weight:900; }
   #prijsPop .card { width:min(60em, 94vw); max-height:92%; overflow-y:auto; }
@@ -697,7 +704,7 @@
   /* eindscherm: je naam na de eerste race, en het aanbod om te bewaren */
   #resNaam { margin:.5em auto .7em; padding:.7em .9em .5em; border-radius:1em; background:rgba(255,255,255,.12); } #resNaam b { font-size:1.4em; } #resNaam > div { display:flex; gap:.5em; justify-content:center; margin-top:.4em; } #resNaam input { flex:1; min-width:0; max-width:12em; font:inherit; font-size:max(16px, 1.4em); font-weight:800; padding:.45em .7em; border-radius:.7em; border:.12em solid #fff; user-select:text; -webkit-user-select:text; } #resNaam button { margin:0; font-size:1.4em; padding:.45em 1em; } #resNaam .err { color:#ffc9c4; font-weight:800; margin:.3em 0 0; } #resNaam .err:empty { display:none; }
   #resAcc { background:none; border:0; box-shadow:none; color:#fff; text-decoration:underline; font-size:1.15em; font-weight:700; margin:.5em auto 0; padding:.5em; }
-  .staand #endScr #nextP { order:-2; flex:1 0 100%; }
+  .staand #endScr #nextP { order:-1; flex:1 0 100%; }
 </style>
 </head>
 <body>
@@ -808,6 +815,7 @@
       <div class="big" id="resTime">0:00.0</div>
       <div id="resNaam" class="hide"><b>Hoe heet je?</b><div><input id="resNaamIn" maxlength="12" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="bv. Lotte"><button id="resNaamGo">OK</button></div><p class="err" id="resNaamErr"></p></div>
       <p id="resRec"></p>
+      <div id="duelUit" class="hide"></div>
       <p id="resPrijs" class="hide"></p>
       <div id="resMed" class="hide"></div>
       <div id="resStats"></div>
