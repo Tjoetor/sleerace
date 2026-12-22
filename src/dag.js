@@ -1,43 +1,65 @@
 // De dagelijkse laag (22 dec, Andy: "een opbouwende game vol kicks die een user elke dag laat terugkomen", "dagelijks rad, side quests"):
-//   het Toverrad    je eerste race van de dag laadt het op; altijd prijs; de vakken zijn zo breed als de kans; draaien is nooit te koop
-//   drie opdrachten blijven staan tot ze klaar zijn; een nieuwe komt de volgende dag; alle drie opgehaald = een extra draai
-//   (de piste van de dag staat in virtueel.js)
-// Regel: wie een dag overslaat, verliest niets. Een draai blijft staan, een opdracht blijft staan, er is geen teller van dagen op rij.
+//   het rad         Andy: "elke dag een wheel. Vergeet je een dag, terug naar af. Zelfde als Candy Crush en Two Dots."
+//   drie opdrachten blijven staan tot ze klaar zijn; een nieuwe komt de volgende dag; alle drie opgehaald = een kist munten
+//   (de piste van de dag staat in virtueel.js, het beeld van het rad in rad.js en rad3d.js)
 // Elk onderdeel heeft zijn eigen schakelaar.
 import { t } from './i18n.js';
-import { dagVan } from './virtueel.js';
+import { dagVan, dagNr } from './virtueel.js';
 import { BERGEN } from './beker.js';
 export const AAN = { rad: true, dagpiste: true, opdrachten: true, stickers: true, kaart: true };
 
 const lees = (k, leeg) => { try { const o = JSON.parse(localStorage.getItem(k)); return o && typeof o === 'object' ? o : leeg; } catch (e) { return leeg; } };
 const zet = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* geen opslag */ } return o; };
 
-// ---------- het Toverrad ----------
+// ---------- het dagelijkse rad ----------
+// Eén keer draaien per kalenderdag. Op dag 3 van je reeks is elke prijs ×3, vanaf dag 7 ×7. Een dag gemist = opnieuw dag 1.
+// Zeven raderen, elke dag een ander; het zevende is van goud. Elke volle week geeft ook een gouden onderdeel voor je sleeër (look.js, GOUDEN).
+// Acht vakken, allemaal even breed en even waarschijnlijk: wat je ziet, is de kans die je hebt. Draaien is nooit te koop.
 const RAD = 'sleerace.rad', BONUS = 'sleerace.bonus';
-// [id, tekst op het vak, kans in %, kleur, wat je krijgt]
-export const VAKKEN = [
-  { id: 'p50', txt: '50', kans: 22, kl: '#2f7de1', punten: 50 },
-  { id: 'dubbel', txt: '×2', kans: 14, kl: '#ff7a1a', bonus: ['dubbel', 3], naam: 'DUBBELE PUNTEN', zin: 'drie races lang' },
-  { id: 'p100', txt: '100', kans: 18, kl: '#7a3ff2', punten: 100 },
-  { id: 'sticker', txt: '★', kans: 13, kl: '#e5352b', sticker: true, naam: 'STICKER', zin: 'voor je stickerboek' },
-  { id: 'goud', txt: '1000', kans: 3, kl: '#ffc928', punten: 1000, goud: true },
-  { id: 'raket', txt: 'R', kans: 14, kl: '#23b26d', bonus: ['raket', 3], naam: 'RAKETSTART', zin: 'drie races lang' },
-  { id: 'p250', txt: '250', kans: 9, kl: '#ff5fa8', punten: 250 },
-  { id: 'kris', txt: 'K', kans: 7, kl: '#16b8d4', bonus: ['kris', 3], naam: '3 KRISTALLEN', zin: 'voor je spoor' },
+export const MAAL = 7, WEEK = 7;
+// een getal = zoveel munten; 'kist' = de jackpot van 500
+export const RADEREN = [
+  { id: 'hout', vak: [50, 'raket', 100, 'sticker', 50, 'schild', 150, 'kist'] },
+  { id: 'ijs', vak: [75, 'kris', 100, 'ster', 150, 'kris', 'sticker', 'kist'] },
+  { id: 'snoep', vak: [100, 'sticker', 'dubbel', 'sticker', 100, 'raket', 150, 'kist'] },
+  { id: 'kermis', vak: [100, 'ster', 150, 'raket', 'sticker', 'dubbel', 100, 'kist'] },
+  { id: 'vuur', vak: [100, 'raket', 200, 'ster', 100, 'dubbel', 150, 'kist'] },
+  { id: 'ruimte', vak: [150, 'kris', 100, 'sticker', 200, 'raket', 100, 'kist'] },
+  { id: 'goud', vak: [150, 'sticker', 200, 'ster', 250, 'dubbel', 'sticker', 'kist'] },
 ];
-const rad = () => { const o = lees(RAD, {}); return { d: o.d | 0, n: o.n | 0, t: o.t | 0 }; };   // d = laatste dag dat het opgeladen werd, n = draaien klaar, t = ooit gedraaid
-export const draaien = () => (AAN.rad ? rad().n : 0);
-export const radVandaag = (d = dagVan()) => rad().d === d;
-export function radExtra() { const o = rad(); o.n++; zet(RAD, o); }
-// een race uitgereden: de eerste van de dag laadt het rad op. true = net opgeladen
-export function radLaad(d = dagVan()) { const o = rad(); if (!AAN.rad || o.d === d) return false; o.d = d; o.n++; zet(RAD, o); return true; }
-// draaien: geeft het nummer van het vak. De prijs zelf geeft main.js (punten, sticker)
-export function radDraai(x = Math.random()) {
-  const o = rad(); if (o.n < 1) return -1; o.n--; o.t++; zet(RAD, o);
-  const som = VAKKEN.reduce((a, v) => a + v.kans, 0); let acc = 0, k = 0; for (; k < VAKKEN.length; k++) { acc += VAKKEN[k].kans / som; if (x < acc) break; } k = Math.min(k, VAKKEN.length - 1);
-  if (VAKKEN[k].bonus) bonusErbij(...VAKKEN[k].bonus); return k;
+export const JACKPOT = 500;
+// de naam van een prijs en wat je ermee doet, met {0} = het aantal
+export const PRIJS = {
+  kist: { naam: 'JACKPOT!' },
+  sticker: { naam: 'STICKERS', een: 'STICKER', zin: 'voor je stickerboek' },
+  kris: { naam: 'KRISTALLEN', een: 'KRISTAL', zin: 'voor je spoor' },
+  raket: { naam: 'RAKETSTART', zin: '{0} races lang', zin1: 'in je volgende race' },
+  ster: { naam: 'START MET EEN STER', zin: '{0} races lang', zin1: 'in je volgende race' },
+  schild: { naam: 'START MET EEN SCHILD', zin: '{0} races lang', zin1: 'in je volgende race' },
+  dubbel: { naam: 'DUBBELE MUNTEN', zin: '{0} races lang', zin1: 'in je volgende race' },
+};
+// d = de laatste dag dat je draaide, r = de hoeveelste dag op rij dat was, b = je langste reeks, t = ooit gedraaid, g = volle weken, v = de dag waarop je zag dat je reeks weg was
+const rad = () => { const o = lees(RAD, {}), k = {}; for (const x of 'drbtgv') k[x] = o[x] | 0; return k; };
+export const maal = (dag) => Math.min(MAAL, dag);
+export const radVan = (dag) => RADEREN[(dag - 1) % WEEK];
+// hoe het rad er vandaag bij staat. dag = de hoeveelste dag op rij (vandaag telt mee), klaar = je mag nog draaien, kwijt = zo lang was de reeks die je net verloor
+export function radStand(d = dagVan()) {
+  const o = rad(), weg = o.r ? dagNr(d) - dagNr(o.d) : 99, al = weg <= 0 && weg > -3;   // de klok een dag of twee terug: gewoon wachten. Verder terug: opnieuw beginnen
+  const dag = al ? o.r : weg === 1 ? o.r + 1 : 1, kwijt = !al && dag === 1 && o.r > 1 && o.v !== d ? o.r : 0;
+  return { dag, klaar: AAN.rad && !al, kwijt, maal: maal(dag), rad: radVan(dag), langst: o.b, weken: o.g, ooit: o.t };
 }
-// wat je won en nog moet gebruiken: { dubbel: races, raket: races, kris: aantal }
+export const radDag = dagVan;
+export const radKlaar = (d) => (radStand(d).klaar ? 1 : 0);
+export function radGezien(d = dagVan()) { const o = rad(); o.v = d; zet(RAD, o); }   // je zag dat je terug naar af moet: één keer per dag tonen
+// draaien. De prijs wordt meteen geboekt, ook als je het spel halverwege sluit; munten en stickers geeft rad.js door aan main.js.
+export function radDraai(x = Math.random(), d = dagVan()) {
+  const s = radStand(d); if (!s.klaar) return null;
+  const o = rad(), k = Math.min(7, Math.floor(x * 8)), v = s.rad.vak[k], munt = typeof v === 'number' || v === 'kist', basis = munt ? (v === 'kist' ? JACKPOT : v) : 1, n = basis * s.maal, week = s.dag % WEEK === 0;
+  Object.assign(o, { d, r: s.dag, b: Math.max(o.b, s.dag), t: o.t + 1, g: o.g + (week ? 1 : 0) }); zet(RAD, o);
+  if (!munt && v !== 'sticker') bonusErbij(v, n);
+  return { k, soort: munt && v !== 'kist' ? 'munt' : v, munt, basis, n, maal: s.maal, dag: s.dag, week: week ? o.g : 0 };
+}
+// wat je won en nog moet gebruiken: { dubbel, raket, ster, schild: zoveel races, kris: aantal }
 export const bonus = (k) => lees(BONUS, {})[k] | 0;
 export function bonusErbij(k, n) { const o = lees(BONUS, {}); o[k] = (o[k] | 0) + n; zet(BONUS, o); }
 export function bonusGebruik(k) { const o = lees(BONUS, {}); if (!(o[k] > 0)) return false; o[k]--; zet(BONUS, o); return true; }
@@ -88,10 +110,11 @@ export function opdrachten(d = dagVan(), rnd = Math.random) {
 export const opdrTekst = (q) => { const p = P(q.id), b = q.w && BERGEN.find((x) => x.id === q.w); return t(p[1], p[2], b ? b.naam : ''); };
 export const opdrDoel = (q) => P(q.id)[2], opdrPunten = (q) => P(q.id)[3], opdrKlaar = (q) => q.n >= P(q.id)[2];
 export const teHalen = () => (AAN.opdrachten ? los().q.filter((q) => opdrKlaar(q) && !q.op).length : 0);
-// ophalen: geeft { punten, rad } ; rad = alle drie opgehaald, dus een extra draai
+// ophalen: geeft { punten, kist } ; kist = alle drie opgehaald, dus een kist munten erbij
+export const KIST = 150;
 export function opdrHaal(k) {
   const o = los(), q = o.q[k]; if (!q || q.op || !opdrKlaar(q)) return null; q.op = 1; o.af++; zet(OPDR, o);
-  const alle = o.q.length === 3 && o.q.every((x) => x.op); if (alle) radExtra(); return { punten: P(q.id)[3], rad: alle };
+  return { punten: P(q.id)[3], kist: o.q.length === 3 && o.q.every((x) => x.op) ? KIST : 0 };
 }
 // Tijdens een race tellen we in het geheugen; pas aan de finish gaat het naar de opslag (tel bij een gebeurtenis zoals 'daag' kan ook erbuiten).
 export function createTeller() {

@@ -20,6 +20,10 @@ export const PALETTE = {
 export const STAR_COLORS = ['#7de8ff', '#c6ff3a'];
 export const STAR_STEPS = [[5, ['slee']], [10, ['muts']], [15, ['sjaal']], [20, ['jas', 'broek']], [25, ['haar', 'ogen']]];   // [sterren nodig, onderdelen]
 export const starNeed = (part) => { const s = STAR_STEPS.find(([, p]) => p.includes(part)); return s ? s[0] : 0; };   // 0 = geen sterrenkleuren (huid)
+// Goud (22 dec): elke volle week aan het dagelijkse rad (dag.js) maakt één onderdeel van goud, in deze volgorde. Niet te koop, niet met sterren te krijgen: wie van goud is, kwam
+// weken na elkaar elke dag terug. Eén vaste kleur die in geen enkel palet staat; de shader geeft haar de glans, dus ook een vriend online ziet het.
+export const GOUD = '#ffc52e', GOUDEN = ['slee', 'muts', 'sjaal', 'jas', 'broek', 'ogen', 'haar'];
+const GLANS = `{ vec3 gV = normalize(vViewPosition), gR = reflect(-gV, normal); float gB = smoothstep(.15, .95, sin(gR.y * 5. + gR.x * 3.) * .5 + .5); totalEmissiveRadiance += goudZ * vec3(1., .62, .1) * (gB * .5 + pow(1. - max(dot(normal, gV), 0.), 3.) * .45); }`;
 export const DEFAULT = Object.fromEntries(PARTS.map((k) => [k, PALETTE[k][0]]));
 export const randomLook = () => Object.fromEntries(PARTS.map((k) => [k, PALETTE[k][Math.floor(Math.random() * PALETTE[k].length)]]));
 // alleen geldige kleuren doorlaten (komt ook van andere toestellen binnen)
@@ -44,18 +48,19 @@ export function pairLook(pair) {
 // van de geschilderde textuur (plooien, breisel, glans) blijven. Niet gekozen = de textuur zoals ze is. ref = hoe licht elke zone van zichzelf is.
 export const ZONES = ['jas', 'muts', 'haar', 'huid', 'ogen', 'broek', 'sjaal'];
 export function lookMaterial2(base, look, mask, ref) {
-  const m = base.clone(), lk = ZONES.map((k) => { const c = new THREE.Color(look[k]).convertLinearToSRGB(); return new THREE.Vector4(c.r, c.g, c.b, isDefault(look, k) ? 0 : 1); });
+  const m = base.clone(), lk = ZONES.map((k) => { const c = new THREE.Color(look[k]).convertLinearToSRGB(); return new THREE.Vector4(c.r, c.g, c.b, isDefault(look, k) ? 0 : look[k] === GOUD ? 2 : 1); });
   const u = { tMask: { value: mask }, uLk: { value: lk }, uRf: { value: ZONES.map((k) => ref[k] || 0.4) } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.fragmentShader = 'uniform sampler2D tMask; uniform vec4 uLk[7]; uniform float uRf[7];\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'uniform sampler2D tMask; uniform vec4 uLk[7]; uniform float uRf[7]; float goudZ = 0.;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLANS).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .3, goudZ);').replace('#include <map_fragment>', `#include <map_fragment>
     { int ci = int(texture2D(tMask, vMapUv).r * 7.96875 + 0.5);
       if (ci > 0 && ci < 8) { vec4 k = uLk[ci - 1];
         if (k.a > 0.5) { vec3 t = pow(max(diffuseColor.rgb, 0.0), vec3(1.0 / 2.2)); float f = dot(t, vec3(0.3, 0.59, 0.11)) / uRf[ci - 1];
           vec3 o = k.rgb * min(f, 1.25) + vec3(max(f - 1.25, 0.0) * 0.3);
+          if (k.a > 1.5) { goudZ = 1.; o = mix(vec3(.52, .24, .02), vec3(1., .8, .2), clamp(f * .85, 0., 1.)); }
           diffuseColor.rgb = pow(clamp(o, 0.0, 1.0), vec3(2.2)); } } }`);
   };
-  m.customProgramCacheKey = () => 'look3';
+  m.customProgramCacheKey = () => 'look4';
   return m;
 }
 
@@ -95,6 +100,8 @@ export function lookMaterial(base, look, scale = 1, yoff = 0) {
 }
 // hout van de slee in de gekozen kleur (de kleur vermenigvuldigt de houtnerf; donkere delen blijven donkerder)
 export function sledMaterial(base, hex, dark) {
-  const m = base.clone(); const c = new THREE.Color(hex); if (dark) c.multiplyScalar(0.55);
+  const m = base.clone();
+  if (hex === GOUD) { m.map = null; m.color = new THREE.Color(dark ? 0xc27a08 : 0xffb51e); m.roughness = 0.3; m.metalness = 0.15; m.onBeforeCompile = (sh) => { sh.fragmentShader = 'const float goudZ = 1.;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLANS); }; m.customProgramCacheKey = () => 'goudslee'; return m; }
+  const c = new THREE.Color(hex); if (dark) c.multiplyScalar(0.55);
   m.color = c; if (m.map) m.color.multiplyScalar(1.15); return m;
 }

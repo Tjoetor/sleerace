@@ -53,6 +53,7 @@ function ridged(x, z, oct = 4) { const wx = (vnoise(x * 0.7 + 31, z * 0.7 - 12) 
 // Wat bij elke piste hetzelfde is, blijft hier staan: de 3D-motor (met al zijn shaders), de modellen, de grote texturen. bouwView is een generator:
 // main.js laat hem in kleine hapjes werken, zodat het scherm intussen blijft bewegen en je vinger meteen antwoord krijgt.
 const GL = { renderer: null, level: 2, files: new Map(), tex: new Map(), blijf: new Set(), model: null, fps: null };
+export const motor = () => GL.renderer;   // de ene 3D-motor van het spel (het dagelijkse rad tekent ermee, rad.js)
 const bestand = (f, haal) => { let p = GL.files.get(f); if (!p) { p = haal(); GL.files.set(f, p); p.catch(() => GL.files.delete(f)); } return p; };
 const texBlijf = (m) => { for (const k in m) if (m[k] && m[k].isTexture) GL.blijf.add(m[k]); return m; };   // plaatjes uit een model: gedeeld door alle werelden
 // een plaatje uit assets: staat het er al, dan meteen (geen beeld zonder)
@@ -1559,6 +1560,12 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (const k in o.pose) o.pose[k].visible = k === 'S'; o.poseNow = 'S';
     gearBuild(o);
   }
+  // een kopie van je eigen sleeër (zelfde vormen en stoffen, niets nieuws in het geheugen) om op een ander podium te zetten: voor het dagelijkse rad (rad3d.js)
+  function mannetje() {
+    const o = [...riders.values()].find((x) => x.isPlayer); if (!o || MODEL.state !== 'klaar' || !o.pose) return null;
+    const g = new THREE.Group(), neem = (c, naar) => { const n = c.isMesh ? new THREE.Mesh(c.geometry, c.material) : new THREE.Group(); if (c.matrixAutoUpdate) { n.position.copy(c.position); n.quaternion.copy(c.quaternion); n.scale.copy(c.scale); } else { n.matrixAutoUpdate = false; n.matrix.copy(c.matrix); } naar.add(n); for (const k of c.children) if (k.isMesh) neem(k, n); return n; };
+    for (const c of o.sled.children) if (c.isMesh && c.visible) neem(c, g); neem(o.pose.S, g); return g;
+  }
   function buildFallback(o) { // als de modellen niet laden: de blokfiguur van de grijze versie, zodat het spel speelbaar blijft
     const box = (w, h, d, hex, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(hex)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
     const k = 0.8, [jacket, hat] = o.lookObj ? [new THREE.Color(o.lookObj.jas).getHex(), new THREE.Color(o.lookObj.muts).getHex()] : o.look;
@@ -2626,5 +2633,5 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
 
   af();
-  return { weg, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { weg, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }
