@@ -8,5 +8,15 @@ for (const f of readdirSync(d).filter((x) => x.endsWith('.js') && x !== 'i18n.js
   for (const m of s.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) { const k = m[1].replace(/\\'/g, "'"); if (/[a-z]/i.test(k) && !have.has(k)) need.set(k, f); }
   for (const m of s.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)) if (m[1].trim() && !have.has(m[1])) need.set(m[1], f);
 }
+// teksten die als gegevens in tabellen staan: pistes, bergen, dagregels, rad, opdrachten, stickers, dieren
+const { TRACKS } = await import('../src/track.js'), { REGELS } = await import('../src/virtueel.js'), { VAKKEN, POOL } = await import('../src/dag.js'), { DIEREN } = await import('../src/stickers.js'), { BERGEN } = await import('../src/beker.js'), { JAGERS } = await import('../src/dieren.js');
+const wil = (k, f) => { if (typeof k === 'string' && /[a-z]{2}/i.test(k) && !have.has(k)) need.set(k, f); };
+const borden = (o, f) => { if (Array.isArray(o)) o.forEach((x) => (x && x.warn ? x.warn.forEach((w) => wil(w[2], f)) : 0, borden(x, f))); else if (o && typeof o === 'object') { if (o.warn) o.warn.forEach((w) => wil(w[2], f)); Object.values(o).forEach((x) => typeof x === 'object' && borden(x, f)); } };
+for (const [id, tr] of Object.entries(TRACKS)) { for (const v of ['name', 'btn', 'sub', 'hook']) wil(tr[v], id); borden([tr.course, tr.short, tr.straight], id); }
+for (const b of BERGEN) { wil(b.naam, 'beker'); wil(b.name, 'beker'); }
+for (const r of [...REGELS, ...VAKKEN]) { wil(r.naam, 'dag'); wil(r.zin, 'dag'); }
+for (const o of POOL) wil(o[1], 'opdracht'); for (const [, n] of Object.values(DIEREN).flat()) wil(n, 'sticker'); for (const j of Object.values(JAGERS)) { wil(j[0], 'jager'); wil(j[1], 'jager'); wil(j[2], 'jager'); }
+const html = readFileSync(d + 'index.template.html', 'utf8').replace(/<div[^>]*id="tune[\s\S]*?<\/header>/i, '').replace(/<(script|style)[\s\S]*?<\/\1>/g, '');
+for (const m of html.matchAll(/>([^<>]{3,})</g)) { const k = m[1].trim(); if (/[a-z]{3}/i.test(k) && !/^(SLEDDOR|START|OK|GO!)$/i.test(k)) wil(k, 'html'); }
 for (const [k, f] of need) console.log(f + ': ' + k);
 console.log(need.size ? need.size + ' teksten zonder vertaling' : 'alles vertaald');

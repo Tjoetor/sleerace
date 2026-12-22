@@ -1694,7 +1694,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const w = Math.min(360, g.measureText(name).width + 56), x0 = (384 - w) / 2;
     g.fillStyle = ijs ? 'rgba(38,150,205,.86)' : 'rgba(18,28,44,.82)'; g.beginPath(); g.roundRect(x0, 8, w, 80, 40); g.fill();
     g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 192, 50, 320);
+    if (W.spiegel) { g.translate(384, 0); g.scale(-1, 1); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 192, 50, 320);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     o.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, fog: false }));
     o.tag.renderOrder = 10; o.tagName = name; scene.add(o.tag);

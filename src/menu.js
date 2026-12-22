@@ -8,13 +8,14 @@
 //   kies(modus, k) = de speler koos dit; vast() = true: vegen kan nu niet (een ander kiest de piste)
 import { t } from './i18n.js';
 const SLOT = '<svg viewBox="0 0 24 24" class="slot" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
-export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wereld }) {
+// beeld(id) -> { p: de piste waarvan het beeld is, sp: gespiegeld, nacht } (een virtuele piste heeft geen eigen beelden)
+export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wereld, beeld: van = (id) => ({ p: id }) }) {
   const el = $('startScr'), kop = $('mKop'), doos = $('beeld'), cv = $('c'), dock = $('mModi'), rij = $('mStrook');
   let mode = '', k = 0, n = 0, lagen = [...doos.children], nu = null, wacht = 0, sleep = null, stil = false, strook = '', hintT = 0, hints = 0;   // nu = het beeld dat er staat ('' of een piste), null = de echte wereld
-  const plaatjes = new Map(), url = (id) => basis + 'start/' + id + (stage.classList.contains('staand') ? '-p' : '-l') + '.webp';
+  const plaatjes = new Map(), url = (id) => basis + 'start/' + van(id).p + (stage.classList.contains('staand') ? '-p' : '-l') + '.webp';
   const laad = (id) => { const u = url(id); let p = plaatjes.get(u); if (!p) { const im = new Image(); im.src = u; p = (im.decode ? im.decode() : new Promise((ok) => { im.onload = ok; })).catch(() => {}); plaatjes.set(u, p); } return p; };
-  const zetX = (e, x, tijd) => { e.style.transition = tijd ? `transform ${tijd}ms cubic-bezier(.22,.8,.3,1)` : 'none'; e.style.transform = x ? `translate3d(${x}%,0,0)` : ''; };
-  const vul = (e, id) => { e.style.backgroundImage = `url(${url(id)})`; e.dataset.id = id; };
+  const zetX = (e, x, tijd) => { e.style.transition = tijd ? `transform ${tijd}ms cubic-bezier(.22,.8,.3,1)` : 'none'; e.style.transform = x ? `translate3d(${e.dataset.sp ? -x : x}%,0,0)` : ''; };   // sp: gespiegeld met css scale, dan schuift ook de andere kant op
+  const vul = (e, id) => { const b = van(id); e.style.backgroundImage = `url(${url(id)})`; e.dataset.id = id; e.dataset.sp = b.sp ? '1' : ''; e.style.scale = b.sp ? '-1 1' : ''; e.style.filter = b.nacht ? 'brightness(.42) saturate(.7)' : ''; };
   dock.innerHTML = modi.map(([id, naam, svg]) => `<button data-m="${id}">${svg}<span>${naam}</span></button>`).join('');
   dock.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b && b.dataset.m !== mode) modus(b.dataset.m); });
 
@@ -57,7 +58,7 @@ rij.classList.toggle('hide', !pijl); if (pijl) strookTeken(d, ri);
   // de strook: elke piste een beeldje, de gekozen piste in het midden. Tikken kiest, de strook zelf schuift met je vinger
   function strookTeken(d, ri) {
     const l = Array.from({ length: n }, (_, i) => d.tegel(i)), wie = mode + l.map((x) => x[0]).join();
-    if (wie !== strook) { strook = wie; ri = null; rij.innerHTML = l.map(([id, , berg], i) => `<button data-i="${i}" class="${berg ? 'berg' : ''}" style="background-image:url(${basis}start/${id}-k.webp)" aria-label="${d.stuk(i).naam}" data-nw="${t('NIEUW')}">${SLOT}</button>`).join(''); }
+    if (wie !== strook) { strook = wie; ri = null; rij.innerHTML = l.map(([id, , berg, , merk], i) => `<button data-i="${i}" class="${berg ? 'berg' : ''}" style="background-image:url(${basis}start/${van(id).p}-k.webp)" aria-label="${d.stuk(i).naam}" data-nw="${merk || t('NIEUW')}">${SLOT}</button>`).join(''); }
     l.forEach((x, i) => { const b = rij.children[i]; b.classList.toggle('on', i === k); b.classList.toggle('dicht', !!x[1]); b.classList.toggle('nieuw', !!x[3]); });
     const b = rij.children[k]; rij.scrollTo({ left: b.offsetLeft - (rij.clientWidth - b.offsetWidth) / 2, behavior: ri == null ? 'auto' : 'smooth' });
   }

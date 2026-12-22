@@ -1,0 +1,37 @@
+// Het scherm VANDAAG, de kaart, de piste van de dag en een vriend uitdagen, in een echte browser. node test/vandaag.mjs [breed hoog]   FOTO=<map> bewaart beelden
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright'), [, , bw = '430', bh = '932'] = process.argv, root = new URL('../docs', import.meta.url).pathname;
+const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' }; let fout = 0, gedeeld = [];
+const ok = (g, x) => { console.log((g ? 'ok    ' : 'FOUT  ') + x); if (!g) fout++; };
+const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; const f = root + p; if (p.includes('..') || !existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[f.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(f)); }).listen(0);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const c = await b.newContext({ viewport: { width: +bw, height: +bh }, hasTouch: true, isMobile: true, deviceScaleFactor: process.env.FOTO ? 1 : 0.4, locale: 'nl-BE' });
+await c.route(/workers\.dev|supabase/, (r) => { const u = r.request().url(), h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }; if (/api\/duel/.test(u) && r.request().method() === 'POST') { gedeeld.push(JSON.parse(r.request().postData()).p); return r.fulfill({ contentType: 'application/json', headers: h, body: '{"id":"abcd1234","op":false}' }); } return /sbord|duel/.test(u) ? r.fulfill({ contentType: 'application/json', headers: h, body: '[]' }) : r.abort(); });
+await c.addInitScript(() => { for (const [k, v] of Object.entries({ 'sleerace.naam': 'Andy', 'sleerace.races': '9', 'sleerace.uitleg': '1', 'sleerace.coach': '{"n":5}', 'sleerace.gast': '1', 'sleerace.openingen': '2', 'sleerace.geveegd': '1', 'sleerace.gereden': '{"boost":1}', 'sleerace.opdrachten': JSON.stringify({ d: 0, q: [{ id: 'races', n: 4 }, { id: 'dagp', n: 0 }, { id: 'daag', n: 0 }] }) })) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); navigator.share = async (x) => { window.deel = x.text; }; });
+const p = await c.newPage(); p.on('pageerror', (e) => ok(false, 'fout op de pagina: ' + e.message)); p.setDefaultTimeout(15000);
+await p.goto(`http://localhost:${srv.address().port}/?p=boost&account=nep&kw=1`, { timeout: 60000 });
+const wacht = (f, a) => p.waitForFunction(f, a, { timeout: 25000 }).then(() => true).catch(() => false), foto = (n) => process.env.FOTO && p.screenshot({ path: `${process.env.FOTO}/${bw}-${n}.png` });
+await wacht(() => window.__game && !document.getElementById('splash') && !window.__game.bouwt); const tik = (s) => p.tap(s, { force: true });
+const stil = () => p.evaluate(() => { const g = window.__game; g.view.render = () => {}; });
+// een race uitrijden zonder te kijken: de speler vlak voor de streep zetten
+const race = async () => { await wacht(() => window.__game.state !== 'menu' && !window.__game.bouwt); await stil(); await p.evaluate(() => { const g = window.__game; g.pauze(true); for (let i = 0; i < 200; i++) g.tick(1 / 30); const r = g.player; Object.assign(r, { path: 0, s: g.W.sFinish - 60, prog: g.W.sFinish - 60, d: 0, v: 30, mode: 'race', rail: null }); for (let i = 0; i < 300; i++) g.tick(1 / 30); g.pauze(false); }); return wacht(() => !document.getElementById('endScr').classList.contains('hide')); };
+const zie = (id) => p.evaluate((i) => { const e = document.getElementById(i); return !!e && !e.classList.contains('hide') && e.getBoundingClientRect().width > 0; }, id);
+await stil(); ok(await p.evaluate(() => document.querySelector('#sDag em').textContent === ''), 'niets klaar: geen rood cijfer');
+await tik('#sDag'); ok(await p.evaluate(() => document.getElementById('radKnop').disabled && document.querySelectorAll('.op').length === 3), 'rad nog leeg, drie opdrachten'); await foto('dag-leeg');
+const regel = await p.textContent('#dagRegel'); await tik('#dagStart'); ok(await race(), 'piste van de dag uitgereden: ' + regel); await foto('dag-einde');
+ok(await p.evaluate(() => /^d\d{6}/.test(window.__game.PISTE) && !!window.__game.W.regel), 'virtuele piste ' + await p.evaluate(() => window.__game.PISTE));
+ok(await zie('eDag') && await zie('duelBtn'), 'op het eindscherm: DRAAI AAN HET RAD, en een vriend uitdagen');
+await tik('#duelBtn'); ok(await wacht(() => /duel=abcd1234/.test(window.deel || '')) && /\?p=d\d{6}/.test(await p.evaluate(() => window.deel)), 'uitdaging op de piste van de dag gedeeld: ' + gedeeld[0]);
+await tik('#eDag'); await foto('dag-vol'); ok(await p.evaluate(() => !document.getElementById('radKnop').disabled), 'rad opgeladen'); await tik('#radKnop');
+ok(await wacht(() => !document.getElementById('radPrijs').classList.contains('hide')), 'gedraaid: ' + await p.textContent('#radPrijs')); await foto('rad');
+const n = await p.locator('[data-op]').count(); ok(n === 3, 'drie opdrachten klaar (' + n + ')'); for (let k = 0; k < n; k++) await p.evaluate(() => document.querySelector('[data-op]').click());
+ok(await p.evaluate(() => !document.getElementById('radKnop').disabled), 'alle drie opgehaald: een extra draai'); await p.evaluate(() => document.getElementById('dagOk').click());
+await tik('#menu'); ok(await wacht(() => document.querySelector('#sDag em').textContent === '1'), 'rood cijfer bij VANDAAG'); await tik('#sKaart'); await p.waitForTimeout(300); await foto('kaart');
+ok(await p.locator('.kP').count() >= 23, 'alle pistes op de kaart'); await p.evaluate(() => document.querySelector('.kP[data-p=alm]').click()); ok(await p.textContent('#kNaam') === 'Koeienalm', 'kaartje van een piste');
+await p.evaluate(() => document.getElementById('kDaag').click()); ok(await wacht(() => !document.getElementById('mMeld').classList.contains('hide')), 'uitdagen zonder tijd: ' + await p.textContent('#mMeld'));
+await tik('#kGo'); ok(await wacht(() => window.__game.PISTE === 'alm' && window.__game.state !== 'menu'), 'racen vanaf de kaart'); ok(await race(), 'uitgereden'); await tik('#menu');
+await tik('#sKaart'); await p.evaluate(() => { window.deel = ''; document.querySelector('.kP[data-p=alm]').click(); document.getElementById('kDaag').click(); }); ok(await wacht(() => /p=alm&duel=/.test(window.deel || '')), 'vriend uitdagen vanaf de kaart'); await p.evaluate(() => document.getElementById('kaartOk').click());
+await tik('#mR'); await p.evaluate(() => document.querySelector('.tabs [data-t=stickers]').click()); ok(await p.locator('.st0').count() > 20, 'stickerboek'); await foto('boek'); await tik('#prijsOk');
+await b.close(); srv.close(); console.log(fout ? fout + ' FOUT' : 'alles ok'); process.exit(fout ? 1 : 0);

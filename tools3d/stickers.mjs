@@ -1,0 +1,26 @@
+// Stickers: elk model uit dieren3d.js als sticker met een witte rand -> docs/assets/stickers/<naam>.webp
+//   node tools3d/stickers.mjs [naam,naam]      (zonder namen: alles uit stickers.js)
+import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, statSync } from 'node:fs';
+const rq = createRequire(import.meta.url), { chromium } = rq('playwright'), wortel = new URL('..', import.meta.url).pathname;
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+const { DIEREN } = await import('../src/stickers.js'), namen = process.argv[2] ? process.argv[2].split(',') : Object.values(DIEREN).flat().map((x) => x[0]);
+const js = rq('esbuild').buildSync({ stdin: { contents: `import * as THREE from 'three'; import { modellen } from './src/dieren3d.js';
+window.teken = (naam) => { const M = modellen(THREE), r = window.r || (window.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })); r.setSize(440, 440); r.setClearColor(0, 0); const sc = new THREE.Scene();
+  sc.add(new THREE.HemisphereLight(0xffffff, 0xc8d0e0, 2.1)); const d = new THREE.DirectionalLight(0xfff0d8, 2.4); d.position.set(3, 5, 4); sc.add(d);
+  const g = M[naam](); g.computeBoundingSphere(); const b = g.boundingSphere; sc.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
+  const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 400), v = new THREE.Vector3(1.5, 0.75, 1.7).normalize().multiplyScalar(b.radius * 4.6); cam.position.copy(b.center).add(v); cam.lookAt(b.center); r.render(sc, cam); return r.domElement.toDataURL('image/png'); };`, resolveDir: wortel }, bundle: true, write: false, format: 'iife' }).outputFiles[0].text;
+mkdirSync(wortel + 'docs/assets/stickers', { recursive: true });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('pageerror', (e) => console.log('FOUT', e.message));
+await p.addScriptTag({ content: js });
+for (const n of namen) {
+  const png = Buffer.from((await p.evaluate((x) => window.teken(x), n)).split(',')[1], 'base64'), f = `${wortel}docs/assets/stickers/${n}.webp`;
+  const r = spawnSync('python3', ['-c', `import sys,io
+from PIL import Image, ImageFilter, ImageChops
+a=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGBA"); a=a.crop(a.getbbox()); m=max(a.size); q=Image.new("RGBA",(m+44,m+44)); q.paste(a,((m+44-a.width)//2,(m+44-a.height)//2)); q=q.resize((200,200),Image.LANCZOS)
+al=q.split()[3]; rand=al.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1.6)).point(lambda v:0 if v<70 else 255 if v>185 else int((v-70)*255/115))
+u=Image.new("RGBA",(200,200),(255,255,255,0)); u.paste((255,255,255,255),(0,0),rand); u.alpha_composite(q); u.putalpha(ImageChops.lighter(rand,al)); u.save(sys.argv[1],quality=82,method=6)`, f], { input: png });
+  if (r.status) throw new Error(String(r.stderr)); console.log(n, Math.round(statSync(f).size / 1024) + ' KB');
+}
+await b.close();

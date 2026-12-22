@@ -25,6 +25,11 @@ import { createGoals, starsOf, totalStars, goalText, STAR } from './doelen.js';
 import { createVrij, goudSpoor } from './vrij.js';
 import * as KR from './kristal.js';
 import { JAGERS } from './dieren.js';
+import * as DAG from './dag.js';
+import * as ST from './stickers.js';
+import { dagId, isDag } from './virtueel.js';
+import { createVandaag, radSvg } from './vandaag.js';
+import { createKaart } from './kaart.js';
 import { geheimVind } from './geheim.js';
 import { MEDALS, medalOf, trickName } from './trick.js';
 import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX, feestVeld, KROON, kroonStart, kroonX, BOWL } from './feest.js';
@@ -63,9 +68,10 @@ let VRIJP = !ONLINE && !CUP && Q.get('vr') === '1' && BK.PISTES.includes(PISTE);
 if (CUP) PISTE = BK.expected(CUP);
 // ---------- de wereld ----------
 // maakWereld = de baan; maakSpel = alles wat aan die baan hangt (veld, spook, HUD, doelen). Bij het openen gebeurt dat hieronder één keer, daarna in wissel().
-let W = null, view = null, R = null, player = null, spook = null, hud = null, groot = null, goals = null, vrij = null, RUSTIG = true, FEEST_DUR = 0, FIELD = 12;
+let TT = T, W = null, view = null, R = null, player = null, spook = null, hud = null, groot = null, goals = null, vrij = null, RUSTIG = true, FEEST_DUR = 0, FIELD = 12;
 function maakWereld(id, vr) {
-  PISTE = id; VRIJP = vr; W = buildWorld(id);
+  PISTE = id; VRIJP = vr; W = buildWorld(id); TT = W.regel && W.regel.mul ? gearTune(T, W.regel.mul) : T;   // een dagregel verandert de getallen voor iedereen
+  $('c').style.scale = W.spiegel ? '-1 1' : ''; $('c').dataset.sp = W.spiegel ? '1' : '';   // spiegelpiste: het beeld omgedraaid, en links en rechts gewisseld (voeten)
   if (vr) { W.itemRows = []; W.avalanches = []; W.stars = KR.leg(W).filter((q) => !KR.heeft(id, q.nr)); }   // freeride: geen items en geen lawine, wel de kristallen die je nog niet hebt
 }
 maakWereld(PISTE, VRIJP);
@@ -85,6 +91,7 @@ view = createView($('c'), W);
   $('c').addEventListener('webglcontextrestored', opnieuw);
   document.addEventListener('visibilitychange', opnieuw); }
 const feet = createInput(stage);
+const voeten = new Proxy(feet, { get: (o, k) => (W.spiegel && (k === 'l' || k === 'r') ? o[k === 'l' ? 'r' : 'l'] : o[k]) });
 // hoeveel computer-sleeën: solo een vol veld, free ride geen, online vult de starter aan (setBots)
 const nBots = () => (ONLINE || W.free || VRIJP ? 0 : W.arena ? feestVeld(W) - 1 : W.massa ? MASSA_N - 1 : 11);
 // ---- Versla mij (20 dec, uit Sleddor): je beste rit op deze piste delen als link. Wie hem opent, rijdt dezelfde piste met jouw rit als spookslee
@@ -157,18 +164,18 @@ const vsStand = (ik, hij, naam) => [[t('Jij'), ik, ik && (!hij || ik < hij)], [e
 // een rit delen. k = de uitdaging waarop dit een antwoord is ('' = een nieuwe); terug = de knop weer gewoon tekenen
 async function duelShare(b, p, k, terug) {
   const o = bewaard(p); if (!o || b.disabled) return; const e = k ? DU.zoek(k) : null;
-  const zeg = (x, ms = 1800) => { b.textContent = x; b.disabled = false; if (ms) setTimeout(terug, ms); };
-  b.disabled = true; b.textContent = t('Even geduld…'); let id;
+  const rond = b.classList.contains('ico'), zeg = (x, ms = 1800) => { if (rond) meldMenu(x, x === t('GEKOPIEERD!')); else b.textContent = x; b.disabled = false; if (ms) setTimeout(terug, ms); };   // op een ronde knop past geen tekst
+  b.disabled = true; if (!rond) b.textContent = t('Even geduld…'); let id;
   try { const j = await ritId(p, o, e && e.hunId); id = j.id; DU.verstuurd(k, p, id, o.t, !!j.op); } catch (x) { zeg(t('NIET GELUKT')); return; }
   const root = location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://tjoetor.github.io/sleddor/sleerace/', text = duelTekst(e, p, o.t) + ' ' + root + '?p=' + p + '&duel=' + id + ' ';
-  const klaar = () => { DU.verstuurd(k, p, id, o.t, true); duelsUi(); };
+  const klaar = () => { DU.verstuurd(k, p, id, o.t, true); duelsUi(); dagTel.los('daag'); dagKnop(); };
   if (!navigator.share) { try { await navigator.clipboard.writeText(text); klaar(); zeg(t('GEKOPIEERD!')); } catch (x) { zeg(t('NIET GELUKT')); } return; }
   try { await navigator.share({ title: 'Sleddor', text }); klaar(); b.disabled = false; terug(); }
   catch (x) { if (x && x.name === 'NotAllowedError') zeg(t('TIK OM TE DELEN'), 0); else { b.disabled = false; terug(); } }   // iPhone: duurde het maken van de link te lang, dan mag delen pas na een nieuwe tik (de link staat dan klaar)
 }
 // ---- SAMEN: om de beurt (iemand uitdagen) of tegelijk (een kamer), met de lopende uitdagingen erboven (22 dec, Andy)
 const duelKaart = (d) => { const b = DU.beurt(d), wie = esc(d.tegen.toUpperCase());
-  return `<div class="du ${b}" data-k="${esc(d.k)}" style="--f:url(${ASSETS}start/${d.p}-k.webp)"><span class="duN">${TRACKS[d.p].name}</span><button class="duX" aria-label="${t('Weghalen')}">${ICO.weg}</button>
+  return `<div class="du ${b}" data-k="${esc(d.k)}" style="--f:url(${ASSETS}start/${beeldVan(d.p).p}-k.webp)"><span class="duN">${TRACKS[d.p].name}</span><button class="duX" aria-label="${t('Weghalen')}">${ICO.weg}</button>
     <div class="duV">${vsStand(d.mijnT, d.hunT, d.tegen)}</div>${b === 'wacht' ? `<span class="duW">${d.tegen ? t('{0} IS AAN ZET', wie) : t('WACHT OP ANTWOORD')}</span><button class="duG deel" aria-label="${t('DEEL LINK')}">${ICO.deel}</button>` : `<button class="duG">${b === 'race' ? t('RACE') : ICO.deel + t('STUUR')}</button>`}</div>`; };
 function duelsUi() {   // de lijst, en het getal op de knop SAMEN
   const n = DU.aanZet(), b = document.querySelector('#mModi [data-m=samen]'); if (b) { let e = b.querySelector('em'); if (!e) { e = document.createElement('em'); b.append(e); } e.textContent = n || ''; }
@@ -182,7 +189,7 @@ $('shLijst').addEventListener('click', (ev) => {
 // iemand uitdagen: kies een van je eigen tijden, of rij eerst een andere piste
 function daagPop() {
   const l = RACE_IDS.map((p) => [p, bewaard(p)]).filter((x) => x[1]); $('daagPop').classList.remove('hide');
-  $('daagLijst').innerHTML = l.map(([p, o]) => `<button class="dg" data-p="${p}" style="--f:url(${ASSETS}start/${p}-k.webp)"><b>${TRACKS[p].name}</b><em>${fmtTime(o.t)}</em><i>${ICO.deel}</i></button>`).join('') || `<p class="leeg">${t('Rij eerst een race. Daarna stuur je je tijd naar een vriend.')}</p>`;
+  $('daagLijst').innerHTML = l.map(([p, o]) => `<button class="dg" data-p="${p}" style="--f:url(${ASSETS}start/${beeldVan(p).p}-k.webp)"><b>${TRACKS[p].name}</b><em>${fmtTime(o.t)}</em><i>${ICO.deel}</i></button>`).join('') || `<p class="leeg">${t('Rij eerst een race. Daarna stuur je je tijd naar een vriend.')}</p>`;
   $('daagRace').textContent = l.length ? t('EERST EEN NIEUWE TIJD RIJDEN') : t('NAAR DE RACE'); $('daagRace').classList.toggle('ghost', !!l.length);
 }
 $('shDaag').addEventListener('click', daagPop); $('daagOk').addEventListener('click', () => $('daagPop').classList.add('hide'));
@@ -327,7 +334,7 @@ const COIN = '<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle c
 let shop = emptyShop(), shopCat = 'slee', nTricks = 0, nSlides = 0, shopSaving = null, shopDirty = false;
 const shopKey = () => 'sleerace.winkel.' + (me ? me.id : 'gast');
 function shopApply() {   // wat je draagt, werkt alleen op je eigen slee
-  const g = gear(shop); player.tune = gearTune(T, g.mul); player.pushMul = g.push; player.stormMul = g.storm;
+  const g = gear(shop); player.tune = gearTune(TT, g.mul); player.pushMul = g.push; player.stormMul = g.storm;
   // 17 dec: wat je draagt, zie je ook (gear3d.js). Online horen de anderen het één keer, bij het binnenkomen en als je iets anders aantrekt.
   if (gearKey(player.gear) !== gearKey(shop.a)) { player.gear = { ...shop.a }; if (view.setGear) view.setGear(player); if (net) net.rename(); }
   snd.setSanta(shop.a.pak === 'pak1', () => player.rank === 1 && !W.arena);   // kerstmanpak: ho-ho-ho (sound.js); winnen = als eerste over de streep
@@ -412,7 +419,7 @@ $('cupNext').addEventListener('click', () => {
 function naarMenu(m) {
   if (ONLINE) { toRoom(); return; }
   $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); $('konf').textContent = ''; state = 'menu'; if (!bouwt) { gridRace(R); view.resetCamera(); }
-  hubSet(m || HUB); if (versWacht) vers();
+  hubSet(m || HUB); dagKnop(); if (versWacht) vers();
 }
 // naar een piste en meteen starten: staat de wereld er al, dan zonder tussenstap
 async function naarWereld(id, vr = false) {
@@ -472,7 +479,7 @@ function start() {
   R.easy = !ONLINE && !W.arena && coach.first();   // de allereerste solorace: tegenstanders op traag, alleen die ene keer
   R.hard = !!CUP && !!BK.cup(CUP.cup).snel;   // Sterrenbeker: altijd tegen de snelste sleeën, wat je ook instelde
   coach.start();   // tips op het moment zelf (coach.js); tijdens het aftellen de raketstart
-  goals.start(!auto && !W.free && !W.arena && !VRIJP); krisUi();
+  goals.start(!auto && !W.free && !W.arena && !VRIJP); krisUi(); if (!auto) dagTel.start(); raket = !auto && !W.free && !VRIJP && !W.arena && DAG.bonusGebruik('raket');
   if (vrij) { vrijPay(); vrij.start(!auto); if (!auto) vrijKaart(true); }
   if (!auto && !VRIJP) prijs.start(); else prijs.einde({});   // een rit van de stuurautomaat telt niet
   val.nieuw(); eerst(false); krisRit = 0; krisSpoor = '';
@@ -486,6 +493,7 @@ function start() {
 // 22 dec: elke piste kreeg een nieuwe opening (en de Boostbaan werd een achtbaan): oude tijden zijn niet te vergelijken, dus één keer leegmaken. Wat je uitreed, blijft open.
 // Versie 2 (22 dec avond): alle pistes hertekend, op de Boostbaan en de massastart na; hun tijden blijven staan.
 try { const v = localStorage.getItem('sleerace.openingen'); if (v !== '2') { const o = JSON.parse(localStorage.getItem('sleerace.records2') || '{}'), n = {}; for (const id in o) { BK.rijd(id); if (v === '1' && (id === 'boost' || id === 'massa')) n[id] = o[id]; } localStorage.setItem('sleerace.records2', JSON.stringify(n)); localStorage.setItem('sleerace.openingen', '2'); } } catch (e) { /* geen opslag */ }
+try { const oud = dagId().slice(0, 7), houd = new Set(DU.alle().map((d) => d.p)); for (const k of Object.keys(localStorage)) { const p = k.startsWith('sleerace.spook.') ? k.slice(15) : ''; if (isDag(p) && p.slice(0, 7) !== oud && !houd.has(p)) localStorage.removeItem(k); } } catch (e) { /* geen opslag */ }   // ritten van vorige dagpistes, tenzij er nog een uitdaging op loopt
 const records = () => { try { return JSON.parse(localStorage.getItem('sleerace.records2')) || {}; } catch (e) { return {}; } };
 // de drie sterren van deze piste op het eindscherm; wat in deze race nieuw is, springt eruit
 function doelUi(gd) {
@@ -519,7 +527,7 @@ function feestEind(pts) {
 // Het eindscherm (22 dec): je plaats of je score groot, je tijd, één regel, en dan drie sterren en drie cijfers. Meer niet.
 function eindLeeg() {
   for (const id of ['resTime', 'resRec', 'resInfo', 'resPts', 'resStats', 'resMed', 'resDoel', 'resPrijs', 'uitPod', 'uitList', 'konf']) $(id).textContent = '';
-  for (const id of ['resMed', 'resDoel', 'resPrijs', 'resMunt', 'duelUit', 'duelBtn', 'uit', 'uitBack', 'nextP', 'nextR', 'againR', 'cupNext']) $(id).classList.add('hide');
+  for (const id of ['eDag', 'resMed', 'resDoel', 'resPrijs', 'resMunt', 'duelUit', 'duelBtn', 'uit', 'uitBack', 'nextP', 'nextR', 'againR', 'cupNext']) $(id).classList.add('hide');
   for (const id of ['menu', 'again', 'resTime']) $(id).classList.remove('hide');
   $('resTime').className = $('resRec').className = $('resDoel').className = ''; $('resDoel').classList.add('hide'); $('endScr').classList.remove('uit', 'solo');
   $('again').textContent = t('OPNIEUW'); $('eDoek').textContent = VRIJP ? t('VRIJ') + ' · ' + W.name : W.free ? t('Trickrun') : W.name; $('eDoek').style.setProperty('--k', (BK.bergVan(PISTE) || {}).kleur || '#2f7de1');
@@ -530,6 +538,21 @@ const eindRegel = (txt, goed) => { $('resRec').textContent = txt; $('resRec').cl
 const eindToon = () => { $('banner').classList.remove('show'); $('endScr').classList.remove('hide'); };
 const munt = (n) => { $('resMunt').classList.toggle('hide', !n); $('resMunt').innerHTML = COIN + '+' + n; };
 function pil(html) { const e = $('resPrijs'); if (e.classList.contains('hide')) { e.classList.remove('hide'); e.innerHTML = html; } else e.innerHTML = html; }   // hoogstens één pil: het laatste nieuws telt
+// ---- de dagelijkse laag tijdens en na een race (dag.js, stickers.js)
+const dagTel = DAG.createTeller(); let raket = false, dagNieuw = [];
+function dagEv(ev) {
+  const klaar = dagTel.ev(ev); if (klaar) { hud.klein(t('OPDRACHT KLAAR!'), 1.6, 'go'); snd.ev('starline'); }
+  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'avEnd' ? W.jager : '';
+  if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
+}
+function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.draaien() ? radSvg() + t('DRAAI AAN HET RAD') : radSvg(true) + t('OPDRACHT KLAAR!'); }
+function boekPrijs() { for (const n of ST.volleBladen()) { earn(ST.BLAD_PRIJS); meldMenu(t('Bladzijde vol: {0}! +{1}', n, ST.BLAD_PRIJS), true); } }
+// rad opladen, opdrachten tellen; staat er iets klaar, dan komt de knop op het eindscherm
+function dagEinde() {
+  const berg = BK.bergVan(beeldVan(PISTE).p), rec = records()[PISTE], uit = player.finished || !!W.arena; if (!uit) { dagTel.einde({ finished: false }); return; }
+  dagTel.einde({ finished: true, place, of: R.racers.length, crashes: player.crashes, topKmh: player.topV * 3.6, jump: player.bestJump || 0, record: newRec && recWas > 0, dag: isDag(PISTE), duel: !!(spookEnd && spookEnd.duel), berg: berg && berg.id });
+  DAG.radLaad(); eDag(DAG.draaien() > 0 || DAG.teHalen() > 0); boekPrijs(); dagNieuw = [];
+}
 function finish() {
   eindLeeg(); naamUi(); const nieuwOpen = !auto && !VRIJP && isRace(PISTE) && player.finished ? pisteVrij() : '';   // uitgereden: de volgende piste van deze berg gaat open
   if (RUSTIG && !ONLINE && !CUP && !DUEL && isRace(PISTE) && volgendePiste()) {   // ging er net een piste open, dan is die de grote knop; anders is dat opnieuw
@@ -549,6 +572,7 @@ function finish() {
     if (m > had) { for (let i = had; i < m; i++) rows.push([t('Nieuw: {0}', t(MEDALS[i].id.toUpperCase())), 1]); store('sleerace.medaille', String(m)); }
     pts = { rows, total: rows.reduce((a, r) => a + r[1], 0) };
   }
+  if (pts && !W.free && !VRIJP && pts.total && DAG.bonusGebruik('dubbel')) { pts.rows.push([t('DUBBELE PUNTEN'), pts.total]); pts.total *= 2; }
   if (pts && !W.free) earn(pts.total);
   if (ve) vrijEind(ve);
   newRec = false;
@@ -557,6 +581,7 @@ function finish() {
     if (!old || player.time < old) { newRec = true; rc[PISTE] = +player.time.toFixed(2); try { localStorage.setItem('sleerace.records2', JSON.stringify(rc)); } catch (e) { /* geen opslag */ } }
     recWas = old || 0;
   }
+  if (!auto) dagEinde();
   prijsUi(auto || W.arena || W.free ? [] : prijs.einde({ piste: PISTE, place, of: R.racers.length, finished: player.finished, crashes: player.crashes, topKmh: player.topV * 3.6, jump: player.bestJump || 0, short: usedShort, spook: spookEnd }));
   if (spookEnd && spookEnd.nieuw && !auto) { rankPost(); duelGereden(); }
   if (CUP && !W.arena) return cupFinish(pts);
@@ -591,7 +616,7 @@ function finish() {
 }
 // ---- bergen en freeride (22 dec)
 // een piste voor het eerst uitgereden: geeft de piste terug die daardoor opengaat ('' = geen)
-function pisteVrij() { const dicht = BK.PISTES.filter((p) => !BK.pisteOpen(p)); BK.rijd(PISTE); return dicht.find((p) => BK.pisteOpen(p)) || ''; }
+function pisteVrij() { if (TRACKS[PISTE].virtueel) return ''; const dicht = BK.PISTES.filter((p) => !BK.pisteOpen(p)); BK.rijd(PISTE); return dicht.find((p) => BK.pisteOpen(p)) || ''; }
 const volgendePiste = () => { const l = BK.PISTES.filter((p) => p !== PISTE && BK.pisteOpen(p)), k = BK.PISTES.indexOf(PISTE); return l.find((p) => BK.PISTES.indexOf(p) > k) || l[0] || ''; };
 // hoe ver je staat naar het volgende spoor
 function spoorBalk() {
@@ -633,8 +658,8 @@ function rankPost() {
   fetch(RANK_API + PISTE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev: DEV, naam: naam.slice(0, 16), t: o.t, g: o }) }).catch(() => {});
 }
 let rankFor = '';
-async function rankOpen() {
-  const id = HUB === 'race' ? keuze.race : isRace(PISTE) ? PISTE : 'boost'; rankFor = id;
+async function rankOpen(wie) {
+  const id = TRACKS[wie] ? wie : HUB === 'race' ? keuze.race : isRace(PISTE) ? PISTE : 'boost'; rankFor = id;
   const key = id === PISTE && spook ? spook.key : trackKey(buildWorld(id));
   $('rankTitle').textContent = TRACKS[id].name; $('rankList').innerHTML = ''; $('rankPop').classList.remove('hide');
   try {
@@ -646,15 +671,25 @@ async function rankOpen() {
 $('rankOk').addEventListener('click', () => $('rankPop').classList.add('hide'));
 $('rankList').addEventListener('click', (e) => {
   const b = e.target.closest('.rk'); if (!b || b.dataset.dev === DEV) return;
-  const p = rankFor; $('rankPop').classList.add('hide'); haal(RANK_API + p + '/' + b.dataset.dev).then((d) => duelStart({ ...d, p }, '', true)).catch(nietDaar);   // meteen racen
+  const p = rankFor; $('rankPop').classList.add('hide'); $('dagPop').classList.add('hide'); $('kaart').classList.add('hide'); haal(RANK_API + p + '/' + b.dataset.dev).then((d) => duelStart({ ...d, p }, '', true)).catch(nietDaar);   // meteen racen
 });
 // prijzenkast: de knop met de beker bovenaan het startscherm, een venster met alle prijzen (gewonnen in goud, de rest met hoe en hoe ver)
 function prijsOpen() {
   const rows = prijs.rijen(), n = rows.filter((r) => r.won).length, zeg = (r) => { $('prijsUitleg').textContent = r.hoe + (r.stand && !r.won ? ' ' + r.stand : ''); };
   $('prijsList').innerHTML = rows.map((r) => `<button class="pz${r.won ? ' won' : ''}">${TROF}<b>${esc(r.naam)}</b></button>`).join(''); $('prijsUitleg').textContent = n + ' / ' + rows.length;
   [...$('prijsList').children].forEach((b, i) => b.addEventListener('click', () => { for (const x of $('prijsList').children) x.classList.toggle('kies', x === b); zeg(rows[i]); }));
-  $('prijsPop').classList.remove('hide');
+  kastTab('prijzen'); $('prijsPop').classList.remove('hide');
 }
+// het tweede blad van de prijzenkast: het stickerboek (stickers.js)
+const stickBeeld = (id) => ASSETS + 'stickers/' + id + '.webp';
+function boekTeken() {
+  const l = ST.bladzijden(), zeg = (s) => (s.soort === 'ster' ? TRACKS[s.id].name + ': ' + (s.op ? t('geheime weg gevonden!') : t('breek met een boost door de ijsmuur met de ster')) : t(s.naam) + (s.op ? '' : ': ' + t('nog niet tegengekomen')));
+  $('boek').innerHTML = l.map((b, i) => `<section style="--k:${b.kleur}"><h4><span>${b.naam}</span><span>${b.n}/${b.stickers.length}</span></h4><div class="bl">${b.stickers.map((s, k) => `<button class="st0${s.op ? ' op' : ''}" data-s="${i}.${k}" aria-label="${s.soort === 'ster' ? TRACKS[s.id].name : t(s.naam)}">${s.soort === 'ster' ? `<span class="sr" style="--f:url(${ASSETS}start/${s.id}-k.webp)"><i></i></span>` : `<img src="${stickBeeld(s.id)}" alt="" loading="lazy">`}</button>`).join('')}</div></section>`).join('');
+  const [n, van] = ST.totaal(); $('prijsUitleg').textContent = n + ' / ' + van;
+  $('boek').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const [i, k] = b.dataset.s.split('.'); for (const x of $('boek').querySelectorAll('.st0')) x.classList.toggle('kies', x === b); $('prijsUitleg').textContent = zeg(l[i].stickers[k]); };
+}
+function kastTab(w) { for (const b of document.querySelectorAll('#prijsPop .tabs button')) b.classList.toggle('on', b.dataset.t === w); $('boek').classList.toggle('hide', w !== 'stickers'); $('prijsList').classList.toggle('hide', w === 'stickers'); if (w === 'stickers') boekTeken(); else { const r = prijs.rijen(); $('prijsUitleg').textContent = r.filter((x) => x.won).length + ' / ' + r.length; } }
+document.querySelector('#prijsPop .tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) kastTab(b.dataset.t); });
 $('prijsOk').addEventListener('click', () => $('prijsPop').classList.add('hide'));
 $('again').addEventListener('click', startAll);
 $('uitBack').addEventListener('click', () => toRoom());
@@ -1170,7 +1205,7 @@ const ICO = {
   spoor: () => { const s = KR.gekozenSpoor(), kl = s ? s.kl.map((c) => '#' + c.toString(16).padStart(6, '0')) : ['#ffffff', '#cfe6ff']; return `<svg viewBox="0 0 24 24" fill="none" stroke-width="3.600" stroke-linecap="round" aria-hidden="true"><path d="M8 21C4 14 13 11 9 3" stroke="${kl[0]}"/><path d="M16 21c-4-7 5-10 1-18" stroke="${kl[1] || kl[0]}"/></svg>`; },
 };
 const VIAP = TRACKS[Q.get('p')] ? Q.get('p') : '';   // een piste uit het adres mag altijd
-const open = (id) => BK.pisteOpen(id) || id === VIAP;
+const open = (id) => BK.pisteOpen(id) || id === VIAP || !!(TRACKS[id] && TRACKS[id].virtueel);
 const keuze = { race: '', beker: '', vrij: '', feest: '', samen: PISTE };   // wat er per manier van spelen gekozen is
 { const los = RACE_IDS.filter(open), v = store('sleerace.race'); keuze.race = isRace(PISTE) && open(PISTE) && !VRIJP && !CUP ? PISTE : los.includes(v) ? v : los[los.length - 1]; }
 { const v = store('sleerace.feest'); keuze.feest = isFeest(PISTE) ? PISTE : isFeest(v) && TRACK_IDS.includes(v) ? v : TRACK_IDS.find(isFeest); }
@@ -1179,12 +1214,14 @@ const keuze = { race: '', beker: '', vrij: '', feest: '', samen: PISTE };   // w
 let HUB = CUP ? 'beker' : kindOf(PISTE);
 const vrijIds = () => ['vrij', ...BK.PISTES.filter((p) => BK.gereden(p))], samenIds = [...RACE_IDS, ...TRACK_IDS.filter(isFeest), ...TRACK_IDS.filter((i) => TRACKS[i].free)];
 const naamP = (id) => (TRACKS[id].free ? t('Trickrun') : TRACKS[id].name);
-function menuLijst(m) { return m === 'race' ? RACE_IDS : m === 'feest' ? TRACK_IDS.filter(isFeest) : m === 'vrij' ? vrijIds() : m === 'samen' ? samenIds : BK.CUPS.map((c) => c.id); }
+const beeldVan = (id) => { const q = TRACKS[id] || {}, b = q.beeld || id; return { p: b, sp: !!q.spiegel, nacht: !!q.night && b !== id && !TRACKS[b].night }; };
+function menuLijst(m) { return m === 'race' ? (DAG.AAN.dagpiste ? [dagId(), ...RACE_IDS] : RACE_IDS) : m === 'feest' ? TRACK_IDS.filter(isFeest) : m === 'vrij' ? vrijIds() : m === 'samen' ? samenIds : BK.CUPS.map((c) => c.id); }
 function menuData(m) {
   const l = menuLijst(m), i = Math.max(0, l.indexOf(keuze[m]));
   if (m === 'samen' && !ONLINE) { const id = bouwt ? bouwt.id : PISTE, vr = bouwt ? bouwt.vr : VRIJP; return { n: 1, i: 0, tegel: () => [id, false, false], stuk: () => ({ hub: true, wereld: [id, vr], naam: t('SAMEN'), go: '' }) }; }
-  return { n: l.length, i, tegel: (k) => (m === 'race' ? [l[k], !open(l[k]), !!k && BK.bergVan(l[k]) !== BK.bergVan(l[k - 1]), !!(BK.bergVan(l[k]) || {}).open && !BK.gereden(l[k])] : m === 'beker' ? [BK.CUPS[k].pistes[0], !BK.isOpen(l[k], totalStars()), false] : [l[k], false, false]), stuk: (k) => {
+  return { n: l.length, i, tegel: (k) => (m === 'race' ? (isDag(l[k]) ? [l[k], false, false, true, t('VANDAAG')] : [l[k], !open(l[k]), !!k && BK.bergVan(l[k]) !== BK.bergVan(l[k - 1]), !!(BK.bergVan(l[k]) || {}).open && !BK.gereden(l[k])]) : m === 'beker' ? [BK.CUPS[k].pistes[0], !BK.isOpen(l[k], totalStars()), false] : [l[k], false, false]), stuk: (k) => {
     const id = l[k], berg = BK.bergVan(id), prijzen = [TROF, prijsOpen, t('Prijzenkast')];
+    if (m === 'race' && isDag(id)) { const rec = records()[id]; return { wereld: [id, false], naam: t(TRACKS[id].regel.naam).replace('!', ''), doek: t('Piste van de dag'), kleur: '#e5352b', go: 'START', rij: rec ? `<b>${fmtTime(rec)}</b>` : '', zin: TRACKS[id].name + ': ' + t(TRACKS[id].regel.zin), links: [ICO.podium, rankOpen, t('Ranking')], rechts: prijzen }; }
     if (m === 'race') {
       const los = open(id), rec = records()[id], vorige = berg && berg.pistes[berg.pistes.indexOf(id) - 1], nb = berg && BK.vorigeBerg(berg);
       return { wereld: [id, false], naam: TRACKS[id].name, doek: berg ? berg.naam : '', kleur: berg && berg.kleur, dicht: !los, go: 'START',
@@ -1233,8 +1270,27 @@ $('spoorRij').addEventListener('click', (e) => { const b = e.target.closest('[da
 $('spoorOk').addEventListener('click', () => $('spoorPop').classList.add('hide'));
 $('mKop').addEventListener('click', (e) => { if (e.target.closest('.mSter')) $('mKop').classList.toggle('doelen'); });   // tik op de sterren: waarvoor ze zijn
 const menu = createMenu({ $, stage, basis: ASSETS, modi: [['race', t('RACE'), ICO.race], ['beker', t('BEKER'), TROF], ['vrij', t('VRIJ'), ICO.vrij], ['feest', t('FEEST'), ICO.feest], ['samen', t('SAMEN'), ICO.samen]],
-  data: menuData, kies: menuKies, modus: (m) => hubSet(m), vast: () => { if (!ONLINE) return false; const h = starter(); return !!h && h.id !== net.id; },
+  data: menuData, kies: menuKies, beeld: beeldVan, modus: (m) => hubSet(m), vast: () => { if (!ONLINE) return false; const h = starter(); return !!h && h.id !== net.id; },
   wereld: { is: (id, vr) => id === PISTE && !!vr === VRIJP && !bouwt, nu: () => PISTE, bezig: () => !!bouwt, wissel } });
+// ---- VANDAAG en de kaart (22 dec)
+const dagKnop = () => { const n = vandaag.tel(); $('sDag').querySelector('em').textContent = n || ''; $('sDag').classList.toggle('vol', DAG.draaien() > 0); };
+const kBeeld = (id, k = '') => `${ASSETS}${k ? 'start' : 'pistes'}/${beeldVan(id).p}${k}.webp`;
+// een vriend uitdagen vanaf een kaartje: heb je er al een rit, dan meteen de link; anders eerst een tijd rijden (de knop op het eindscherm deelt hem dan)
+function daagVanaf(id, knop) {
+  if (!bewaard(id)) { meldMenu(t('Rij eerst een tijd, dan kan je uitdagen')); return; }
+  duelShare(knop, id, '', () => { knop.innerHTML = ICO.deel; });
+}
+function rijNu(id) { if (HUB !== 'race') hubSet('race'); keuze.race = id; if (!isDag(id)) store('sleerace.race', id); rij(id); }
+const vandaag = createVandaag({ $, snd, hap, munt: COIN, dag: () => { const id = dagId(), q = TRACKS[id], rec = records()[id]; return { id, naam: q.name, regel: t(q.regel.naam), zin: t(q.regel.zin), beeld: kBeeld(id), spiegel: q.spiegel, tijd: rec ? fmtTime(rec) : '' }; },
+  start: rijNu, daag: daagVanaf, rank: rankOpen, verdien: earn, feest: (n) => party(n), terug: () => { dagKnop(); boekPrijs(); if (!$('endScr').classList.contains('hide')) eDag(false); },
+  sticker: () => { const id = ST.willekeurig(); return id ? [id, ST.naamVan(id), stickBeeld(id)] : null; } });
+$('sDag').querySelector('span').innerHTML = radSvg(true); $('dagDaag').innerHTML = ICO.deel; $('dagRank').innerHTML = ICO.podium;
+$('sDag').addEventListener('click', () => vandaag.open()); $('eDag').addEventListener('click', () => vandaag.open());
+const kaart = createKaart({ $, ster: STAR, ico: ICO, nu: () => (HUB === 'race' && !isDag(keuze.race) ? keuze.race : isRace(PISTE) && !isDag(PISTE) ? PISTE : 'boost'), start: rijNu, daag: daagVanaf, rank: rankOpen,
+  data: () => { const st = totalStars(), rec = records(); return BK.BERGEN.map((b) => ({ id: b.id, naam: b.naam, kleur: b.kleur, beeld: `${ASSETS}kaart/${b.id}.webp`, open: BK.isOpen(b.id, st), zin: BK.isOpen(b.id, st) ? '' : t('Eerst een podium op de {0}', (BK.vorigeBerg(b) || b).naam), dieren: (ST.DIEREN[b.id] || []).slice(0, 5).map(([x]) => stickBeeld(x)),
+    pistes: b.pistes.map((p, i) => ({ id: p, naam: TRACKS[p].name, beeld: kBeeld(p), los: open(p), sterren: starsOf(p), tijd: rec[p] ? fmtTime(rec[p]) : '', nieuw: !!b.open && !BK.gereden(p), geheim: ST.geheim(p), zin: i ? t('Rij eerst {0} uit', TRACKS[b.pistes[i - 1]].name) : '' })) })); } });
+$('sKaart').addEventListener('click', () => kaart.open());
+dagKnop();
 function seg(host, label, opts, get, setv) {
   const row = document.createElement('div'); row.className = 'seg';
   const l = document.createElement('span'); l.textContent = label; row.appendChild(l);
@@ -1278,7 +1334,7 @@ function tick(dt) {
   if (state === 'count') {
     const before = Math.ceil(countT); countT -= dt;
     const now = Math.ceil(countT);
-    if (countT <= 0) { state = 'race'; goRace(R); hud.banner('GO!', 0.8, 'go'); snd.ev('go'); if (!auto) hap.ask('bonk'); }
+    if (countT <= 0) { state = 'race'; goRace(R); if (raket) { raket = false; player.boost = 1; player.boostK = 1.3; hud.klein(t('RAKETSTART!'), 1.4, 'go'); } hud.banner('GO!', 0.8, 'go'); snd.ev('go'); if (!auto) hap.ask('bonk'); }
     else if (now !== before || before === 3 && countT > 2.95) { hud.banner(String(now), 0.9, 'count'); snd.ev('count'); if (!auto && now !== hapN) { hapN = now; hap.ask('tik'); } }   // één tik per cijfer (de 3 komt de eerste beelden een paar keer langs)
   }
   if (state === 'end' && endT > 0) { endT -= dt; if (endT <= 0 && !val.start()) finish(); }
@@ -1298,7 +1354,7 @@ function tick(dt) {
   for (let iStep = 0; iStep < nStep; iStep++) {
     raceT += hStep;
     if (R.kroon) R.kroonAuth = !ONLINE || (bots.length ? bots.some((b) => !b.remote) : raceHost === net.id);   // kroon: wie de computer-sleeën rijdt (anders de starter), beslist wie een losse kroon pakt
-    stepRace(R, auto ? null : feet, hStep, T, S, raceT); val.opname(hStep);
+    stepRace(R, auto ? null : voeten, hStep, TT, S, raceT); val.opname(hStep);
     if (spook) {
       if (auto && state === 'race' && !autoZelf) autoRace = true;   // reed de stuurautomaat een stuk mee, dan is het geen eigen rit
       if (state === 'menu') { if (spook.racer.on) spook.stop(); }
@@ -1308,7 +1364,7 @@ function tick(dt) {
       if (player.rank < (player.rankWas || 99) && raceT > 4) snd.ev('inhaal'); player.rankWas = player.rank; prijs.plaats(player.rank, R.racers.length, raceT);
     } else player.rankWas = 99;
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
-      snd.ev(ev); coach.ev(ev, player); prijs.ev(ev); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); } if (vrij) vrij.ev(ev);
+      snd.ev(ev); coach.ev(ev, player); prijs.ev(ev); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
       if (RUSTIG && STIL.has(ev)) { if (ev === 'shortcut') usedShort = true; else if (ev === 'boost') nSlides++; else if (ev === 'trickland') nTricks++; }
       else if (ev === 'super') { const q = SUPERTXT[player.vk]; hud.banner(t(q[0]), 1.4, 'go', t(q[1])); view.kick && view.kick(); }
       else if (ev === 'bevries') hud.klein(t('BEVROREN!'), 1, 'go');

@@ -14,7 +14,8 @@ export const heeft = (piste, i) => !!((alles()[piste] | 0) >> i & 1);
 export const aantal = (piste) => bits(alles()[piste] | 0);
 export function pak(piste, i) { const o = alles(); if ((o[piste] | 0) >> i & 1) return false; o[piste] = (o[piste] | 0) | 1 << i; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* geen opslag */ } return true; }
 export const komAantal = () => { const v = lees('sleerace.vrij'); let m = 0; try { m = Number(localStorage.getItem('sleerace.medaille')) || 0; } catch (e) { /* geen opslag */ } return (v && v.done && typeof v.done === 'object' ? Object.values(v.done).filter((n) => n > 0).length : 0) + m; };
-export const totaal = () => { const o = alles(); let n = komAantal(); for (const id in o) n += bits(o[id] | 0); return n; };
+export const totaal = () => { const o = alles(); let n = komAantal() + ((lees('sleerace.bonus') || {}).kris | 0);   // kristallen van het Toverrad tellen mee
+  for (const id in o) n += bits(o[id] | 0); return n; };
 
 // sporen: vanaf hoeveel kristallen, en de kleuren die elkaar afwisselen
 export const SPOREN = [

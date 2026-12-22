@@ -28,6 +28,7 @@ const past = async (naam, sel) => { await p.waitForTimeout(sel === '#endScr' ? 1
 await past('RACE', '#startScr');
 await p.click('#mL'); await past('ranking', '#rankPop'); await p.click('#rankOk');
 await p.click('#mR'); await past('prijzen', '#prijsPop'); await p.click('#prijsOk');
+await p.click('#sDag'); await past('vandaag', '#dagPop'); await p.click('#dagOk'); await p.click('#sKaart'); await past('kaart', '#kKies'); await p.click('#kaartOk');
 await p.click('#setBtn'); await past('instellingen', '#setPop'); await p.click('#helpBtn'); await past('uitleg', '#helpPop'); await p.click('#helpOk');
 await p.click('#mVol'); ok(await wacht(() => window.__game.PISTE === 'flachau' && !window.__game.bouwt), 'pijl naar rechts: volgende piste, de wereld wisselt'); await past('volgende piste', '#startScr');
 await p.click('#mModi [data-m=beker]'); await past('BEKER', '#startScr'); ok(await wacht(() => window.__game.PISTE === 'boost' && !window.__game.bouwt), 'beker: de eerste piste van de berg staat klaar');
@@ -43,6 +44,6 @@ await p.click('#mModi [data-m=feest]'); await past('FEEST', '#startScr'); await 
 await p.click('#mModi [data-m=samen]'); await past('SAMEN', '#startScr'); ok(await p.evaluate(() => !window.__game.ONLINE), 'samen: niet vanzelf in een kamer');
 await p.click('#shDaag'); await past('daag uit', '#daagPop'); await p.click('#daagOk'); await p.click('#shKamer'); await past('kamers', '#roomPop'); await p.click('#roomClose');
 await p.click('#shPlak'); ok(await wacht(() => !document.getElementById('typ').classList.contains('hide')), 'plak een link: zelf plakken als de browser het klembord niet geeft'); await past('plakvenster', '#typ'); await p.click('#typX');
-await p.click('#mModi [data-m=race]'); await p.evaluate(() => { document.querySelector('#mStrook [data-i="1"]').click(); }); ok(await wacht(() => window.__game.keuze.race === 'flachau'), 'een beeldje in de strook kiest die piste');
+await p.click('#mModi [data-m=race]'); await p.evaluate(() => { document.querySelector('#mStrook [data-i="2"]').click(); }); ok(await wacht(() => window.__game.keuze.race === 'flachau'), 'een beeldje in de strook kiest die piste');
 ok(await p.evaluate(() => window.zelfde === 1), 'de pagina is nooit herladen'); ok(!fouten.length, 'geen fouten op de pagina ' + fouten.join(' | '));
 await b.close(); srv.close(); console.log(fout ? fout + ' FOUT' : 'alles ok'); process.exit(fout ? 1 : 0);

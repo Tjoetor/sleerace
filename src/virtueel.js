@@ -1,6 +1,7 @@
 // Virtuele pistes (22 dec): een gewone piste met iets eraan veranderd. Ze staan nergens in een lijst; TRACKS (track.js) maakt ze zodra iemand naar het id vraagt.
-// Zo werkt alles vanzelf: je spook, de ranking, een link om een vriend uit te dagen (?p=dag20261222) en de Worker (die neemt elk id van letters en cijfers).
-//   dag<jjjjmmdd>   de piste van de dag: voor iedereen dezelfde piste met dezelfde gekke regel
+// Zo werkt alles vanzelf: je spook, de ranking, een link om een vriend uit te dagen (?p=d261222schuurmini) en de Worker (die neemt elk id van letters en cijfers).
+//   d<jjmmdd><piste><regel>   de piste van de dag (d261222schuurmini): voor iedereen dezelfde piste met dezelfde gekke regel. Piste en regel staan in het id,
+//                             zo blijft een oude uitdaging kloppen als er later pistes of regels bij komen. Hoogstens 24 tekens (de Worker).
 import { t } from './i18n.js';
 import { PISTES } from './beker.js';
 
@@ -31,14 +32,14 @@ const husselen = (s) => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c
 export function dagKeuze(jjjjmmdd) {
   const n = dagNr(jjjjmmdd), l = [...PISTES].sort((a, b) => husselen(a) - husselen(b)), p = l[n % l.length];
   let k = n % REGELS.length; while ((REGELS[k].niet || []).includes(p)) k = (k + 1) % REGELS.length;
-  return { p, r: REGELS[k] };
+  return { p, r: REGELS[k], id: 'd' + String(jjjjmmdd).slice(2) + p + REGELS[k].id };
 }
-export const dagId = (d) => 'dag' + dagVan(d);
-export const isDag = (id) => /^dag\d{8}$/.test(id);
+export const dagId = (d) => dagKeuze(dagVan(d)).id;
+export const isDag = (id) => /^d\d{6}[a-z]/.test(id);
 
 function metRegel(B, r, x) { return { ...B, ...(r.w || {}), ...x, regel: r, course: r.baan ? r.baan(B.course) : B.course }; }
 // id -> een piste, of null. basis = de gewone pistes
 export function virtueel(id, basis) {
-  if (isDag(id)) { const { p, r } = dagKeuze(+id.slice(3)), B = basis[p]; return B ? metRegel(B, r, { beeld: p, virtueel: 'dag' }) : null; }
+  if (isDag(id)) { const x = id.slice(7), r = REGELS.find((q) => x.endsWith(q.id) && Object.hasOwn(basis, x.slice(0, -q.id.length))), p = r && x.slice(0, -r.id.length); return p ? metRegel(basis[p], r, { beeld: p, virtueel: 'dag' }) : null; }
   return null;
 }

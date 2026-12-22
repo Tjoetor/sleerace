@@ -1,0 +1,26 @@
+// Het stickerboek (22 dec): per berg een bladzijde. Een ster-sticker krijg je voor de geheime weg van elke piste (geheim.js), een dier krijg je
+// door het voor het eerst tegen te komen (rakelings, beuken, erop springen, eraan ontsnappen) of van het Toverrad. Niets verdwijnt, dubbele bestaan niet.
+// Beelden: docs/assets/stickers/<naam>.webp (tools3d/stickers.mjs maakt ze van de modellen uit dieren3d.js).
+import { BERGEN } from './beker.js';
+import { geheimGevonden } from './geheim.js';
+const KEY = 'sleerace.stickers', PRIJS = 'sleerace.boekprijs';
+export const BLAD_PRIJS = 500;   // punten voor een volle bladzijde
+export const DIEREN = {
+  boer: [['koe', 'Koe'], ['schaap', 'Schaap'], ['varken', 'Varken'], ['kip', 'Kip'], ['gans', 'Gans'], ['pop', 'Vogelverschrikker'], ['tractor', 'Tractor'], ['stier', 'Stier']],
+};
+const lees = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+const zet = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* geen opslag */ } };
+const ALLE = () => Object.values(DIEREN).flat();
+export const naamVan = (id) => (ALLE().find((x) => x[0] === id) || [])[1] || '';
+export const heeft = (id) => !!lees(KEY)[id];
+// true = nieuw in het boek
+export function vind(id) { if (!naamVan(id)) return false; const o = lees(KEY); if (o[id]) return false; o[id] = Date.now(); zet(KEY, o); return true; }
+// het Toverrad geeft een sticker die je nog niet hebt; '' = alles al gevonden
+export function willekeurig(x = Math.random()) { const l = ALLE().filter(([id]) => !heeft(id)); if (!l.length) return ''; const id = l[Math.floor(x * l.length)][0]; vind(id); return id; }
+export function bladzijden() {
+  return BERGEN.map((b) => { const s = b.pistes.map((p) => ({ soort: 'ster', id: p, op: geheimGevonden(p) })).concat((DIEREN[b.id] || []).map(([id, naam]) => ({ soort: 'dier', id, naam, op: heeft(id) }))); return { id: b.id, naam: b.naam, kleur: b.kleur, stickers: s, n: s.filter((x) => x.op).length }; });
+}
+// volle bladzijden waarvoor je nog niets kreeg: geeft de namen, en markeert ze
+export function volleBladen() { const o = lees(PRIJS), uit = []; for (const b of bladzijden()) if (b.n === b.stickers.length && !o[b.id]) { o[b.id] = 1; uit.push(b.naam); } if (uit.length) zet(PRIJS, o); return uit; }
+export const totaal = () => { const l = bladzijden(); return [l.reduce((a, b) => a + b.n, 0), l.reduce((a, b) => a + b.stickers.length, 0)]; };
+export const geheim = geheimGevonden;

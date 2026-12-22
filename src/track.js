@@ -822,7 +822,7 @@ const BASIS = {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
 };
-// Vraagt iemand naar een id dat er niet in staat (dag20261222), dan wordt die piste ter plekke gemaakt uit een gewone (virtueel.js)
+// Vraagt iemand naar een id dat er niet in staat (d261222schuurmini), dan wordt die piste ter plekke gemaakt uit een gewone (virtueel.js)
 export const TRACKS = new Proxy(BASIS, { get(o, k) { if (typeof k !== 'string' || k in o) return o[k]; const v = virtueel(k, o); if (v) o[k] = v; return v || undefined; } });
 Object.assign(TRACKS, {
   bob: {
