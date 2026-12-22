@@ -57,6 +57,25 @@ export const wissels = (id, k, tekst, aan, l, r, x = {}, na = {}) => [
   { len: 260, c: 'red', slope: 0.43, bank: 0.2, items: [120], pads: [[70, -k * 3.2], [150, -k * 3.2]], rails: [[4, 90, aan, { id: id + 'a', naar: [id + 'l', id + 'r'] }], [94, 154, l, { id: id + 'l', hang: true, kar: [5, 0] }], [94, 154, r, { id: id + 'r', hang: true, kar: [5, 0.5] }]], ...x },
   { len: 60, c: 'red', ...na },
 ];
+// een echte achtbaan: traag omhoog naar `top` meter, dan loodrecht naar beneden (q.top in sim.js). pts zoals een gewone rail
+export const klim = (k, top, turn, tekst, pts, x = {}, na = {}) => [
+  { len: 40, c: 'blue', slope: 0.12, warn: [[4, k * 3.5, tekst]] },
+  { len: 240, turn, c: 'red', slope: 0.42, bank: 0.2, items: [110], pads: [[60, -k * 3.2], [130, -k * 3.2], [190, -k * 3.2]], rail: [4, 226, pts || [[k * 3, 0, 0], [k * 3, top * 0.4, 0], [k * 3, top * 0.82, 0], [k * 2, top, 0], [k * 1, top * 0.72, 0], [0, 6, 0], [-k * 3, 12, 0], [-k * 2, 5, 0], [0, 2.6, 0]], { top }], ...x },
+  { len: 60, c: 'red', ...na },
+];
+// het reuzenrad: je hapt een bakje, draait mee naar boven en springt eruit op het hoogste punt. Straal 32 m, het midden 10 m boven de grond.
+export const RAD = { R: 32, hoog: 10, van: 26, len: 30.4 };
+export const reuzenrad = (k, tekst, ballen = [], x = {}) => { const sl = 0.12, pts = Array.from({ length: 11 }, (_, i) => { const q = RAD.len * i / 10; return [k * 3.4, i ? RAD.hoog + Math.sqrt(RAD.R ** 2 - (RAD.len - q) ** 2) + sl * q : 0, 0]; });
+  return [{ len: 90, c: 'red', slope: sl, hw: 8, warn: [[2, k * 3.4, tekst]], pads: [[34, -k * 3.6], [74, -k * 3.6]], rail: [RAD.van, RAD.len, pts, { soort: 'rad', v: 42, uitV: 160, greep: 3.2 }], ...x },
+    { len: 170, c: 'black', slope: 0.62, hw: 8, val: true, dier: ballen.map(([o, d]) => ['ballon', o, { d }]) }]; };
+// een kanon: je schiet over een heel stuk kermis en stuurt naar de ballonnen. ballen = [[deel van de vlucht, zijwaarts], ...]
+export const kanonschot = (tekst, len = 170, ballen = [], x = {}, na = {}) => [
+  { len: 34, c: 'red', slope: 0.12, hw: 7, warn: [[2, 0, tekst]] },
+  { len, c: 'red', hw: 8, slope: 0.5, lift: 150, air: true, cannon: [1, 0, 9], dier: ballen.map(([u, d]) => ['ballon', Math.round(len * u), { d }]), ...x },
+  { len: 70, c: 'red', slope: 0.5, hw: 8, ...na },
+];
+// het spiegelpaleis: een rij van vijf spiegels waarvan er één ontbreekt. open = de vrije gang (0 links .. 4 rechts)
+export const spiegels = (o, open, n = 5, tussen = 3.1) => Array.from({ length: n }, (_, i) => i).filter((i) => ![].concat(open).includes(i)).map((i) => ['spiegel', o, { d: (i - (n - 1) / 2) * tussen }]);
 // turn: 'recht' = draai terug tot de baan weer recht naar beneden wijst
 export function recht(course) {
   let h = 0; if (!course.some((g) => g.turn === 'recht')) return course;

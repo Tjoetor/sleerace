@@ -10,6 +10,7 @@ import { geheimeWeg } from './geheim.js';
 import { boerPistes } from './boerpistes.js';
 import { woestijnPistes } from './woestijnpistes.js';
 import { schijnbrug } from './stunts.js';
+import { kermisPistes } from './kermispistes.js';
 
 export const DS = 2;          // afstand tussen samples (m)
 export const HW = 7;          // halve pistebreedte (m)
@@ -1046,7 +1047,7 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
 });
-Object.assign(TRACKS, boerPistes(), woestijnPistes());   // de werelden van 22 dec: elk in een eigen bestand
+Object.assign(TRACKS, boerPistes(), woestijnPistes(), kermisPistes());   // de werelden van 22 dec: elk in een eigen bestand
 export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !TRACKS[k].uit);   // een arena in aanbouw (bouw) of vervangen (uit) staat niet in het menu (wel met ?p=)
 
 export function buildWorld(id = 'flachau') {

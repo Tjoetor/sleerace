@@ -1,7 +1,7 @@
 // De Woestijn (22 dec, Andy: "woestijn (doe eens gek)"): zand in plaats van sneeuw, piramides, tenten, palmen en rode rotsen.
 // Elke piste krijgt haar eigen omgeving (W.basis): palmen aan de oase, cactussen in de vallei, rotsnaalden in de canyon.
 import { modellen } from './dieren3d.js';
-import { zetten, land, toeval } from './wereldhulp.js';
+import { zetten, land, toeval, tent } from './wereldhulp.js';
 
 // blokken steen met hiërogliefen: de binnenkant van de piramide
 const steenmuur = (g, w, h) => {
@@ -76,7 +76,7 @@ export const WOESTIJN = {
       zetten(THREE, scene, trap, vk, land(D, { stap: 330, van: 42, tot: 62, zaad: 9, los: 0.3 }).map((q) => [q[0], q[1] - 3, q[2], -q[3] + 0.4, 1.0 + q[6] * 0.7]));
     }
     // een kamp: gestreepte tenten, een vuurtje en kamelen
-    const streep = (hex) => { const w = []; for (let k = 0; k < 8; k++) { const g = new THREE.ConeGeometry(2.6, 2.3, 8, 1, true, k * Math.PI / 4, Math.PI / 4).translate(0, 3.0, 0), m = new THREE.CylinderGeometry(2.6, 2.75, 1.9, 8, 1, true, k * Math.PI / 4, Math.PI / 4).translate(0, 0.95, 0), c = k % 2 ? 0xfff2d8 : hex; w.push([g, c], [m, k === 0 ? 0x3a2214 : c]); } w.push([M.bol(0.22, 0, 4.25, 0), 0xffc928], [M.rol(0.05, 1.2, 0, 4.7, 0), 0x6a4526]); return l(w); };
+    const streep = (hex) => tent(THREE, M, hex);
     if (id !== 'canyon') { const kamp = land(D, { stap: 85, van: 12, tot: 22, zaad: 7, los: 0.4 }), kies = (k) => kamp.filter((q, i) => i % 3 === k).map((q) => [q[0], q[1] - 0.35, q[2], q[6] * 6, 1.0 + q[6] * 0.35]); const dub = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
       zetten(THREE, scene, streep(0xd23a2e), dub, kies(0)); zetten(THREE, scene, streep(0x2f7de1), dub, kies(1)); zetten(THREE, scene, M.kameel(), vk, kamp.filter((q, i) => i % 3 === 2 || i % 5 === 1).map((q) => [q[0] + 3.4, q[1] - 0.1, q[2] + 1.6, q[6] * 9, 1.05])); }
     // de oase: plassen water met riet, vlak naast de baan

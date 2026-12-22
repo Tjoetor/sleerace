@@ -32,3 +32,8 @@ export function hek({ THREE, W, scene, F, bankY }, { hout, sneeuw, over = () => 
   latten.forEach(([a, b], i) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz); E.set(0, -Math.atan2(dz, dx), Math.asin(dy / L)); Q.setFromEuler(E); [0.55, 1.0].forEach((h, k) => im.setMatrixAt(i * 2 + k, M.compose(V.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + h, (a[2] + b[2]) / 2), Q, S.set(L, 1, 1)))); });
   im.castShadow = true; im.frustumCulled = false; scene.add(im);
 }
+// een ronde tent met banen in twee kleuren: 2,75 m straal, 4,3 m hoog
+export const tent = (THREE, M, hex, wit = 0xfff2d8, n = 8) => {
+  const w = [], a = 6.2832 / n; for (let k = 0; k < n; k++) { const c = k % 2 ? wit : hex; w.push([new THREE.ConeGeometry(2.6, 2.3, n, 1, true, k * a, a).translate(0, 3.0, 0), c], [new THREE.CylinderGeometry(2.6, 2.75, 1.9, n, 1, true, k * a, a).translate(0, 0.95, 0), k === 0 ? 0x3a2214 : c]); }
+  w.push([M.bol(0.22, 0, 4.25, 0), 0xffc928], [M.rol(0.05, 1.2, 0, 4.7, 0), 0x6a4526], [M.doos(0.7, 0.4, 0.04, 0.38, 5.1, 0), hex]); return M.lijm(w);
+};

@@ -437,7 +437,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   for (let i = 0; i < W.short.n; i++) apronW[1][i * 2 + 1] = clamp(gapTo(isleMain, pt(W.short, i, W.short.wr[i])) / 2 - 0.4, 0, APRON);
 
   const E_WALL = [0, 0.8, 1.9, 4.5, 9, 14], E_CLIFF = [0, 0.5, 3, 9, 18, 32], WARN = 0xffc928;
-  const bandC = new THREE.Color();
+  const bandC = new THREE.Color(), STROOK = W.wereld && W.wereld.strook;
   W.paths.forEach((P, pi) => {
     // ringen dwars op de baan; waar de breedte verspringt (splitsing) een dubbele ring
     const rings = [];
@@ -470,7 +470,8 @@ export function* bouwView(canvas, W, bezig = {}) {
         for (const [d, hex] of cols) {
           const v = pt(P, i, d, rel ? reliefH(W, i * DS, d) : 0.0); pos.push(v[0], v[1], v[2]); uv.push(d / 16, i * DS / 32);
           const sh = 0.94 + 0.06 * vnoise(v[0] / 11, v[2] / 11);
-          if (hex < 0) col.push(sh, sh, sh); else { bandC.setHex(hex); const k = !GOUD ? 1 : hex === WARN ? 0.6 : 0; col.push(lerp(sh, bandC.r, k), lerp(sh, bandC.g, k), lerp(sh, bandC.b, k)); }   // gouden-uur-look: de kleurband is een zweem in de sneeuw, geen geverfde streep
+          if (hex < 0 && STROOK) { const q = STROOK(i * DS, W); col.push(sh * q[0], sh * q[1], sh * q[2]); }   // de kermis: banen in twee kleuren, zoals een loper
+          else if (hex < 0) col.push(sh, sh, sh); else { bandC.setHex(hex); const k = !GOUD ? 1 : hex === WARN ? 0.6 : 0; col.push(lerp(sh, bandC.r, k), lerp(sh, bandC.g, k), lerp(sh, bandC.b, k)); }   // gouden-uur-look: de kleurband is een zweem in de sneeuw, geen geverfde streep
         }
       });
       for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { if (gapAt(pi, rings[r][0])) continue; const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); }
@@ -1165,21 +1166,32 @@ export function* bouwView(canvas, W, bezig = {}) {
       }
     }
   }
-  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
+  // het spiegelpaleis: je eigen slee van voren, in een klein beeld dat op elke spiegel staat
+  let spiegelTik = null; const spiegelbeeld = W.obstacles.some((o) => o.dier && o.dier.soort === 'spiegel') ? (() => {
+    const rt = new THREE.WebGLRenderTarget(192, 256, { samples: 2 }), cam = new THREE.PerspectiveCamera(40, 0.77, 0.1, 30), v = new THREE.Vector3(), l = W.obstacles.filter((o) => o.dier && o.dier.soort === 'spiegel').map((o) => o.s); cam.layers.set(3); rt.texture.colorSpace = THREE.SRGBColorSpace; rommel.push(rt); let n = 0, klaar = false;
+    spiegelTik = (root, pl) => {
+      if (n++ % 5 || !l.some((s) => s > pl.s && s < pl.s + 80)) return; if (!klaar) { klaar = true; scene.traverse((o) => { if (o.isLight) o.layers.enable(3); }); }
+      root.traverse((o) => o.layers.enable(3)); W.main.at(pl.s, F); v.copy(root.position); cam.position.set(v.x + Math.sin(F.th) * 4.4, v.y + 1.5, v.z - Math.cos(F.th) * 4.4); cam.lookAt(v.x, v.y + 1.0, v.z);
+      const oud = renderer.getClearAlpha(), au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0x8a7ac8, 1); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.setClearColor(0x000000, oud); renderer.shadowMap.autoUpdate = au;
+    };
+    return new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xe8e4ff });
+  })() : null;
+  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
-  for (const q of W.rails || []) {
+  for (const q of (W.rails || []).filter((z) => z.soort !== 'rad')) {   // een reuzenrad heeft geen rail (stunts3d.js)
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
     for (let s = q.s0; s <= q.s1 + 0.01; s += 1.5) {
       railAt(q, s, A); P.at(s, F); const c = Math.cos(F.th), sn = Math.sin(F.th), x = F.x + c * A.d, z = F.z + sn * A.d, y0 = F.y + bankY(F, A.d), y = y0 + A.h, hoek = A.rol * Math.PI * 2, cr = Math.cos(hoek) * 0.34, sr = Math.sin(hoek) * 0.34;
       L[0].push(new THREE.Vector3(x - c * cr, y - sr + 0.02, z - sn * cr)); L[1].push(new THREE.Vector3(x + c * cr, y + sr + 0.02, z + sn * cr));
       EU.set(0, -F.th, hoek); liggers.push(M4.clone().makeRotationFromEuler(EU).setPosition(x, y - 0.06, z));
-      if (A.h > 0.9 && Math.round((s - q.s0) / 1.5) % 8 === 0) palen.push([x, y0, z, A.h]);
+      if (A.h > 0.9 && Math.round((s - q.s0) / 1.5) % 8 === 0) palen.push([x, y0, z, A.h, c, sn]);
     }
     const [kb, kg, kk, kl] = W.railKl || [0xff6a13, 0xff4a00, 0.35, 0xfff1d6];   // elke piste haar eigen rail: buis, gloed, hoe hard hij gloeit, dwarsliggers
     const oranje = new THREE.MeshStandardMaterial({ color: kb, metalness: 0.35, roughness: 0.35, emissive: kg, emissiveIntensity: kk });
     for (const pts of L) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.085, 6), oranje); m.castShadow = true; scene.add(m); }
     const lg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.08, 0.2), new THREE.MeshLambertMaterial({ color: kl }), liggers.length); liggers.forEach((m, i) => lg.setMatrixAt(i, m)); lg.castShadow = true; lg.frustumCulled = false; scene.add(lg);
-    for (const [x, y, z, h] of palen) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, h + 1.5, 7), lam(0x8a5a34)); m.position.set(x, y + (h - 1.5) / 2 - 0.12, z); m.castShadow = true; scene.add(m); }
+    const pm = lam((W.wereld && W.wereld.railPaal) ?? 0x8a5a34), paal = (x0, y0, z0, x1, y1, z1) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), v = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, v.length(), 7), pm); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.castShadow = true; scene.add(m); };
+    for (const [x, y, z, h, c, sn] of palen) { if (h < 3) paal(x, y - 1.5, z, x, y + h - 0.12, z); else for (const k of [-1, 1]) { const u = 1.9 + h * 0.12; paal(x + c * k * u, y - 1.5, z + sn * k * u, x + c * k * 0.4, y + h - 0.12, z + sn * k * 0.4); } }   // hoge rails staan op twee schuine poten: wie eronderdoor rijdt, heeft geen paal voor zijn neus
   }
   (W.gates || []).forEach((q, i) => {   // poortje: twee stokken met een vlagje, om en om rood en blauw
     const P = W.paths[q.path]; P.at(q.s, F); const hex = i % 2 ? 0x2f7de1 : 0xe5352b;
@@ -2595,7 +2607,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     glare.material.opacity = (W.night ? 0.35 : 0.6 + face * 0.4) * (1 - caveK); glare.visible = caveK < 0.98;
     const vk = face * face * (1 - caveK) * (W.night ? 0 : 1); veil.visible = vk > 0.01; veil.material.uniforms.uK.value = vk;
     if (shadowClear) { sun.position.y += 1e5; sun.target.position.y += 1e5; }   // schaduwkaart leeg: de zon kijkt één beeld naar een plek waar niets staat
-    if (!noDraw && !stil) { if (warmDue) warm(); renderer.render(scene, camera); }
+    if (!noDraw && !stil) { if (warmDue) warm(); if (spiegelTik && riders.get(player.id)) spiegelTik(riders.get(player.id).root, player); renderer.render(scene, camera); }
     if (shadowClear && !noDraw) { shadowClear = false; sun.position.y -= 1e5; sun.target.position.y -= 1e5; }
     // meten hoe vlot het loopt; blijft het te traag, dan een stap lager in kwaliteit
     const now = performance.now();

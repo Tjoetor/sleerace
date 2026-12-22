@@ -39,6 +39,14 @@ export function wissel(W, r, inp) {
 // ---------- kanonvlucht ----------
 // hoogte boven de piste op plek s van de vlucht van een kanon dat je over een stuk lucht schiet (zelfde boog als in sim.js)
 export function vluchtHoogte(W, c, s, G) {
-  const P = W.main, F = {}, l = (W.lifts || []).find((z) => c.s >= z.s0 && c.s < z.s1), vx = (l && l.v ? l.v : 90) / 3.6, tf = (c.s1 + 12 - c.s) / vx, tt = (s - c.s) / vx;
+  const P = W.main, F = {}; if (c.uitV) {   // van het reuzenrad gesprongen
+    const A = c.pts[c.pts.length - 1], v = c.uitV / 3.6, tt = (s - c.s1) / v; P.at(c.s1, F); const y0 = F.y + A[1], w = 4 - F.sl * v; P.at(s, F); return y0 + w * tt - 0.5 * G * tt * tt - F.y;
+  }
+  const l = (W.lifts || []).find((z) => c.s >= z.s0 && c.s < z.s1), vx = (l && l.v ? l.v : 90) / 3.6, tf = (c.s1 + 12 - c.s) / vx, tt = (s - c.s) / vx;
   P.at(c.s, F); const y0 = F.y + 1; P.at(c.s1 + 12, F); const up = (F.y - y0 + 0.5 * G * tf * tf) / tf; P.at(s, F); return y0 + up * tt - 0.5 * G * tt * tt - F.y;
+}
+// ballonnen boven een vlucht (kanon of reuzenrad) hangen precies in de boog die je vliegt
+export function hangBallonnen(W, G) {
+  const F = {}, vl = [...(W.cannons || []).filter((c) => c.s1 != null).map((c) => [c, c.s + 6, c.s1]), ...(W.rails || []).filter((q) => q.uitV).map((q) => [q, q.s1 + 4, q.s1 + 170])];
+  for (const o of W.obstacles) if (o.dier && o.dier.soort === 'ballon' && o.path === 0) { const v = vl.find(([, a, b]) => o.s > a && o.s < b); if (v) { const h = vluchtHoogte(W, v[0], o.s, G); W.main.at(o.s, F); o.dier.op = Math.max(0, h - 0.9); } }
 }

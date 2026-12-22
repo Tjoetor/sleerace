@@ -2,7 +2,7 @@
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
 import { progress, railAt, DS, mogulH, shapedAt, pipeH } from './track.js';
 import { zetDier } from './dieren.js';
-import { BRUG, DUIN, KAR, opStuk, duinLanding, wissel } from './stunts.js';
+import { BRUG, DUIN, KAR, opStuk, duinLanding, wissel, hangBallonnen } from './stunts.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
@@ -470,6 +470,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       else if (open && !r.air && r.inv <= 0) startCrash(r, 'afgrond', dir);
       else if (open) { r.d = clamp(r.d, F.wl, F.wr); if (!r.air) r.vd = 0; }
       else if ((r.d = clamp(r.d, lo, hi)), r.air || r.inv > 0) { r.vd = 0; }
+      else if (opStuk(W.hal, r.path === 0 ? r.s : -1)) { r.vd = -dir * 9; if (!(r.stuitT > r.time)) { r.stuitT = r.time + 0.5; r.dierS = 'botsauto'; r.boost = Math.min(1, r.boost + 0.12); if (!r.ai) r.ev.push('stuiter'); } }   // de botsautohal: rubberen wanden, je veert terug met een beetje boost
       else if (W.free) { r.v -= Math.min(r.v * 0.6, 14) * dt; r.vd = -dir * 2.5; if (!r.edgeT || r.time - r.edgeT > 1.5) { r.edgeT = r.time; r.ev.push('snow'); } }   // free ride: geen wand maar diepe sneeuw langs de bosrand, die je afremt en terugduwt
       else if (tun) { if ((cave || goot) && Math.abs(r.vd) > 2 && r.v > 8) { r.v *= cave ? 0.85 : 0.9; r.ev.push('bump'); } else if (cave || goot) r.v -= 6 * dt; r.vd = -dir * 3; }   // grot: tegen de ijswand botsen kost snelheid (anders kan je de hele grot blind doorrijden)   // ijskoker: je rijdt tegen de ronde wand op en glijdt terug, zonder crash
       else if ((dir < 0 ? F.eL : F.eR) === 2) { if (Math.abs(r.vd) > 3 && r.v > 6) { r.v *= 0.8; r.ev.push('bump'); } r.vd = -dir * 1.5; }   // brugleuning: je botst terug en verliest wat snelheid, maar crasht niet (Duwgraat: drie bruggen van één slee breed)
@@ -538,6 +539,7 @@ function raakDier(r, o, s0, W) {
   if (Math.abs(ds) >= q.l + 0.85 || dwars >= 0) { if (voorbij && r.isPlayer) { r.rakS = q.soort; rakelings(r, dwars); } return false; }
   if (r.ai && q.raak !== 'zwaar') return false;   // een computer-slee rijdt niet door de kippen: dat zou je alleen maar wegkapen wat jij wilde raken
   const sterk = r.boosting || r.vuur > 0 || r.star > 0;
+  if (q.raak === 'pluk' && q.op > 2.5 && !r.kanon) return false;   // die hangt hoog in de lucht
   if (q.raak === 'pluk') { o.weg = (W.t || 0) + 6; o.wegT = W.t || 0; o.wegV = r.v * 0.2; o.wegD = 0.2; r.dierS = q.soort; r.boost = Math.min(1, r.boost + 0.4); r.boostK = Math.max(r.boostK, 1); r.plukN = (r.plukN || 0) + 1; r.ev.push('pluk'); return false; }
   if (q.raak === 'stuiter' || q.raak === 'nat') { if (r.stuitT > r.time) return false; r.stuitT = r.time + 0.6; r.dierS = q.soort; r.vd = (q.raak === 'nat' ? (q.kant || 1) : Math.sign(dd || 1)) * 8; if (!sterk) r.v *= 0.9; if (q.raak === 'stuiter') r.boost = Math.min(1, r.boost + 0.15); r.ev.push(q.raak); return false; }
   if (q.raak === 'val' && !(r.vuur > 0)) { if (r.inv > 0) return false; r.dierS = q.soort; startCrash(r, 'ravijn', 0); return true; }
@@ -561,14 +563,14 @@ function railRit(r, inp, dt, W, T, P, adv) {
   let kant = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); const st = q.sterren || [];
   if (inp.auto) { const n = st[r.railI]; kant = r.ai || !n || n.s - r.s > 16 ? 0 : (r.railI * 7 + Math.round(q.s0)) % 5 ? n.kant : 0; }   // de stuurautomaat pakt er vier op de vijf; computer-sleeën leunen niet
   r.leun += clamp(kant - r.leun, -dt * 7, dt * 7);
-  const vT = (q.v || T.railV + Math.min(8, r.railN) * T.railSter) / 3.6 * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * (q.v ? 6 : 2), q.v ? -60 : -6, 16) * dt; if (r.v > r.topV) r.topV = r.v;
+  const vT = (q.v || (q.top ? clamp(66 + (q.top - r.h) * 3.4, 66, 205) : T.railV) + Math.min(8, r.railN) * T.railSter) / 3.6 * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * (q.v ? 6 : 2), q.v ? -60 : q.top ? -14 : -6, q.top ? 34 : 16) * dt;   // q.top: een echte achtbaan, traag omhoog en dan loodrecht naar beneden if (r.v > r.topV) r.topV = r.v;
   const h0 = r.h; adv(); railAt(q, r.s, RA); r.d += (RA.d - r.d) * (1 - Math.exp(-14 * dt)); r.h = RA.h; r.rol = RA.rol - r.leun * 0.075; r.vd = 0; r.vh = (r.h - h0) / dt;
   while (r.railI < st.length && r.s >= st[r.railI].s) { const n = st[r.railI++]; if (r.leun * n.kant > 0.35) { r.railN++; r.v += 1.2; r.railPak = n; r.ev.push('railster'); } }
   r.footL = !!inp.l; r.footR = !!inp.r; r.braking = false; r.boosting = true; r.wob = 0; r.shove = 0; r.ice = 0;
   if (r.karRaak && r.s > q.s0 + (q.s1 - q.s0) * KAR - 2) { r.karRaak = false; r.v *= 0.5; r.railMis = true; r.ev.push('kar'); }   // op het verkeerde spoor: tegen het karretje
   if (r.s < q.s1) return;
   if (q.naar) { wissel(W, r, inp); return; }
-  const top = st.length > 0 && r.railN >= st.length && !r.railMis; r.railMis = false; if (q.uitV) r.v = Math.max(r.v, q.uitV / 3.6);
+  const top = st.length > 0 && r.railN >= st.length && !r.railMis; r.railMis = false; if (q.uitV) { r.v = Math.max(r.v, q.uitV / 3.6); r.kanon = true; }
   r.vd = r.leun * 7; if (!r.noShort && inp.auto && inp.kort && W.sA - r.s < 70 && W.sA > r.s) r.vd = -3.5;   // wie op het einde leunt, landt aan die kant (zo kies je na een rail ook nog je weg)
   r.railN = null; r.leun = 0; r.rail = null; r.rol = 0; r.boost = 1; r.boostK = top ? 1.7 : 1.2; r.bk = 4; if (top) r.v += 4; P.at(r.s, FJ); r.air = true; r.wy = FJ.y + r.h; r.vh = 4; r.wvy = r.vh - FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.jumpS = r.s; r.ev.push(top ? 'railtop' : 'railuit');
 }
@@ -930,6 +932,7 @@ function ko(pu, r) {
 
 // Eén simulatiestap voor de hele race. inp = voeten van de speler (of null: stuurautomaat).
 export function stepRace(R, inp, dt, T, S, t) {
+  if (!R.W.hangt) { R.W.hangt = true; hangBallonnen(R.W, T.grav * (R.W.grav || 1)); }
   const W = R.W, pl = R.player; R.t = t || 0;
   // pistenbully: steekt heen en weer over, op elk toestel volgens dezelfde raceklok
   for (const o of W.obstacles) if (o.mover) o.d = o.mover.amp * Math.sin((t || 0) * Math.PI * 2 / o.mover.period + (o.mover.phase || 0));
@@ -1027,6 +1030,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       }
       if (Math.abs(ds) >= 1.8 || Math.abs(dd) >= 1.2) continue;
       const sgn = dd >= 0 ? 1 : -1, p = (1.2 - Math.abs(dd)) * 0.5 * sgn;
+      if (W.hal && W.hal.length && opStuk(W.hal, a.s)) for (const [x, k] of [[a, 1], [b, -1]]) if (!x.remote && !(x.stuitT > x.time)) { x.stuitT = x.time + 0.6; x.vd = k * sgn * 7; if (!x.ai) { x.dierS = 'botsauto'; x.boost = Math.min(1, x.boost + 0.15); x.ev.push('stuiter'); } }   // in de botsautohal ramt iedereen iedereen
       if (!a.remote) a.d += p; if (!b.remote) b.d -= p;
       // Duwen bij contact: wie naar de ander toe stuurt, duwt. De ander glijdt weg, tegen de wand of de afgrond in.
       // tegenstanders: alleen de agressieve duwen bewust

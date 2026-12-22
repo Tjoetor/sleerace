@@ -1481,7 +1481,7 @@ function tick(dt) {
   R.out.length = 0;
   // Sneeuwstorm en een lawine die naar je toe rolt kunnen ook van een ander toestel komen, buiten de simulatiestap om: daarom op de toestand letten, niet op een event.
   const stormOn = player.storm > 0, ZAND = !!(W.wereld && W.wereld.warm), inc = R.balls.some((b) => b.kind === 2 && b.tg === player.id);
-  if (state === 'race' && stormOn && !stormWas) { hud.banner(t(ZAND ? 'ZANDSTORM!' : 'SNEEUWSTORM!'), 1.2, 'crash'); snd.ev('storm'); }
+  if (state === 'race' && stormOn && !stormWas) { hud.banner(t(ZAND ? 'ZANDSTORM!' : W.mood === 'kermis' ? 'CONFETTI!' : 'SNEEUWSTORM!'), 1.2, 'crash'); snd.ev('storm'); }
   if (state === 'race' && inc && !incWas) { hud.banner(t('LAWINE KOMT!'), 1.6, 'crash'); snd.ev('incoming'); }
   stormWas = stormOn; incWas = inc;
 }

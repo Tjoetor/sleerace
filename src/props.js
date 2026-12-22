@@ -101,7 +101,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   };
   const floorY = (R, d) => R.y + bankY(R, Math.min(R.wr, Math.max(R.wl, d)));
   // Elke wereld haar eigen koker (22 dec): ijs, een houten schuur met een puntdak, een gang van steen, ... De kleuren en de vorm staan in werelden.js.
-  const HUID = (W.wereld && W.wereld.koker) || {};
+  const KOKER = W.wereld && W.wereld.koker, HUID = (typeof KOKER === 'function' ? KOKER(W) : KOKER) || {};
   const VORMEN = { schuur: [[-1, 0], [-1, 0.62], [-0.55, 0.9], [0, 1.12], [0.55, 0.9], [1, 0.62], [1, 0]], blok: [[-1, 0], [-1, 0.72], [-0.92, 0.8], [0, 0.8], [0.92, 0.8], [1, 0.72], [1, 0]] };
   const profiel = (R, f, off) => { const l = VORMEN[HUID.vorm], n = l.length - 1, i = Math.min(n - 1, Math.floor(f * n)), u = f * n - i, a = l[i], b = l[i + 1], H = Math.max(7.4, R.rad * 0.82); return [R.mid + (a[0] + (b[0] - a[0]) * u) * (R.rad - off), (a[1] + (b[1] - a[1]) * u) * (H - off)]; };
   // punt k op de boog van ring R, 'off' meter naar binnen; k = -1 en SEG + 1 zijn de voeten (diep de kloof in aan een open rand)
@@ -202,8 +202,8 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
       const end = (i === 0 && pc.e0) || (i === rs.length - 1 && pc.e1), lit = Math.round((R.s - t.s0) / 2) % (t.cave ? 12 : 8) === 4; if (!end && !lit) return;
       for (let k = 0; k < SEG; k++) {
         if (!t.cave && HUID.vorm) {   // balken langs een rechte wand of een puntdak: van punt tot punt
-          const [d0, h0] = profiel(R, k / SEG, end ? -0.3 : 0.45), [d1, h1] = profiel(R, (k + 1) / SEG, end ? -0.3 : 0.45), dm = (d0 + d1) / 2, L = Math.hypot(d1 - d0, h1 - h0);
-          dummy.position.set(R.x + R.cx * dm, floorY(R, dm) - 0.4 + (h0 + h1) / 2, R.z + R.sx * dm); dummy.rotation.set(0, -Math.atan2(R.sx, R.cx), Math.atan2(h1 - h0, d1 - d0), 'YXZ'); dummy.scale.set(L * 1.06, end ? 0.5 : 0.35, end ? 1.2 : 0.45); dummy.updateMatrix(); (end ? ends : lights).push(dummy.matrix.clone()); continue;
+          const [d0, h0] = profiel(R, k / SEG, end ? -0.3 : 0.45), [d1, h1] = profiel(R, (k + 1) / SEG, end ? -0.3 : 0.45), dm = (d0 + d1) / 2, dh = floorY(R, d1) + h1 - floorY(R, d0) - h0, L = Math.hypot(d1 - d0, dh);
+          dummy.position.set(R.x + R.cx * dm, (floorY(R, d0) + floorY(R, d1) + h0 + h1) / 2 - 0.4, R.z + R.sx * dm); dummy.rotation.set(0, -Math.atan2(R.sx, R.cx), Math.atan2(dh, d1 - d0), 'YXZ'); dummy.scale.set(L * 1.06, end ? 0.5 : 0.35, end ? 1.2 : 0.45); dummy.updateMatrix(); (end ? ends : lights).push(dummy.matrix.clone()); continue;
         }
         const a = Math.PI * (k + 0.5) / SEG, r2 = R.rad + (end ? 0.3 : -0.45), d = R.mid - Math.cos(a) * r2, fy = floorY(R, d);
         dummy.position.set(R.x + R.cx * d, fy - 0.4 + Math.sin(a) * r2 * (t.cave ? 1.0 : 0.82), R.z + R.sx * d); dummy.lookAt(R.x + R.cx * R.mid, fy - 0.4, R.z + R.sx * R.mid);
