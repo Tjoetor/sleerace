@@ -30,5 +30,5 @@ export const gekozenSpoor = () => { let id = ''; try { id = localStorage.getItem
 export const kiesSpoor = (id) => { try { localStorage.setItem(SPOOR, id); } catch (e) { /* geen opslag */ } };
 
 // Waar de kristallen liggen: vast, voor iedereen op dezelfde plek (src/kristallen.js, gemaakt en nagereden door test/kristal.mjs).
-export const leg = (W) => (PLEK[W.id] || []).map(([path, s, d, up], i) => ({ path, s, d, up, line: 900 + i, big: true, kristal: true, nr: i }));
+export const leg = (W, plek = PLEK[W.id] || []) => plek.map(([path, s, d, up], i) => ({ path, s, d, up, line: 900 + i, big: true, kristal: true, nr: i }));
 export const KRIS = '<svg class="kris" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1l9 9-9 17L3 10z" fill="#5fdcff" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 10h18M12 1L8.500 10 12 27l3.500-17z" fill="none" stroke="#fff" stroke-width="1.300" stroke-linejoin="round" opacity=".85"/></svg>';

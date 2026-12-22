@@ -1,6 +1,7 @@
 // Parcours als spline: positie langs de baan (s) + zijwaartse offset (d).
 // Geen Three.js hier: dit draait ook in Node voor de simulatietest.
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
+import { toverPistes } from './toverpistes.js';
 
 export const DS = 2;          // afstand tussen samples (m)
 export const HW = 7;          // halve pistebreedte (m)
@@ -789,6 +790,8 @@ const VULKAAN = [
   { len: 90, c: 'blue', slope: 0.02, mark: 'finish' },
 ];
 
+const { KERST, MAAN, SNOEP, SPOOK } = toverPistes({ val, kuip, ketting, splits });   // de Toverberg (toverpistes.js)
+
 const FUNNEL = 60, EASE = 40, MOUTH = 17, SPLIT = 5.5, RIDGE = 1.6; // RIDGE = wal tussen de twee banen
 
 // Elke piste: de baan (segmenten) plus hoe de shortcut eruitziet. buildWorld(id) bouwt er één; de rest van het spel leest alleen W.
@@ -869,6 +872,31 @@ Object.assign(TRACKS, {
     super: 'vuur',
     name: t('Blauwe Boostbaan'), btn: 'Boost', sub: t('drie vallen, kuipen, rails en een kloof'), hook: t('de achtbaan van de berg'), vBlauw: 110,
     course: BOOST,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  // de Toverberg (22 dec): kerst, de maan, snoep en spoken
+  kerst: {
+    railKl: [0xe8202c, 0xc00010, 0.45, 0xffffff], vBlauw: 100, super: 'raket',
+    name: t('Kerstnacht'), btn: t('Kerst'), sub: t('lichtjes, zuurstokken en een pakjesregen'), hook: t('naar de grote kerstboom'), mood: 'kerst', night: true,
+    course: KERST,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  maan: {
+    railKl: [0xe9edf5, 0x5fa8ff, 0.5, 0xffb020], vBlauw: 100, super: 'raket', grav: 0.5,
+    name: t('Maanpiste'), btn: t('Maan'), sub: t('halve zwaartekracht, dubbele sprongen'), hook: t('je weegt bijna niets'), mood: 'maan',
+    course: MAAN,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  snoep: {
+    railKl: [0xff5fb4, 0xff2f9a, 0.45, 0xfff27a], vBlauw: 100, super: 'vleugels',
+    name: t('Snoepberg'), btn: t('Snoep'), sub: t("donuts, lolly's en een chocoladerivier"), hook: t('drie trampolines na elkaar'), mood: 'snoep',
+    course: SNOEP,
+    short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
+  },
+  spook: {
+    railKl: [0x8dff5a, 0x4dff20, 1.1, 0x7a4fd0], vBlauw: 100, super: 'bliksem',
+    name: t('Spookbos'), btn: t('Spook'), sub: t('spoken, pompoenen en een donker slot'), hook: t('de spoken steken over'), mood: 'spook', night: true,
+    course: SPOOK,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   muur: {
@@ -1141,7 +1169,8 @@ export function buildWorld(id = 'flachau') {
     vallen: vallen.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), rails: rails.map((z) => ({ path: 0, ...z })), hopen: hopen.map((z) => ({ path: 0, ...z })), vBlauw: TR.vBlauw || 0, railKl: TR.railKl || null,
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
-    mood: TR.mood || null, torii: zones.filter((z) => z.kind === 'torii').map((z) => z.s0), lava: zones.filter((z) => z.kind === 'lava').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),
+    mood: TR.mood || null, grav: TR.grav || 1,   // grav: op de maan weeg je de helft
+    torii: zones.filter((z) => z.kind === 'torii').map((z) => z.s0), lava: zones.filter((z) => z.kind === 'lava').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),
     aurora: !!TR.aurora, ijs: zones.filter((z) => z.kind === 'ijs').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),   // bevroren meren: weinig grip
     night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1, lane: z.lane })), rel: free || !!TR.berg,   // rel: de piste heeft eigen vormen (reliefH): free ride en de ballonnenberg
     massa: !!TR.massa,

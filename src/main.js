@@ -482,7 +482,8 @@ function start() {
 // voetslip met niveaus, 22 dec) blijven op het toestel staan maar tellen niet meer: die tijden zijn niet te vergelijken.
 // 22 dec: de Blauwe Boostbaan is hertekend tot achtbaan, dus een oude tijd zegt daar niets meer: één keer wissen (dat je ze al reed, blijft staan)
 // 22 dec: elke piste kreeg een nieuwe opening (en de Boostbaan werd een achtbaan): oude tijden zijn niet te vergelijken, dus één keer leegmaken. Wat je uitreed, blijft open.
-try { if (!localStorage.getItem('sleerace.openingen')) { const o = JSON.parse(localStorage.getItem('sleerace.records2') || '{}'); for (const id in o) BK.rijd(id); localStorage.setItem('sleerace.records2', '{}'); localStorage.setItem('sleerace.openingen', '1'); } } catch (e) { /* geen opslag */ }
+// Versie 2 (22 dec avond): alle pistes hertekend, op de Boostbaan en de massastart na; hun tijden blijven staan.
+try { const v = localStorage.getItem('sleerace.openingen'); if (v !== '2') { const o = JSON.parse(localStorage.getItem('sleerace.records2') || '{}'), n = {}; for (const id in o) { BK.rijd(id); if (v === '1' && (id === 'boost' || id === 'massa')) n[id] = o[id]; } localStorage.setItem('sleerace.records2', JSON.stringify(n)); localStorage.setItem('sleerace.openingen', '2'); } } catch (e) { /* geen opslag */ }
 const records = () => { try { return JSON.parse(localStorage.getItem('sleerace.records2')) || {}; } catch (e) { return {}; } };
 // de drie sterren van deze piste op het eindscherm; wat in deze race nieuw is, springt eruit
 function doelUi(gd) {
@@ -1323,6 +1324,7 @@ function tick(dt) {
       else if (ev === 'comboOut') hud.banner(t('COMBO WEG'), 0.8, 'crash', t('spring sneller weer'));
       else if (ev === 'fall') hud.banner(t('DE AFGROND IN!'), 1.6, 'crash');
       else if (ev === 'pushed') hud.banner(t('GEDUWD!'), 0.8, 'crash');
+      else if (ev === 'boe') { hud.banner(t('BOE!'), 0.9, 'crash'); snd.ev('storm'); }   // Spookbos: dwars door een spook gereden
       else if (ev === 'push') hud.banner(t('DUW!'), 0.6, 'go');
       else if (ev === 'shortcut') { usedShort = true; hud.banner(t('SHORTCUT!'), 1.1, 'go'); }
       else if (ev === 'back') { usedShort = false; hud.banner(t('OPNIEUW KIEZEN!'), 1.6, 'crash'); view.resetCamera(); }

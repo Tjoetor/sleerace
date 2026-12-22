@@ -6,18 +6,19 @@ import { t } from './i18n.js';
 
 // piste -> [soort, aantal]
 export const GOALS = {
-  boost: ['pad', 5], flachau: ['short', 1], bob: ['boost', 4], dorp: ['item', 4], ijsgrot: ['short', 1],
-  lawine: ['lawine', 1], nacht: ['draft', 5], vlieg: ['trick', 2], duwgraat: ['push', 4], muur: ['boost', 4],
+  boost: ['pad', 5], flachau: ['short', 1], bob: ['boost', 3], dorp: ['item', 4], ijsgrot: ['short', 1],
+  lawine: ['lawine', 1], nacht: ['draft', 4], vlieg: ['trick', 2], duwgraat: ['push', 4], muur: ['boost', 4],
   noord: ['boost', 4], japan: ['item', 5], vulkaan: ['push', 3],   // 20 dec: Lapland, Japan, Vulkaan
+  kerst: ['item', 5], maan: ['trick', 3], snoep: ['veer', 3], spook: ['boost', 4],   // 22 dec: de Toverberg
 };
 // soort -> [volle zin, kort voor de teller tijdens de race, kort voor het eindscherm]; EV = de gebeurtenis van de slee die telt
 const TXT = {
   pad: ['Rij over {0} boostplaten', 'BOOSTPLATEN', '{0} boostplaten'], short: ['Neem de shortcut', 'SHORTCUT', 'Shortcut'],
   boost: ['Maak {0} voetslip-boosts', 'BOOSTS', '{0} boosts'], item: ['Pak {0} items', 'ITEMS', '{0} items'],
   lawine: ['Blijf de lawine voor', 'LAWINE VOOR', 'Lawine voor'], draft: ['Rij {0} keer in de slipstream', 'SLIPSTREAM', '{0}x slipstream'],
-  trick: ['Doe {0} tricks', 'TRICKS', '{0} tricks'], push: ['Duw {0} keer een slee opzij', 'DUWEN', '{0}x duwen'],
+  veer: ['Spring op {0} trampolines', 'TRAMPOLINES', '{0} trampolines'], trick: ['Doe {0} tricks', 'TRICKS', '{0} tricks'], push: ['Duw {0} keer een slee opzij', 'DUWEN', '{0}x duwen'],
 };
-const EV = { pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push' };
+const EV = { pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push', veer: 'veer' };
 const KEY = 'sleerace.doelen';
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
 export const MAX = Object.keys(GOALS).length * 3;

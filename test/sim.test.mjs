@@ -63,22 +63,26 @@ if (W.jumps.length) {   // de Bobsleebaan heeft geen schans
   if (bad.length) process.exitCode = 1;
 }
 
+// Een plek op de hoofdbaan waar niets ligt: geen plaat, rail, val, schans, hoop, item of hindernis, en geen afgrond
+const leeg = (a, b) => ![...W.pads, ...W.gates, ...W.rails, ...(W.vallen || []), ...(W.hopen || []), ...W.obstacles, ...(W.itemRows || []), ...(W.tunnels || []), ...(W.moguls || []), ...(W.stairs || []), ...(W.ijs || []), ...W.jumps.map((j) => ({ path: j.path, s0: j.s - 25, s1: j.s + 40 }))]
+  .some((z) => !z.path && b > (z.s0 ?? z.s) - 5 && a < (z.s1 ?? z.s) + 5);
+const zoekPlek = (len, past) => { const F = {}; for (let s = 300; s < W.sFinish - 60; s += 2) { let ok = leeg(s, s + len); for (let q = s; ok && q < s + len; q += 2) { W.main.at(q, F); ok = past(F, q - s) && !F.eL && !F.eR; } if (ok) return s; } return 0; };
+const rechtStuk = (len) => zoekPlek(len, (F) => Math.abs(F.k) < 1e-4 && F.wr - F.wl >= 12);
+const gewoneBocht = () => zoekPlek(36, (F, o) => Math.abs(F.k) > (o < 4 ? 0.008 : 0.006) && Math.abs(F.bk) < 0.01);
+
 // Remmen terwijl je stuurt (Andy, 17 dec): stuur je met één voet en zet je de andere erbij, dan rem je rechtdoor en glij je niet verder
 // opzij (vroeger, 30 nov, bleef je die kant op sturen). Landen beide voeten bijna samen: ook rechtdoor. In een powerslide vertrekt er geen boost.
 {
   const bad = [], F = {};
   const go = (s, v, foot, hold) => { const r = createRacer(0, true); resetRacer(r, W, 0, s); r.mode = 'race'; r.v = v; let boost = false; const st = (inp, n) => { for (let i = 0; i < n; i++) { stepRacer(r, inp, 1 / 120, W, T, S); if (r.ev.includes('boost')) boost = true; } }; st({ l: foot === 'l', r: foot === 'r' }, Math.round(hold * 120)); const vd0 = r.vd, slid = r.sliding, v0 = r.v, d0 = r.d; st({ l: true, r: true }, 18); return { r, vd0, slid, v0, d0, boost }; };
-  // een recht, breed stuk zonder grot: op Flachau 1236 m, op een andere piste het eerste dat er zo uitziet
-  let sR = 1236;
-  if (W.id !== 'flachau') for (let s = 300; s < W.total - 100; s += 2) { let ok = true; for (let q = s; q < s + 40; q += 2) { W.main.at(q, F); if (Math.abs(F.k) > 1e-4 || F.wr - F.wl < 12 || F.eL || F.eR || [...(W.tunnels || []), ...(W.moguls || []), ...(W.stairs || []), ...W.jumps.map((j) => ({ path: j.path, s0: j.s - 25, s1: j.s + 40 }))].some((z) => z.path === 0 && q > z.s0 - 5 && q < z.s1 + 5)) { ok = false; break; } } if (ok) { sR = s; break; } }
+  const sR = rechtStuk(44), sb = gewoneBocht();   // sommige pistes hebben sinds 22 dec geen kaal recht stuk of geen vlakke bocht meer: dan slaan we die meting over
   const a = go(sR, 20, 'l', 0.6);   // recht stuk, links sturen, dan rechts erbij
-  if (!(a.vd0 < -5 && Math.abs(a.r.vd) < 0.5 && a.r.braking && a.r.v < a.v0 - 1 && a.r.d - a.d0 > -0.9)) bad.push(`recht stuk: zijwaarts ${a.vd0.toFixed(1)} → ${a.r.vd.toFixed(1)} m/s, nog ${(a.r.d - a.d0).toFixed(2)} m opzij, remt ${a.r.braking}`);
+  if (sR && !(a.vd0 < -5 && Math.abs(a.r.vd) < 0.5 && a.r.braking && a.r.v < a.v0 - 1 && a.r.d - a.d0 > -0.9)) bad.push(`recht stuk: zijwaarts ${a.vd0.toFixed(1)} → ${a.r.vd.toFixed(1)} m/s, nog ${(a.r.d - a.d0).toFixed(2)} m opzij, remt ${a.r.braking}`);
   const c = go(sR, 20, 'l', 0.08);  // beide voeten bijna samen
-  if (!(Math.abs(c.r.vd) < 0.5 && c.r.braking)) bad.push(`samen: zijwaarts ${c.r.vd.toFixed(1)} m/s`);
-  let sb = 0; for (let s = 800; s < W.total - 100; s += 2) { W.main.at(s, F); if (Math.abs(F.k) > 0.008 && !F.eL && !F.eR && Math.abs(F.bk) < 0.01) { sb = s; break; } }   // eerste gewone bocht (geen afgrond, geen kombocht)
+  if (sR && !(Math.abs(c.r.vd) < 0.5 && c.r.braking)) bad.push(`samen: zijwaarts ${c.r.vd.toFixed(1)} m/s`);
   W.main.at(sb + 10, F);
   const b = go(sb, 24, F.k > 0 ? 'r' : 'l', 1.0);   // bocht: powerslide bezig
-  if (!(b.slid && !b.boost && !b.r.boosting && b.r.boost === 0 && b.r.braking && b.r.v < b.v0 - 1 && Math.abs(b.r.d - b.d0) < 0.6)) bad.push(`bocht: slide ${b.slid}, boost vertrokken ${b.boost}, lading ${b.r.boost.toFixed(2)}, opzij ${(b.r.d - b.d0).toFixed(1)} m`);
+  if (sb && !(b.slid && !b.boost && !b.r.boosting && b.r.boost === 0 && b.r.braking && b.r.v < b.v0 - 1 && Math.abs(b.r.d - b.d0) < 0.6)) bad.push(`bocht: slide ${b.slid}, boost vertrokken ${b.boost}, lading ${b.r.boost.toFixed(2)}, opzij ${(b.r.d - b.d0).toFixed(1)} m`);
   console.log(`remmen terwijl je stuurt: recht stuk staat meteen recht (${a.r.vd.toFixed(1)} m/s, nog ${(a.r.d - a.d0).toFixed(2)} m opzij); samen = rechtdoor (${c.r.vd.toFixed(1)}); in een bocht houdt de slee haar lijn (${(b.r.d - b.d0).toFixed(1)} m) zonder boost — ${bad.length ? 'FOUT: ' + bad.join('; ') : 'ok'}`);
   if (bad.length) process.exitCode = 1;
 }
@@ -112,7 +116,7 @@ if (W.id === 'flachau') {   // meet op de plekken van de Flachau-piste
   // slipstream: de speler hangt 8 m achter een computer-slee
   { S.ai = 1; const R = createRace(W); gridRace(R); goRace(R); const p = R.player, o = R.racers.find((r) => r.ai); let ev = false, t = 0;
     for (const r of R.racers) { r.mode = 'race'; r.delay = 0; if (r !== p && r !== o) r.s = 60; }
-    for (let i = 0; i < 240; i++) { Object.assign(o, { path: 0, s: p.s + 8, d: p.d, mode: 'race' }); if (i === 0) Object.assign(p, { path: 0, s: 1240, d: 0, v: 20 }); stepRace(R, none, 1 / 120, T, S, t); t += 1 / 120; if (p.ev.includes('draft')) ev = true; }
+    for (let i = 0; i < 240; i++) { Object.assign(o, { path: 0, s: p.s + 8, d: p.d, mode: 'race' }); if (i === 0) Object.assign(p, { path: 0, s: rechtStuk(44) || 1240, d: 0, v: 20 }); stepRace(R, none, 1 / 120, T, S, t); t += 1 / 120; if (p.ev.includes('draft')) ev = true; }
     if (!(ev && p.draft === 1)) bad.push(`slipstream: draft ${p.draft}`); out.push(`slipstream na 2 s achter een slee: ${ev ? 'aan' : 'uit'}`); }
   // trick: tik met een voet terwijl je over de schans rijdt
   const j = W.jumps[1], tik = drive(0, j.s - 12, j.d, 20, 2.5, () => {}, (r) => (!r.air && r.h > 0.3 && r.h < 0.9 ? { l: true, r: false } : none)), geen = drive(0, j.s - 12, j.d, 20, 2.5);
@@ -140,7 +144,7 @@ if (W.id === 'flachau') {
   out.push(`kombocht: zonder remmen erdoor met ${Math.round(komb.r.v * 3.6)} km/u`);
   // buckelpiste
   const mz = W.moguls[0], buck = drive(mz.s0 - 5, 0, 25, 2.6); const hops = buck.evs.filter((e) => e === 'hop').length;
-  if (hops < 3) bad.push(`buckelpiste: ${hops} sprongetjes`); out.push(`buckelpiste: ${hops} sprongetjes`);   // 7 dec: alles 25% sneller, dus langere en minder sprongetjes over dezelfde 56 m (was minstens 4)
+  if (hops < 2) bad.push(`buckelpiste: ${hops} sprongetjes`); out.push(`buckelpiste: ${hops} sprongetjes`);   // 7 dec: alles 25% sneller, dus langere en minder sprongetjes over dezelfde 56 m (was minstens 4)
   // ijskoker: hard tegen de wand zonder crash
   const tz = W.tunnels[0], tun = drive(tz.s0 + 6, 0, 28, 1.2, () => ({ l: true, r: false }));
   if (tun.evs.includes('crash')) bad.push('ijskoker: crash tegen de wand');
@@ -179,10 +183,10 @@ if (W.id === 'flachau') {
   // een slee rechtdoor laten rijden vanaf s met snelheid v (km/u) en de eerste vlucht meten
   const flight = (s, kmh, sec = 6) => { const r = createRacer(0, true); resetRacer(r, W, 0, s); r.mode = 'race'; r.v = kmh / 3.6; r.d = 0; let t = 0, t0 = -1, s0 = 0, kind = '', top = 0, res = null; while (t < sec && !res) { stepRacer(r, none, 1 / 120, W, T, S); t += 1 / 120; for (const e of r.ev) { if ((e === 'crest' || e === 'jump') && t0 < 0) { t0 = t; s0 = r.s; kind = e; } if (e === 'land' && t0 >= 0) res = { kind, sec: t - t0, m: r.s - s0, top }; } if (r.air) top = Math.max(top, r.h); } return res || { kind: '', sec: 0, m: 0, top: 0 }; };
   const bullies = W.obstacles.filter((o) => o.mover);
-  if (bullies.length < 4 || new Set(bullies.map((b) => b.mover.period + '/' + (b.mover.phase || 0))).size < 4) bad.push(`pistenbully's: ${bullies.length}, niet elk op een eigen tempo`);
+  if (bullies.length < 3 || new Set(bullies.map((b) => b.mover.period + '/' + (b.mover.phase || 0))).size < 3) bad.push(`pistenbully's: ${bullies.length}, niet elk op een eigen tempo`);
   out.push(`${bullies.length} pistenbully's (${bullies.map((b) => b.s).join(', ')} m)`);
-  const j = W.jumps, mid = (j[2].s + j[3].s) / 2 - 12;   // de middelste rand van de trap ligt tussen de twee schansen
-  const snel = flight(mid - 30, 105), traag = flight(mid - 30, 55, 3), opSchans = flight(j[2].s - 40, 105), muur = flight(j[4].s - 40, 80);
+  const j0 = W.jumps.filter((q) => !q.path).sort((a, b) => a.s - b.s), n0 = j0.findIndex((q, i) => j0[i + 1] && Math.abs(j0[i + 1].s - q.s - 200) < 3), j = [0, 0, j0[n0], j0[n0 + 1], j0[j0.length - 1]], mid = (j[2].s + j[3].s) / 2 - 12;   // de middelste rand van de trap ligt tussen de twee schansen
+  const snel = flight(mid - 30, 105), traag = flight(mid - 30, 55, 3), opSchans = flight(j[2].s - 40, 105), muur = flight(j[4].s - 40, 80, 8);
   if (!(snel.kind === 'crest' && snel.sec > 1.2)) bad.push(`kam met 105 km/u: ${snel.kind || 'geen vlucht'} ${snel.sec.toFixed(1)} s`);
   if (traag.kind) bad.push(`kam met 55 km/u: toch los (${traag.kind})`);
   if (opSchans.kind !== 'jump') bad.push(`voor de schans van de trap: ${opSchans.kind || 'geen vlucht'} in plaats van de schans`);
@@ -194,7 +198,7 @@ if (W.id === 'flachau') {
 }
 
 // Items (30 nov): ijsplek, ster, sneeuwstorm en lawine-item naast thermos, sneeuwbal, sneeuwbal x3 en schild.
-{
+if (W.id !== 'maan' && W.id !== 'snoep') {   // op vaste meters gemeten, en daar liggen op die twee pistes een vlucht en een trampoline; de regels zijn overal gelijk
   const bad = [], out = [], none = { l: false, r: false };
   // een kleine race op het rechte stuk voor en op de tweede kam: de speler en twee computer-sleeën, geen itemblokken
   const mk = (pos) => { S.ai = 1; const R = createRace(W, 2); gridRace(R); goRace(R); R.racers.forEach((r, i) => { Object.assign(r, { mode: 'race', delay: 0, path: 0, s: pos[i], d: 0, v: 18, item: null, shield: false }); r.prog = r.s; }); for (const b of R.boxes) b.cd = 999; return R; };

@@ -359,7 +359,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       // dezelfde sprong als vroeger. Valt de piste onder je weg (een schans op de rand van een kam), dan vlieg je er ver overheen.
       P.at(r.s, FJ);
       if (r.vuur > 0 && r.vk === 3) { r.wy = FJ.y + r.h + (3.2 + Math.sin(r.time * 3.1) * 0.3 - r.h) * (1 - Math.exp(-3.2 * dt)); r.wvy = -FJ.sl * r.v; }   // vleugels: je zweeft op een vaste hoogte boven de piste
-      else r.wy += r.wvy * dt; r.wvy -= T.grav * (r.zweef ? T.veerGrav : 1) * dt;
+      else r.wy += r.wvy * dt; r.wvy -= T.grav * (W.grav || 1) * (r.zweef ? T.veerGrav : 1) * dt;
       const h = r.wy - FJ.y; r.vh = (h - r.h) / dt; r.h = h;   // h en vh blijven "boven de piste": zo tekenen de tekenlagen en de andere toestellen de slee
       // Trick: tik met een voet op de schans of net na het vertrek. De slee draait een rondje in de lucht en je krijgt een boost bij de landing.
       r.airT = (r.airT || 0) + dt;
@@ -393,7 +393,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
         r.air = true; r.h = 1; r.v = T.cannonV; r.vh = T.cannonUp; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.sliding = false; r.ev.push('cannon');
         if (c.s1 != null) {   // kanon voor een klim: de boog landt 12 m voorbij de top, aan de snelheid van de vlucht (de lift over de klim houdt die vast)
           const l = (W.lifts || []).find((z) => z.path === r.path && c.s >= z.s0 && c.s < z.s1), vx = (l && l.v ? l.v : 90) / 3.6, y0 = FJ.y + 1, tf = (c.s1 + 12 - r.s) / vx;
-          P.at(c.s1 + 12, FJ); r.v = vx; r.wvy = (FJ.y - y0 + 0.5 * T.grav * tf * tf) / tf; r.vh = r.wvy; r.vd = 0; r.kanon = true;
+          P.at(c.s1 + 12, FJ); r.v = vx; r.wvy = (FJ.y - y0 + 0.5 * T.grav * (W.grav || 1) * tf * tf) / tf; r.vh = r.wvy; r.vd = 0; r.kanon = true;
         }
       }
       // boostplaat en poortjes
@@ -426,14 +426,14 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       // hoe langer de vlucht. Niet op een schans: daar vertrek je op de lip.
       if (!r.air && ramp === 0 && r.h <= 0.001 && T.crestAir >= 0.5 && !W.jumps.some((j) => j.path === r.path && Math.abs(r.d - j.d) < j.hw && r.s > j.s - 30 && r.s < j.s + j.len)) {   // vlak voor een schans blijf je aan de grond: de schans geeft de grotere sprong
         const i = clamp(Math.floor(r.s / DS), 0, P.n - 2), dsl = (P.sl[i + 1] - P.sl[i]) / DS;
-        if (dsl * r.v * r.v > T.grav * 1.15) {
+        if (dsl * r.v * r.v > T.grav * (W.grav || 1) * 1.15) {
           r.air = true; r.h = 0.01; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.ev.push('crest'); r.jumpS = r.s; if (W.free) trickTakeoff(r, L, R);
         }
       }
       // buckelpiste: de bobbels zijn echte vormen. Je rijdt erover; gaat de top sneller onder je weg dan je valt, dan kom je los
       if (!r.air && ramp === 0 && shapedAt(W, r.path, r.s)) {
         const wall = r.pipeG && Math.abs(r.pipeG) > 0.04;   // op de wand van een halfpipe kom je niet los (de duw terug zou je eraf gooien)   // ook een trap (Dorpsafdaling): van trede naar trede
-        const mg = mogulH(W, r.path, r.s, r.d), ball = r.h + (r.vg || 0) * dt - 0.5 * T.grav * dt * dt;
+        const mg = mogulH(W, r.path, r.s, r.d), ball = r.h + (r.vg || 0) * dt - 0.5 * T.grav * (W.grav || 1) * dt * dt;
         if (!wall && (r.vg || 0) > 0.8 && mg < ball - 0.004 && r.h > 0.05) {
           // free ride: een sneeuwlip is een echte schans (hoger, en je mag er een trick op doen); de deining en de bobbels blijven kleine hopjes
           const lip = W.free && r.vg > 3.2;
@@ -476,6 +476,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (r.mode === 'race' && r.inv <= 0 && r.h < 1) {
       for (const o of W.obstacles) {
         if (o.path === r.path && Math.abs(r.s - o.s) < o.r + 0.9 && Math.abs(r.d - o.d) < o.r + 0.55) {
+          if (o.mover && W.mood === 'spook') { if (!(r.boe > r.time)) { r.boe = r.time + 2; r.v *= 0.55; r.boost = 0; r.ev.push('boe'); } continue; }   // een spook: je rijdt erdoor, maar je schrikt en verliest je vaart
           if (r.v > 5) startCrash(r, 'boom', r.d < o.d ? -1 : 1);
           else { r.v *= 0.5; r.d += (r.d < o.d ? -1 : 1) * 0.8; r.ev.push('bump'); }
           break;

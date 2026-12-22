@@ -3,6 +3,7 @@
 // Eenvoudige vormen, zodat de spelregels zichtbaar zijn; mooier tekenwerk kan later per onderdeel.
 // buildProps(THREE, scene, W, mat) -> { update(R, dt) }   mat(hex) geeft een materiaal van de tekenlaag terug.
 import { bankY, mogulH, MOG } from './track.js';
+import { spookGeo, spookMat } from './toverdecor.js';
 
 // Boostvlam: twee straalmotoren achter de slee, één boven elke glijder. Van achter gezien (zo kijkt de camera) zie je per motor een blauwe ring
 // met een geelwitte kern en een oranje mantel; de staarten wijzen schuin omhoog en naar buiten en flakkeren, met vonken die wegspatten.
@@ -332,6 +333,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   for (const o of W.obstacles) {
     if (!o.mover) continue;
     const g = new THREE.Group();
+    if (W.mood === 'spook') { const m = new THREE.Mesh(spookGeo(THREE), spookMat(THREE)); m.scale.setScalar(1.5); m.position.y = 2.3; m.userData.prop = true; m.renderOrder = 3; g.add(m); g.userData.prop = true; scene.add(g); bullies.push({ o, g, last: 0, spook: m }); continue; }   // in het Spookbos steekt er een spook over
     const body = box(3.6, 1.3, 2.3, 0xd8322a); body.position.y = 1.25; g.add(body);
     const cab = box(1.7, 1.25, 2.0, 0x1f2c38); cab.position.set(-0.5, 2.5, 0); g.add(cab);
     const roof = box(1.9, 0.18, 2.2, 0xf7fbff); roof.position.set(-0.5, 3.2, 0); g.add(roof);
@@ -416,6 +418,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   function update(R, dt) {
     for (const b of bullies) {
       const P = W.paths[b.o.path]; P.at(b.o.s, F);
+      if (b.spook) { const v = b.o.d - b.last; b.last = b.o.d; b.g.position.set(F.x + Math.cos(F.th) * b.o.d, F.y + Math.sin(avT * 2.3 + b.o.s) * 0.35, F.z + Math.sin(F.th) * b.o.d); b.g.rotation.y = -F.th; b.spook.rotation.z += (Math.max(-0.35, Math.min(0.35, -v * 3)) - b.spook.rotation.z) * 0.1; continue; }
       b.g.position.set(F.x + Math.cos(F.th) * b.o.d, F.y, F.z + Math.sin(F.th) * b.o.d);
       const dir = b.o.d >= b.last ? 1 : -1; if (Math.abs(b.o.d - b.last) > 1e-4) b.g.rotation.y = -F.th + (dir > 0 ? 0 : Math.PI); b.last = b.o.d;
     }

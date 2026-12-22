@@ -11,6 +11,8 @@ export const CUPS = [
   { id: 'zwart', naam: t('Zwarte Berg'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'lawine', 'muur'] },
   // de vierde beker (21 dec): de drie werelden uit Sleddor (Lapland, Japan, de vulkaan)
   { id: 'wereld', naam: t('Wereldberg'), sub: t('Lapland, Japan en de vulkaan'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan'] },
+  // de Toverberg (22 dec): voor iedereen open, ook wie de andere bergen nog niet haalde; de eerste piste is er meteen, de volgende na elke race
+  { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook'], open: true },
   // de geheime vierde beker (17 dec): gaat open met sterren (doelen.js), de vier zwaarste pistes tegen de snelste computer-sleeën
   { id: 'ster', naam: t('Sterrenbeker'), sub: t('tegen de snelste sleeën'), kleur: '#ffc928', pistes: ['flachau', 'duwgraat', 'lawine', 'muur'], snel: true, sterren: 24 },
 ];
@@ -54,12 +56,12 @@ export const best = () => get(BEST) || {};   // { cupId: 0 (goud) | 1 | 2 }
 export function isOpen(id, stars = 0) {
   const b = best(), k = CUPS.findIndex((c) => c.id === id), c = CUPS[k];
   if (!c) return false;
-  if (k === 0 || b[id] != null) return true;
+  if (k === 0 || c.open || b[id] != null) return true;
   if (c.sterren) return stars >= c.sterren;
-  return b[CUPS[k - 1].id] != null || sterrenOp(CUPS[k - 1]) >= nodig(CUPS[k - 1]) || CUPS.slice(k + 1).some((x) => !x.sterren && b[x.id] != null);
+  return b[CUPS[k - 1].id] != null || sterrenOp(CUPS[k - 1]) >= nodig(CUPS[k - 1]) || CUPS.slice(k + 1).some((x) => !x.sterren && !x.open && b[x.id] != null);
 }
 // welke beker gaat open met een podium in deze (null = geen)
-export const opens = (id) => { const k = CUPS.findIndex((c) => c.id === id), n = CUPS[k + 1]; return k >= 0 && n && !n.sterren ? n : null; };
+export const opens = (id) => { const k = CUPS.findIndex((c) => c.id === id), n = CUPS[k + 1]; return k >= 0 && n && !n.sterren && !n.open ? n : null; };
 // bekers die open zijn maar die je nog niet zag in de lijst: krijgen "NIEUW" (de eerste beker telt niet mee)
 const SEEN = 'sleerace.bekerGezien';
 export const fresh = (stars = 0) => { const z = get(SEEN) || []; return CUPS.slice(1).filter((c) => isOpen(c.id, stars) && best()[c.id] == null && !z.includes(c.id)).map((c) => c.id); };

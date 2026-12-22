@@ -30,7 +30,7 @@ export function voegSamen(a, b, serverNieuwer) {
     let v = x > y ? va : y > x ? vb : va === undefined ? vb : vb === undefined ? va : serverNieuwer ? vb : va;
     if (va !== undefined && vb !== undefined && va !== vb) {
       const ja = json(va), jb = json(vb);
-      if (k === 'sleerace.records2' && !regels) v = a['sleerace.openingen'] ? va : vb;
+      if (k === 'sleerace.records2' && !regels) v = (Number(a['sleerace.openingen']) || 0) > (Number(b['sleerace.openingen']) || 0) ? va : vb;
       else if (WINST[k] && obj(ja) && obj(jb)) v = JSON.stringify(WINST[k](ja, jb));
       else if (GETAL.has(k)) v = String(Math.max(Number(va) || 0, Number(vb) || 0));
       else if (k === DUELS) v = JSON.stringify(duelsSamen(ja, jb));

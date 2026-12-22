@@ -1,0 +1,40 @@
+// Kaartbeelden (22 dec): van elke piste een moment midden in de actie, zonder tellers. Voor de strook op het startscherm en de lijst bij SAMEN.
+//   node build3d.mjs && node tools3d/kaartbeeld.mjs [piste,piste]     -> docs/assets/pistes/<piste>.webp (640 breed) en docs/assets/start/<piste>-k.webp (228 breed)
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+const { chromium } = createRequire(import.meta.url)('playwright');
+// waar: [soort, nummer of meter, seconden rijden]: rail, veer (springveer), val, of s = meter vanaf het begin
+const WAAR = { boost: ['rail', 0, 1.5], flachau: ['rail', 0, 1.3], bob: ['s', 330, 0.8], dorp: ['s', 650, 0.6], ijsgrot: ['rail', 0, 1.2], nacht: ['rail', 0, 1.4], vlieg: ['val', 1, 1.2], duwgraat: ['rail', 0, 1.2], lawine: ['rail', 0, 1.4], muur: ['val', 0, 0.9],
+  noord: ['rail', 0, 1.4], japan: ['s', 470, 0.6], vulkaan: ['rail', 0, 1.4], kerst: ['s', 30, 0.6], maan: ['rail', 0, 1.3], snoep: ['s', 345, 0.9], spook: ['s', 1562, 0.5] };
+const welke = process.argv[2] ? process.argv[2].split(',') : Object.keys(WAAR), root = new URL('../docs', import.meta.url).pathname;
+const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' };
+const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; const f = root + p; if (p.includes('..') || !existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[f.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(f)); }).listen(0);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const c = await b.newContext({ viewport: { width: 640, height: 450 }, deviceScaleFactor: 1, locale: 'nl-BE' }); await c.route(/workers\.dev|supabase/, (r) => r.abort());
+const p = await c.newPage(); p.on('pageerror', (e) => console.log('FOUT', e.message));
+await c.addInitScript(() => { for (const [k, v] of [['sleerace.uitleg', '1'], ['sleerace.coach', '{"n":5}'], ['sleerace.races', '9'], ['sleerace.gast', '1'], ['sleerace.openingen', '2'], ['sleerace.gereden', '{"boost":1}']]) localStorage.setItem(k, v); });
+for (const id of welke) {
+  await p.goto(`http://localhost:${srv.address().port}/?p=${id}&kw=1`);
+  await p.waitForFunction(() => window.__game && !document.getElementById('splash') && window.__game.view.quality().modellen !== 'laden', null, { timeout: 60000 });
+  await p.addStyleTag({ content: '#stage > *:not(#c), #splash { display:none !important; }' });
+  await p.evaluate(async ([id, [soort, n, sec]]) => {
+    const g = window.__game; document.getElementById('go').click(); await new Promise((k) => { const w = setInterval(() => { if (g.state !== 'menu' && !g.bouwt) { clearInterval(w); k(); } }, 50); });
+    g.pauze(true); for (let i = 0; i < 130; i++) g.tick(1 / 30); g.setAuto(true, true);
+    const r = g.player, W = g.W; let s = n, d = 0;
+    if (soort === 'rail') { const q = W.rails[n]; s = q.s0 - 4; d = q.pts[0][0]; } else if (soort === 'veer') { const q = W.pads.filter((x) => x.soort === 'veer')[n]; s = q.s - 4; d = q.d; } else if (soort === 'val') s = W.vallen[n].s0 - 26;
+    Object.assign(r, { mode: 'race', path: 0, s, d, h: 0, vh: 0, air: false, v: 31, vd: 0, inv: 0, rail: null, rol: 0, boost: 0, boosting: false, sliding: false, vuur: 0, lost: null });
+    let k = 0; for (const x of g.R.racers) if (x !== r) { k++; Object.assign(x, { path: 0, mode: 'race', s: Math.max(20, s + (k < 4 ? 12 + k * 7 : -60 - k * 9)), d: (k % 3 - 1) * 2.5, v: 28, air: false, h: 0, rail: null }); }
+    g.view.resetCamera(); const t = Math.round(sec * 60); for (let i = 0; i < t; i++) { g.tick(1 / 60); g.view.render(g.R, 1 / 60, i < t - 1); }
+  }, [id, WAAR[id]]);
+  await p.waitForTimeout(80); const png = await p.screenshot({ type: 'png' });
+  await p.evaluate(() => window.__game.pauze(false));
+  const r = spawnSync('python3', ['-c', `import sys,io
+from PIL import Image
+a=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB")
+a.crop((0,86,640,394)).save(sys.argv[1],quality=74,method=6)
+a.crop((60,40,573,400)).resize((228,160),Image.LANCZOS).save(sys.argv[2],quality=72,method=6)`, `${root}/assets/pistes/${id}.webp`, `${root}/assets/start/${id}-k.webp`], { input: png });
+  if (r.status) throw new Error(String(r.stderr)); console.log(id);
+}
+await b.close(); srv.close();
