@@ -32,10 +32,23 @@ export function encode(rec, time, key) {
   for (let i = 0; i < n; i++) { const s = Math.round(rec.s[i] * 100), d = Math.round(rec.d[i] * 100); S[i] = s - ps; D[i] = d - pd; ps = s; pd = d; H[i] = Math.max(0, Math.round(rec.h[i] * 10)); }
   return { v: 1, k: key, t: +time.toFixed(2), n, S, D, H: rle(H), F: rle(rec.f), C: rec.c };
 }
+// Een rit van een vriend van vóór een wijziging aan de piste (22 dec, Andy en Lars): die rijdt gewoon mee. De afstanden worden opgerekt naar de
+// nieuwe lengte, zodat hij op zijn eigen tijd over de finish komt, en hij blijft binnen de muren van de baan zoals ze nu is.
+export const ritOk = (o) => !!o && o.v === 1 && o.n > 20 && Array.isArray(o.S) && Array.isArray(o.D) && Array.isArray(o.H) && Array.isArray(o.F) && o.S.length === o.n && o.D.length === o.n;
+function past(run, W, oud) {
+  const f = oud > 100 ? W.sFinish / oud : 1, F = {};
+  for (let i = 0; i < run.n; i++) {
+    const p = run.p[i], P = W.paths[p]; run.s[i] = Math.max(0, Math.min(P.len, p === 0 ? run.s[i] * f : run.s[i]));
+    P.at(run.s[i], F); if (F.wr > F.wl) run.d[i] = Math.max(F.wl + 0.5, Math.min(F.wr - 0.5, run.d[i]));
+    run.prog[i] = progress(W, p, run.s[i]);
+  }
+  return run;
+}
 export function decode(o, W) {
   const n = o.n, run = { t: o.t, n, s: new Float64Array(n), d: new Float64Array(n), h: new Float64Array(n), p: new Uint8Array(n), f: new Uint8Array(n), prog: new Float64Array(n), ci: new Int16Array(n).fill(-1), c: o.C || [] };
   const H = unrle(o.H, n), F = unrle(o.F, n); let s = 0, d = 0;
   for (let i = 0; i < n; i++) { s += o.S[i]; d += o.D[i]; run.s[i] = s / 100; run.d[i] = d / 100; run.h[i] = H[i] / 10; run.f[i] = F[i] & 255; run.p[i] = (F[i] >> 2) & 7; if (!W.paths[run.p[i]]) run.p[i] = 0; run.prog[i] = progress(W, run.p[i], run.s[i]); }
+  if (o.k !== trackKey(W)) past(run, W, Number(String(o.k).split('.')[1]));
   run.c.forEach((c, k) => { for (let i = c[0]; i < n && (run.f[i] & 2); i++) run.ci[i] = k; });
   return run;
 }
@@ -69,9 +82,9 @@ export function createSpook(W, store = (typeof localStorage !== 'undefined' ? lo
     racer: G, key,
     has: () => !!run,
     time: () => (run ? run.t : 0),
-    // jouw beste opgenomen rit zoals bewaard (om te delen), en een rit van iemand anders laden als uitdaging (alleen als de baan dezelfde is)
+    // jouw beste opgenomen rit zoals bewaard (om te delen), en een rit van iemand anders laden als uitdaging (ook als de piste intussen veranderd is: zie past)
     raw() { try { const o = JSON.parse(store.getItem(KEY(W.id))); return o && o.k === key ? o : null; } catch (e) { return null; } },
-    setDuel(o) { try { if (o && o.v === 1 && o.k === key && o.n > 20 && o.S.length === o.n && o.D.length === o.n) { duel = decode(o, W); return true; } } catch (e) { /* kapotte rit */ } duel = null; return false; },
+    setDuel(o) { try { if (ritOk(o)) { duel = decode(o, W); return true; } } catch (e) { /* kapotte rit */ } duel = null; return false; },
     duel: () => !!duel,
     showing: () => show,
     // bij de start van elke race. tonen = solo, geen beker, geen free ride, niet de stuurautomaat en de instelling staat aan

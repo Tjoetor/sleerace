@@ -1,6 +1,7 @@
 // Iemand uitdagen en je account, met de echte server-code op dit toestel (22 dec). Twee vrienden en één tweede toestel:
 //   Andy stuurt zijn tijd, Lars opent de link en is sneller, Andy ziet dat vanzelf bij SAMEN en rijdt terug. En: het mannetje van Andy is op zijn tweede toestel hetzelfde.
-//   node build3d.mjs && node test/duel.mjs [duel|account]     (zonder woord: allebei; sleddor-dev staat naast deze map, met `node build.mjs` gedraaid; anders WORKER=<map>)
+//   En: een rit van vóór een wijziging aan de piste, geplakt als link, rijdt gewoon mee.
+//   node build3d.mjs && node test/duel.mjs [duel|plak|account]     (zonder woord: allebei; sleddor-dev staat naast deze map, met `node build.mjs` gedraaid; anders WORKER=<map>)
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
@@ -9,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'), root = new UR
 const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' }, WP = 8700 + (process.pid % 90);
 const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; if (p.includes('..') || !existsSync(root + p)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[p.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(root + p)); }).listen(0);
 const api = spawn(process.execPath, [worker + '/tests/local.mjs', String(WP)], { stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise((ok) => api.stdout.once('data', ok)); process.on('exit', () => api.kill());
-const deel = process.argv[2] || 'duel account';
+const deel = process.argv[2] || 'duel plak account';
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let fout = 0; const ok = (v, wat) => { console.log(v ? 'ok   ' : 'FOUT ', wat); if (!v) fout++; }, fouten = [], FOTO = process.env.FOTO;
 const extra = `duelapi=${encodeURIComponent(`http://localhost:${WP}/api/duel/`)}&kontoapi=${encodeURIComponent(`http://localhost:${WP}/api/acc/`)}&kw=0`, basis = `http://localhost:${srv.address().port}/`;
@@ -52,6 +53,20 @@ await a.click('.du.race .duG'); await rit(a, 160); ok(/LARS VERSLAGEN/.test(awai
 await a.waitForTimeout(800); await a.click('#menu'); ok((await kaart(a)).join() === 'wacht|Blauwe Boostbaan|Jij|Lars', 'Lars is weer aan zet');
 await rust(l, 0); await terug(l); ok(await wacht(l, () => document.querySelector('.du.race')), 'Lars ziet dat ook vanzelf');
 await l.context().close();
+}
+if (deel.includes('plak')) {
+// Lars reed op een oudere versie van de piste (andere sleutel, andere lengte). Andy plakt zijn link.
+const n = 900, stap = 2884 / n, S = Array.from({ length: n }, (_, i) => Math.round((i + 1) * stap * 100) - Math.round(i * stap * 100)), g = { v: 1, k: 'boudepiste.2884', t: 90, n, S, D: Array(n).fill(0), H: [0, -(n - 1)], F: [0, -(n - 1)], C: [] };
+const oudId = (await (await fetch(`http://localhost:${WP}/api/duel/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: 'boost', naam: 'Lars', t: 90, g }) })).json()).id;
+const klem = (x) => a.evaluate((x) => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: async () => { if (x == null) throw new Error('nee'); return [{ types: [x[0]], getType: async () => new Blob([x[1]]) }]; } } }), x);
+const url = `https://tjoetor.github.io/sleddor/sleerace/?p=boost&duel=${oudId}`, dicht = () => document.getElementById('typ').classList.contains('hide'), leeg = () => a.evaluate(() => { localStorage.removeItem('sleerace.duels'); __game.naarMenu('samen'); }), tegen = () => wacht(a, () => /RACE TEGEN LARS/.test(document.getElementById('eersteGo').textContent) && !document.getElementById('eerst').classList.contains('hide'));
+await klem(null); await a.click('#mModi [data-m=samen]'); await a.click('#shPlak'); ok(await wacht(a, () => !document.getElementById('typ').classList.contains('hide')), 'geen toegang tot het klembord: het plakvenster'); await foto(a, '7-plak');
+await a.tap('#typIn'); ok(await a.evaluate(() => document.activeElement === document.getElementById('typIn')), 'het veld aantikken werkt (toetsenbord en plakken)');
+await a.fill('#typIn', 'hallo'); await a.click('#typOk'); ok(!(await a.evaluate(dicht)) && /geen link/.test(await a.innerText('#typUit')), 'geen link: het venster zegt het en blijft open'); await foto(a, '8-geen-link');
+await a.evaluate((u) => { const d = new DataTransfer(); d.setData('text/plain', 'Ik reed 1:30,0 op Blauwe Boostbaan in Sleddor. Versla mij! ' + u); document.getElementById('typIn').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, url);
+ok(await a.evaluate(dicht) && await tegen(), 'in het veld geplakt: opent meteen, ook met een rit van een oudere piste'); ok((await kaart(a)).join() === 'race|Blauwe Boostbaan|Jij|Lars' || /Lars/.test((await kaart(a)).join()), 'en staat bij SAMEN: ' + await kaart(a));
+await leeg(); await klem(['text/uri-list', url]); await a.click('#shPlak'); ok(await tegen(), 'alleen een adres gekopieerd: één tik op PLAK EEN LINK is genoeg');
+await a.evaluate(() => document.getElementById('eersteGo').click()); await rit(a, 60); ok(/LARS/.test(await a.innerText('#resRec')), 'gereden tegen de oude rit: ' + await a.innerText('#resRec')); await foto(a, '9-einde'); await a.click('#menu');
 }
 if (deel.includes('account')) {
 await a.evaluate(() => localStorage.setItem('sleerace.duels', '[{"k":"boost:lars","p":"boost","tegen":"Lars","hunT":97,"hunId":"aaaaaaaa","mijn":[],"at":' + Date.now() + '}]'));

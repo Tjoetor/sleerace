@@ -25,7 +25,7 @@
   .panel { background:rgba(18,28,44,.62); border:.16em solid rgba(255,255,255,.85); border-radius:1.1em; box-shadow:0 .3em .9em rgba(10,20,40,.25); }
   .shadow { text-shadow:0 .08em 0 rgba(10,20,40,.55), 0 .2em .5em rgba(10,20,40,.35); }
   /* iPhone liggend: het beeld loopt tot in de hoeken (viewport-fit=cover), knoppen en teksten blijven binnen de veilige zone (notch, thuisbalk) */
-  .hud, #typ .tb { margin-left:env(safe-area-inset-left); margin-right:env(safe-area-inset-right); }
+  .hud { margin-left:env(safe-area-inset-left); margin-right:env(safe-area-inset-right); }
   .hud { left:env(safe-area-inset-left); right:env(safe-area-inset-right); bottom:env(safe-area-inset-bottom); margin:0; }
   /* afstand tot de finish, groot bovenaan in het midden (de routebalk is vervangen door het kaartje) */
   .fin { position:absolute; left:50%; top:1.2em; transform:translateX(-50%); text-align:center; font-weight:900; line-height:1; white-space:nowrap; }
@@ -89,12 +89,8 @@
   .trow input { grid-column:1 / 3; width:100%; height:2.2em; touch-action:pan-y; accent-color:var(--ice); }
   button.ghost { background:rgba(255,255,255,.14); color:#fff; box-shadow:none; }
   /* typbalk: tekst intikken gebeurt bovenaan het scherm, zodat het toetsenbord van de iPhone niets belangrijks bedekt */
-  #typ { position:absolute; inset:0; z-index:40; background:rgba(15,23,34,.8); pointer-events:auto; }
-  #typ .tb { position:absolute; left:0; right:0; top:0; display:flex; align-items:center; justify-content:center; gap:.8em; padding:1em 2em; background:#0f1722; border-bottom:.15em solid rgba(255,255,255,.3); }
-  #typ label { font-size:1.4em; font-weight:900; white-space:nowrap; }
-  #typIn { font:inherit; font-size:1.6em; font-weight:800; padding:.3em .6em; border-radius:.5em; border:0; width:11em; color:#16202e; -webkit-user-select:text; user-select:text; touch-action:manipulation; }
-  #typIn.code { letter-spacing:.08em; text-transform:uppercase; }
-  #typ button { font-size:1.4em; margin:0; padding:.35em 1.2em; }
+  #typIn { flex:1 1 8em; min-width:0; box-sizing:border-box; font:inherit; font-size:max(1.8em, 16px); font-weight:800; padding:.6em .7em; border-radius:.6em; border:.12em solid var(--lijn); color:#16202e; background:#fff; -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; touch-action:manipulation; }
+  #typIn.code { letter-spacing:.08em; text-transform:uppercase; } #typIn.code::placeholder { letter-spacing:0; text-transform:none; }
   .favs { display:grid; grid-template-columns:repeat(auto-fill, minmax(13em, 1fr)); gap:.8em; }
   .foot { position:absolute; bottom:1.6em; width:11.5em; height:11.5em; border-radius:50%; display:grid; place-items:center; text-align:center; background:rgba(18,28,44,.42); border:.3em solid rgba(255,255,255,.85); font-weight:900; }
   .foot.l { left:2em; } .foot.r { right:2em; }
@@ -482,7 +478,7 @@
   #endScr.uit h2 { font-size:7em; } #endScr.uit h2.lang { font-size:4.2em; } #endScr.uit #resTime, #endScr.uit #resRec, #endScr.uit #resPts, #endScr.uit #resStats { display:none; }
 
   /* pauze */
-  .pop { position:absolute; inset:0; z-index:20; display:grid; place-items:center; padding:1em; background:rgba(14,26,50,.55); } #typ { z-index:40; }
+  .pop { position:absolute; inset:0; z-index:20; display:grid; place-items:center; padding:1em; background:rgba(14,26,50,.55); } #typ { z-index:40; place-items:start center; padding:calc(1.2em + env(safe-area-inset-top)) calc(1em + env(safe-area-inset-right)) 1em calc(1em + env(safe-area-inset-left)); } #typ .in { display:flex; flex-direction:column; gap:1em; } #typ .rijT { display:flex; gap:.8em; } #typ .rijT button { flex:none; margin:0; font-size:1.8em; min-height:44px; padding:.3em 1em; } #typUit { margin:0; font-size:1.6em; font-weight:800; text-align:center; } #typPlak { margin:0; font-size:2.2em; }
   .rust { width:min(30em, 90%); text-align:center; } .rust h2 { margin:0; font-size:6em; line-height:1; transform:rotate(-3deg); } #psNote { margin:.5em 0 1.6em; font-size:1.35em; font-weight:800; text-shadow:0 .1em .3em rgba(10,20,40,.8); } .rust .groot { width:100%; } .rust .rond { display:flex; justify-content:center; gap:1.4em; margin-top:1.8em; } .rust .rond .ico { font-size:1.15em; }
   #psVrij { display:grid; gap:.4em; margin:0 0 1.2em; text-align:left; } #psVrij div { display:flex; align-items:center; gap:.6em; padding:.4em .8em; border-radius:.7em; background:var(--nacht); font-weight:800; font-size:1.25em; } #psVrij div span { flex:1; } #psVrij div.on { background:var(--groen); }
 
@@ -591,7 +587,7 @@
   <div class="pop ui hide" id="daagPop"><div class="blad"><header><h3>Daag iemand uit</h3><button class="sluit ico" aria-label="Sluiten" id="daagOk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="in"><div id="daagLijst"></div><button id="daagRace" class="breed"></button></div></div></div>
   <div class="pop ui hide" id="roomPop"><div class="blad"><header><h3>Kamers</h3><button class="sluit ico" aria-label="Sluiten" id="roomClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="in"><div class="favs" id="favs"></div><p id="favHint"></p><div class="btns"><button id="newRoom">NIEUWE KAMER</button><button id="codeGo" class="ghost">CODE</button><button id="favEdit" class="ghost">AANPASSEN</button></div></div></div></div>
   <div class="pop ui hide" id="setPop"><div class="blad"><header><h3>Instellingen</h3><button class="sluit ico" aria-label="Sluiten" id="setOk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="in"><div id="settings" class="hide"></div><button id="helpBtn" class="ghost breed">ZO SPEEL JE</button><p id="verTxt"></p></div></div></div>
-    <div id="typ" class="hide"><div class="tb"><label id="typLbl" for="typIn"></label><input id="typIn" maxlength="16" autocomplete="off" spellcheck="false"><button id="typOk">OK</button><button id="typX" class="ghost">TERUG</button></div></div>
+    <div class="pop ui hide" id="typ"><div class="blad"><header><h3 id="typLbl"></h3><button class="sluit ico" aria-label="Sluiten" id="typX"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="in"><p id="typUit"></p><button id="typPlak">PLAKKEN</button><div class="rijT"><input id="typIn" aria-labelledby="typLbl" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false"><button id="typOk">OK</button></div></div></div></div>
   <div class="screen hide ui" id="endScr">
     <div class="eKop"><span class="doek" id="eDoek"></span><h2 id="resPlace">FINISH!</h2><div id="resTime"></div><p id="resRec"></p></div>
     <div class="eMid">

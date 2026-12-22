@@ -42,7 +42,7 @@ await p.click('#mL'); await past('spoor', '#spoorPop'); await p.click('#spoorOk'
 await p.click('#mModi [data-m=feest]'); await past('FEEST', '#startScr'); await wacht(() => !window.__game.bouwt && window.__game.W.arena);
 await p.click('#mModi [data-m=samen]'); await past('SAMEN', '#startScr'); ok(await p.evaluate(() => !window.__game.ONLINE), 'samen: niet vanzelf in een kamer');
 await p.click('#shDaag'); await past('daag uit', '#daagPop'); await p.click('#daagOk'); await p.click('#shKamer'); await past('kamers', '#roomPop'); await p.click('#roomClose');
-await p.click('#shPlak'); ok(await wacht(() => !document.getElementById('typ').classList.contains('hide')), 'plak een link: zelf plakken als de browser het klembord niet geeft'); await p.click('#typX');
+await p.click('#shPlak'); ok(await wacht(() => !document.getElementById('typ').classList.contains('hide')), 'plak een link: zelf plakken als de browser het klembord niet geeft'); await past('plakvenster', '#typ'); await p.click('#typX');
 await p.click('#mModi [data-m=race]'); await p.evaluate(() => { document.querySelector('#mStrook [data-i="1"]').click(); }); ok(await wacht(() => window.__game.keuze.race === 'flachau'), 'een beeldje in de strook kiest die piste');
 ok(await p.evaluate(() => window.zelfde === 1), 'de pagina is nooit herladen'); ok(!fouten.length, 'geen fouten op de pagina ' + fouten.join(' | '));
 await b.close(); srv.close(); console.log(fout ? fout + ' FOUT' : 'alles ok'); process.exit(fout ? 1 : 0);

@@ -17,7 +17,7 @@ import { createInput } from './input.js';
 import { createHud, fmtTime } from './hud.js';
 import { createCoach } from './coach.js';
 import { createMenu } from './menu.js';
-import { createSpook, trackKey, bewaard, regelsOk } from './spook.js';
+import { createSpook, trackKey, bewaard, ritOk } from './spook.js';
 import * as DU from './duels.js';
 import { createPrijzen } from './prijzen.js';
 import { hapticOut, createHaptics } from './haptics.js';
@@ -96,12 +96,11 @@ const duelPaint = () => { const e = $('eersteDuel'); e.classList.toggle('hide', 
 // Rankings (20 dec): per piste de beste tijd van elk toestel, met de rit erbij (sleddor-worker, /api/sbord/). Een rij aantikken = tegen die rit rijden.
 const RANK_API = Q.get('rankapi') || 'https://sleddor.andy-636.workers.dev/api/sbord/';
 const DEV = (() => { let d = ''; try { d = localStorage.getItem('sleerace.dev') || ''; } catch (e) { /* geen opslag */ } if (!/^[a-f0-9]{20}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('sleerace.dev', d); } catch (e) { /* geen opslag */ } } return d; })();
-const VERNIEUWD = t('Deze piste is vernieuwd. Rij een nieuwe tijd!');   // een uitdaging van vóór een wijziging aan de piste past niet meer
 // tegen een rit rijden: de juiste piste klaarzetten en de rit laten meerijden. d = { p, naam, t, g }
 async function duelStart(d, k, meteen) {
   if (!(await naarWereld(d.p))) return;
   if (!k) { keuze.race = d.p; store('sleerace.race', d.p); } hubSet(k ? 'samen' : 'race');
-  if (!spook || !spook.setDuel(d.g)) { if (k) { DU.weg(k); duelsUi(); } meldMenu(VERNIEUWD); return; }
+  if (!spook || !spook.setDuel(d.g)) { nietDaar(); return; }
   DUEL = { naam: String(d.naam).slice(0, 16), t: d.t, p: d.p, k: k || '' }; spook.racer.name = DUEL.naam; duelPaint();
   if (state === 'menu') { if (meteen) start(); else eerst(true); }   // een link opent op één grote knop
 }
@@ -112,8 +111,7 @@ function meldMenu(txt, goed) { const e = $('mMeld'); clearTimeout(meldT); e.text
 // een uitdaging openen, uit een link of uit de lijst bij SAMEN. Ze blijft in die lijst staan tot jij of de ander ze weghaalt (duels.js)
 async function duelOpen(id, meteen, link) {
   let d; try { d = await haal(DUEL_API + id); } catch (e) { nietDaar(); return; }
-  if (!TRACKS[d.p]) { nietDaar(); return; }
-  if (!regelsOk(d.g)) { hubSet('race'); meldMenu(VERNIEUWD); return; }
+  if (!TRACKS[d.p] || !ritOk(d.g)) { nietDaar(); return; }
   const b = bewaard(d.p), naam = String(d.naam).slice(0, 16), e = link ? DU.ontvang({ id, p: d.p, naam, t: d.t, op: d.op }, b && b.t, true) : DU.alle().find((x) => x.hunId === id);
   if (link && !e) { hubSet('samen'); meldMenu(t('Dit is je eigen uitdaging'), true); return; }
   if (e && DU.beurt(e) === 'stuur') meld(e.k);
@@ -159,7 +157,6 @@ async function duelShare(b, p, k, terug) {
   const o = bewaard(p); if (!o || b.disabled) return; const e = k ? DU.zoek(k) : null;
   const zeg = (x, ms = 1800) => { b.textContent = x; b.disabled = false; if (ms) setTimeout(terug, ms); };
   b.disabled = true; b.textContent = t('Even geduld…'); let id;
-  if (p !== PISTE && trackKey(buildWorld(p)) !== o.k) { zeg(t('RIJ OPNIEUW')); return; }   // de piste is intussen veranderd
   try { const j = await ritId(p, o, e && e.hunId); id = j.id; DU.verstuurd(k, p, id, o.t, !!j.op); } catch (x) { zeg(t('NIET GELUKT')); return; }
   const root = location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://tjoetor.github.io/sleddor/sleerace/', text = duelTekst(e, p, o.t) + ' ' + root + '?p=' + p + '&duel=' + id + ' ';
   const klaar = () => { DU.verstuurd(k, p, id, o.t, true); duelsUi(); };
@@ -178,7 +175,7 @@ function duelsUi() {   // de lijst, en het getal op de knop SAMEN
 $('shLijst').addEventListener('click', (ev) => {
   const c = ev.target.closest('.du'), b = ev.target.closest('button'), d = c && DU.zoek(c.dataset.k); if (!d || !b) return;
   if (b.classList.contains('duX')) { if (c.classList.contains('zeker')) { DU.weg(d.k); duelsUi(); } else { c.classList.add('zeker'); setTimeout(() => c.classList.remove('zeker'), 2500); } return; }   // tweede tik haalt weg
-  if (DU.beurt(d) === 'race') duelOpen(d.hunId, true); else duelShare(b, d.p, d.tegen ? d.k : '', duelsUi);
+  if (DU.beurt(d) === 'race' || (d.hunId && !bewaard(d.p))) duelOpen(d.hunId, true); else duelShare(b, d.p, d.tegen ? d.k : '', duelsUi);
 });
 // iemand uitdagen: kies een van je eigen tijden, of rij eerst een andere piste
 function daagPop() {
@@ -191,10 +188,27 @@ $('daagLijst').addEventListener('click', (ev) => { const b = ev.target.closest('
 $('daagRace').addEventListener('click', () => { $('daagPop').classList.add('hide'); hubSet('race'); });
 $('shKamer').addEventListener('click', () => roomPop(true));
 // Een WhatsApp-link opent op iPhone altijd in de browser, ook als je via het icoon op het beginscherm speelt. Kopieer het bericht, en plak het hier.
-const linkUit = (txt) => { const d = /[?&]duel=([a-z0-9]{8})\b/.exec(txt || ''), k = /[?&]k=([A-Za-z0-9]{3,16})\b/.exec(txt || ''); if (d) duelOpen(d[1], false, true); else if (k) goRoom(k[1]); return !!(d || k); };
-$('shPlak').addEventListener('click', async () => {
-  let x = ''; try { x = await navigator.clipboard.readText(); } catch (e) { /* niet toegelaten: dan zelf plakken */ }
-  if (!linkUit(x)) ask(t('Plak de link van je vriend'), '', '', false, (v) => { if (!linkUit(v)) nietDaar(); }, 600);
+const linkUit = (txt) => { const d = /[?&;]duel=([a-z0-9]{8})\b/.exec(txt || ''), k = /[?&;]k=([A-Za-z0-9]{3,16})\b/.exec(txt || ''); if (d) duelOpen(d[1], false, true); else if (k) goRoom(k[1]); return !!(d || k); };
+// Wat er gekopieerd is. "Kopieer link" op iPhone geeft soms alleen een adres (text/uri-list), en dat ziet readText niet. null = niet toegelaten.
+async function klembord() {
+  const c = navigator.clipboard; if (!c) return null; let x = '';
+  try {
+    if (!c.read) return await c.readText();
+    for (const i of await c.read()) for (const s of ['text/plain', 'text/uri-list', 'text/html']) if (i.types.includes(s)) x += ' ' + await (await i.getType(s)).text();
+    return x;
+  } catch (e) { return null; }
+}
+// PLAK EEN LINK: eerst rechtstreeks (iPhone vraagt dan zelf "Plak"); lukt dat niet, dan een venster met een knop PLAKKEN en een veld
+async function plak() {
+  const x = await klembord(); if (linkUit(x)) { typClose(); return; }
+  const uitleg = x && x.trim() ? t('Dat was geen link van Sleddor. Kopieer het bericht van je vriend en tik op PLAKKEN.') : t('Kopieer het bericht van je vriend en tik op PLAKKEN.');
+  if (!$('typ').classList.contains('hide')) $('typUit').textContent = uitleg;
+  else ask(t('Plak een link'), t('of plak hier'), '', false, linkUit, 600, uitleg);
+}
+$('shPlak').addEventListener('click', plak); $('typPlak').addEventListener('click', plak);
+$('typIn').addEventListener('paste', (e) => {   // in het veld geplakt: een goede link opent meteen, zonder OK
+  const c = e.clipboardData; if (!typLink || !c) return;
+  if (linkUit([c.getData('text/plain'), c.getData('text/uri-list')].join(' '))) { e.preventDefault(); typClose(); }
 });
 let spookEnd = null, autoRace = false, autoZelf = false;   // autoZelf: alleen voor de testen (setAuto(true, true)): de automaat stuurt, maar de rit telt als een eigen rit
 const spookTxt = (d) => { const a = Math.round(Math.abs(d) * 10) / 10; return (a === 0 ? '' : d < 0 ? '−' : '+') + dec(a) + ' s'; };
@@ -928,14 +942,20 @@ function roomPop(on) {
 $('favEdit').addEventListener('click', () => { favEditing = !favEditing; roomPop(true); });
 $('roomClose').addEventListener('click', () => { favEditing = false; roomPop(false); });
 $('codeGo').addEventListener('click', () => ask(t('Kamercode'), t('bv. SNEEUW'), '', true, goRoom));
-// Tekst intikken (code, naam van een kamer) gebeurt in een balk bovenaan: het toetsenbord van de iPhone bedekt de onderste helft.
-let typDone = null;
-function ask(label, hint, val, code, done, lang = 16) {
-  const t = $('typIn'); t.maxLength = lang; $('typLbl').textContent = label; t.placeholder = hint; t.value = val; t.classList.toggle('code', code);
-  t.setAttribute('autocapitalize', code ? 'characters' : 'words'); typDone = done; $('typ').classList.remove('hide'); t.focus();
+// Tekst intikken (code, naam van een kamer, link) gebeurt in een venster bovenaan: het toetsenbord van de iPhone bedekt de onderste helft.
+// uitleg = het venster van PLAK EEN LINK, met een knop en zonder meteen het toetsenbord.
+let typDone = null, typLink = false;
+function ask(label, hint, val, code, done, lang = 16, uitleg = '') {
+  const i = $('typIn'); i.maxLength = lang; $('typLbl').textContent = label; i.placeholder = hint; i.value = val; i.classList.toggle('code', code); typLink = !!uitleg;
+  $('typUit').textContent = uitleg; $('typUit').classList.toggle('hide', !uitleg); $('typPlak').classList.toggle('hide', !uitleg);
+  i.setAttribute('autocapitalize', code ? 'characters' : uitleg ? 'none' : 'words'); typDone = done; $('typ').classList.remove('hide'); if (!uitleg) i.focus();
 }
 const typClose = () => { $('typ').classList.add('hide'); $('typIn').blur(); typDone = null; window.scrollTo(0, 0); };
-const typOk = () => { const v = $('typIn').value.trim().slice(0, $('typIn').maxLength), d = typDone; if (!v) return; typClose(); if (d) d(v); };
+const typOk = () => {
+  const v = $('typIn').value.trim().slice(0, $('typIn').maxLength), d = typDone; if (!v) return;
+  if (typLink) { if (d && d(v)) typClose(); else $('typUit').textContent = t('Dat was geen link van Sleddor. Kopieer het bericht van je vriend en tik op PLAKKEN.'); return; }
+  typClose(); if (d) d(v);
+};
 $('typOk').addEventListener('click', typOk); $('typX').addEventListener('click', typClose);
 $('typIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') typOk(); });
 $('newRoom').addEventListener('click', () => goRoom((Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase()));

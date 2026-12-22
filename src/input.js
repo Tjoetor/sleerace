@@ -22,7 +22,7 @@ export function createInput(stage) {
     for (const side of ptr.values()) { if (side === 'l') l = true; else r = true; }
     feet.l = l; feet.r = r;
   };
-  const isUi = (e) => !!(e.target && e.target.closest && e.target.closest('button, .ui'));
+  const isUi = (e) => !!(e.target && e.target.closest && e.target.closest('button, input, .ui'));
   stage.addEventListener('pointerdown', (e) => {
     if (isUi(e)) return;
     const b = stage.getBoundingClientRect();
@@ -39,7 +39,7 @@ export function createInput(stage) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
   // geen scrollen, zoomen, selecteren of contextmenu tijdens het spelen
   for (const ev of ['touchstart', 'touchmove', 'touchend']) stage.addEventListener(ev, (e) => { if (!isUi(e)) e.preventDefault(); }, { passive: false });
-  for (const ev of ['gesturestart', 'gesturechange', 'contextmenu', 'selectstart', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault());
+  for (const ev of ['gesturestart', 'gesturechange', 'contextmenu', 'selectstart', 'dblclick']) document.addEventListener(ev, (e) => { if (!(e.target && e.target.closest && e.target.closest('input'))) e.preventDefault(); });   // in een tekstveld moet lang drukken en plakken blijven werken
   const key = (down) => (e) => {
     if (e.target && e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
