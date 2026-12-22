@@ -1,0 +1,47 @@
+// Twee kopieën van dezelfde speler samenvoegen (22 dec 2026). Andy: "En ik heb weer mijn mannetje moeten aanpassen."
+// Op iPhone bewaren het icoon op het beginscherm en de browser (waar een WhatsApp-link opent) hun gegevens elk apart. Met een account komen ze samen,
+// maar tot nu toe overschreef het toestel dat het laatst openging gewoon alles. Nu: per sleutel de nieuwste, en wat je verdiende telt van beide kanten.
+//   a = dit toestel, b = de server, elk { sleutel: tekst }. 'sleerace.tijden' = { sleutel: wanneer laatst veranderd }, ook voor wat gewist werd.
+//   serverNieuwer: de server kreeg intussen iets van een ander toestel; bij gelijke (of onbekende) tijd wint dan de server.
+export const TIJDEN = 'sleerace.tijden', DUELS = 'sleerace.duels';
+const json = (s) => { try { return JSON.parse(s); } catch (e) { return undefined; } };
+const obj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const perStuk = (f) => (a, b) => { const o = { ...a }; for (const k in b) o[k] = k in o ? f(o[k], b[k]) : b[k]; return o; };
+const max = (x, y) => (typeof x === 'number' && typeof y === 'number' ? Math.max(x, y) : x), min = (x, y) => (typeof x === 'number' && typeof y === 'number' ? Math.min(x, y) : x);
+const uniek = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])])];
+// de lopende uitdagingen: één per vriend en piste, de nieuwste stand telt
+export function duelsSamen(a, b) {
+  const m = new Map(); for (const d of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) { if (!d || !d.k) continue; const o = m.get(d.k); if (!o || (d.at || 0) > (o.at || 0)) m.set(d.k, d); }
+  return [...m.values()].sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 20);
+}
+const WINST = {   // wat je verdiende gaat nooit verloren
+  'sleerace.records2': perStuk(min), 'sleerace.bekers': perStuk(min), 'sleerace.gereden': perStuk(max), 'sleerace.coach': perStuk(max),
+  'sleerace.kristal': perStuk((x, y) => x | y), 'sleerace.doelen': perStuk((x, y) => (Array.isArray(x) && Array.isArray(y) ? x.map((v, i) => v || y[i] || 0) : x)),
+  'sleerace.prijzen': (a, b) => ({ won: { ...(b.won || {}), ...(a.won || {}) }, n: perStuk(max)(a.n || {}, b.n || {}), p: uniek(a.p, b.p) }),
+};
+const GETAL = new Set(['sleerace.medaille', 'sleerace.trickrecord']);
+
+export function voegSamen(a, b, serverNieuwer) {
+  const ta = json(a[TIJDEN]) || {}, tb = json(b[TIJDEN]) || {}, uit = {}, tijd = {};
+  const regels = (a['sleerace.openingen'] || '') === (b['sleerace.openingen'] || '');   // tijden van vóór de nieuwe openingen niet terughalen
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b), ...Object.keys(ta), ...Object.keys(tb)])) {
+    if (k === TIJDEN) continue;
+    const x = ta[k] || 0, y = tb[k] || 0, va = a[k], vb = b[k]; if (x || y) tijd[k] = Math.max(x, y);
+    let v = x > y ? va : y > x ? vb : va === undefined ? vb : vb === undefined ? va : serverNieuwer ? vb : va;
+    if (va !== undefined && vb !== undefined && va !== vb) {
+      const ja = json(va), jb = json(vb);
+      if (k === 'sleerace.records2' && !regels) v = a['sleerace.openingen'] ? va : vb;
+      else if (WINST[k] && obj(ja) && obj(jb)) v = JSON.stringify(WINST[k](ja, jb));
+      else if (GETAL.has(k)) v = String(Math.max(Number(va) || 0, Number(vb) || 0));
+      else if (k === DUELS) v = JSON.stringify(duelsSamen(ja, jb));
+      else if (k === 'sleerace.dev') v = vb;   // één speler = één rij in de ranking
+      else if (k.startsWith('sleerace.winkel.') && obj(ja) && obj(jb) && (ja.t || 0) !== (jb.t || 0)) v = (ja.t || 0) > (jb.t || 0) ? va : vb;   // wie het meest verdiende, heeft de juiste winkel (zoals newest in shop.js)
+    }
+    if (v !== undefined) uit[k] = v;
+  }
+  if (Object.keys(tijd).length) uit[TIJDEN] = JSON.stringify(tijd);
+  return uit;
+}
+// zijn twee kopieën inhoudelijk gelijk? (de volgorde binnen een samengevoegde lijst telt niet)
+const norm = (s) => { const o = json(s); return obj(o) ? JSON.stringify(Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]))) : s; };
+export const verschil = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k] && (a[k] === undefined || b[k] === undefined || norm(a[k]) !== norm(b[k])));

@@ -2,11 +2,14 @@
 // Je staat gewoon op de berg, aan de start. Vegen = een andere piste, onderaan kies je wat je doet, en er is één grote knop.
 // Een andere piste schuift binnen als beeld (assets/start/<piste>-p.webp staand, -l.webp liggend: dezelfde camera als aan de echte start, tools3d/startbeeld.mjs).
 // Achter dat beeld bouwt main.js de echte wereld (wissel) en dan vloeit het beeld erin over: geen laadscherm, geen herladen.
-//   data(modus)  -> { n, i, stuk(k) } ; stuk = { wereld: [id, vr], naam, doek, kleur, rij, zin, dicht, go, goUit, links, rechts }
+// Vegen moet je zíén (22 dec, Andy: "onduidelijk dat je moet swipen"): onder de naam een strook met alle pistes, ronde pijlen, en zolang je nog nooit
+// veegde schuift de volgende piste even een stukje in beeld.
+//   data(modus)  -> { n, i, tegel(k): [piste, dicht, nieuwe berg], stuk(k) } ; stuk = { wereld: [id, vr], naam, doek, kleur, rij, zin, dicht, go, goUit, links, rechts }
 //   kies(modus, k) = de speler koos dit; vast() = true: vegen kan nu niet (een ander kiest de piste)
+const SLOT = '<svg viewBox="0 0 24 24" class="slot" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
 export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wereld }) {
-  const el = $('startScr'), kop = $('mKop'), doos = $('beeld'), cv = $('c'), dock = $('mModi');
-  let mode = '', k = 0, n = 0, lagen = [...doos.children], nu = null, wacht = 0, sleep = null, stil = false;   // nu = het beeld dat er staat ('' of een piste), null = de echte wereld
+  const el = $('startScr'), kop = $('mKop'), doos = $('beeld'), cv = $('c'), dock = $('mModi'), rij = $('mStrook');
+  let mode = '', k = 0, n = 0, lagen = [...doos.children], nu = null, wacht = 0, sleep = null, stil = false, strook = '', hintT = 0, hints = 0;   // nu = het beeld dat er staat ('' of een piste), null = de echte wereld
   const plaatjes = new Map(), url = (id) => basis + 'start/' + id + (stage.classList.contains('staand') ? '-p' : '-l') + '.webp';
   const laad = (id) => { const u = url(id); let p = plaatjes.get(u); if (!p) { const im = new Image(); im.src = u; p = (im.decode ? im.decode() : new Promise((ok) => { im.onload = ok; })).catch(() => {}); plaatjes.set(u, p); } return p; };
   const zetX = (e, x, tijd) => { e.style.transition = tijd ? `transform ${tijd}ms cubic-bezier(.22,.8,.3,1)` : 'none'; e.style.transform = x ? `translate3d(${x}%,0,0)` : ''; };
@@ -37,11 +40,12 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
   function teken(ri = null) {
     const d = data(mode); n = d.n; k = d.i; const q = d.stuk(k);
     el.dataset.m = mode; kopTeken(q, ri);
-    el.classList.toggle('dicht', !!q.dicht); doos.classList.toggle('dicht', !!q.dicht);
-    $('go').innerHTML = q.dicht ? '<svg viewBox="0 0 24 24" class="slot"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>' : q.go; $('go').disabled = !!q.dicht || !!q.goUit;
+    el.classList.toggle('hub', !!q.hub); el.classList.toggle('dicht', !!q.dicht); doos.classList.toggle('dicht', !!q.dicht);
+    $('go').innerHTML = q.dicht ? SLOT : q.go; $('go').disabled = !!q.dicht || !!q.goUit;
     knop($('mL'), q.links); knop($('mR'), q.rechts);
     const pijl = !vast() && n > 1; $('mVor').classList.toggle('hide', !pijl); $('mVol').classList.toggle('hide', !pijl);
-    $('mDots').innerHTML = pijl && n <= 20 ? Array.from({ length: n }, (_, i) => `<i class="${i === k ? 'on' : ''}${d.stip ? ' ' + d.stip(i) : ''}"></i>`).join('') : '';
+rij.classList.toggle('hide', !pijl); if (pijl) strookTeken(d, ri);
+    clearTimeout(hintT); if (pijl && !q.dicht && !geveegd() && hints < 3) hintT = setTimeout(hint, 1600);
     for (const b of dock.children) b.classList.toggle('on', b.dataset.m === mode);
     // welke wereld hoort hierbij? Staat die er al, dan is er niets te doen; anders het beeld nu en de bouw zodra je even stilstaat
     const [id, vr] = q.wereld; clearTimeout(wacht);
@@ -49,7 +53,23 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
     else { if (id !== nu && !(nu === null && wereld.nu() === id)) beeld(id, ri || 0); if (!stil) wacht = setTimeout(() => wereld.wissel(id, vr), ri ? 700 : 260); }
     for (const x of [1, -1]) if (n > 1 && !vast()) laad(d.stuk((k + x + n) % n).wereld[0]);
   }
-  function ga(ri) { if (vast() || n < 2) return; const naar = (k + ri + n) % n; kies(mode, naar); teken(ri); }
+  // de strook: elke piste een beeldje, de gekozen piste in het midden. Tikken kiest, de strook zelf schuift met je vinger
+  function strookTeken(d, ri) {
+    const l = Array.from({ length: n }, (_, i) => d.tegel(i)), wie = mode + l.map((x) => x[0]).join();
+    if (wie !== strook) { strook = wie; ri = null; rij.innerHTML = l.map(([id, , berg], i) => `<button data-i="${i}" class="${berg ? 'berg' : ''}" style="background-image:url(${basis}start/${id}-k.webp)" aria-label="${d.stuk(i).naam}">${SLOT}</button>`).join(''); }
+    l.forEach((x, i) => { const b = rij.children[i]; b.classList.toggle('on', i === k); b.classList.toggle('dicht', !!x[1]); });
+    const b = rij.children[k]; rij.scrollTo({ left: b.offsetLeft - (rij.clientWidth - b.offsetWidth) / 2, behavior: ri == null ? 'auto' : 'smooth' });
+  }
+  rij.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'), i = b ? +b.dataset.i : k; if (i === k) return; const ri = i > k ? 1 : -1; kies(mode, i); teken(ri); });
+  const geveegd = () => { try { return !!localStorage.getItem('sleerace.geveegd'); } catch (e) { return true; } };
+  // nog nooit geveegd: de volgende piste schuift even een stukje binnen en gaat weer weg
+  async function hint() {
+    if (el.classList.contains('hide') || sleep || vast() || n < 2) return; const hierK = k, d = data(mode), id = d.stuk((k + 1) % n).wereld[0]; await laad(id);
+    if (sleep || k !== hierK || el.classList.contains('hide')) return; hints++;
+    const hier = nu === null ? cv : lagen[0], buur = lagen[1]; vul(buur, id); buur.style.opacity = 1; buur.style.zIndex = 3; zetX(buur, 100); buur.getBoundingClientRect(); zetX(hier, -20, 480); zetX(buur, 80, 480);
+    setTimeout(() => { if (!sleep && k === hierK && buur === lagen[1]) terug(1, 420); hintT = setTimeout(hint, 5000); }, 760);
+  }
+  function ga(ri) { if (vast() || n < 2) return; const naar = (k + ri + n) % n; try { localStorage.setItem('sleerace.geveegd', '1'); } catch (e) { /* geen opslag */ } kies(mode, naar); teken(ri); }
   $('mVor').addEventListener('click', () => ga(-1)); $('mVol').addEventListener('click', () => ga(1));
 
   // vegen: het beeld volgt je vinger, de volgende piste hangt er al naast

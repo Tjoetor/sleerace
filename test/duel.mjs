@@ -1,0 +1,69 @@
+// Iemand uitdagen en je account, met de echte server-code op dit toestel (22 dec). Twee vrienden en één tweede toestel:
+//   Andy stuurt zijn tijd, Lars opent de link en is sneller, Andy ziet dat vanzelf bij SAMEN en rijdt terug. En: het mannetje van Andy is op zijn tweede toestel hetzelfde.
+//   node build3d.mjs && node test/duel.mjs [duel|account]     (zonder woord: allebei; sleddor-dev staat naast deze map, met `node build.mjs` gedraaid; anders WORKER=<map>)
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+import { readFileSync, existsSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../docs', import.meta.url).pathname, worker = process.env.WORKER || new URL('../../sleddor-dev', import.meta.url).pathname;
+const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' }, WP = 8700 + (process.pid % 90);
+const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; if (p.includes('..') || !existsSync(root + p)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[p.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(root + p)); }).listen(0);
+const api = spawn(process.execPath, [worker + '/tests/local.mjs', String(WP)], { stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise((ok) => api.stdout.once('data', ok)); process.on('exit', () => api.kill());
+const deel = process.argv[2] || 'duel account';
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let fout = 0; const ok = (v, wat) => { console.log(v ? 'ok   ' : 'FOUT ', wat); if (!v) fout++; }, fouten = [], FOTO = process.env.FOTO;
+const extra = `duelapi=${encodeURIComponent(`http://localhost:${WP}/api/duel/`)}&kontoapi=${encodeURIComponent(`http://localhost:${WP}/api/acc/`)}&kw=0`, basis = `http://localhost:${srv.address().port}/`;
+async function toestel(wie, q, ls) {
+  const c = await b.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, deviceScaleFactor: FOTO ? 1 : 0.4, locale: 'nl-BE', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  await c.route(/workers\.dev|supabase/, (r) => r.abort()); await c.routeWebSocket(/supabase|workers/, () => {});
+  await c.addInitScript((l) => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false }); for (const k in l) if (localStorage.getItem(k) == null && !localStorage.getItem('gezet')) localStorage.setItem(k, l[k]); localStorage.setItem('gezet', '1');
+    window.gedeeld = []; navigator.share = async (d) => { window.gedeeld.push(d.text); }; const o = requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => setTimeout(() => o(f), window.rust ? 1500 : 110);
+  }, ls);
+  const p = await c.newPage(); p.on('pageerror', (e) => fouten.push(wie + ': ' + e.message)); await p.goto(basis + '?' + extra + '&' + q);
+  await p.waitForFunction(() => window.__game && !document.getElementById('splash'), null, { timeout: 45000 }); return p;
+}
+const wacht = (p, f, arg, t = 12000) => p.waitForFunction(f, arg, { timeout: t }).then(() => true, () => false), foto = async (p, n) => { if (FOTO) { await p.waitForTimeout(500); await p.screenshot({ path: `${FOTO}/duel-${n}.png` }); } };
+// een korte rit: n stappen rijden en dan vlak voor de finish gezet
+const rit = async (p, n) => { await wacht(p, () => __game.state !== 'menu' && !__game.bouwt, null, 25000); await p.evaluate((n) => { const g = __game; for (let i = 0; i < 95; i++) g.tick(1 / 30); for (let i = 0; i < n; i++) g.tick(1 / 30); g.player.mode = 'race'; g.player.path = 0; g.player.s = g.W.sFinish - 5; g.player.v = 25; for (let i = 0; i < 150; i++) g.tick(1 / 30); }, n);
+  await p.waitForFunction(() => { __game.tick(1 / 30); return !document.getElementById('endScr').classList.contains('hide'); }, null, { timeout: 20000 }); };
+const rust = (p, aan) => p.evaluate((v) => { window.rust = v; }, aan);   // een toestel dat even niet kijkt, tekent bijna niet (vier werelden op één processor)
+const terug = (p) => p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });   // de app komt weer in beeld
+const kaart = (p) => p.evaluate(() => [...document.querySelectorAll('.du')].map((e) => [e.className.replace('du ', ''), e.querySelector('.duN').textContent, ...[...e.querySelectorAll('.duV span')].map((x) => x.textContent)].join('|')));
+const oud = { 'sleerace.uitleg': '1', 'sleerace.coach': '{"n":5}', 'sleerace.openingen': '1', 'sleerace.gereden': '{"boost":1}', 'sleerace.look': '{"jas":"#2f7de1","muts":"#ffc928"}' };
+
+const a = await toestel('Andy', 'p=boost', { ...oud, 'sleerace.naam': 'Andy', 'sleerace.kamer': 'GEZINTEST', 'sleerace.kamers': '[{"naam":"Gezin","code":"GEZINTEST"}]' });
+if (deel.includes('duel')) {
+await a.click('#mModi [data-m=samen]'); ok(await a.evaluate(() => !__game.ONLINE && document.getElementById('startScr').classList.contains('hub')), 'SAMEN: geen kamer tot je er een kiest'); await foto(a, '1-leeg');
+await a.click('#shDaag'); ok(await a.isVisible('#daagLijst .leeg'), 'nog geen eigen tijd: eerst een race'); await a.click('#daagRace');
+await a.click('#go'); await rit(a, 210); await a.click('#menu'); await a.click('#mModi [data-m=samen]'); await a.click('#shDaag'); await foto(a, '2-daag');
+await a.click('.dg[data-p=boost] i'); ok(await wacht(a, () => window.gedeeld.length === 1), 'tijd gedeeld'); await a.click('#daagOk');
+const link = await a.evaluate(() => window.gedeeld[0]), id = (/duel=([a-z0-9]{8})/.exec(link) || [])[1]; ok(/Versla mij! http.*p=boost&duel=/.test(link), 'de link staat in de tekst: ' + link);
+ok((await kaart(a)).join() === 'wacht|Blauwe Boostbaan|Jij|?', 'staat in de lijst, wacht op antwoord');
+
+await rust(a, 1); const l = await toestel('Lars', 'p=boost&duel=' + id, {}); ok(await wacht(l, () => /RACE TEGEN ANDY/.test(document.getElementById('eersteGo').textContent)), 'Lars: de link opent op RACE TEGEN ANDY');
+ok(await l.isVisible('#eersteApp'), 'in de browser op iPhone: uitleg voor wie via het icoon speelt'); await foto(l, '3-lars');
+await l.evaluate(() => localStorage.setItem('sleerace.naam', 'Lars')); await l.evaluate(() => document.getElementById('eersteGo').click()); await rit(l, 175); ok(/ANDY VERSLAGEN/.test(await l.innerText('#resRec')), 'Lars is sneller: ' + await l.innerText('#resRec'));
+ok(await wacht(l, () => /klaarT/.test(localStorage['sleerace.duels'])), 'zijn tijd gaat vanzelf naar Andy'); await l.click('#menu'); ok((await kaart(l)).join() === 'wacht|Blauwe Boostbaan|Jij|Andy', 'Lars terug in het menu: bij SAMEN, Andy is aan zet'); await foto(l, '4-lars-samen');
+
+await rust(l, 1); await rust(a, 0); await a.waitForTimeout(2500); await terug(a); ok(await wacht(a, () => document.querySelector('.du.race')), 'Andy ziet het antwoord zonder link'); ok((await kaart(a)).join() === 'race|Blauwe Boostbaan|Jij|Lars', 'kaart: ' + await kaart(a));
+ok(await a.innerText('#mModi [data-m=samen] em') === '1', 'een 1 op de knop SAMEN'); await foto(a, '5-aan-zet');
+await a.click('.du.race .duG'); await rit(a, 160); ok(/LARS VERSLAGEN/.test(await a.innerText('#resRec')) && await a.isVisible('#duelBtn'), 'Andy pakt Lars terug: ' + await a.innerText('#resRec')); await foto(a, '6-terug');
+await a.waitForTimeout(800); await a.click('#menu'); ok((await kaart(a)).join() === 'wacht|Blauwe Boostbaan|Jij|Lars', 'Lars is weer aan zet');
+await rust(l, 0); await terug(l); ok(await wacht(l, () => document.querySelector('.du.race')), 'Lars ziet dat ook vanzelf');
+await l.context().close();
+}
+if (deel.includes('account')) {
+await a.evaluate(() => localStorage.setItem('sleerace.duels', '[{"k":"boost:lars","p":"boost","tegen":"Lars","hunT":97,"hunId":"aaaaaaaa","mijn":[],"at":' + Date.now() + '}]'));
+
+// het account: hetzelfde mannetje op een tweede toestel, en omgekeerd, zonder dat het ene het andere overschrijft
+await a.click('#setBtn'); await a.click('#setPop .kRow button:last-child'); await a.fill('#kName', 'Andytest'); await a.fill('#kPw', 'sneeuw1'); await a.click('#acKonto .kGo'); ok(await wacht(a, () => /token/.test(localStorage['sleerace.konto'] || '') && document.getElementById('acct').classList.contains('hide')), 'account gemaakt');
+await rust(a, 1); const d = await toestel('browser', 'p=boost', {}); ok(await wacht(d, () => !document.getElementById('eerst').classList.contains('hide')), 'de browser kent je nog niet'); await d.click('#eersteIn'); await d.fill('#kName', 'Andytest'); await d.fill('#kPw', 'sneeuw1');
+await Promise.all([d.waitForEvent('load', { timeout: 20000 }), d.click('#acKonto .kGo')]); await d.waitForFunction(() => window.__game && !document.getElementById('splash'), null, { timeout: 45000 });
+const kleur = (p) => p.evaluate(() => __game.player.look && __game.player.look.jas); ok(await kleur(d) === '#2f7de1', 'ingelogd in de browser: zelfde mannetje'); ok((await kaart(d)).join().includes('Lars'), 'en de uitdaging met Lars staat er ook');
+await d.waitForTimeout(1200); await d.evaluate(() => localStorage.setItem('sleerace.look', JSON.stringify({ ...JSON.parse(localStorage['sleerace.look']), jas: '#23b26d' }))); await d.waitForTimeout(5000);
+await a.evaluate(() => localStorage.setItem('sleerace.kristal', '{"boost":3}')); await a.waitForTimeout(5000); ok(await kleur(a) === '#23b26d', 'jas in de browser veranderd: het icoon neemt ze over, ook als het zelf iets bewaarde');
+await terug(d); ok(await wacht(d, () => localStorage['sleerace.kristal'] === '{"boost":3}'), 'en de browser krijgt de kristallen van het icoon'); ok(await kleur(d) === '#23b26d', 'de nieuwe jas blijft');
+}
+ok(!fouten.length, 'geen fouten op de pagina ' + fouten.join(' | '));
+await b.close(); srv.close(); api.kill(); console.log(fout ? fout + ' FOUT' : 'alles ok'); process.exit(fout ? 1 : 0);

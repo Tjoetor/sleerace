@@ -19,6 +19,9 @@ export function trackKey(W) {
   for (const P of W.paths) { if (!P) continue; for (let i = 0; i < P.n; i += 5) h = (Math.imul(h, 31) + Math.round(P.x[i] * 10) * 7 + Math.round(P.z[i] * 10) * 13 + (P.y ? Math.round(P.y[i] * 10) : 0)) | 0; }
   return REGELS + (h >>> 0).toString(36) + '.' + Math.round(W.sFinish);
 }
+// je beste opgenomen rit op een piste, zonder de wereld te bouwen (voor de lijst van uitdagingen); null als die van oude spelregels is
+export const regelsOk = (o) => !!o && o.v === 1 && String(o.k).startsWith(REGELS) && o.n > 20;
+export function bewaard(id) { try { const o = JSON.parse(localStorage.getItem(KEY(id))); return regelsOk(o) ? o : null; } catch (e) { return null; } }
 // rijen gelijke getallen kort opschrijven: [v, -n] = v en dan nog n keer v (alleen voor getallen >= 0)
 export const rle = (a) => { const o = []; for (let i = 0; i < a.length;) { let j = i + 1; while (j < a.length && a[j] === a[i]) j++; o.push(a[i]); if (j - i > 1) o.push(-(j - i - 1)); i = j; } return o; };
 export const unrle = (a, n) => { const o = new Array(n).fill(0); let k = 0, last = 0; for (const x of a) { if (x < 0) { for (let m = 0; m < -x && k < n; m++) o[k++] = last; } else { last = x; if (k < n) o[k++] = x; } } return o; };

@@ -603,6 +603,12 @@ const EN = {
  "Massa": "Mass",
  "30 sleeën tegelijk de Blauwe Boostbaan af": "30 sleds down the Blue Boost Run at once",
  "30 sleeën, één trechter": "30 sleds, one funnel",
+ "Deze piste is vernieuwd. Rij een nieuwe tijd!": "This run was renewed. Set a new time!", "Dit is je eigen uitdaging": "This is your own challenge", "{0} WAS SNELLER!": "{0} WAS FASTER!", "RIJ OPNIEUW": "RIDE AGAIN", "{0} IS AAN ZET": "{0}'S TURN", "WACHT OP ANTWOORD": "WAITING FOR A REPLY", "STUUR": "SEND",
+ "Rij eerst een race. Daarna stuur je je tijd naar een vriend.": "Finish a race first. Then send your time to a friend.", "EERST EEN NIEUWE TIJD RIJDEN": "SET A NEW TIME FIRST", "NAAR DE RACE": "TO THE RACE",
+ "Plak de link van je vriend": "Paste your friend's link", "Ik speel via het icoon op mijn beginscherm": "I play from the icon on my home screen",
+ "Link gekopieerd. Open Sleddor via je icoon, ga naar SAMEN en tik op PLAK EEN LINK.": "Link copied. Open Sleddor from your icon, go to TOGETHER and tap PASTE A LINK.",
+ "Kopieer de link in WhatsApp, open Sleddor via je icoon, ga naar SAMEN en tik op PLAK EEN LINK.": "Copy the link in WhatsApp, open Sleddor from your icon, go to TOGETHER and tap PASTE A LINK.",
+ "Daag iemand uit": "Challenge a friend", "DAAG UIT": "CHALLENGE", "Om de beurt": "Take turns", "KAMER": "ROOM", "Allemaal tegelijk": "All at once", "PLAK EEN LINK": "PASTE A LINK", "Kamer": "Room", "Kamer verlaten": "Leave room",
  "topsnelheid": "top speed", "langste sprong": "longest jump", "van de berg geduwd": "pushed off the mountain",
  "{0} keer van de berg geduwd": "{0}x pushed off the mountain", "VAN DE BERG GEDUWD!": "PUSHED OFF!", "SCHILD OP": "SHIELD GONE",
 };

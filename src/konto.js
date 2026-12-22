@@ -2,10 +2,11 @@
 // Het spel blijft alles in localStorage bewaren zoals altijd; dit bestand stuurt een kopie van de sleutels 'sleerace.*' naar de server
 // (Cloudflare Worker "sleddor", routes /api/acc/, code in de repo sleddor-dev: src/accounts.js). Op een nieuw toestel inloggen = alles terug.
 // - Bewaren: elke setItem op een gedeelde sleutel zet een vlag; 4 tellen later (of als de app naar de achtergrond gaat) gaat alles mee.
-// - rev: de server telt elke bewaring. Staat er bij het opstarten een nieuwere versie op de server en heeft dit toestel niets nieuws, dan
-//   neemt het toestel die over en herlaadt het. Anders wint dit toestel (laatste bewaring telt).
+// - rev: de server telt elke bewaring. Bij het openen, bij het terugkomen en als een ander toestel intussen iets bewaarde, worden de twee kopieën
+//   samengevoegd (voegsamen.js): per sleutel de nieuwste, en sterren, tijden en punten van beide kanten. (Tot 22 dec won wie het laatst openging.)
 // - Wachtwoord vergeten: de beheerder (Papandy) zet een nieuw wachtwoord bij Instellingen > Account. Daarna moet je opnieuw inloggen.
 // - ?kontoapi=http://localhost:8799/api/acc/ = een andere server (tests).
+import { TIJDEN, DUELS, voegSamen, verschil, duelsSamen } from './voegsamen.js';
 const API = new URLSearchParams(location.search).get('kontoapi') || 'https://sleddor.andy-636.workers.dev/api/acc/';
 const K = 'sleerace.konto', LATER = 'sleerace.kontoLater';
 // niet mee: dingen van dit toestel of dit moment (kamer, wie host, herladen), de kopjes-cache en spookritten (groot)
@@ -48,10 +49,11 @@ async function push() {
   clearTimeout(timer); if (!me || !me.dirty) return; if (busy) { timer = setTimeout(push, 1500); return; }
   const who = me;
   busy = (async () => {
-    for (let n = 0; n < 2; n++) {
-      try { const r = await call('PUT', 'data', { data: snapshot(), rev: who.rev }, who.token); if (me === who) { me.rev = r.rev; me.dirty = false; keep(); } return; }
+    for (let n = 0; n < 3; n++) {
+      try { me.dirty = false; const r = await call('PUT', 'data', { data: snapshot(), rev: who.rev }, who.token); if (me === who) { me.rev = r.rev; keep(); } return; }
       catch (e) {
-        if (e.status === 409 && e.info && Number.isInteger(e.info.rev)) { who.rev = e.info.rev; continue; }   // een ander toestel bewaarde intussen: dit toestel is nu aan zet
+        if (me === who) { me.dirty = true; keep(); }
+        if (e.status === 409) { try { const r = await call('GET', 'me', undefined, who.token); if (me !== who) return; samen(r); me.dirty = true; continue; } catch (e2) { return; } }   // een ander toestel bewaarde intussen iets: eerst samenvoegen
         if (e.status === 401) { logoutLocal(); if (onLost) onLost(); }
         return;   // geen internet: de vlag blijft staan en gaat bij de volgende kans mee
       }
@@ -59,31 +61,38 @@ async function push() {
   })();
   try { await busy; } finally { busy = null; }
 }
-P.setItem = function (k, v) { rawSet.call(this, k, v); if (this === LS && synced(k)) dirty(); };
-P.removeItem = function (k) { rawRemove.call(this, k); if (this === LS && synced(k)) dirty(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) push(); });
+// de kopie van de server en die van dit toestel samenvoegen; wat hier verandert, wordt meteen getoond (onNieuw)
+function samen(r) {
+  const hier = snapshot(), daar = r.data || {}, uit = voegSamen(hier, daar, r.rev > me.rev), nieuw = verschil(hier, uit).filter((k) => k !== TIJDEN);
+  if (nieuw.length) apply(uit); else if (uit[TIJDEN]) put(TIJDEN, uit[TIJDEN]);
+  me.rev = r.rev; if (verschil(daar, uit).length) me.dirty = true; keep();
+  if (nieuw.length && onNieuw) onNieuw(nieuw);
+}
+let keekT = 0;
+async function kijk() {   // is er op een ander toestel (of in de browser) iets veranderd?
+  if (!me || Date.now() - keekT < 4000) return; keekT = Date.now(); const who = me;
+  try { const r = await call('GET', 'me', undefined, who.token); if (me !== who) return; me.admin = !!r.admin; samen(r); if (me.dirty) push(); }
+  catch (e) { if (e.status === 401 && me === who) { logoutLocal(); if (onLost) onLost(); } }
+}
+const merk = (k) => { const o = (() => { try { return JSON.parse(get(TIJDEN)) || {}; } catch (e) { return {}; } })(); o[k] = Date.now(); put(TIJDEN, JSON.stringify(o)); dirty(); };   // wanneer veranderde deze sleutel?
+const telt = (o, k) => o === LS && synced(k) && k !== TIJDEN;
+P.setItem = function (k, v) { const was = telt(this, k) ? LS.getItem(k) : null; rawSet.call(this, k, v); if (telt(this, k) && was !== String(v)) merk(k); };
+P.removeItem = function (k) { const was = telt(this, k) ? LS.getItem(k) : null; rawRemove.call(this, k); if (was !== null) merk(k); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) push(); else kijk(); });
 window.addEventListener('pagehide', () => push());
 
 function logoutLocal() { me = null; keep(); }
-let onLost = null;
+let onLost = null, onNieuw = null;
 
 // ---- wat main.js gebruikt
 export const konto = {
   get me() { return me; },
   // Bij het opstarten: ingelogd = meteen verder (en op de achtergrond kijken of de server iets nieuwers heeft).
   // Niet ingelogd = het accountscherm, tenzij je eerder "zonder account" koos.
-  start({ show, ready, lost }) {
-    onLost = lost;
+  start({ show, ready, lost, nieuw }) {
+    onLost = lost; onNieuw = nieuw;
     if (me) {
-      ready();
-      call('GET', 'me', undefined, me.token).then((r) => {
-        if (!me) return;
-        me.admin = !!r.admin;
-        if (r.rev > me.rev && !me.dirty && r.data) { apply(r.data); me.rev = r.rev; keep(); location.reload(); return; }
-        if (me.dirty || r.rev < me.rev || !r.data) { me.dirty = true; push(); }
-        keep();
-      }).catch((e) => { if (e.status === 401) { logoutLocal(); lost(); } });
-      if (me.dirty) push();
+      ready(); kijk();
       return;
     }
     if (get(LATER)) ready(); else show();
@@ -100,7 +109,11 @@ export const konto = {
   async login(name, pw) {
     const r = await call('POST', 'login', { name, password: pw });
     me = { name: r.name, token: r.token, rev: r.rev, admin: !!r.admin, dirty: false }; put(LATER, null);
-    if (r.data && Object.keys(r.data).length) { apply(r.data); keep(); return { reload: true }; }
+    if (r.data && Object.keys(r.data).length) {
+      const mijn = (() => { try { return JSON.parse(get(DUELS)) || []; } catch (e) { return []; } })();   // wie via een uitdaging binnenkwam en dan pas inlogt, houdt die uitdaging
+      apply(r.data); keep(); if (mijn.length) LS.setItem(DUELS, JSON.stringify(duelsSamen(mijn, (() => { try { return JSON.parse(get(DUELS)) || []; } catch (e) { return []; } })())));
+      return { reload: true };
+    }
     keep(); me.dirty = true; push();
     return { reload: false };
   },
