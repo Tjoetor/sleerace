@@ -371,6 +371,8 @@ function start() {
 }
 // persoonlijke records per piste (alleen solo, alleen zelf gereden): sleerace.records2 = { piste: seconden }. De oude sleerace.records (vóór de
 // voetslip met niveaus, 22 dec) blijven op het toestel staan maar tellen niet meer: die tijden zijn niet te vergelijken.
+// 22 dec: de Blauwe Boostbaan is hertekend tot achtbaan, dus een oude tijd zegt daar niets meer: één keer wissen (dat je ze al reed, blijft staan)
+try { if (!localStorage.getItem('sleerace.achtbaan')) { const o = JSON.parse(localStorage.getItem('sleerace.records2') || '{}'); if (o.boost) { BK.rijd('boost'); delete o.boost; localStorage.setItem('sleerace.records2', JSON.stringify(o)); } localStorage.setItem('sleerace.achtbaan', '1'); } } catch (e) { /* geen opslag */ }
 const records = () => { try { return JSON.parse(localStorage.getItem('sleerace.records2')) || {}; } catch (e) { return {}; } };
 // de drie sterren van deze piste op het eindscherm; wat in deze race nieuw is, springt eruit
 function doelUi(gd) {
