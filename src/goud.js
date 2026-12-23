@@ -5,7 +5,7 @@ import { T } from './tune.js';
 export const isGoud = (id) => typeof id === 'string' && /^goud[a-z]{2,8}$/.test(id);
 export const goudId = (piste) => 'goud' + piste, gewoon = (id) => (isGoud(id) ? id.slice(4) : id);
 export const MUNTEN = 100, MUNT_DOEL = 60;   // zoveel liggen er, en zoveel heb je er nodig voor de tweede ster
-export const VOL = 100, BERGPRIJS = 500;   // extra munten als je ze allemaal pakt, en als je alle zes de gouden pistes van een berg uitreed
+export const VOL = 100, BERGPRIJS = 500;   // extra munten als je ze allemaal pakt, en als je alle gouden pistes van een berg uitreed
 
 // Waar de munten liggen: voor iedereen en elke keer dezelfde plek. Tien op een rij in de binnenweg (naast de binnenweg ligt niets, dus wie ze allemaal wil, moet erin),
 // boogjes in de lucht na een schans, rechte lijnen die naar een boostplaat wijzen, en de rest gelijk verdeeld over de baan: in een bocht op de snelste lijn,

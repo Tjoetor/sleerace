@@ -710,7 +710,7 @@ function finish() {
   // Andy, 17 dec: aan het einde je cijfers groot: topsnelheid, langste sprong, hoeveel je van de berg duwde (je plaats staat erboven)
   $('resStats').innerHTML = [[Math.round(player.topV * 3.6) + `<i>${t('km/u')}</i>`, t('topsnelheid')], [Math.round(player.bestJump || 0) + '<i>m</i>', t('langste sprong')], W.goud ? [goudN + `<i>/${W.munten.length}</i>`, t('munten')] : [String(player.pushOff || 0), t('weggeduwd')]].map(([v, l]) => `<div class="st"><b>${v}</b><small>${l}</small></div>`).join('');
   if (pts) munt(pts.total + (kroon ? BERGPRIJS : 0));
-  if (kroon) { const b = BK.bergVan(PISTE); $('eDoek').textContent = t('GOUDEN {0}!', b.naam); pil(ICO.kroon + t('Alle zes in het goud: +{0}', BERGPRIJS)); snd.ev('goudalles'); party(110); hap.ask('goed'); }
+  if (kroon) { const b = BK.bergVan(PISTE); $('eDoek').textContent = t('GOUDEN {0}!', b.naam); pil(ICO.kroon + t('Alles in het goud: +{0}', BERGPRIJS)); snd.ev('goudalles'); party(110); hap.ask('goed'); }
   eindToon();
 }
 // online: de uitslag voor iedereen (zie paintUit). Je blijft in de race hangen tot je zelf terug naar de kamer gaat of de starter opnieuw start.

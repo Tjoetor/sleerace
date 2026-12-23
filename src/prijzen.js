@@ -30,7 +30,7 @@ export const PRIJZEN = [
   ['bazen10', 'Baas boven baas', 'Versla tien bazen.', 'bazen', 10],
   ['goud', 'Goudkoorts', 'Finish op een gouden piste.', 'goud', 1],
   ['munten', 'Geen munt gemist', 'Pak alle munten op een gouden piste.'],
-  ['goudberg', 'Gouden berg', 'Finish op alle zes gouden pistes van een berg.', 'goudberg', 1],
+  ['goudberg', 'Gouden berg', 'Finish op alle gouden pistes van een berg.', 'goudberg', 1],
   ['goud60', 'Alles wat blinkt', 'Finish op zestig gouden pistes.', 'goud', 60],
   ['laatst', 'Niemand krijgt je beet', 'Win Laatste Slee.', 'laatst', 1],
   ['laatst3', 'Glad als een aal', 'Win Laatste Slee drie keer op rij.', 'laatstrij', 3],
