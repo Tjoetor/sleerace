@@ -6,6 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const { chromium } = createRequire(import.meta.url)('playwright');
 // waar: [soort, nummer of meter, seconden rijden, om]: rail, veer (springveer), val, of s = meter vanaf het begin
+// j = zoals s, met de achtervolger vlakbij en de gewone camera
 // om = { ver, op, zij, gat, naar, duur }: de camera rijdt voor je uit en kijkt achterom, zo zie je wie je achternazit (zoveel meter ervoor, omhoog en opzij; de jager zoveel meter achter je; kijkpunt zo hoog; zoveel beelden rijden, want sommige jagers komen er pas na een tel bij). ver < 0 = achter je, gewoon vooruit; lucht: 1 = omhoog en kijkpunt tellen vanaf je slee, voor wie door de lucht vliegt
 const WAAR = { boost: ['rail', 0, 1.5], flachau: ['rail', 0, 1.3], bob: ['s', 330, 0.8], dorp: ['s', 650, 0.6], ijsgrot: ['rail', 0, 1.2], nacht: ['rail', 0, 1.4], vlieg: ['val', 1, 1.2], duwgraat: ['rail', 0, 1.2], lawine: ['rail', 0, 1.4], muur: ['val', 0, 0.9],
   noord: ['rail', 0, 1.4], japan: ['s', 470, 0.6], vulkaan: ['rail', 0, 1.4], kerst: ['s', 30, 0.6], maan: ['rail', 0, 1.3], snoep: ['s', 345, 0.9], spook: ['s', 1562, 0.5],
@@ -43,13 +44,13 @@ for (const id of welke) {
     Object.assign(r, { mode: 'race', path: 0, s, d, h: 0, vh: 0, air: false, v: 31, vd: 0, inv: 0, rail: null, rol: 0, boost: 0, boosting: false, sliding: false, vuur: 0, lost: null });
     let k = 0; for (const x of g.R.racers) if (x !== r) { k++; Object.assign(x, { path: 0, mode: 'race', s: Math.max(20, s + (k < 4 ? 12 + k * 7 : -60 - k * 9)), d: (k % 3 - 1) * 2.5, v: 28, air: false, h: 0, rail: null }); }
     if (g.R.baas) { const B = g.R.baas; Object.assign(B.r, { s: s + 8, d: d + 1.4, v: 31 }); B.wacht = 99; B.truc = null; B.spul.length = 0; B.boos = 9; }
-    g.view.resetCamera(); const t = Math.round(sec * 60); for (let i = 0; i < t; i++) { g.tick(1 / 60); g.view.render(g.R, 1 / 60, i < t - 1); }
+    g.view.resetCamera(); const t = Math.round(sec * 60), jz = soort === 'j' ? (W.avalanches || []).findIndex((z) => z.path === 0 && s >= z.s0 && s < z.s1) : -1; for (let i = 0; i < t; i++) { if (jz >= 0) { r.avI = jz; r.av = r.s - 5; } g.tick(1 / 60); g.view.render(g.R, 1 / 60, i < t - 1); }
     if (om) {   // achterom: twee sleeën naast je (of voor je, als je vooruit kijkt), de jager vlakbij, en de camera voor je uit
-      const P = W.main, A = {}, B = {}, dicht = g.R.racers.filter((x) => x !== r).slice(0, 2), zone = (W.avalanches || []).findIndex((z) => z.path === 0 && r.s > z.s0 && r.s < z.s1); if (zone >= 0) { r.avI = zone; r.av = r.s - om.gat; }
+      const P = W.main, A = {}, B = {}, C = {}, dicht = g.R.racers.filter((x) => x !== r).slice(0, 2), zone = (W.avalanches || []).findIndex((z) => z.path === 0 && r.s > z.s0 && r.s < z.s1); if (zone >= 0) { r.avI = zone; r.av = r.s - om.gat; }
       for (let i = 0, N = om.duur || 24; i < N; i++) {
         g.tick(1 / 60); if (r.av != null) r.av = r.s - om.gat; dicht.forEach((x, k) => Object.assign(x, { path: 0, mode: 'race', s: r.s + (om.ver > 0 ? -2.5 - k * 3.5 : 12 + k * 9), d: r.d + (k ? -2.6 : 2.7) * (om.zij > 0 ? 1 : -1), v: r.v, air: false, h: 0, rail: null, av: null }));
         P.at(r.s + om.ver, A); P.at(r.s + (om.ver > 0 ? -9 : 16), B); const dA = r.d + om.zij, dB = r.d * 0.6;
-        const yA = om.lucht ? r.wy : A.y, yB = om.lucht ? r.wy : B.y; g.view.camOver([A.x + Math.cos(A.th) * dA, yA + om.op, A.z + Math.sin(A.th) * dA, B.x + Math.cos(B.th) * dB, yB + om.naar, B.z + Math.sin(B.th) * dB]); g.view.render(g.R, 1 / 60, i < N - 1);
+        P.at(r.s, C); const los = r.wy ?? C.y + (r.h || 0), yA = om.lucht ? los : A.y, yB = om.lucht ? los : B.y; g.view.camOver([A.x + Math.cos(A.th) * dA, yA + om.op, A.z + Math.sin(A.th) * dA, B.x + Math.cos(B.th) * dB, yB + om.naar, B.z + Math.sin(B.th) * dB]); g.view.render(g.R, 1 / 60, i < N - 1);
       }   // de camera blijft zo staan: het spel tekent door tot de foto genomen is
     }
   }, [id, WAAR[id]]);
