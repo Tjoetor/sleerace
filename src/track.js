@@ -1188,7 +1188,8 @@ export function buildWorld(id = 'flachau') {
     // eigen kicks (stunts.js): duinvelden en water als aaneengesloten stukken, schijnbruggen, een houten brug die achter je instort, en een zandstorm
     duinen: aaneen(zones, 'duin'), water: aaneen(zones, 'water'), zand: aaneen(zones, 'zandstorm'), hal: aaneen(zones, 'hal'), schijn, planken, vlot, zeeen, wind: aaneen(zones, 'wind'), stroom, rug, zuig, zweef: aaneen(zones, 'zweef'), duister: aaneen(zones, 'duister'), ufos: railsW.some((q) => q.soort === 'ufo') ? railsW.filter((q) => q.soort === 'ufo') : null, lianen: railsW.some((q) => q.soort === 'liaan') ? railsW.filter((q) => q.soort === 'liaan') : null,
     night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1, lane: z.lane })), rel: free || !!TR.berg,   // rel: de piste heeft eigen vormen (reliefH): free ride en de ballonnenberg
-    massa: !!TR.massa, laatst: !!TR.laatst,
+    massa: !!TR.massa, laatst: !!TR.laatst, exp: TR.exp || null,   // exp: een rit van een expeditie (expeditie.js)
+   
     spel: TR.spel || null,   // feestspel in de ring: null = sneeuwbalfeest, 'koning' of 'jacht'
     arena: TR.arena ? (TR.berg ? (() => {   // ballonnenberg: de ring is een lus over de berg; midden en straal = van alle punten van de lus
       const L = TR.course.filter((g) => g.ring).reduce((a, g) => a + Math.round(g.len / DS) * DS, 0), A = {}; let x = 0, z = 0, n = 0, R = 0;

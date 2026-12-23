@@ -30,9 +30,11 @@
 //   bres   (voor)                        een rotsblok dat openspringt als je er op `voor` meter vandaan bent
 //   sluis  (ver)                         een luik over de hele breedte dat zakt terwijl jij eraan komt (ruimte.js; q.op = hoogte van de onderkant)
 //   schuif (ver, dicht, kant, d)         een deur die uit de zijkant schuift; twee samen laten een gat van 4,6 m over op plek d
+//   haas   (hoog)                        rent voor je uit en laat zich niet zomaar vangen (haas.js, een expeditie)
 // raak: 'zwaar' = crash; 'licht' = het vliegt opzij en je verliest wat vaart; 'zacht' = zelfde, maar je verliest veel vaart (hooi doet geen pijn);
 //       'stuiter' = je botst opzij, zonder crash; 'nat' = een duw opzij; 'pluk' = goed om te raken: boost; 'val' = het gat in; 'breek' = breekt met boost, anders een crash; 'geen' = enkel beeld. Met een boost knal je door alles wat niet zwaar is, zonder vaart te verliezen.
 import { sluisRicht, schuifRicht } from './ruimte.js';
+import { haasRicht } from './haas.js';
 export const SOORTEN = {
   koe: { r: 1.0, l: 0.75, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 13 },
   stier: { r: 0.9, l: 1.2, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 8 },
@@ -124,6 +126,9 @@ export const SOORTEN = {
   puin: { r: 0.8, l: 0.8, h: 1.5, raak: 'licht', gedrag: 'slang', n: 8, v: 9, len: 120, tussen: 6, zwaai: 3, golf: 19 },
   ufolicht: { r: 1.9, l: 1.9, h: 9, raak: 'til', gedrag: 'steek', period: 9 },                            // een kleine ufo met een zoeklicht
   zweefkoe: { r: 0.95, l: 0.9, h: 1.8, raak: 'stuiter', gedrag: 'zweef', period: 5, zwaai: 1.6 },
+  // Expedities (23 dec, stap 6; expeditie.js)
+  sneeuwman: { r: 0.62, l: 0.62, h: 2.2, raak: 'licht', gedrag: 'staat' },
+  rinus: { r: 0.8, l: 1.3, h: 0, raak: 'geen', gedrag: 'haas', lokaal: true, hoog: 5 },                     // een rendier met kerstlichtjes in zijn gewei
 };
 const GAT_DEUR = 2.3;   // halve breedte van de opening tussen twee schuifdeuren
 const frac = (x) => x - Math.floor(x), ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
@@ -185,7 +190,7 @@ export function zetDier(o, t) {
 }
 // Alles wat op jou reageert in plaats van op de raceklok (q.lokaal). pl = de speler op dit toestel. x = zo ver is het nog tot daar.
 export function richt(o, pl, t) {
-  const q = o.dier, x = pl.path === o.path ? q.s0 - pl.s : 999; q.x = x;
+  const q = o.dier, x = pl.path === o.path ? q.s0 - pl.s : 999; if (q.gedrag === 'haas') { haasRicht(o, pl, t); return; } q.x = x;
   if (x > (q.ver || q.voor) + 30) { q.tv = null; q.mik = null; q.klap = null; q.u2 = 0; q.op = 0; if (q.gedrag === 'bres') { q.open = false; o.weg = 0; } if (q.gedrag === 'sluis') { q.mis = false; q.weer = null; q.op = 5.2; } if (q.gedrag === 'schuif') o.d = q.kant * (q.hw + q.r); q.uit = q.gedrag === 'omval' || q.gedrag === 'bres' || q.gedrag === 'sluis' || q.gedrag === 'schuif' ? 0 : 9; return; }   // een nieuwe race, of nog lang niet
   if (q.gedrag === 'omval') {
     if (q.tv == null && x < q.ver && x > -4) q.tv = t; q.u2 = q.tv == null ? 0 : Math.max(0, Math.min(1.6, (t - q.tv) / q.duur));

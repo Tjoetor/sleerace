@@ -11,27 +11,31 @@ export const VOL = 100, BERGPRIJS = 500;   // extra munten als je ze allemaal pa
 // boogjes in de lucht na een schans, rechte lijnen die naar een boostplaat wijzen, en de rest gelijk verdeeld over de baan: in een bocht op de snelste lijn,
 // op een recht stuk als een slang. s = meter, d = opzij, h = hoogte boven de baan.
 const klem = (x, a, b) => Math.max(a, Math.min(b, x));
-export function legMunten(W) {
-  const P = W.main, F = {}, uit = [], van = W.sStart + 70, tot = W.sFinish - 50, sliert = [], STAP = 5;
+// is er op deze plek niets dat in de weg staat? (geen boom, geen gat, geen ravijn; en naast de binnenweg ligt nooit iets)
+export function vrijePlek(W) {
   const vast = (W.obstacles || []).filter((o) => !o.mover), gat = [...(W.gaps || []), ...(W.lifts || []), ...(W.zeeen || []), ...(W.schijn || []), ...(W.paths[1] ? [{ s0: W.sA + 4, s1: W.sB - 4 }] : [])];
-  const vrij = (path, s, d) => !vast.some((o) => (o.path || 0) === path && Math.abs(o.s - s) < 5 + (o.r || 1) && Math.abs(o.d - d) < (o.r || 1) + 1.8) && !gat.some((z) => (z.path || 0) === path && s > (z.s0 ?? z.s) - 7 && s < (z.s1 ?? z.s) + 7)
+  return (path, s, d) => !vast.some((o) => (o.path || 0) === path && Math.abs(o.s - s) < 5 + (o.r || 1) && Math.abs(o.d - d) < (o.r || 1) + 1.8) && !gat.some((z) => (z.path || 0) === path && s > (z.s0 ?? z.s) - 7 && s < (z.s1 ?? z.s) + 7)
     && !(W.hopen || []).some((z) => (z.path || 0) === path && s > z.s0 - 3 && s < z.s1 + 3 && Math.abs(d - z.d) < z.hw + 1.4);
-  const over = () => MUNTEN - uit.length, breed = (path, s, d) => { W.paths[path].at(s, F); return klem(d, F.wl + 1.4, F.wr - 1.4); };
+}
+// n = hoeveel; kort = in de binnenweg; boog = per sprong; pads en pad = bij hoeveel boostplaten, en hoeveel daar; rij = hoogstens zoveel op een rij; opzij = zo ver naast de snelste lijn, om en om links en rechts (een expeditie legt er minder, expspel.js)
+export function legMunten(W, { n: AANTAL = MUNTEN, kort = 10, boog = 5, pads = 5, pad = 5, rij = 6, opzij = 0 } = {}) {
+  const P = W.main, F = {}, uit = [], van = W.sStart + 70, tot = W.sFinish - 50, sliert = [], STAP = 5, vrij = vrijePlek(W);
+  const over = () => AANTAL - uit.length, breed = (path, s, d) => { W.paths[path].at(s, F); return klem(d, F.wl + 1.4, F.wr - 1.4); };
   const ruimte = (path, a, b) => sliert.reduce((m, [p, x, y]) => (p === path ? Math.min(m, Math.max(x - b, a - y)) : m), 1e9);   // hoe ver de dichtste sliert ligt
   const erbij = (path, l, min) => {   // een sliert erbij, als ze nergens op ligt en ver genoeg van de vorige
     if (l.length > over() || ruimte(path, l[0][0], l[l.length - 1][0]) < min || !l.every((q) => vrij(path, q[0], q[1]))) return false;
     sliert.push([path, l[0][0], l[l.length - 1][0]]); for (const [s, d, h = 0] of l) uit.push({ path, s: Math.round(s * 10) / 10, d: Math.round(d * 100) / 100, h }); return true;
   };
-  if (W.paths[1]) { const L = W.paths[1].len; for (const f of [0.3, 0.4, 0.2, 0.5, 0.1]) if (erbij(1, Array.from({ length: 10 }, (_, i) => { const s = L * f + i * 4.4; W.paths[1].at(s, F); return [s, (F.wl + F.wr) / 2]; }), 0)) break; }
-  const uiteen = (tot - van) / 13;
-  let n = 0; for (const j of W.jumps || []) { if (n >= 3 || (j.path || 0) || j.s < van || j.s > tot - 90) continue; const s0 = j.s + (j.len || 0) / 2; if (erbij(0, [[8, 1.6], [14, 2.4], [20, 2.7], [26, 2.5], [32, 1.9]].map(([x, h]) => [s0 + x, breed(0, s0 + x, j.d || 0), h]), uiteen)) n++; }
-  n = 0; for (const q of W.pads || []) { if (n >= 5 || q.path || q.soort || q.s < van + 30 || q.s > tot) continue; if (erbij(0, [0, 1, 2, 3, 4].map((i) => [q.s - 29 + i * STAP, breed(0, q.s - 29 + i * STAP, q.d)]), uiteen)) n++; }
+  if (W.paths[1] && kort) { const L = W.paths[1].len; for (const f of [0.3, 0.4, 0.2, 0.5, 0.1]) if (erbij(1, Array.from({ length: kort }, (_, i) => { const s = L * f + i * 4.4; W.paths[1].at(s, F); return [s, (F.wl + F.wr) / 2]; }), 0)) break; }
+  const uiteen = (tot - van) / Math.min(13, AANTAL / rij * 0.78);
+  let n = 0; for (const j of W.jumps || []) { if (n >= 3 || !boog || (j.path || 0) || j.s < van || j.s > tot - 90) continue; const s0 = j.s + (j.len || 0) / 2; if (erbij(0, [[8, 1.6], [14, 2.4], [20, 2.7], [26, 2.5], [32, 1.9]].slice(0, boog).map(([x, h]) => [s0 + x, breed(0, s0 + x, j.d || 0), h]), uiteen)) n++; }
+  n = 0; for (const q of W.pads || []) { if (n >= pads || q.path || q.soort || q.s < van + 30 || q.s > tot) continue; if (erbij(0, Array.from({ length: pad }, (_, i) => [q.s - 9 + (i - pad + 1) * STAP, breed(0, q.s - 9 + (i - pad + 1) * STAP, q.d)]), uiteen)) n++; }
   // de rest: telkens in het langste stuk dat nog leeg is
   const plek = []; for (let s = van; s < tot - 34; s += 6) plek.push(s);
   for (let kant = 1, veilig = 60; over() > 0 && veilig > 0; veilig--, kant = -kant) {
-    const l = over() < 7 ? over() : Math.min(6, over() - 4), leg = (s, st) => Array.from({ length: l }, (_, i) => {   // hoogstens 0,8 m opzij per munt: zo snel kan je sturen
+    const l = over() <= rij ? over() : rij === 6 ? (over() < 7 ? over() : Math.min(6, over() - 4)) : rij, leg = (s, st) => Array.from({ length: l }, (_, i) => {   // hoogstens 0,8 m opzij per munt: zo snel kan je sturen
       const x = s + i * st; let k = 0; for (const e of [-10, 0, 10]) { P.at(klem(x + e, 0, P.len - 1), F); k += F.k / 3; } P.at(x, F); const half = Math.max(0, (F.wr - F.wl) / 2 - 2.1), m = (F.wl + F.wr) / 2, b = klem(k / 0.012, -1, 1);
-      return [x, breed(0, x, m + b * 0.5 * half + (1 - Math.abs(b)) * kant * Math.min(1.5, half) * Math.cos(Math.PI * i / Math.max(1, l - 1)))];
+      return [x, breed(0, x, opzij ? m + kant * opzij * half + b * 0.3 * half : m + b * 0.5 * half + (1 - Math.abs(b)) * kant * Math.min(1.5, half) * Math.cos(Math.PI * i / Math.max(1, l - 1)))];
     });
     const rang = plek.map((s) => [Math.min(ruimte(0, s, s + l * STAP), (s - van) * 1.6 + 40, (tot - s - l * STAP) * 1.6 + 40), s]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
     if (!rang.some(([r, s]) => r > 6 && erbij(0, leg(s, STAP), 6)) && !rang.some(([r, s]) => erbij(0, leg(s, 3.6), 2))) break;

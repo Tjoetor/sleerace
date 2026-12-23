@@ -758,7 +758,7 @@ export function autopilot(r, W, T, o = {}) {
   // Alleen de dichtste boom telt. Vroeger won de laatste in de lijst: met twee bomen in zicht (shortcut: om de 34 m)
   // stuurde de automaat om de verste heen en recht in de dichtste.
   let near = null;
-  for (const ob of buurt(W, r.path, r.s)) if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && (!near || ob.s < near.s) && !(ob.dier && (ZACHT.has(ob.dier.raak) || ob.dier.raak === 'geen' || ob.dier.uit > 1))) near = ob;
+  for (const ob of buurt(W, r.path, r.s)) if (ob.path === r.path && ob.s > r.s - 1 && ob.s < r.s + 12 + r.v * 1.2 && (!near || ob.s < near.s) && !(ob.dier && (ZACHT.has(ob.dier.raak) || ob.dier.raak === 'geen' || ob.dier.uit > 1 || ob.dier.soort === o.raak))) near = ob;
   if (near) { const w = Math.max(2.4, (near.r || 0) + 1.3); if (Math.abs(target - near.d) < w) target = near.d + (near.d > c ? -w - 0.2 : w + 0.2); }
   // om de sneeuwhoop heen, langs de kant waar je al rijdt; van de losse sneeuw in een kuip blijf je gewoon weg
   for (const z of W.hopen || []) if (z.path === r.path && z.s1 > r.s && z.s0 < r.s + 8 + r.v * 1.1 && Math.abs(target - z.d) < z.hw + 1) {
