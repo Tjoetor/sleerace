@@ -35,7 +35,7 @@ if (deel !== '2' && deel !== '3' && deel !== '4') {
 await past('RACE', '#startScr');
 await p.click('#mL'); await past('ranking', '#rankPop'); await p.click('#rankOk');
 await p.click('#mR'); await past('prijzen', '#prijsPop'); await p.click('#prijsOk');
-await p.click('#sDag'); await past('vandaag', '#dagPop'); await p.click('#dagOk'); await p.click('#sKaart'); await past('kaart', '#kKies'); await p.click('#kaartOk');
+await p.click('#sVandaag'); await past('vandaag-knop', '#vdPop'); await p.click('#vdLijst [data-id=sDag]'); await past('vandaag', '#dagPop'); await p.click('#dagOk'); await p.click('#sVandaag'); await p.click('#vdLijst [data-id=sKaart]'); await past('kaart', '#kKies'); await p.click('#kaartOk');
 await p.click('#setBtn'); await past('instellingen', '#setPop'); await p.click('#helpBtn'); await past('uitleg', '#helpPop'); await p.click('#helpOk');
 await p.click('#mVol'); ok(await wacht(() => window.__game.PISTE === 'flachau' && !window.__game.bouwt), 'pijl naar rechts: volgende piste, de wereld wisselt'); await past('volgende piste', '#startScr');
 await p.click('#mModi [data-m=beker]'); await past('BEKER', '#startScr'); ok(await wacht(() => window.__game.PISTE === 'boost' && !window.__game.bouwt), 'beker: de eerste piste van de berg staat klaar');
