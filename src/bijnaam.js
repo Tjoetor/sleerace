@@ -19,5 +19,5 @@ export function nieuweBijnaam() { const oud = lees(KEY); let n; do n = verzin();
 
 // wie ken je echt? { toestel: eigen naam }, geleerd van het bord van je ploegen (samen.js)
 const boek = () => { try { const o = JSON.parse(lees(WIE)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
-export function leerKennen(rijen, ik) { const o = boek(); let nieuw = false; for (const [dev, naam] of rijen) if (dev && dev !== ik && naam && o[dev] !== naam) { delete o[dev]; o[dev] = naam; nieuw = true; } if (!nieuw) return; const l = Object.entries(o).slice(-60); zet(WIE, JSON.stringify(Object.fromEntries(l))); }
+export function leerKennen(rijen, ik = lees('sleerace.dev')) { const o = boek(); let nieuw = false; for (const [dev, naam] of rijen) if (dev && dev !== ik && naam && o[dev] !== naam) { delete o[dev]; o[dev] = naam; nieuw = true; } if (!nieuw) return; const l = Object.entries(o).slice(-60); zet(WIE, JSON.stringify(Object.fromEntries(l))); }
 export const kennissen = boek;

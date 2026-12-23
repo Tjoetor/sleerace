@@ -206,4 +206,11 @@ export const EN2 = {
   "VORIGE WEEK": "LAST WEEK", "VOL!": "FULL!", "NOG {0} DAGEN": "{0} DAYS LEFT", "LAATSTE DAG": "LAST DAY", "VRIEND": "FRIEND", "OPEN DE KIST!": "OPEN THE CHEST!", "Vol! Haal er nog één vriend bij, dan gaat ze open.": "Full! Bring one more friend and it opens.",
   "Raap ze op in elke race": "Grab them in every race", "VUL SAMEN DE KIST": "FILL THE CHEST TOGETHER", "MAAK EEN PLOEG": "START A TEAM", "Hoe heet jullie ploeg?": "What's your team called?", "bv. De Sneeuwberen": "e.g. The Snow Bears",
   "Vul samen met mij de kist van {0} in Sleddor!": "Help me fill the chest of {0} in Sleddor!", "Schatkist": "Treasure chest", "Bella": "Bella", "Uit De Verdwenen Koe.": "From The Missing Cow.", "Uit de derde kist van je ploeg.": "From your team's third chest.", "Je zit al bij {0}!": "You're already in {0}!", "Je zit bij {0}!": "You joined {0}!",
+  // de tijdladder en je plaats in de wereld (23 dec)
+  "DEZE PISTE": "THIS TRACK", "MIJN PLAATSEN": "MY PLACES", "VOORBIJGESTOKEN!": "OVERTAKEN!", "PAK TERUG!": "TAKE IT BACK!", "PAK TERUG": "TAKE IT BACK", "BRONS": "BRONZE", "ZILVER": "SILVER",
+  "nog {0}": "{0} to go", "SNELLER DAN {0}!": "FASTER THAN {0}!", "SNELSTE VAN DE WERELD!": "FASTEST IN THE WORLD!", "JIJ BENT DE EERSTE!": "YOU ARE THE FIRST!", "PAK {0}!": "CATCH {0}!", "{0} voor je": "{0} ahead of you",
+  "{0} zit {1} achter je": "{0} is {1} behind you", "PAK {0} TERUG!": "PASS {0} AGAIN!", "Een andere bijnaam": "Another nickname", "Rij een race uit, dan zie je hier waar je staat in de wereld.": "Finish a race and see here where you stand in the world.",
+  "NOG 1 PISTE": "1 MORE TRACK", "NOG {0} PISTES": "{0} MORE TRACKS", "TERUGGEPAKT!": "GOT IT BACK!", "Goudhamster": "Gold hamster", "Haal goud op tien pistes.": "Get gold on ten tracks.", "Sneller dan de baas": "Faster than the boss",
+  "Rij op vijf pistes sneller dan de baas.": "Be faster than the boss on five tracks.", "Wereldrecord": "World record", "Word op een piste de snelste van de wereld.": "Become the fastest in the world on a track.", "Teruggepakt": "Got it back",
+  "Pak je plaats terug van wie je voorbijging.": "Take your place back from whoever overtook you.",
 };

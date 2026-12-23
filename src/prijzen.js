@@ -35,12 +35,17 @@ export const PRIJZEN = [
   ['laatst', 'Niemand krijgt je beet', 'Win Laatste Slee.', 'laatst', 1],
   ['laatst3', 'Glad als een aal', 'Win Laatste Slee drie keer op rij.', 'laatstrij', 3],
   ['laatst10', 'De allerlaatste slee', 'Win Laatste Slee op tien bergen.', 'laatst', 10],
+  ['goud10', 'Goudhamster', 'Haal goud op tien pistes.', 'medgoud', 10],
+  ['baastijd', 'Sneller dan de baas', 'Rij op vijf pistes sneller dan de baas.', 'medbaas', 5],
+  ['record', 'Wereldrecord', 'Word op een piste de snelste van de wereld.'],
+  ['terug', 'Teruggepakt', 'Pak je plaats terug van wie je voorbijging.'],
 ];
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o === 'object') return { won: o.won && typeof o.won === 'object' ? o.won : {}, n: o.n && typeof o.n === 'object' ? o.n : {}, p: Array.isArray(o.p) ? o.p : [] }; } catch (e) { /* kapot */ } return { won: {}, n: {}, p: [] }; };
 const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* geen opslag */ } };
 const bazen = () => { try { return Object.values(JSON.parse(localStorage.getItem('sleerace.bazen')) || {}).filter((n) => n > 0).length; } catch (e) { return 0; } };   // hoeveel verschillende bazen je al versloeg (beker.js)
 const goudbergen = () => { try { return Object.keys(JSON.parse(localStorage.getItem('sleerace.goudberg')) || {}).length; } catch (e) { return 0; } };
-const count = (o, k, ids) => (k === 'bazen' ? bazen() : k === 'laatst' ? laatstBergen() : k === 'laatstrij' ? laatstLees().top || 0 : k === 'goud' ? o.p.filter((p) => /^goud/.test(p)).length : k === 'goudberg' ? goudbergen() : k === 'werelden' ? WERELDEN.filter((w) => o.p.includes(w)).length : k === 'pistes' ? o.p.filter((p) => ids.includes(p)).length : o.n[k] || 0);
+const treden = (m) => { try { return Object.values(JSON.parse(localStorage.getItem('sleerace.medailles')) || {}).filter((x) => x >= m).length; } catch (e) { return 0; } };   // op hoeveel pistes haalde je minstens deze trede van de tijdladder (ladder.js)
+const count = (o, k, ids) => (k === 'bazen' ? bazen() : k === 'medgoud' ? treden(3) : k === 'medbaas' ? treden(4) : k === 'laatst' ? laatstBergen() : k === 'laatstrij' ? laatstLees().top || 0 : k === 'goud' ? o.p.filter((p) => /^goud/.test(p)).length : k === 'goudberg' ? goudbergen() : k === 'werelden' ? WERELDEN.filter((w) => o.p.includes(w)).length : k === 'pistes' ? o.p.filter((p) => ids.includes(p)).length : o.n[k] || 0);
 
 // raceIds: alle racepistes (voor Pistekenner). Tijdens een race: ev(naam) bij elke gebeurtenis van de speler; aan de finish: einde(ctx).
 export function createPrijzen(raceIds) {
