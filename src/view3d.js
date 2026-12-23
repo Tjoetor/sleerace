@@ -582,7 +582,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       }
       for (let k = 0; k < rim.length - 1; k++) { const a = k * 2, b = a + 1, c = a + 2, d = a + 3; si.push(a, b, c, b, d, c); }
       if (si.length) addMesh(sp, sc, si, snowM2);
-      for (let k = 0; k < NC; k++) if (ir() < 0.55) { const [x, y, z, nx, nz] = pts[k]; icicles.push([x + nx * (0.5 + ir() * 0.3), y - 0.3, z + nz * (0.5 + ir() * 0.3), 0.5 + ir() * ir() * 2.4]); }
+      if (!WARM) for (let k = 0; k < NC; k++) if (ir() < 0.55) { const [x, y, z, nx, nz] = pts[k]; icicles.push([x + nx * (0.5 + ir() * 0.3), y - 0.3, z + nz * (0.5 + ir() * 0.3), 0.5 + ir() * ir() * 2.4]); }
     };
     for (const g of (W.gaps || [])) {
       const P = W.paths[g.path], i0 = Math.round(g.s0 / DS), i1 = Math.round(g.s1 / DS), SNOW = 10;
@@ -603,7 +603,7 @@ export function* bouwView(canvas, W, bezig = {}) {
         wall(pts, rim);
       }
       const mid = pt(P, Math.round((i0 + i1) / 2), (P.wl[i0] + P.wr[i0]) / 2);
-      const bot = new THREE.Mesh(new THREE.PlaneGeometry(P.wr[i0] - P.wl[i0] + 2 * RV_SIDE + 8, g.s1 - g.s0 + 10), new THREE.MeshBasicMaterial({ color: 0x050a14 }));   // bodem: zwart, niet groter dan het ravijn: na een ravijn kan een val van 100 m komen, en dan steekt een grote bodem uit de helling
+      const bot = new THREE.Mesh(new THREE.PlaneGeometry(P.wr[i0] - P.wl[i0] + 2 * RV_SIDE + 8, g.s1 - g.s0 + 10), new THREE.MeshBasicMaterial({ color: deep }));   // bodem: zwart, niet groter dan het ravijn: na een ravijn kan een val van 100 m komen, en dan steekt een grote bodem uit de helling
       bot.rotation.set(-Math.PI / 2, 0, -P.th[Math.round((i0 + i1) / 2)]); bot.position.set(mid[0], P.y[i0] - DEP + 3, mid[2]); bot.userData.prop = true; scene.add(bot);
     }
     if (icicles.length) {
