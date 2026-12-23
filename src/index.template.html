@@ -398,14 +398,16 @@
   .prog b { position:absolute; top:50%; width:1.7em; height:1.7em; margin:-.85em 0 0 -.85em; border-radius:50%; background:var(--yellow); border:.25em solid #fff; box-shadow:0 .1em .3em rgba(10,20,40,.5); }
   .prog b.sp { width:1.1em; height:1.1em; margin:-.55em 0 0 -.55em; background:#45d2ff; }
   /* (23 dec, Andy: "Binnenwegen: ik heb er nog geen enkele gezien") de binnenweg komt eraan: een zwarte pijl links die klopt, en een zwart streepje op de balk */
-  #kortWijs { position:absolute; left:max(.6em, env(safe-area-inset-left)); top:38%; z-index:2; display:flex; align-items:center; gap:.3em; padding:.35em .8em .35em .5em; border-radius:.5em; background:#16181d; color:#fff; font-size:1.5em; font-weight:900; letter-spacing:.03em; box-shadow:0 .15em .5em rgba(0,0,0,.35), inset 0 0 0 .12em #ffc928; pointer-events:none; animation:kortKlop .55s ease-in-out infinite alternate; }
+  #kortWijs { position:absolute; left:max(.6em, env(safe-area-inset-left)); top:38%; z-index:2; display:flex; align-items:center; gap:.3em; padding:.35em .8em .35em .5em; border-radius:.5em; background:#16181d; color:#fff; font-size:1.5em; font-weight:900; letter-spacing:.03em; box-shadow:0 .15em .5em rgba(0,0,0,.35), inset 0 0 0 .12em #ffc928; pointer-events:none; animation:kortFlits .3s ease-out; }
   #kortWijs b { font-size:1.2em; color:#ffc928; } #kortWijs.dicht { background:#ffc928; color:#16181d; } #kortWijs.dicht b { color:#16181d; }
-  @keyframes kortKlop { from { transform:translateX(0) scale(1); } to { transform:translateX(-.25em) scale(1.06); } }
+  @keyframes kortFlits { from { transform:translateX(-1.5em) scale(1.3); opacity:0; } to { transform:none; opacity:1; } }
   /* (23 dec, Andy: "Als er een rail aankomt, altijd aangeven") midden onder de plaats: RAIL met een pijl naar de kant waar hij begint */
   #railWijs { position:absolute; left:50%; top:24%; z-index:2; display:flex; align-items:center; gap:.35em; padding:.3em .8em; border-radius:.5em; background:#2f7de1; color:#fff; font-size:1.45em; font-weight:900; letter-spacing:.03em; box-shadow:0 .15em .5em rgba(0,0,0,.35), inset 0 0 0 .12em #fff; pointer-events:none; transform:translateX(-50%); animation:railKlop .5s ease-in-out infinite alternate; }
   #railWijs b { font-size:1.15em; } #railWijs.dicht { background:#ffc928; color:#16181d; box-shadow:0 .15em .5em rgba(0,0,0,.35), inset 0 0 0 .12em #16181d; }
   @keyframes railKlop { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.07); } }
-  #progKort { position:absolute; top:-.25em; width:.35em; height:1.25em; margin-left:-.175em; border-radius:.2em; background:#16181d; box-shadow:0 0 0 .1em #ffc928; }
+  #endScr.laadt .mGa button.groot { pointer-events:none; color:transparent !important; position:relative; } #endScr.laadt .mGa button.groot::after { content:''; position:absolute; left:50%; top:50%; width:1.3em; height:1.3em; margin:-.65em 0 0 -.65em; border-radius:50%; border:.22em solid #16181d; border-right-color:transparent; animation:rijDraai .7s linear infinite; }
+  @keyframes rijDraai { to { transform:rotate(360deg); } }
+
   .rustig .prog { display:block; } .rustig #rankOf, .rustig #piste, .rustig #gain, .rustig .map, .rustig .meters, .rustig #time, .rustig #dist, .rustig .fin > small, .rustig .foot small, .rustig #doel:not(.ok) { display:none !important; }
   .rustig .fin { top:4.6em; } .rustig #spk { position:static; display:inline-block; margin-top:.5em; } .rustig .right { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; } .rustig .right #spk { flex-basis:auto; }
   .rustig .foot { background:rgba(18,28,44,.14); border-color:rgba(255,255,255,.38); } .rustig .foot svg { opacity:.6; } .rustig .foot.on { background:rgba(57,198,240,.35); border-color:#fff; box-shadow:none; }
@@ -830,7 +832,7 @@
     <div class="goudrand" id="goudrand"></div>
     <div id="xTaak"><span><img id="xBeeld" alt=""></span><div id="xTel"></div></div>
     <div class="hide" id="laatst"><div id="lRij"></div><div id="lKlauw"></div></div><div id="lRand"></div>
-    <div class="prog" id="prog"><i id="progBar"></i><b id="progSp" class="sp hide"></b><b id="progKort" class="hide"></b><b id="progMe"></b></div>
+    <div class="prog" id="prog"><i id="progBar"></i><b id="progSp" class="sp hide"></b><b id="progMe"></b></div>
     <div class="banner" id="banner"></div>
     <div id="klein"></div>
     <div id="kortWijs" class="hide"><b>◀</b><span></span></div>

@@ -1317,12 +1317,6 @@ export function* bouwView(canvas, W, bezig = {}) {
     }
   };
   if (!W.free && !W.arena) board(W.sA - 6, W.dB0, t('← BINNENWEG'), '#16181d', 9);   // free ride: de splitsing ligt voorbij de finish, geen bord
-  // (23 dec) twee borden ervoor, groter en links boven de piste: op een iPhone rechtop zag je het ene bord pas als het te laat was
-  if (!W.free && !W.arena && W.sA < W.sFinish && !(W.airs || []).some((a) => a.path === 1)) {
-    // niet waar een rail, schans of ander bord hangt (Boerenberg: het bord stak door de houten rail): dan iets verder of dichter
-    const vrij = (s) => !(W.rails || []).some((q) => q.path === 0 && s > q.s0 - 25 && s < q.s1 + 25) && !(W.jumps || []).some((j) => j.path === 0 && Math.abs(j.s - s) < 30) && !(W.signs || []).some((g) => Math.abs(g.s - s) < 30) && !(W.tunnels || []).some((z) => z.path === 0 && s > z.s0 - 10 && s < z.s1 + 10);
-    let vorig = 1e9; for (const v of [200, 180, 160, 140, 120, 100, 80, 60]) { if (vorig - v < 70 || !vrij(W.sA - v)) continue; vorig = v; W.main.at(W.sA - v, F); board(W.sA - v, F.wl + 5.5, t('← BINNENWEG'), '#16181d', 11); }
-  }   // free ride: de splitsing ligt voorbij de finish, geen bord
   if (!W.arena) board(W.sA - 6, 1.5, t('VEILIG →'), '#e5352b', 9);
   for (const g of W.signs || []) board(g.s, g.d, g.text, '#ff8a1f', 11);   // waarschuwing voor een hindernis achter een blinde rand
   if (!W.arena) { // neus van het eiland: gele valmat
