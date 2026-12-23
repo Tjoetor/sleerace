@@ -86,7 +86,7 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut = (m) =>
       const i = op ? op.i : 0, k = op ? op.van : 1, x = pl.s - q.s0 - i * U; if (i >= q.n || pl.s < q.s0 - 60 || (op && op.los != null && knal <= 0) || x > ring + 14) return;
       const over = ring - x, vrij = !(op && op.los != null), dichtB = vrij && Math.abs(over) / v < 0.17, sc = vrij ? 1 + Math.max(0, over) * 0.055 : 1 + (1 - knal) * 1.6; plaats(q, i, k, ring, 0.95); const x0 = P3.x, y0 = P3.y, z0 = P3.z; liaanOp(q, q.s0 + i * U + ring - 0.5, A); const h1 = A.h, w0 = P.at(q.s0 + i * U + ring, F), hel = Math.atan((liaanOp(q, q.s0 + i * U + ring + 0.5, A).h - h1) - (w0, F.sl));
       rm.color.setHex(vrij ? (dichtB ? 0xffd23a : 0xffffff) : [0x9aa4b0, 0xffffff, 0xffd23a][knalK]); rm.opacity = vrij ? 0.95 : knal; rg.visible = true; rg.position.set(x0, y0, z0); rg.rotation.set(hel, -F.th, 0); rg.scale.setScalar(vrij ? (dichtB ? 1.12 : 1) : sc); if (vrij && over > 0) { rb.visible = true; rb.position.copy(rg.position); rb.rotation.copy(rg.rotation); rb.scale.setScalar(sc); }
-      const naar = q.goud && i + 1 < q.n ? Math.sign(q.goud[i + 1] - k) : 0; if (vrij && i + 1 < q.n) { pijl.visible = true; pijl.position.copy(rg.position); pijl.rotation.set(hel, -F.th, -naar * PI / 2); pijl.scale.setScalar(1 + 0.12 * Math.sin(t * 9)); }
+      const naar = q.goud && i + 1 < q.n ? Math.sign(q.goud[i + 1] - k) : 0; if (vrij && i + 1 < q.n) { pijl.visible = true; pijl.position.set(x0 + Math.cos(F.th) * naar * 1.1, y0 + 2.9, z0 + Math.sin(F.th) * naar * 1.1); pijl.rotation.set(hel, -F.th, -naar * PI / 2); pijl.scale.setScalar(1 + 0.12 * Math.sin(t * 9)); }
     });
   }
 

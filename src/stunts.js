@@ -89,7 +89,7 @@ export function liaanRit(r, inp, dt, q, T, adv) {
   if (!r.lia) { let k = 0; B.forEach((d, i) => { if (Math.abs(r.d - d) < Math.abs(r.d - B[k])) k = i; }); r.lia = { i: -1, van: k, naar: k, los: null, n: 0, d0: r.d }; r.boost = 0; r.air = false; r.zweef = false; r.trick = false; r.spin = 0; }
   const l = r.lia, h0 = r.h; liaanOp(q, r.s, LA);
   if (LA.i !== l.i) {   // een nieuwe liaan vast
-    l.i = LA.i; if (LA.i > 0) l.d0 = null; l.van = l.naar; l.los = null; l.wil = r.ai ? (Math.random() < 0.45 ? 2 : 1) : null; r.ev.push('liaan'); if (q.goud && q.goud[l.i] === l.van) { l.goud = true; r.v += 3; r.ev.push('goudliaan'); } else l.goud = false;
+    l.i = LA.i; if (LA.i > 0) l.d0 = null; l.van = l.naar; l.los = null; { const g = Math.random(); l.wil = r.ai ? (g < 0.25 ? 2 : g < 0.7 ? 1 : 0) : null; } r.ev.push('liaan'); if (l.i === 0) r.ev.push('tarzan'); if (q.goud && q.goud[l.i] === l.van) { l.goud = true; r.v += 3; r.ev.push('goudliaan'); } else l.goud = false;
   }
   const naar = (k) => { l.naar = clamp(l.van + k, 0, 2); }, volg = q.goud ? q.goud[l.i + 1] : null, over = LIAAN.ring - LA.x;   // nog zoveel meter tot de ring
   if (LA.hang && l.los == null && LA.x > LIAAN.half * 0.8) {
@@ -97,11 +97,11 @@ export function liaanRit(r, inp, dt, q, T, adv) {
     else if (inp.auto && over < 0.6) { l.los = r.ai ? l.wil : 2; if (volg != null) naar(Math.sign(volg - l.van)); }
     if (l.los != null) { if (l.los === 2) { l.n++; r.v += 2.5; } r.ev.push('los' + l.los); }
   }
-  const vb = LIAAN.v + LIAAN.plus * Math.min(3, l.n) + (l.goud ? 2 : 0) - (l.los === 0 ? 2 : 0), vT = Math.sqrt(Math.max(60, vb * vb + 24 * (2 - LA.y))) * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * 5, -34, 34) * dt; if (r.v > r.topV) r.topV = r.v;
+  const vb = LIAAN.v + LIAAN.plus * Math.min(3, l.n) + (l.goud ? 2 : 0) - (l.los === 0 ? 1 : 0), vT = Math.sqrt(Math.max(60, vb * vb + 24 * (2 - LA.y))) * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * 5, -34, 34) * dt; if (r.v > r.topV) r.topV = r.v;
   adv(); liaanOp(q, r.s, LA); const w = LA.hang ? 0 : (LA.x - 2 * LIAAN.half) / LIAAN.vlucht, e = w * w * (3 - 2 * w), d1 = B[l.van] + (B[l.naar] - B[l.van]) * e, inl = l.i === 0 && LA.hang ? Math.min(1, LA.x / 7) : 1; r.d = inl < 1 ? l.d0 + (d1 - l.d0) * inl * inl * (3 - 2 * inl) : d1;
   r.leun = (r.leun || 0) + clamp((LA.hang ? 0 : l.naar - l.van) - (r.leun || 0), -dt * 5, dt * 5); r.h = LA.h; r.vh = (r.h - h0) / dt;
   if (r.s < q.s1) return false;
-  const top = l.n >= q.n; if (l.los == null && !r.ai) r.ev.push('los0'); r.vd = (l.naar - l.van) * 3.5; r.lia = null; r.rail = null; r.leun = 0; r.boost = 1; r.boostK = top ? 1.7 : 1.2; r.bk = 4; r.v = Math.max(r.v, 21) + (top ? 4 : 0); r.ev.push(top ? 'railtop' : 'railuit'); return true;
+  const top = l.n >= q.n; if (l.los == null && !r.ai) r.ev.push('los0'); r.vd = (l.naar - l.van) * 3.5; r.lia = null; r.rail = null; r.leun = 0; r.boost = 1; r.boostK = top ? 1.7 : 1.2; r.bk = 4; r.v = Math.max(r.v, 21) + (top ? 4 : 0); r.ev.push(top ? 'railtop' : 'railuit'); if (top) r.ev.push('liatop'); return true;
 }
 // hoe steil je de lucht in gaat na de laatste zwaai (m/s omhoog, in de wereld)
 export const liaanWeg = (r) => LK * Math.min(r.v, 17);

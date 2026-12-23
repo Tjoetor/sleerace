@@ -1047,12 +1047,13 @@ export function* bouwView(canvas, W, bezig = {}) {
     g.globalCompositeOperation = 'destination-out'; let sd = 9; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
     for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.5})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 3, 1.5); }
   });
+  const SCHANS = W.wereld && W.wereld.schans ? (typeof W.wereld.schans === 'function' ? W.wereld.schans(W) : W.wereld.schans) : null;   // elke wereld mag zijn schansen een eigen kleur geven
   for (const j of W.jumps) { // schans: sneeuw met oranje zijkanten en een oranje rand op de lip
     const P = W.paths[j.path]; P.at(j.s, F);   // de schans ligt rond j.s, van j.s - len/2 tot de lip op j.s + len/2, net als in sim.js (stond een halve schans te vroeg)
     const jw = Math.min(j.hw, (F.wr - F.wl) / 2 - 0.3);   // een schans voor een ravijn is zo breed als de piste
     const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(j.len, 0); sh.lineTo(j.len, j.h); sh.lineTo(0, 0);
     const g = new THREE.ExtrudeGeometry(sh, { depth: jw * 2, bevelEnabled: false }); g.translate(-j.len / 2, 0, -jw);
-    const huid = huidVan(W, j.s), m = new THREE.Mesh(g, huid ? [lam(huid[2]), lam(huid[1])] : [orange, W.wereld && W.wereld.schans ? lam(W.wereld.schans) : snowL]); m.castShadow = true; m.receiveShadow = true;   // op de kop van een langnek: zijn vel
+    const huid = huidVan(W, j.s), m = new THREE.Mesh(g, huid ? [lam(huid[2]), lam(huid[1])] : [orange, SCHANS ? lam(SCHANS) : snowL]); m.castShadow = true; m.receiveShadow = true;   // op de kop van een langnek: zijn vel
     const lip = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, jw * 2), orange); lip.position.set(j.len / 2 - 0.22, j.h + 0.02, 0); lip.rotation.z = Math.atan(j.h / j.len); m.add(lip);
     { // pijlen in oranje sneeuwverf op de aanloop (16 dec): geen losse planken meer
       const L = Math.hypot(j.len, j.h), tx = jumpTex.clone(); tx.needsUpdate = true; tx.repeat.set(1, Math.max(1, Math.round(jw * 2 / 3.6)));
@@ -2538,7 +2539,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   function render(R, dt, stil) {
     { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken
-    props.update(R, dt); if (toverTik) toverTik(R.t || 0); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt);
+    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt);
     if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');

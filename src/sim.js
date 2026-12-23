@@ -254,6 +254,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.onIce = false; if (W.ijs && W.ijs.length && r.path === 0 && !r.air) for (const z of W.ijs) if (r.s > z.s0 && r.s < z.s1) { r.onIce = true; break; }
     r.nat = r.path === 0 && !r.air && !!opStuk(W.water, r.s); if (r.nat && !r.ai) r.onIce = true;   // water: je drijft, dus wat minder grip
     if (r.isPlayer && r.path === 0) { const z = opStuk(W.schijn, r.s); if (r.brugZ && !z && Math.abs(r.d - r.brugZ.banen[r.brugZ.echt]) < BRUG + 0.4) r.ev.push('brug'); r.brugZ = z; }   // de echte brug gekozen
+    if (r.isPlayer && r.path === 0 && W.rug && W.rug.length) { const z = opStuk(W.rug, r.s); if (r.rugZ && !z && r.rugZ.deel === 'kop' && r.mode === 'race') r.ev.push('nek'); r.rugZ = z; }   // van de kop van een langnek gesprongen
     if (r.isPlayer && r.path === 0 && opStuk(W.zand, r.s)) r.storm = Math.max(r.storm || 0, 0.42);
 
     // powerslide: voet lang houden in de bocht laadt de boost; loslaten = boost
@@ -302,7 +303,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.draft = clamp((r.draft || 0) + (r.draftOn ? dt / T.draftTime : -dt / 0.5), 0, 1);
     if (r.draft >= 1 && !r.draftEv) { r.draftEv = true; r.ev.push('draft'); } else if (r.draft < 0.4) r.draftEv = false;
     vT += T.draftV / 3.6 * r.draft;
-    const vloed = W.stroom && W.stroom.length && r.path === 0 && !r.air ? stroomOp(W, r.s, r.d) : null; if (vloed) { vT += STROOM_V / 3.6; if (r.vloed !== vloed && r.isPlayer) r.ev.push('stroom'); } r.vloed = vloed;   // Piranharivier: in de snelle streep water
+    const vloed = W.stroom && W.stroom.length && r.path === 0 && !r.air ? stroomOp(W, r.s, r.d) : null; if (vloed) { vT += STROOM_V / 3.6; if (r.vloed !== vloed && r.isPlayer && !(r.vloedT > r.time)) { r.vloedT = r.time + 2; r.ev.push('stroom'); } } r.vloed = vloed;   // Piranharivier: in de snelle streep water
     // Diepe sneeuw: zonder boost kom je er amper door.
     let snow = false;
     if (!r.air) for (const z of W.snow || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) snow = true;
@@ -536,7 +537,8 @@ function vakken(W) {
 function buurt(W, path, s) { const v = vakken(W); return v.vol[path][Math.max(0, Math.floor(s / 32))] || v.los; }
 // Een dier of ding raken, erover vliegen of er rakelings langs. Geeft true als de slee crasht.
 function raakDier(r, o, s0, W) {
-  const q = o.dier; if ((o.weg > (W.t || 0) && o.wegT <= (W.t || 0)) || q.uit > 1) return false;
+  const q = o.dier; if (q.open && q.gedrag === 'bres' && r.isPlayer && s0 < o.s && r.s >= o.s && Math.abs(r.d - o.d) < 1.5 && !(r.bresT > r.time)) { r.bresT = r.time + 1; r.boost = Math.min(1, r.boost + 0.35); r.ev.push('bres'); }   // door de muur die net openspringt
+  if ((o.weg > (W.t || 0) && o.wegT <= (W.t || 0)) || q.uit > 1) return false;
   const ds = r.s - o.s, dd = r.d - o.d, dwars = Math.abs(dd) - q.r - 0.5;
   const voorbij = s0 < (o.sWas ?? o.s) && ds >= 0;   // net gepasseerd (allebei kunnen ze bewegen)
   if (q.gedrag === 'luik' && !q.open) return false;

@@ -190,6 +190,32 @@ export const baasPistes = () => {
       ],
       short: snel(),
     },
+    // ------------------------------------------------------------------------------------------- Dinojungle: hij heeft honger
+    bdino: {
+      baas: 'dino', decor: 'trex', railKl: [0xff7a2a, 0xc23a08, 0.6, 0x5a4a2a], vBlauw: 105, super: 'vuur', mood: 'jungle', licht: 'avond',
+      name: t('De T-rex'), btn: t('Baas'), sub: t('versla de baas van de Dinojungle'), hook: t('hij heeft honger, en jij bent het toetje'),
+      course: [
+        start({ hw: 7.6 }), inzet({ torii: [10], turn: -12 }),
+        val(90, 0.95),
+        veld(140, 40),
+        bocht(-55, 100, { items: [80] }),
+        veld(140, -20, { items: [40, 122] }),
+        grote(t('SPRING UIT ZIJN MUIL!')), val(120, 1.0),
+        kuip({ len: 120, turn: 65, slope: 0.28, pads: [[40, 5], [90, 5]] }),
+        veld(140, -45),
+        terug(90, { items: [30] }),
+        ...splits({}, {}),
+        ketting(110, 'red', 0.36, 3.2, { hw: 7.6, turn: 25 }),
+        veld(160, 40, { items: [44, 130] }),
+        rand({ gap: 14 }), val(110, 1.0),
+        bocht(-60, 100, { items: [80] }),
+        veld(150, -25, { items: [44, 126] }),
+        veer(), val(120, 0.88),
+        slot(140, 20),
+        ...einde({ torii: [20] }),
+      ],
+      short: snel(),
+    },
     // ------------------------------------------------------------------------------------------- Wereldberg: het dak van de wereld, bij zonsondergang
     bwereld: {
       baas: 'wereld', decor: 'himal', railKl: [0xc9402f, 0x5a1010, 0.2, 0xffd23a], vBlauw: 110, super: 'raket', mood: 'himal', licht: 'avond',

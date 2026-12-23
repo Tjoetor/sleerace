@@ -105,7 +105,7 @@ function maan(THREE, az) {
 export function toverDecor({ THREE, W, scene, lam, inst, plekken, bomen, F, grond }) {
   const tikken = [], P = W.main, plek = (s, d, h = 0) => { P.at(s, F); return [F.x + Math.cos(F.th) * d, F.y + h, F.z + Math.sin(F.th) * d]; };
   const zet = (m, s, d, h = 0, draai = 0) => { const p = plek(s, d, h); m.position.set(p[0], p[1], p[2]); m.rotation.y = -F.th + draai; m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(m); return m; };
-  if (W.wereld) { if (W.wereld.decor) W.wereld.decor({ THREE, W, scene, lam, inst, plekken, bomen, F, grond, bankY, zet, plek, tikken, doek, schijf, lichtjes }); return (t) => { for (const f of tikken) f(t); }; }
+  if (W.wereld) { if (W.wereld.decor) W.wereld.decor({ THREE, W, scene, lam, inst, plekken, bomen, F, grond, bankY, zet, plek, tikken, doek, schijf, lichtjes }); return (t, cam) => { for (const f of tikken) f(t, cam); }; }
   if (W.mood === 'kerst') {
     // lichtslingers langs de hele piste, van paal tot paal, en lampjes in de bomen vlak ernaast: samen één puntenwolk
     const pos = [], kl = [], c = new THREE.Color(); let n = 0;

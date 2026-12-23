@@ -13,6 +13,7 @@ export const GOALS = {
   duin: ['surf', 8], cactus: ['beuk', 5], piramide: ['jager', 1], canyon: ['rakel', 4], oase: ['veer', 3], fata: ['brug', 4],   // 22 dec: de Woestijn
   achtbaan: ['wissel', 4], botsen: ['stuiter', 6], rad: ['pluk', 6], water: ['veer', 3], paleis: ['beuk', 5], kanon: ['pluk', 8],   // 22 dec: de Kermis
   school: ['rakel', 4], blazer: ['blaas', 4], speel: ['jager', 1], wolken: ['wolk', 4], pinguin: ['kegel', 8], schots: ['schots', 5], mammoet: ['onder', 2], schans: ['trick', 3], kabel: ['wissel', 3], mijn: ['jager', 1], stad: ['taxi', 3], viking: ['schip', 4], himal: ['rakel', 3],   // 23 dec: elke berg zes pistes
+  trex: ['jager', 1], apen: ['vang', 4], liaan: ['los', 6], langnek: ['nek', 4], piranha: ['stroom', 5], meteoor: ['bres', 2],   // 23 dec: de Dinojungle
   kerst: ['item', 5], maan: ['trick', 3], snoep: ['veer', 3], spook: ['boost', 4],   // 22 dec: de Toverberg
 };
 // soort -> [volle zin, kort voor de teller tijdens de race, kort voor het eindscherm]; EV = de gebeurtenis van de slee die telt
@@ -22,9 +23,10 @@ const TXT = {
   lawine: ['Blijf de lawine voor', 'LAWINE VOOR', 'Lawine voor'], draft: ['Rij {0} keer in de slipstream', 'SLIPSTREAM', '{0}x slipstream'],
   surf: ['Surf {0} duinen', 'SURFEN', '{0}x surfen'], brug: ['Kies {0} echte bruggen', 'BRUGGEN', '{0} bruggen'], wissel: ['Neem {0} wissels', 'WISSELS', '{0} wissels'], stuiter: ['Bots {0} keer', 'BOTSEN', '{0}x botsen'], pluk: ['Pluk {0} trossen ballonnen', 'BALLONNEN', '{0}x ballonnen'],
   blaas: ['Laat je {0} keer de lucht in blazen', 'KANONNEN', '{0}x geblazen'], wolk: ['Spring op {0} wolken', 'WOLKEN', '{0} wolken'], kegel: ['Ram {0} pinguïns omver', 'PINGUÏNS', '{0} pinguïns'], schots: ['Land op {0} ijsschotsen', 'SCHOTSEN', '{0} schotsen'], onder: ['Rij {0} keer onder een mammoet door', 'MAMMOETEN', '{0} mammoeten'], taxi: ["Spring op {0} taxi's", "TAXI'S", "{0} taxi's"], schip: ['Land op {0} drakenschepen', 'SCHEPEN', '{0} schepen'],
+  vang: ['Vang {0} bananen', 'BANANEN', '{0} bananen'], los: ['Laat {0} keer los in de ring', 'IN DE RING', '{0}x in de ring'], nek: ['Rij {0} keer over of onder een langnek', 'LANGNEKKEN', '{0} langnekken'], stroom: ['Pak {0} keer de stroomversnelling', 'STROOM', '{0}x stroom'], bres: ['Rij door {0} muren die openspringen', 'NIEUWE WEGEN', '{0} nieuwe wegen'],
   veer: ['Spring op {0} trampolines', 'TRAMPOLINES', '{0} trampolines'], trick: ['Doe {0} tricks', 'TRICKS', '{0} tricks'], jager: ['Blijf hem de hele weg voor', 'BLIJF HEM VOOR', 'Hem voor'], rakel: ['Scheer {0} keer rakelings langs iets', 'RAKELINGS', '{0}x rakelings'], beuk: ['Beuk {0} dingen omver', 'BEUKEN', '{0}x beuken'], push: ['Duw {0} keer een slee opzij', 'DUWEN', '{0}x duwen'],
 };
-const EV = { pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push', veer: 'veer', rakel: ['rakel', 'rakel2'], beuk: ['beuk', 'dier'], surf: 'surf', brug: 'brug', wissel: 'wissel', stuiter: 'stuiter', pluk: 'pluk', blaas: 'veer', wolk: ['veer', 'vlot'], kegel: ['beuk', 'dier'], schots: 'vlot', onder: 'onder', taxi: 'veer', schip: 'vlot' };
+const EV = { pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push', veer: 'veer', rakel: ['rakel', 'rakel2'], beuk: ['beuk', 'dier'], surf: 'surf', brug: 'brug', wissel: 'wissel', stuiter: 'stuiter', pluk: 'pluk', blaas: 'veer', wolk: ['veer', 'vlot'], kegel: ['beuk', 'dier'], schots: 'vlot', onder: 'onder', taxi: 'veer', schip: 'vlot', vang: 'vang', los: ['los1', 'los2'], nek: ['nek', 'onder'], stroom: 'stroom', bres: 'bres' };
 const KEY = 'sleerace.doelen';
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
 export const MAX = Object.keys(GOALS).length * 3;

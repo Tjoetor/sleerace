@@ -18,6 +18,7 @@ export const CUPS = [
   { id: 'kermis', naam: t('Kermis'), sub: t('achtbanen, spiegels en een kanon'), kleur: '#ff5a9e', pistes: ['achtbaan', 'botsen', 'rad', 'water', 'paleis', 'kanon'], open: true },
   // de vierde beker (21 dec): de drie werelden uit Sleddor (Lapland, Japan, de vulkaan)
   { id: 'wereld', naam: t('Wereldberg'), sub: t('de hele wereld rond'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan', 'stad', 'viking', 'himal'] },
+  { id: 'dino', naam: t('Dinojungle'), sub: t('een T-rex, lianen en een waterval'), kleur: '#27b573', pistes: ['trex', 'apen', 'liaan', 'langnek', 'piranha', 'meteoor'], open: true },
   // de geheime vierde beker (17 dec): gaat open met sterren (doelen.js), de vier zwaarste pistes tegen de snelste computer-sleeën
   { id: 'ster', naam: t('Sterrenbeker'), sub: t('tegen de snelste sleeën'), kleur: '#ffc928', pistes: ['flachau', 'duwgraat', 'lawine', 'muur'], snel: true, sterren: 24 },
 ];

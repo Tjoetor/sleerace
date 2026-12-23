@@ -43,6 +43,7 @@ export const ITEMS = [
   { id: 'hoorn', cat: 'vorm', baas: 'zwart', naam: t('Hoornslee'), info: t('Van de Gekke Berggeit geweest.'), prijs: 0 },
   { id: 'zwaan', cat: 'vorm', baas: 'kermis', naam: t('Kermiszwaan'), info: t('Van de Kermisdirecteur geweest.'), prijs: 0 },
   { id: 'kampioen', cat: 'vorm', baas: 'wereld', naam: t('Kampioensslee'), info: t('Van de Wereldkampioen geweest.'), prijs: 0 },
+  { id: 'bot', cat: 'vorm', baas: 'dino', naam: t('Bottenslee'), info: t('Van de T-rex geweest.'), prijs: 0 },
   { id: 'slee0', cat: 'slee', naam: t('Houten slee'), info: t('De gewone slee. Van alles een beetje.'), prijs: 0 },
   { id: 'slee1', cat: 'slee', naam: t('Gladde glijders'), plus: t('Boost gaat langer mee'), min: t('Remt minder hard'), prijs: 200, mul: { boostDrain: 0.82, brake: 0.8 } },
   { id: 'slee2', cat: 'slee', naam: t('Brede latten'), plus: t('Meer grip in de bocht'), min: t('Trager op zwarte stukken'), prijs: 200, mul: { drift: 0.93, vBlack: 0.95 } },

@@ -17,6 +17,7 @@ const ZIN = {
   zwart: { start: t('BÈÈÈH! AAN DE KANT!'), au: [t('BÈÈÈ... AUW!'), t('MIJN SIKJE!')], lach: t('BÈ-HÈ-HÈ!'), boos: t('BÈÈÈÈÈH!'), eind: t('BÈÈÈDANKT!'), ko: t('BÈÈÈÈÈÈÈÈ!') },
   kermis: { start: t('KOM DAT ZIEN!'), au: [t('MIJN HOED!'), t('NIET MIJN SNOR!')], lach: t('APPLAUS VOOR MIJ!'), boos: t('EXTRA VOORSTELLING!'), eind: t('DE GROTE FINALE!'), ko: t('UITVERKOOOCHT!') },
   wereld: { start: t('IK WIN ALTIJD.'), au: [t('ONMOGELIJK!'), t('AUW! MIJN MEDAILLE!')], lach: t('TE MAKKELIJK!'), boos: t('NU ECHT!'), eind: t('GOUD IS VOOR MIJ!'), ko: t('MIJN GOOOUD!') },
+  dino: { start: t('IK HEB HONGER!'), au: [t('MIJN TAND!'), t('AUW! MIJN STAART!')], lach: t('LEKKER MALS!'), boos: t('NU MET SAUS!'), eind: t('MIJN TOETJE LOOPT WEG!'), ko: t('MIJN ETEEEN!') },
 };
 // wat er met jou gebeurt, in een klein regeltje
 const RAAK = { ei: t('PLETS!'), spuug: t('BAH!'), taart: t('TAART!'), kikker: t('KWAAK! JE BENT EEN KIKKER'), ijs: t('GLAD!'), boe: t('NEP!'), wiebel: t('BONK!') };
@@ -67,8 +68,9 @@ export function createBaasHud({ $, stage, basis, munt, doe }) {   // doe = { snd
         else if (e === 'terug') { doe.snd('baas:terug'); doe.klein(t('TERUG NAAR AFZENDER!'), 1.1, 'go'); doe.hap('tik'); }
         else if (e === 'duik') { zeg(t('MIS!'), 0.7); doe.snd('duik'); }
         else if (e === 'boos') { stem('boos'); zeg(ZIN[q.id].boos, 1.4, 'boos'); }
-        else if (e === 'mis') { doe.snd('baas:mis'); doe.klein(t('GEMIST!'), 1, 'go'); leer('geit'); }
+        else if (e === 'mis') { doe.snd('baas:mis'); doe.klein(t('GEMIST!'), 1, 'go'); if (q.id === 'zwart') leer('geit'); }
         else if (e === 'gestoot') { doe.snd('baas:bonk'); doe.klein(t('BEUK!'), 1, 'crash'); zeg(ZIN[q.id].lach, 1.4); }
+        else if (e === 'gehapt') { doe.snd('baas:bonk'); doe.klein(t('HAP!'), 1, 'crash'); zeg(ZIN[q.id].lach, 1.4); setTimeout(() => q && stem('lach'), 260); doe.hap('boem'); }
         else if (e === 'kwaak') doe.snd('baas:kwaak'); else if (e === 'ontkikker') { doe.snd('baas:ontkikker'); doe.klein(t('WEER MENS!'), 0.9, 'go'); }
         else if (e === 'munt') doe.snd('munt'); else doe.snd('baas:' + e);   // gooi, plons, spulstuk, snuif, stoot, bots
       }
@@ -91,7 +93,8 @@ export function createBaasHud({ $, stage, basis, munt, doe }) {   // doe = { snd
       ketstT = Math.max(0, ketstT - dt);
       if (auto || !race || b.ko || pl.mode !== 'race') { wenk(''); return; }
       const bal = pl.item === 'bal' || pl.item === 'bal3', dichtbij = Math.abs(b.r.prog - pl.prog) < 40;
-      if (b.stoot && b.stoot.f !== 'los' && (geleerd.geit || 0) < 3) wenk('geit', t('REM OF BOOST!'), 'lr');
+      if (b.stoot && b.stoot.soort === 'hap') wenk('hap', b.stoot.f === 'aan' ? t('STUUR WEG!') : '', b.stoot.f === 'aan' ? 'lr' : '');
+      else if (b.stoot && b.stoot.f !== 'los' && (geleerd.geit || 0) < 3) wenk('geit', t('REM OF BOOST!'), 'lr');
       else if (open && bal && dichtbij && (geleerd.gooi || 0) < 4) wenk('gooi', t('VEEG OMHOOG: GOOI!'), 'iv');
       else if (open && !bal && dichtbij && pl.boost > 0.25 && (geleerd.ram || 0) < 2) wenk('ram', t('RAM DE BAAS MET JE BOOST!'));
       else if (dicht && ketstT > 0) wenk('wacht', t('WACHT TOT DE RING GEEL IS'));

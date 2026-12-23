@@ -1,4 +1,4 @@
-// De acht bazen als 3D-figuur, en alles wat ze gooien (23 dec). De regels van het gevecht staan in baas.js, het bewegen in baas3d.js.
+// De bazen als 3D-figuur, en alles wat ze gooien (23 dec). De regels van het gevecht staan in baas.js, het bewegen in baas3d.js.
 // Een figuur kijkt naar +x en staat op y = 0; de hele groep wordt in baas3d.js omgedraaid, zodat hij achterstevoren op zijn slee staat en jou recht aankijkt.
 // Losse delen: lijf, kop (draait om de hals), twee armen (draaien om de schouder, hangen naar beneden) en vier gezichten waarvan er telkens één te zien is.
 // Zijn rechterhand is de kant +z. Maten: een gewoon kind zit 0,95 hoog; een baas staat 1,9 hoog en wordt nog eens met BAZEN.maat vergroot.
@@ -175,6 +175,31 @@ export function bazen(THREE, M = modellen(THREE)) {
         hoog: 2.35,
       };
     },
+    // ---------- Dinojungle: de T-rex. Een geruit slabbetje om, vork en mes in zijn veel te kleine armpjes, en een muil die echt opengaat ----------
+    dino: () => {
+      const a = 0xe0572a, b = 0x9a2c1c, c = 0xffe0a6, klauw = 0xfffbea, streep = (x, y, z) => (Math.sin(x * 12 + Math.abs(z) * 9 + y * 5) > 0.6 ? b : a), buik = (x, y, z) => (x > 0.14 ? c : streep(x, y, z)), staal = 0xd8e0ea;
+      const ruit = (x, y, z) => ((Math.floor((y + 9) * 11) + Math.floor((Math.atan2(z, x) + 9) * 4.2)) % 2 ? 0xffffff : rood), g = gezicht({ x: 0.13, y: 0.53, z: 0.175, r: 0.1, m: [0, 0, 0.1], R: 0.3, wenk: 0x5a160c, dik: 1.5, iris: 0x1f5a1a });
+      const arm = [[bol(0.085, 0, 0, 0), a], ...slurf([[0, 0, 0, 0.075], [0.03, -0.14, 0, 0.062], [0.11, -0.24, 0, 0.055]], a), [bol(0.066, 0.12, -0.25, 0, 1.1, 0.9, 1.1, 9), a], ...[-1, 1].map((k) => [kegel(0.022, 0.09, 0.19, -0.27, k * 0.035, 0, 0, -1.9, 5), klauw])];
+      return {
+        lijf: [...twee((s) => [[ei(0.1, 0.09, s * 0.27, 0.27, 0.1, 0.18), a], ...[-1, 0, 1].map((k) => [kegel(0.042, 0.15, 0.37, 0.07, s * 0.27 + k * 0.105, 0, 0, -PI / 2, 6), klauw]), [ei(0, 0.32, s * 0.27, 0.21, 0.29, 0.18), a]]),
+          [ei(0, 0.68, 0, 0.4, 0.43, 0.43, 26), buik], [ei(0.03, 1.0, 0, 0.32, 0.3, 0.34, 22), streep],
+          ...slurf([[-0.26, 0.5, 0, 0.25], [-0.58, 0.4, 0.1, 0.19], [-0.9, 0.48, 0.24, 0.125], [-1.14, 0.7, 0.33, 0.075], [-1.24, 0.96, 0.35, 0.03]], [a, b, a, b, a]), ...[[-0.36, 0.86], [-0.34, 1.06], [-0.62, 0.62], [-0.9, 0.62]].map(([x, y], i) => [kegel(0.08 - i * 0.008, 0.2, x, y, i > 1 ? 0.12 * (i - 1) : 0, 0, 0, i > 1 ? 0.2 : 1.0, 4), b]),
+          // zijn slabbetje, met een knoop in de nek
+          [zet(new THREE.SphereGeometry(1, 20, 14, PI - 0.9, 1.8, PI * 0.14, PI * 0.42), 0.02, 0.8, 0, 0, 0, 0, 0.45, 0.47, 0.45), ruit], [zet(new THREE.TorusGeometry(0.235, 0.036, 7, 22), 0.02, 1.17, 0, PI / 2, 0.1), rood], ...twee((s) => [[ei(-0.25, 1.17, s * 0.07, 0.05, 0.045, 0.075, 9), rood]])],
+        hals: [0.03, 1.18, 0],
+        kop: [[cap(0.2, 0.1, -0.02, 0.05, 0), streep], [ei(-0.05, 0.34, 0, 0.31, 0.28, 0.31, 22), streep], [ei(0.27, 0.31, 0, 0.36, 0.19, 0.275, 24), (x, y) => (Math.sin(x * 17) > 0.45 && y > 0.4 ? b : a)], ...twee((s) => [[bol(0.034, 0.58, 0.38, s * 0.085, 1, 0.8, 1, 8), 0x5a160c], [ei(0.04, 0.5, s * 0.18, 0.15, 0.13, 0.135, 14), a]]),
+          ...Array.from({ length: 11 }, (_, i) => { const w = -1.3 + i * 0.26; return [kegel(i % 2 ? 0.032 : 0.042, i % 2 ? 0.1 : 0.15, 0.25 + Math.cos(w) * 0.335, 0.2 - (i % 2 ? 0 : 0.015), Math.sin(w) * 0.25, PI, 0, 0, 6), klauw]; }),
+          [ei(0.23, 0.2, 0, 0.3, 0.05, 0.22, 16), 0x7a1220], ...[[-0.02, 0.64, 0.1], [-0.17, 0.57, 0.7], [-0.29, 0.44, 1.1], [-0.33, 0.26, 1.4]].map(([x, y, w]) => [kegel(0.075, 0.2, x, y, 0, 0, 0, w, 4), b])],
+        // de onderkaak: hij draait om het scharnier achteraan en hapt echt
+        kaakOp: [-0.02, 0.15, 0],
+        kaak: [[ei(0.27, -0.04, 0, 0.34, 0.095, 0.24, 20), (x, y) => (y < -0.05 ? c : a)], [ei(0.27, 0.012, 0, 0.285, 0.055, 0.19, 16), 0x7a1220], [ei(0.33, 0.045, 0, 0.21, 0.042, 0.115, 14), 0xff6a7a], ...Array.from({ length: 9 }, (_, i) => { const w = -1.15 + i * 0.2875; return [kegel(0.03, 0.1, 0.27 + Math.cos(w) * 0.3, 0.06, Math.sin(w) * 0.21, 0, 0, 0, 6), klauw]; })],
+        gezicht: { gewoon: () => g.gewoon().slice(0, 8), lach: () => g.lach().slice(0, 4).map(([q, k], i) => [i > 1 ? q.translate(0, -0.075, 0) : q, k]), au: () => g.au().slice(0, 8).map(([q, k], i) => [i > 5 ? q.translate(0, -0.05, 0) : q, k]), boos: () => g.boos().slice(0, 8) },   // zijn mond is zijn muil: alleen ogen en wenkbrauwen
+        schouder: [0.2, 0.95, 0.27],
+        armR: [...arm, [rol(0.017, 0.42, 0.17, -0.12, 0), staal], [rol(0.016, 0.13, 0.17, 0.09, 0, PI / 2), staal], ...[-1, 0, 1].map((k) => [rol(0.013, 0.17, 0.17, 0.18, k * 0.055), staal])],
+        armL: [...arm, [rol(0.024, 0.2, 0.17, -0.23, 0), 0x5a3a22], [doos(0.02, 0.34, 0.075, 0.17, 0.04, 0.012), staal]],
+        hoog: 2.0,
+      };
+    },
     // ---------- Wereldberg: de Wereldkampioen ----------
     wereld: () => {
       const pak = 0x1b3a94, huid = 0xe8a070, cape = 0xff4a3a;
@@ -220,6 +245,9 @@ export function baasSpul(THREE, M = modellen(THREE)) {
     kei: () => { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = 1 + Math.sin(x * 4.1 + 1) * 0.1 + Math.sin(y * 5.3 + z * 3.1) * 0.09; p.setXYZ(i, x * q, y * q * 0.92, z * q); } g.computeVertexNormals(); return [[g, (x, y, z) => (y > 0.5 ? 0xf2f7ff : Math.sin(x * 7 + y * 3) * Math.sin(z * 6) > 0.2 ? 0x707a88 : 0x8f99a8)], [doos(0.3, 0.05, 0.05, 0.9, 0.1, 0.1, 0.4, 0, 0.5), 0x434c5a], [doos(0.26, 0.05, 0.05, 0.92, -0.12, -0.05, -0.6, 0, 0.3), 0x434c5a]]; },
     taart: () => [[zet(new THREE.CylinderGeometry(0.46, 0.34, 0.2, 20), 0, -0.12, 0), 0xe8a850], ...Array.from({ length: 14 }, (_, i) => [bol(0.075, Math.cos(i * 0.449) * 0.45, 0, Math.sin(i * 0.449) * 0.45, 1, 1, 1, 7), 0xf2bd68]), [ei(0, 0.06, 0, 0.42, 0.22, 0.42), 0xfffaf0], [ei(0.05, 0.22, 0.02, 0.28, 0.17, 0.28), wit], [ei(0, 0.34, 0, 0.14, 0.13, 0.14), 0xfffaf0], [bol(0.095, 0.02, 0.47, 0), 0xe5203a], ...slurf([[0.03, 0.54, 0, 0.014], [0.1, 0.66, 0.02, 0.012]], 0x3f8a3c)],
     bal: () => [[zet(new THREE.SphereGeometry(0.75, 24, 16), 0, 0, 0), (x, y, z) => { const k = Math.floor((Math.atan2(z, x) + PI) / (PI / 3)); return Math.abs(y) > 0.62 ? 0xffc928 : [rood, wit, 0x2f7de1, wit, 0x2fae5a, wit][k % 6]; }], [plaat(ster(0.2), 0.06, 0, 0.75, 0, PI / 2), wit]],
+    kluif: () => [[rol(0.13, 1.0, 0, 0, 0, 0, 0, PI / 2, 0.13, 10), 0xfff6dc], ...[-1, 1].flatMap((k) => [-1, 1].map((s) => [bol(0.2, k * 0.54, 0, s * 0.14, 1, 0.95, 1, 10), 0xfff2d0]))],
+    kuiken: () => M.trex().scale(0.44, 0.44, 0.44),   // zijn kinderen: precies hun vader, maar dan klein
+    boom: () => M.boomval(),
     munt: () => [[zet(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 26), 0, 0, 0, 0, 0, PI / 2), 0xffc21a], [zet(new THREE.TorusGeometry(0.58, 0.075, 8, 28), 0.0, 0, 0, 0, PI / 2), 0xffdf5a], ...[-1, 1].map((s) => [plaat(ster(0.36), 0.05, s * 0.08, 0, 0, 0, PI / 2), 0xfff0a0])],
     ster: () => [[plaat(ster(0.3, 0.14), 0.09, 0, 0, 0, 0, PI / 2), 0xffe03a]],
     // jij, als je in de kikkerdrank belandt: hij zit op je slee en kijkt vooruit (+x), dus je ziet zijn rug

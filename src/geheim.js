@@ -9,6 +9,7 @@ export function geheimeWeg(P, { pads, gaps, jumps, zones, vallen, chutes, caves,
   const zoek = (s, d, straf, goot) => {
     const eind = s + AANLOOP + LANG; if (s < van || eind > tot || !vrij(s - 14, eind + 25, goot)) return;
     if (vallen.some((z) => z.s0 < s + 20 && z.s1 > s - 10)) return;
+    if (dieren.some((o) => o.dier.soort === 'brachio' && o.s > s - 20 && o.s < eind + 14)) return;   // een langnek staat er met zijn nek in de weg
     P.at(s, F); if (hw(s) < 4.8) return; const k0 = F.k; let krom = 0, open = false; for (let q = s - 10; q < eind; q += 8) { P.at(q, F); krom = Math.max(krom, Math.abs(F.k)); if (F.eL === 1 || F.eR === 1) open = true; } if (open) return;
     for (const kant of [-1, 1]) {
       if (d != null && Math.sign(d || 1) !== kant && Math.abs(d) > 1) continue;   // aan de kant van de plaat: wie ze pakt, rijdt er al naartoe

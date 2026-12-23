@@ -582,7 +582,7 @@ function pil(html) { const e = $('resPrijs'); if (e.classList.contains('hide')) 
 const dagTel = DAG.createTeller(); let raket = false, startItem = '', dagNieuw = [];
 function dagEv(ev) {
   const klaar = dagTel.ev(ev); if (klaar) { hud.klein(t('OPDRACHT KLAAR!'), 1.6, 'go'); snd.ev('starline'); }
-  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'onder' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : '';
+  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'onder' || ev === 'vang' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : '';
   if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
 }
 function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.radKlaar() ? miniRad(DAG.radStand().rad.id) + t('DRAAI AAN HET RAD') : $('sDag').querySelector('svg').outerHTML + t('OPDRACHT KLAAR!'); }
@@ -1233,7 +1233,9 @@ let kontoOpen = () => {}, kontoPaint = null;
 const VELTXT = { varken: 'KNOR!', kroko: 'HAP!', blazer: 'OMHOOG!', wolk: 'BOING!', taxi: 'TAXI!', schild: 'BOING!' };   // wat er staat als je op een levende trampoline springt
 const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken: 'KNOR!', bus: 'KLETTER!', pop: 'ZOEF!', mais: 'KRAAK!',
   cactus: 'AU!', tuimel: 'RITSEL!', mummie: 'BOEHOE!', schorp: 'PRIK!', gier: 'KRAAA!', kokos: 'TOK!', clown: 'TOET!', spiegel: 'RINKEL!', blik: 'KLETTER!',
-  skier: 'PARDON!', pion: 'TOK!', stuitbal: 'BOING!', robot: 'BIEP BIEP!', speeltrein: 'TUUT TUUT!', blok: 'BONK!', donder: 'KRAAAK!', pinguin: 'KWAAK!', zeehond: 'ARF ARF!', orka: 'SPLASH!', poot: 'STAMP!', pegel: 'TING!', kist: 'KRAK!', vleer: 'FLADDER!', dynamiet: 'KABOEM!', duif: 'ROEKOE!', metro: 'TRING TRING!', bijl: 'ZWIEP!', ton: 'BONK!', yak: 'MOEEE!' };
+  skier: 'PARDON!', pion: 'TOK!', stuitbal: 'BOING!', robot: 'BIEP BIEP!', speeltrein: 'TUUT TUUT!', blok: 'BONK!', donder: 'KRAAAK!', pinguin: 'KWAAK!', zeehond: 'ARF ARF!', orka: 'SPLASH!', poot: 'STAMP!', pegel: 'TING!', kist: 'KRAK!', vleer: 'FLADDER!', dynamiet: 'KABOEM!', duif: 'ROEKOE!', metro: 'TRING TRING!', bijl: 'ZWIEP!', ton: 'BONK!', yak: 'MOEEE!',
+  tricera: 'HRMPF!', baby: 'PIEP!', raptor: 'KRIIII!', ptero: 'SKRAAA!', papegaai: 'KOPPIE KRAUW!', dpoot: 'STAMP!', happer: 'HAP!', boomval: 'KRAAK!', zuil: 'BONK!', totem: 'ZWIEP!', totemarm: 'ZWIEP!', piranha: 'HAP!', inslag: 'BOEM!', bres: 'BONK!' };
+const PLUKTXT = { dinoei: 'EI GEPAKT!' };
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
 const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
 const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
@@ -1525,7 +1527,18 @@ function tick(dt) {
       else if (ev === 'kar') { hud.banner(t(W.basis === 'kabel' ? 'BOEM! EEN GONDEL' : 'BOEM! EEN KARRETJE'), 1.1, 'crash'); view.kick && view.kick(); }
       else if (ev === 'stuiter') hud.klein(t('BOTS!'), 0.7, 'crash');
       else if (ev === 'nat') hud.klein(t('NAT!'), 0.9, 'crash');
-      else if (ev === 'pluk') hud.klein(t('BALLONNEN!'), 0.8, 'go');
+      else if (ev === 'pluk') { hud.klein(t(PLUKTXT[player.dierS] || 'BALLONNEN!'), 0.8, 'go'); if (PLUKTXT[player.dierS]) snd.ev('dier:' + player.dierS); }
+      // de Dinojungle
+      else if (ev === 'liatop') { groot(t('KONING VAN DE JUNGLE!'), 1.4, 'go'); view.kick && view.kick(); }
+      else if (ev === 'goudliaan') hud.klein(t('GOUDEN LIAAN!'), 0.9, 'go');
+      else if (ev === 'los2') hud.klein(t('PERFECT!'), 0.7, 'go');
+      else if (ev === 'los1') hud.klein(t('GOED ZO!'), 0.7, 'go');
+      else if (ev === 'los0') hud.klein(t('TIK IN DE RING!'), 0.9, 'crash');
+      else if (ev === 'vang') { hud.klein(t('GEVANGEN EN TERUG!'), 0.9, 'go'); snd.ev('dier:aap'); }
+      else if (ev === 'kolk') hud.klein(t('DRAAIKOLK!'), 0.9, 'crash');
+      else if (ev === 'stroom') hud.klein(t('STROOMVERSNELLING!'), 0.8, 'go');
+      else if (ev === 'bres') { hud.klein(t('NIEUWE WEG!'), 1, 'go'); snd.ev('dier:bres'); }
+      else if (ev === 'nek') hud.klein(t('VAN ZIJN KOP!'), 0.9, 'go');
       else if (ev === 'geheim') { const nieuw = !auto && geheimVind(PISTE); snd.ev('starline'); hud.banner(t('GEHEIME WEG!'), 1.6, 'go', nieuw ? t('nieuw gevonden') : ''); }
       else if (ev === 'railster') hud.klein('★ ' + player.railN, 0.6, 'go');
       else if (ev === 'railtop') hud.banner(t('PERFECTE RAIL!'), 1.1, 'go', t('dubbele boost'));

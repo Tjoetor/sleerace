@@ -60,7 +60,7 @@ export const dinoPistes = () => {
         bocht(65, 100, { items: [80] }),
         rood({ len: 90, slope: 0.32, dier: [['aap', 44, { kant: 1 }], ['aap', 78, { kant: -1 }]], pads: [[20, 0], [60, 3.4]] }),
         // 1. De tempel in: valkuilen
-        tempel({ len: 130, turn: -30, dier: [['luik', 40, { d: -3.4 }], ['luik', 40, { d: 0.4, phase: 0.5 }], ['luik', 82, { d: -3.2, phase: 0.2 }], ['luik', 82, { d: 0.6, phase: 0.7 }], ['aap', 112, { kant: 1 }]], pads: [[26, 4], [60, 4], [98, 3]], warn: [[2, 0, t('DE TEMPEL IN!')]] }),
+        tempel({ len: 130, turn: -30, dier: [['luik', 40, { d: -3.4, phase: 0.37 }], ['luik', 40, { d: 0.4, phase: 0.87 }], ['luik', 82, { d: -3.2, phase: 0.2 }], ['luik', 82, { d: 0.6, phase: 0.7 }], ['aap', 112, { kant: 1 }]], pads: [[26, 4], [60, 4], [98, 3]], warn: [[2, 0, t('DE TEMPEL IN!')]] }),
         // 2. Het draaiende beeld
         tempel({ len: 100, turn: 50, bank: 0.35, hw: 7.5, dier: [['totem', 50, { phase: 0 }]], pads: [[24, 4.4], [76, 4.4]], items: [90], warn: [[2, 0, t('HET BEELD DRAAIT!')]] }),
         tempel({ len: 90, turn: -20, slope: 0.4, dier: [['aap', 40, { kant: -1, goed: false }], ['aap', 70, { kant: 1, goed: false }]], pads: [[20, 0], [56, 0]], warn: [[2, 0, t('KOKOSNOTEN!')]] }),
@@ -97,7 +97,7 @@ export const dinoPistes = () => {
         kuip({ len: 120, turn: 70, slope: 0.28, pads: [[40, 5], [90, 5]] }),
         // 2. Vier lianen boven de rivier
         ...lianen(4, [2, 1, 0, 1], t('VOLG HET GOUD!'), {}, { dier: [['dinoei', 70, { d: -3 }], ['dinoei', 84, { d: 3 }]] }),
-        bocht(30, 100, { dier: [['tricera', 82, { phase: 0.35 }]], items: [24] }),
+        bocht(30, 100, { dier: [['tricera', 82, { phase: 0.12 }]], items: [24] }),
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({}, { a: { dier: [['papegaai', 22]] }, b: { dier: [['aap', 82, { kant: -1 }]] } }),
         ketting(110, 'red', 0.36, 3, { turn: -40, items: [96] }),
@@ -132,8 +132,8 @@ export const dinoPistes = () => {
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({}, { a: { dier: [['ptero', 24]] }, c: { pads: [[30, 3]] } }),
         // 3. Onder de buik door
-        rood({ len: 130, turn: 20, slope: 0.3, hw: 9, dier: [['brachio', 40, { phase: 0.1 }], ['brachio', 92, { phase: 0.6 }]], pads: [[22, 0], [68, 0], [112, 0]], items: [120], warn: [[2, 0, t('TUSSEN DE POTEN DOOR!')]] }),
-        bocht(-75, 110, { dier: [['tricera', 88, { d0: -3, phase: 0.4 }]] }),
+        rood({ len: 130, turn: 20, slope: 0.3, hw: 9, dier: [['brachio', 40, { phase: 0.4 }], ['brachio', 92, { phase: 0.2 }]], pads: [[22, 0], [68, 0], [112, 0]], items: [120], warn: [[2, 0, t('TUSSEN DE POTEN DOOR!')]] }),
+        bocht(-75, 110, { dier: [['tricera', 88, { d0: -3, phase: 0.31 }]] }),
         veer(), val(120, 0.88),
         ketting(100, 'red', 0.36, 3, { turn: 25, dier: [['ptero', 60, { phase: 0.3 }]] }),
         // 4. De grootste van allemaal

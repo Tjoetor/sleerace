@@ -20,6 +20,7 @@ export const BAZEN = {
   zwart: { piste: 'bzwart', hart: 4, naam: t('De Gekke Berggeit'), slee: 'hoorn', kleur: '#c9d3df', zwaar: 0.55, maat: 1.42, trucs: [['stoot'], ['keien', 'stoot'], ['stoot2', 'keien2']] },
   kermis: { piste: 'bkermis', hart: 4, naam: t('De Kermisdirecteur'), slee: 'zwaan', kleur: '#ff5a9e', zwaar: 0.65, maat: 1.4, trucs: [['taart'], ['dozen', 'taart'], ['ballen', 'taart2', 'dozen']] },
   wereld: { piste: 'bwereld', hart: 4, naam: t('De Wereldkampioen'), slee: 'kampioen', kleur: '#ff7a59', zwaar: 0.8, maat: 1.38, trucs: [['kegels', 'baal', 'fles'], ['reus', 'taart2', 'stoot'], ['kokos2', 'pegels2', 'stoot', 'dozen']] },
+  dino: { piste: 'bdino', hart: 4, naam: t('De T-rex'), slee: 'bot', kleur: '#27b573', zwaar: 0.7, maat: 1.5, trucs: [['kluif'], ['kroost', 'hap'], ['bomen', 'hap', 'kluif2', 'kroost2']] },
 };
 for (const id in BAZEN) BAZEN[id].id = id;
 export const BAAS_IDS = Object.values(BAZEN).map((q) => q.piste);
@@ -43,6 +44,9 @@ export const SPUL = {
   doos: { r: 0.72, l: 0.7, h: 1.6, doet: 'boe' },
   echt: { r: 0.72, l: 0.7, h: 1.6, doet: 'item' },
   bal: { r: 0.75, l: 0.75, h: 1.4, doet: 'wiebel' },         // jongleerballen: hoog in de lucht rij je eronderdoor
+  kluif: { r: 0.6, l: 0.75, h: 1.0, doet: 'wiebel' },        // een bot dat over de kop slaat
+  kuiken: { r: 0.5, l: 0.7, h: 1.3, doet: 'wiebel' },        // zijn kinderen, op een rij
+  boom: { r: 4.4, l: 0.6, h: 1.5, doet: 'wiebel' },          // een stam over iets meer dan de halve baan
 };
 const MUNITIE = ['bal3', 'thermos', 'bal3', 'schild', 'bal', 'ster', 'bal3', 'thermos', 'bal'];   // wat er in de blokken zit, altijd in dezelfde volgorde: elk gevecht is even eerlijk
 export const MUNT = 5;   // zoveel is elke munt op het spoor na een K.O. waard
@@ -85,6 +89,13 @@ export const TRUC = {
   taart2: { aan: 0.7, roep: 'TAARTENGEVECHT!', houding: 'gooi', doe: (B, C) => { for (let i = 0; i < 4; i++) worp(B, 'taart', C, C.duur, [0, 3.6, -3.6, 0][i], i * 0.28); } },
   dozen: { aan: 0.7, roep: 'KIES MAAR!', houding: 'zwaai', doe: (B, C) => { const e = Math.floor(Math.random() * 5); dwars(B, C, 'doos', [0.02, 0.26, 0.5, 0.74, 0.98]); B.spul.slice(-5)[e].k = 'echt'; } },
   ballen: { aan: 0.7, roep: 'HOPLA HOPLA!', houding: 'zwaai', doe: (B, C) => { for (let i = 0; i < 5; i++) nieuw(B, 'bal', { s: C.r.s - 1.2 - (i % 2) * 4, d: C.r.d, d0: C.r.d, f: i / 4, uit: 0.4, hop: [1.05, 3.6, i * 0.2], v: C.vs, i }); } },
+  kluif: { aan: 0.65, roep: 'VANG JE BOT!', houding: 'gooi', doe: (B, C) => { for (let i = 0; i < 3; i++) nieuw(B, 'kluif', { s: C.r.s - 1.5 - i * 3.4, d: C.r.d, v: C.vs, vd: [clamp((C.pl.d - C.r.d) / 1.4, -4, 4), 3.5, -3.5][i], hop: [0.62, 1.5] }); } },
+  kluif2: { aan: 0.7, roep: 'BOTTENREGEN!', houding: 'gooi', doe: (B, C) => { for (let i = 0; i < 6; i++) nieuw(B, 'kluif', { s: C.r.s - 1.5 - i * 2.8, d: C.r.d, v: C.vs, vd: [-4.6, 4.6, -2.2, 2.2, 0.4, clamp((C.pl.d - C.r.d) / 1.4, -4, 4)][i], hop: [0.62, 1.5] }); } },
+  kroost: { aan: 0.7, roep: 'KINDEREN, ETEN!', houding: 'zwaai', doe: (B, C) => { const ph = C.pl.d > 0 ? 0 : PI; for (let i = 0; i < 6; i++) nieuw(B, 'kuiken', { s: C.r.s - 1 - i * 2, d: C.r.d, zig: [0.35, ph - i * 0.42, 1], hop: [0.32, 0.4, i * 0.3], v: C.vs, i }); } },
+  kroost2: { aan: 0.75, roep: 'DE HELE FAMILIE!', houding: 'zwaai', doe: (B, C) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) nieuw(B, 'kuiken', { s: C.r.s - 1 - i * 2 - j * 13, d: C.r.d, zig: [0.33, j * PI - i * 0.42, 1], hop: [0.32, 0.4, i * 0.3], v: C.vs, i }); } },
+  // de bomen aan de kant vallen om: om en om over iets meer dan de halve baan, de eerste aan jouw kant. Een rode baan op de grond toont waar
+  bomen: { aan: 0.75, roep: 'VAN ONDEREN!', houding: 'stamp', doe: (B, C) => { const k0 = C.pl.d > 0 ? 1 : -1; for (let i = 0; i < 3; i++) { const kant = i % 2 ? -k0 : k0, wacht = i * 0.66, s = C.pl.s + C.vp * (C.duur + wacht + 0.4); C.W.main.at(s, G); const r = (G.wr - G.wl) * 0.29; nieuw(B, 'boom', { vlucht: C.duur, t: -wacht, s, d: kant > 0 ? G.wr - r : G.wl + r, r, kant, lucht: 5, blijf: 1.5 }); } } },
+  hap: { aan: 0.35, roep: 'JIJ BENT HET TOETJE!', houding: 'snuif', doe: (B) => { B.stoot = { soort: 'hap', f: 'zij', t: 0, u: 0, mik: null }; } },
   stoot: { aan: 0.35, roep: 'BÈÈÈÈH!', houding: 'snuif', doe: (B) => { B.stoot = { f: 'zij', t: 0, n: 1, kant: 0 }; } },
   stoot2: { aan: 0.35, roep: 'BÈÈH! BÈÈH!', houding: 'snuif', doe: (B) => { B.stoot = { f: 'zij', t: 0, n: 2, kant: 0 }; } },
 };
@@ -151,7 +162,7 @@ function stapSpul(R, B, dt, T) {
       if (q.t < 0) { q.h = 99; continue; }
       const u = q.t / q.vlucht; if (u < 1) { q.h = q.lucht ? q.lucht * (1 - u * u) : 3 * (1 - u) + Math.sin(u * PI) * 5.5; continue; }
       if (!q.neer) { q.neer = true; q.h = 0; fx(B, 'plons', q); B.ev.push('plons'); }
-      if (u > 1 + 0.42 / q.vlucht) weg = true;
+      if (u > 1 + (q.blijf || 0.42) / q.vlucht) weg = true;
     } else {
       q.s += q.v * dt; W.main.at(q.s, F); if (q.groei) q.r = q.groei[0] + (q.groei[1] - q.groei[0]) * Math.min(1, q.t / q.groei[2]);
       const lo = F.wl + q.r + 0.15, hi = F.wr - q.r - 0.15;
@@ -173,8 +184,35 @@ function stapSpul(R, B, dt, T) {
   }
 }
 
+// De hap van de T-rex: hij laat zich tot vlak voor je zakken en spert zijn muil open. De rode ring op de baan is de plek waar hij bijt: ze volgt je tot halverwege, dan ligt ze
+// vast. Stuur eruit en hij bijt zijn tanden stuk op de grond (een hartje). Een boost recht in zijn muil helpt ook.
+function stapHap(R, B, r, pl, dt, T, lead) {
+  const W = R.W, q = B.stoot; q.t += dt; W.main.at(Math.max(pl.s, 1), F); const lo = F.wl + 1.2, hi = F.wr - 1.2, voor = 6.2;
+  if (pl.mode !== 'race' || pl.path !== 0 || pl.rail || (q.f !== 'los' && !vrij(B, pl.s, pl.s + 34))) { B.stoot = null; B.wacht = 1.2; return null; }
+  if (q.f === 'zij') {
+    q.d = r.d + clamp(clamp(pl.d, lo, hi) - r.d, -8 * dt, 8 * dt);
+    if (Math.abs(lead - voor) < 1.8 && Math.abs(q.d - pl.d) < 1.4 && q.t > 0.3) { q.f = 'aan'; q.t = 0; q.mik = clamp(pl.d, lo, hi); B.ev.push('brul'); }
+    else if (q.t > 5) { B.stoot = null; B.wacht = 0.8; }
+    return { v: B.vp + clamp((voor - lead) * 1.8, -14, 12), d: q.d };
+  }
+  if (q.f === 'aan') {
+    q.u = q.t / (1.1 - 0.1 * fase(B)); if (q.u < 0.44) q.mik = clamp(pl.d, lo, hi);
+    q.d = r.d + clamp(q.mik - r.d, -9 * dt, 9 * dt); if (q.u >= 1) { q.f = 'los'; q.t = 0; B.ev.push('hap'); }
+    return { v: B.vp + clamp((voor - lead) * 1.8, -8, 8), d: q.d, trek: 40 };
+  }
+  if (q.t < 0.14) return { v: B.vp - 18, d: q.d, trek: 120 };   // los: hij duikt naar achteren, en dan klapt zijn muil dicht
+  if (Math.abs(pl.d - q.mik) < 1.7 && pl.h < 2.6 && !(pl.inv > 0)) {
+    if (sterk(pl)) { raakBaas(R, 'ram'); return null; }
+    B.stoot = null; B.wacht = 2.6; B.genade = 1.1; B.nodig = Math.max(B.nodig - 1, 1); B.pantserT = 0;
+    if (pl.shield) { pl.shield = false; pl.ev.push('block'); } else { pl.wob = Math.max(pl.wob, 0.95); pl.v *= 0.6; pl.boost = 0; pl.boosting = false; B.geraakt++; B.ev.push('gehapt'); B.lach = 1.5; }
+    return { v: B.vp + 6, d: r.d };
+  }
+  B.ev.push('mis'); fx(B, 'tand', { k: 'tand', s: pl.s + 2.5, d: q.mik, h: 0.4 }); raakBaas(R, 'mis'); return { v: B.vp * 0.8, d: r.d };
+}
+
 // De stormloop van de geit: hij komt naast je rijden, schraapt met zijn hoeven, en dan BENG opzij. Rem of boost en hij schiet voorbij, in de wand of van de berg.
 function stapStoot(R, B, r, pl, dt, T, lead) {
+  if (B.stoot.soort === 'hap') return stapHap(R, B, r, pl, dt, T, lead);
   const W = R.W, q = B.stoot; q.t += dt; W.main.at(Math.max(pl.s, 1), F); const open = [F.eL === 1, F.eR === 1], lo = F.wl + 1.0, hi = F.wr - 1.0;
   if (pl.mode !== 'race' || pl.path !== 0 || pl.rail || !vrij(B, pl.s, pl.s + 30)) { if (q.f !== 'los') { B.stoot = null; B.wacht = 1.2; return null; } }
   if (q.f === 'zij') {

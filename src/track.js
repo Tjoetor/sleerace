@@ -1114,7 +1114,7 @@ export function buildWorld(id = 'flachau') {
   for (const o of dieren) obstacles.push(o);   // koeien, schapen, tractoren, ... (dieren.js)
   for (const [s, d] of SC.trees) obstacles.push({ path: 1, s, d, r: 0.7 });
   // de geheime weg achter een muur van ijs (geheim.js): op elke gewone racepiste één
-  const geheim = TR.free || TR.arena || TR.massa || TR.baas ? null : geheimeWeg(main, { pads, gaps, jumps, zones, vallen, chutes, caves, rails, dieren, dorp, lifts, airs, sA, sB, van: 260, tot: marks.finish - 60, hw: (s) => { main.at(s, A); return A.wr; } });
+  const geheim = TR.free || TR.arena || TR.massa || TR.baas ? null : geheimeWeg(main, { pads, gaps, jumps, zones, vallen, chutes, caves, rails, dieren, dorp: [...dorp, ...rug], lifts, airs, sA, sB, van: 260, tot: marks.finish - 60, hw: (s) => { main.at(s, A); return A.wr; } });
   if (geheim) { obstacles.push(geheim.muur); rails.push(geheim.rail); rails.sort((a, b) => a.s0 - b.s0); }
   const mouth = {}; sh.at(8, mouth);
   // free ride: de kom vullen met sparren, sneeuwlippen, sterren en een paar boostplaten. Vast patroon (zelfde wereld voor iedereen, ook online).

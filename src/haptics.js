@@ -17,7 +17,7 @@ export const GAP = 0.08, PER_S = 6, STALE = 0.2, ECHO = 0.15;   // rust tussen t
 // een trick, te vroeg vertrekken, de rem die leeg is, je eigen worp, en alles wat een ander overkomt.
 const EV = {
   hit: 'bonk', slip: 'bonk', rock: 'bonk',           // sneeuwbal, ijsplek, brok van de lawine
-  boost: 'tik', pad: 'tik', veer: 'tik', rail: 'tik', super: 'tik', flits: 'tik', ram: 'tik', surf: 'tik', wissel: 'tik', pluk: 'tik', stuiter: 'bonk', nat: 'bonk', kar: 'boem', bigstar: 'tik',          // één tik als de boost begint, niet zolang hij duurt
+  boost: 'tik', pad: 'tik', veer: 'tik', rail: 'tik', super: 'tik', flits: 'tik', ram: 'tik', surf: 'tik', wissel: 'tik', pluk: 'tik', stuiter: 'bonk', nat: 'bonk', kar: 'boem', vang: 'tik', liaan: 'tik', los2: 'bonk', kolk: 'bonk', nek: 'bonk', bigstar: 'tik',          // één tik als de boost begint, niet zolang hij duurt
   item: 'tik', push: 'tik', pushed: 'tik', bump: 'tik',
   rocket: 'goed', finish: 'goed', starline: 'goed',  // raketstart, over de streep, een hele sliert sterren
   fall: 'boem', ravine: 'boem', buried: 'boem',      // de afgrond in, bedolven: één dreun

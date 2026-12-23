@@ -16,12 +16,13 @@ export function gevecht(id, soort, seed) {
       W.main.at(p.s, F); let doel = null, best = 40;
       for (const s of B.spul) { const ds = s.s - p.s; if (s.terug != null || ds < -1 || ds > best || SPUL[s.k].doet === 'item') continue; if (!gezien.has(s.nr)) gezien.set(s.nr, Math.random() < q.ontwijk); if (!gezien.get(s.nr)) continue; const w = s.r + 1.3; if (Math.abs(s.d - p.d) < w) { best = ds; const l = s.d - w, h = s.d + w; doel = (h > F.wr - 0.8 || (Math.abs(l - p.d) < Math.abs(h - p.d) && l > F.wl + 0.8)) ? l : h; } }
       if (doel != null) { const u = (doel - p.d) * 2 - p.vd * 0.3; a = { l: u < -0.4, r: u > 0.4, auto: true }; }
+      else if (B.stoot && B.stoot.soort === 'hap' && B.stoot.f === 'aan') { if (!gezien.has(B.stoot)) gezien.set(B.stoot, Math.random() < q.ontwijk); if (gezien.get(B.stoot) && B.stoot.t > 0.3) { const w = p.d > (F.wl + F.wr) / 2; a = { l: w, r: !w, auto: true }; } }   // de T-rex hapt: opzij
       else if (B.stoot && B.stoot.f === 'aan') { if (!gezien.has(B.stoot)) gezien.set(B.stoot, Math.random() < q.ontwijk); if (gezien.get(B.stoot) && B.stoot.t > 0.25) a = { l: true, r: true, auto: true }; }
       else if (p.item && r.s > p.s && Math.abs(r.d - p.d) > 1.6 && p.item.startsWith('bal')) { const u = (r.d - p.d) * 1.1 - p.vd * 0.2; if (Math.abs(F.k) < 0.012) a = { l: u < -0.8, r: u > 0.8, auto: true }; }
     }
     if (p.item) { itemT += DT; const ds = r.s - p.s, recht = Math.abs(r.d - p.d) < 2.4; if (itemT > q.wacht && (p.item.startsWith('bal') ? !B.ko && ds > 4 && ds < 32 && (Math.random() < q.mik * 0.2 ? recht : itemT > 6) && (!pantser(B) || !(gezien.has(p.item + R.baas.itemNr) || gezien.set(p.item + R.baas.itemNr, Math.random() < q.slim)) || !gezien.get(p.item + R.baas.itemNr)) : true)) { useItem(R, p, T); itemT = q.wacht - 0.35; } } else itemT = 0;
     stepRace(R, a, DT, T, S, i * DT);
-    for (const e of B.ev) { if (e === 'stoot') uit.stoten++; if (e === 'gestoot') uit.stootRaak++; } for (let k = 0; k < B.ev.length; k++) if (B.ev[k] === 'truc') uit.trucs[B.ev[k + 1]] = (uit.trucs[B.ev[k + 1]] || 0) + 1; else if (B.ev[k] === 'raak') uit.raak[B.ev[k + 1]] = (uit.raak[B.ev[k + 1]] || 0) + 1;
+    for (const e of B.ev) { if (e === 'stoot' || e === 'hap') uit.stoten++; if (e === 'gestoot' || e === 'gehapt') uit.stootRaak++; } for (let k = 0; k < B.ev.length; k++) if (B.ev[k] === 'truc') uit.trucs[B.ev[k + 1]] = (uit.trucs[B.ev[k + 1]] || 0) + 1; else if (B.ev[k] === 'raak') uit.raak[B.ev[k + 1]] = (uit.raak[B.ev[k + 1]] || 0) + 1;
     for (const e of p.ev) if (e === 'fall' || e === 'ravine' || e === 'crash') uit.val++;
     const lead = r.prog - p.prog; if (!B.ko && i > 300) { uit.maxLead = Math.max(uit.maxLead, lead); uit.minLead = Math.min(uit.minLead, lead); if (lead < 0) uit.achter += DT; }
     if (![r.s, r.d, r.v, p.s, p.d, p.v].every(Number.isFinite) || B.spul.some((s) => !Number.isFinite(s.s + s.d + s.h))) { uit.fout = 'NaN bij ' + Math.round(p.s); break; }

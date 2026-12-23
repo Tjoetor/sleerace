@@ -30,7 +30,7 @@ export const dagVan = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth(
 export const dagNr = (jjjjmmdd) => Math.round(Date.UTC(Math.floor(jjjjmmdd / 10000), Math.floor(jjjjmmdd / 100) % 100 - 1, jjjjmmdd % 100) / 864e5);
 const husselen = (s) => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return (h ^ h >>> 13) >>> 0; };
 // Pistes die er later bij kwamen doen pas mee vanaf de dag erna: zo heeft iedereen op één dag dezelfde piste, ook met een oudere versie van het spel
-const VANAF = Object.fromEntries(['school', 'blazer', 'speel', 'wolken', 'pinguin', 'schots', 'mammoet', 'schans', 'kabel', 'mijn', 'stad', 'viking', 'himal'].map((p) => [p, 20261224]));
+const VANAF = Object.fromEntries(['school', 'blazer', 'speel', 'wolken', 'pinguin', 'schots', 'mammoet', 'schans', 'kabel', 'mijn', 'stad', 'viking', 'himal', 'trex', 'apen', 'liaan', 'langnek', 'piranha', 'meteoor'].map((p) => [p, 20261224]));
 export function dagKeuze(jjjjmmdd) {
   const n = dagNr(jjjjmmdd), l = PISTES.filter((p) => !(VANAF[p] > jjjjmmdd)).sort((a, b) => husselen(a) - husselen(b)), p = l[n % l.length];
   let k = n % REGELS.length; while ((REGELS[k].niet || []).includes(p)) k = (k + 1) % REGELS.length;
