@@ -96,7 +96,7 @@ const decor = (D) => {
 };
 
 export const NESSIE = {
-  schans: 0x8a6a44, water: ['#255a70', ['rgba(214,240,240,0.5)', 'rgba(10,40,58,0.5)', 'rgba(120,190,200,0.45)', 'rgba(58,120,140,0.7)', 'rgba(8,34,50,0.5)'], 0x0a2634],
+  schans: 0x8a6a44, water: ['#255a70', ['rgba(214,240,240,0.5)', 'rgba(10,40,58,0.5)', 'rgba(120,190,200,0.45)', 'rgba(58,120,140,0.7)', 'rgba(8,34,50,0.5)'], 0x0a2634, 0x1c2a30],   // de lage zon mag geen wit vel op het meer leggen
   kl: { snow: 0x6f9a40, snowLo: 0x527e36, under: 0x5a5040, rock: 0x6a6e5c, rock2: 0x84886e, forest: 0x3a6238, forestFar: 0x4f7050, field: 0xa586c4, piste: 0xa8c860 },
   los: [0xc88af0, 0x7a4aa8], leeg: true, dicht: 0.5, railPaal: 0x8a8896, leuning: 0x8a5a34, stof: [[0.86, 0.95, 0.6], [0.5, 0.56, 0.3]],
   baan: () => ({ naam: 'nessie', map: ruit, ruw: 0.96, sterk: 0.5, tegel: 16 }),

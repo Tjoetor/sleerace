@@ -78,7 +78,7 @@ export function stuntsBeeld({ THREE, W, scene, F, bankY }) {
     const vlak = (z, breed, h, mat, uvS) => { const m = lint(z.s0, z.s1, (f) => f.wl - breed, (f) => f.wr + breed, h, mat, { stap: 4, uvS, NW: 10 }); m.renderOrder = -1; return m; };
     const zee = zeeen(W).filter((z) => z.soort === 'zee' || z.soort === 'meer'), RUIM = W.mood === 'ruimte' || zweeft(W), lucht = W.zeeen.filter((z) => z.soort === 'lucht' && !RUIM);   // in de ruimte ligt er niets onder je
     if (zee.length) {
-      const t = tegel(false), mat = new THREE.MeshPhongMaterial({ map: t, specular: 0x6a8a9a, shininess: 60, emissive: W.wereld && W.wereld.water ? W.wereld.water[2] : W.licht === 'avond' ? 0x3a2030 : 0x083a56, emissiveIntensity: 0.5 }), schuim = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
+      const t = tegel(false), mat = new THREE.MeshPhongMaterial({ map: t, specular: (W.wereld && W.wereld.water && W.wereld.water[3]) ?? 0x6a8a9a, shininess: 60, emissive: W.wereld && W.wereld.water ? W.wereld.water[2] : W.licht === 'avond' ? 0x3a2030 : 0x083a56, emissiveIntensity: 0.5 }), schuim = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
       for (const z of zee) { vlak(z, z.soort === 'meer' ? 58 : 44, z.soort === 'meer' ? (f, s, d) => peil(W, s).y - f.y - bankY(f, d) : -0.16 - (z.laag || 0), mat, 16).receiveShadow = true; if (z.soort === 'meer' || z.laag) continue; for (const s of [z.s0, z.s1]) lint(s - 0.9, s + 0.7, (f) => f.wl - 12, (f) => f.wr + 12, 0.06, schuim, { NW: 12, stap: 0.8 }); }
       tikken.push((R, tt) => { t.offset.set(Math.sin(tt * 0.3) * 0.02, -tt * 0.045 % 1); });
     }
