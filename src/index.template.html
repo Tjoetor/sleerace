@@ -786,6 +786,11 @@
   .pz:not(.won) svg.ik { filter:grayscale(1) brightness(.8); opacity:.45; }
   .duG svg.ik { width:1.45em; height:1.5em; vertical-align:-.32em; } .du.dr button.duG.deel svg.ik { width:1.7em; height:1.75em; } .kkP svg.ik { width:1.5em; height:1.55em; }
   .pillen svg.ik { width:1.35em; height:1.4em; vertical-align:-.25em; } #mStrook .slot.ik { width:2.4em; height:2.5em; filter:none; } .kP .slot.ik { filter:none; }
+  /* EINDSCHERM PAST (23 dec, Andy liggend op iPhone: JE VERDIENDE viel achter NEXT RACE): eindPas zet k1..k3 tot alles past; de kaart JE VERDIENDE wordt mee kleiner, op k3 zonder de uitleg */
+  #endScr.k2 .buit { gap:.25em; } #endScr.k2 .buit button { min-height:max(3.4em, 44px); row-gap:0; grid-template-columns:3.2em 1fr; } #endScr.k2 .buit b { font-size:1.6em; } #endScr.k2 .buit button > :first-child { max-width:3em; max-height:3em; }
+  #endScr.k2 .buit button[data-uit]::after, #endScr.k2 .buit button > small { font-size:1em; }
+  #endScr.k3 .buit { padding:.3em .6em; } #endScr.k3 .buit::before { display:none; } #endScr.k3 .buit button[data-uit]::after, #endScr.k3 .buit button > small { display:none; } #endScr.k3 .buit button { grid-template-rows:auto; min-height:44px; } #endScr.k3 .buit button > :first-child { grid-row:auto; }
+  #stage:not(.staand) #endScr.k3 .buit { display:grid; grid-template-columns:1fr 1fr; column-gap:.6em; } #stage:not(.staand) #endScr.k3 .buit button { grid-template-columns:2.8em 1fr; column-gap:.5em; } #stage:not(.staand) #endScr.k3 #eKist { grid-column:1 / -1; }
 </style>
 </head>
 <body>

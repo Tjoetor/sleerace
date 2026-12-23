@@ -638,6 +638,7 @@ const eindRegel = (txt, goed) => { $('resRec').textContent = txt; $('resRec').cl
 const eindToon = () => { $('banner').classList.remove('show'); $('endScr').classList.remove('hide'); eindPas(); };
 // Past alles op dit scherm? Op een kort scherm (Safari met zijn balken, een iPad) komen je plaats en je tijd naast elkaar, en wordt kleiner wat minder telt; zo hoeft niemand te scrollen
 function eindPas() { const e = $('endScr'), m = e.querySelector('.eMid'), K = ['k1', 'k2', 'k3']; e.classList.remove(...K); if (e.classList.contains('hide') || e.classList.contains('uit')) return; for (const k of K) { if (m.scrollHeight <= m.clientHeight + 1) return; e.classList.add(k); } }
+new MutationObserver(() => requestAnimationFrame(eindPas)).observe(document.querySelector('#endScr .buit'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });   // een rij die later bijkomt (kist, competitie) moet ook passen
 // de weekcompetitie: elke rit geeft punten. De pil zegt hoeveel, en je nieuwe plaats zodra de server ze kent
 let compNr = 0;
 function compRit(o) {
