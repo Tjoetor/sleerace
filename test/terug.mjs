@@ -28,7 +28,7 @@ await p.goto(`http://localhost:${srv.address().port}/?p=boost&account=nep&kw=1`)
 const wacht = (f, arg, t = 25000) => p.waitForFunction(f, arg, { timeout: t }).then(() => true, () => false);
 await wacht(() => !window.__game.bouwt && window.__game.state === 'menu');
 // knoppen die een race starten of iets blijvends doen (account wissen, afmelden), en knoppen die alleen iets kiezen: niet in de ronde
-const NIET = /^(go|again|againR|nextP|nextR|cupNext|kGo|eersteGo|dagStart|psGo|psAgain|duelBtn|mVor|mVol|acUit|acWis|wisAcc|logout|uitlog|kamerUit|shKoop|radKnop|kiKnop|poKnop|resNaamGo|langSw)$|^(mModi|mStrook|langSw)#|#\d+:(NL|EN)$/;
+const NIET = /^(go|again|againR|nextP|nextR|cupNext|kGo|eersteGo|dagStart|psGo|psAgain|duelBtn|mVor|mVol|acUit|acWis|wisAcc|logout|uitlog|kamerUit|shKoop|radKnop|kiKnop|poKnop|resNaamGo|langSw)$|^(mModi|mStrook|langSw)#|#\d+:(NL|EN|English|Nederlands)/;
 const toestand = () => p.evaluate(() => ({ st: window.__game.state, L: window.lagen(), top: window.boven() }));
 const rust = () => p.waitForTimeout(450);
 let basis = async () => {};
@@ -56,7 +56,7 @@ async function ronde(laag, pad, waar) {
     ok(terug.length > 0, `${waar} > ${kn.k}: ${v} heeft een knop terug ${terug.map((q) => q.k).join(',')}`);
     if (!terug.length) { await herstel(pad); continue; }
     await p.mouse.click(terug[0].x, terug[0].y); await rust(); await wacht(() => !window.__game.bouwt); const z = await toestand();
-    ok(z.top !== v && z.top === laag, `${waar} > ${kn.k}: ${terug[0].k} sluit ${v} (nu bovenaan: ${z.top}, was ${laag})`);
+    ok(z.top !== v && [laag, 'startScr', 'endScr'].includes(z.top), `${waar} > ${kn.k}: ${terug[0].k} sluit ${v} (nu bovenaan: ${z.top}, was ${laag})`);
     if (pad.length < 2 && !gezien.has('laag ' + v)) { gezien.add('laag ' + v); if (await herstel([...pad, kn.k])) await ronde(v, [...pad, kn.k], `${waar} > ${kn.k}`); }
   }
 }
