@@ -14,6 +14,7 @@ import { dierenBeeld } from './dieren3d.js';
 import { kicksBeeld } from './kicks3d.js';
 import { stuntsBeeld } from './stunts3d.js';
 import { kickBeeld, huidVan } from './kick3d.js';
+import { peil } from './meer.js';
 import { ruimteBeeld } from './ruimte3d.js';
 import { portaalBeeld, knipBaan } from './portaal3d.js';
 import { jagerBeeld } from './jagers3d.js'; import { schietBeeld } from './schiet3d.js'; import { kick9Beeld } from './kick9beeld.js';
@@ -119,11 +120,11 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   const SMP = [];
   // zee en lucht (stunts.js, vlotten): 1 = water, 2 = niets dan lucht. De piste zelf is daar weg: je rijdt over ijsschotsen, schepen of wolken (stunts3d.js)
-  const ZEENR = { zee: 1, lucht: 2, kloof: 3, dal: 4 };   // 3 = een kloof (Lianenbaan), 4 = een ondiep dal waar een langnek in staat (Langnekrug)
-  const zeeAt = (pi, i) => { if (pi || !W.zeeen || !W.zeeen.length) return 0; const s = i * DS + 0.1; for (const z of W.zeeen) if (s >= z.s0 && s < z.s1) return ZEENR[z.soort] || 1; return 0; }, DIEP = [0, 0, -30, -30, -13.5];   // DIEP: zo ver ligt het land onder de baan
+  const ZEENR = { zee: 1, lucht: 2, kloof: 3, dal: 4, meer: 5 };   // 3 = een kloof (Lianenbaan), 4 = een ondiep dal waar een langnek in staat (Langnekrug), 5 = een meer onder bulten (meer.js)
+  const zeeAt = (pi, i) => { if (pi || !W.zeeen || !W.zeeen.length) return 0; const s = i * DS + 0.1; for (const z of W.zeeen) if (s >= z.s0 && s < z.s1) return ZEENR[z.soort] || 1; return 0; }, DIEP = [0, 0, -30, -30, -13.5, -2.6];   // DIEP: zo ver ligt het land onder de baan
   // Meteorenregen: waar losse tegels liggen, tekent ruimte3d.js de baan. Er is daar dus geen dek en geen rand
   const tegelAt = (pi, i) => pi === 0 && W.jager === 'tegels' && (W.planken || []).some((z) => i * DS >= z.s0 - 0.1 && (i + 1) * DS <= z.s1 + 0.1), leegAt = (pi, i) => gapAt(pi, i) || tegelAt(pi, i);
-  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) if (!airAt(pi, i)) SMP.push({ pi, i, zee: zeeAt(pi, i), x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); });
+  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) if (!airAt(pi, i)) { const zee = zeeAt(pi, i), water = zee === 5 ? peil(W, i * DS) : null, laag = zee === 1 ? ((W.zeeen.find((z) => i * DS + 0.1 >= z.s0 && i * DS + 0.1 < z.s1) || {}).laag || 0) : 0; SMP.push({ pi, i, zee, x: P.x[i], y: water ? water.y : P.y[i] - laag, z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: water ? water.sl : P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); } });
   const CELL = 50, cells = new Map();
   const ckey = (cx, cz) => cx * 100003 + cz;
   for (const q of SMP) { const k = ckey(Math.floor(q.x / CELL), Math.floor(q.z / CELL)); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(q); }
@@ -184,6 +185,7 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   // profiel naast de piste: wal met sneeuwrand, of afgrond
   function profile(e, edge, x, z, zee) {
+    if (zee === 5) return -2.6 * (1 - ss(20, 46, e)) + 5.4 * ss(34, 62, e) + (vnoise(x / 6, z / 6) - 0.5) * 2.2 * ss(18, 40, e);   // het meer: ondiep, en verderop een oever
     if (zee > 2) return zee === 3 ? -30 * (1 - ss(30, 64, e)) + (vnoise(x / 6, z / 6) - 0.5) * 3.2 * ss(4, 14, e) : -13.5 * (1 - ss(34, 72, e)) + (vnoise(x / 7, z / 7) - 0.5) * 1.6;
     if (zee) return zee === 2 ? -46 * ss(0, 18, e) : -1.9 * ss(0, 4, e) + 5.6 * ss(26, 50, e) + (vnoise(x / 5, z / 5) - 0.5) * 1.6 * ss(24, 34, e);   // kust: het water loopt een eind naast de baan door
     if (edge) return -62 * ss(0, 26, e) - e * 0.25;

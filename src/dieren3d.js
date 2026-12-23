@@ -11,7 +11,7 @@ import { stap6, VERSIES6, PER_RIJ6, erbij6, teken6, MAT6 } from './dieren6.js';
 import { stap7, VERSIES7, erbij7, WISSEL } from './ding3d.js';
 import { stap8, VERSIES8, PER_RIJ8, erbij8, MAT8, teken7 } from './dieren7.js';
 import { stap9, VERSIES9, PER_RIJ9, erbij9, MAT9, teken8 } from './dieren8.js';
-import { stap10, VERSIES10, PER_RIJ10 } from './dieren9.js';
+import { stap10, VERSIES10, PER_RIJ10, erbij10, MAT10, teken9 } from './dieren9.js';
 import { SOORTEN9 } from './soorten9.js';
 
 const V = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -130,7 +130,7 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
   const SPUL = spulSet(W);
   const per = {}, M = modellen(THREE);
   for (const o of W.obstacles) if (o.dier) (per[o.dier.soort] = per[o.dier.soort] || []).push(o);
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), NUL = new THREE.Matrix4().makeScale(0, 0, 0), KL = new THREE.Color(), sets = [], ruimte = W.mood === 'ruimte' || W.mood === 'wormgat', acht = Object.keys(per).some((k) => SOORTEN8[k]), negen = Object.keys(per).some((k) => SOORTEN9[k]), extra = { ...erbij5(THREE, M), ...(ruimte ? erbij6(THREE, M) : {}), ...(W.exp ? erbij7(THREE, M) : {}), ...(acht ? erbij8(THREE, M) : {}), ...(negen ? erbij9(THREE, M) : {}) }, eigen = { ...MAT5(THREE), ...(ruimte ? MAT6(THREE) : {}), ...(acht ? MAT8(THREE, W, per) : {}), ...(negen ? MAT9(THREE, W) : {}) };
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), NUL = new THREE.Matrix4().makeScale(0, 0, 0), KL = new THREE.Color(), sets = [], ruimte = W.mood === 'ruimte' || W.mood === 'wormgat', acht = Object.keys(per).some((k) => SOORTEN8[k]), negen = Object.keys(per).some((k) => SOORTEN9[k]), extra = { ...erbij5(THREE, M), ...(ruimte ? erbij6(THREE, M) : {}), ...(W.exp ? erbij7(THREE, M) : {}), ...(acht ? erbij8(THREE, M) : {}), ...(negen ? { ...erbij9(THREE, M), ...erbij10(THREE, M) } : {}) }, eigen = { ...MAT5(THREE), ...(ruimte ? MAT6(THREE) : {}), ...(acht ? MAT8(THREE, W, per) : {}), ...(negen ? { ...MAT9(THREE, W), ...MAT10(THREE, W) } : {}) };
   const erbij = (geo, m2, l, soort, schaduw = true, fase = null) => { const m = new THREE.InstancedMesh(geo, m2, l.length); m.castShadow = schaduw; m.receiveShadow = !schaduw; m.frustumCulled = false; m.userData.prop = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < l.length; i++) m.setMatrixAt(i, NUL); scene.add(m); sets.push({ m, l, soort, fase, kijk: l.map(() => 0) }); return m; };
   for (const soort in per) {
     if (!M[soort]) continue; if (soort === 'muur') { const g = M.muur(); if (SPUL) kleurMuur(THREE, g, SPUL.muur); erbij(g, mat, per[soort], soort); erbij(M.muurflits(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), per[soort], soort, false); continue; }   // geen ijs in een wereld zonder sneeuw: hooi, baksteen, bamboe, ...
@@ -176,7 +176,7 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
         const P = W.paths[o.path]; P.at(o.s, F); zicht = true;
         if (fase != null && WISSEL[soort](q, t) !== fase) { m.setMatrixAt(i, NUL); return; }
         if (soort === 'eirol') { P3.set(F.x + Math.cos(F.th) * o.d, F.y + bankY(F, o.d) + (q.op || 0) + 0.74, F.z + Math.sin(F.th) * o.d); E.set(0, -F.th + Math.PI / 2 - Math.atan2(q.vd || 0, Math.max(9, q.v)), -(o.s - q.s0) / 0.78); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar(1))); return; }   // het rollende ei onder de aap
-        if ((negen && teken8({ m, i, o, q, soort, t, F, P, bankY, M4, E, Q, P3, S3, NUL })) || (acht && teken7({ m, i, o, q, soort, t, F, P, bankY, M4, E, Q, P3, S3, NUL, K: KL })) || teken5({ m, i, o, q, soort, t, F, bankY, M4, E, Q, P3, S3, NUL, K: KL }) || (ruimte && teken6({ m, i, o, q, soort, t, W, F, bankY, M4, E, Q, P3, S3, NUL }))) return;
+        if ((negen && (teken8({ m, i, o, q, soort, t, F, P, bankY, M4, E, Q, P3, S3, NUL }) || teken9({ m, i, o, q, soort, t, F, P, bankY, M4, M5, E, Q, P3, S3, NUL }))) || (acht && teken7({ m, i, o, q, soort, t, F, P, bankY, M4, E, Q, P3, S3, NUL, K: KL })) || teken5({ m, i, o, q, soort, t, F, bankY, M4, E, Q, P3, S3, NUL, K: KL }) || (ruimte && teken6({ m, i, o, q, soort, t, W, F, bankY, M4, E, Q, P3, S3, NUL }))) return;
         const haas = q.gedrag === 'haas', mee = q.gedrag === 'rol' || q.gedrag === 'slang' || haas, dir = mee ? 0 : o.d >= (o.dWas ?? o.d) ? 1 : -1; if (!mee && Math.abs(o.d - (o.dWas ?? o.d)) > 1e-4) q.dir = dir;
         const rust = q.gedrag === 'steek' && q.rust; kijk[i] += ((rust ? 1 : 0) - kijk[i]) * Math.min(1, dt * 4);
         let ry = -F.th + (mee ? Math.PI / 2 : q.gedrag === 'staat' ? -Math.PI / 2 : (q.dir ?? 1) > 0 ? -kijk[i] * 1.2 : Math.PI + kijk[i] * 1.2);   // blijft hij staan, dan kijkt hij je aan

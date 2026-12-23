@@ -108,7 +108,7 @@ function build(segs, start) {
     if (g.band) banden(s, g.band, stroom, hopen, band);   // lopende banden in de Robotfabriek (kick9.js)
     if (g.zuig) zuig.push({ s0: s, s1: s + n * DS, v: g.zuig });   // het zwarte gat trekt je naar de binnenkant van de bocht (ruimte.js)
     if (g.rug) rug.push({ s0: s, s1: s + n * DS, deel: g.rug });   // over de rug van een langnek: 'staart', 'lijf' of 'nek'
-    if (g.vlot) { hopen.push(...vlotten(s, g, g.hw || HW, vlot)); zeeen.push({ s0: s, s1: s + n * DS, soort: g.zee }); }   // ijsschotsen, drakenschepen, wolken
+    if (g.vlot) { hopen.push(...vlotten(s, g, g.hw || HW, vlot)); zeeen.push({ s0: s, s1: s + n * DS, soort: g.zee, laag: g.laag || 0 }); }   // ijsschotsen, drakenschepen, wolken; laag: zoveel meter ligt het water lager dan de baan
     for (const [o, d] of g.trees || []) trees.push({ s: s + o, d });
     for (const [o, d] of g.pins || []) pins.push({ s: s + o, d });   // sneeuwpoppen-bowling: vaste plekken
     if (g.reus != null) reus.push({ s: s + g.reus, d: 0 });

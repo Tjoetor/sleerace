@@ -13,7 +13,7 @@ const arendvlucht = (tekst, len, x = {}, na = {}) => [
   { len: 110, c: 'red', slope: 0.3, hw: 8.5, ...na },
 ];
 // over het monster van Loch Ness: de staart op, n bulten (een duin die uit het water steekt), de nek op en van haar kop springen. per = extra's per bult: [omhoog, omlaag]
-const op = (deel, x = {}) => ({ bridge: true, vlot: [], zee: 'dal', rug: deel, ...x });
+const op = (deel, x = {}) => ({ bridge: true, vlot: [], zee: 'meer', rug: deel, ...x });
 const bulten = (tekst, n, turn, per = [], na = {}) => [
   { len: 30, c: 'red', slope: 0.2, hw: 6, warn: [[2, 0, tekst]] },
   op('staart', { len: 44, c: 'red', slope: 0.3, hw: 4.8, pads: [[26, 0, 2]] }),
@@ -52,7 +52,7 @@ export const ronde2b = () => {
         ...railstuk('golf', 1, 20, t('OVER DE GOLVEN!')),
         bocht(66, 110, { items: [84] }),
         // 6. Over de rug van mama
-        ...overrug(t('OVER MAMA HAAR RUG!'), { zee: 'zee' }, {}, { dier: [['krab', 16, { phase: 0.4 }], ['goudvis', 44, { d: 0 }]] }),
+        ...overrug(t('OVER MAMA HAAR RUG!'), { zee: 'zee', laag: 1.7 }, {}, { dier: [['krab', 16, { phase: 0.4 }], ['goudvis', 44, { d: 0 }]] }),
         kuip({ len: 130, turn: -72, slope: 0.3, pads: [[44, -5], [94, -5]] }),
         ketting(110, 'red', 0.38, 3, { turn: 26 }),
         grote(t('SPLASH!'), { gap: 20 }), val(150, 1.05),

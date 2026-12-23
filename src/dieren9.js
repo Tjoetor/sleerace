@@ -142,3 +142,80 @@ export function stap10(THREE, M) {
   return D;
 }
 export const VERSIES10 = { kwal: 3, geit: 2, kuiken: 2, hooglander: 3, bootje: 3, haggis: 2, kikkertje: 3, schildpad: 2, robotarm: 3, doos: 4, robotje: 4 }, PER_RIJ10 = ['haggis', 'robotje', 'doos'];
+
+// ---------- wat er bij een soort nog getekend wordt: [naam, vorm, eigen materiaal]. 'vlek' en 'schaduw' tekent dieren3d.js zelf ----------
+export function erbij10(THREE, M) {
+  const licht = (op = 1, o = {}) => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false, ...o });
+  const gloed = (k, a) => () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), z = g.createRadialGradient(64, 64, 2, 64, 64, 64); z.addColorStop(0, k); z.addColorStop(0.35, k.replace(/[\d.]+\)$/, '0.4)')); z.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = z; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }); };
+  const donkerVlak = () => new THREE.MeshBasicMaterial({ color: 0x0c1420, transparent: true, opacity: 0.4, depthWrite: false }), plat = (g) => g.rotateX(-PI / 2), rond = () => plat(new THREE.CircleGeometry(1, 20)), strook = () => plat(new THREE.PlaneGeometry(1, 1));
+  // een gevarenvak op de vloer: geel en zwart gestreept, met een rood hart
+  const vak = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 192; const g = c.getContext('2d'); g.fillStyle = '#ffc21a'; g.fillRect(0, 0, 256, 192); g.fillStyle = '#17191f'; for (let i = -8; i < 14; i++) { g.beginPath(); g.moveTo(i * 32, 192); g.lineTo(i * 32 + 16, 192); g.lineTo(i * 32 + 208, 0); g.lineTo(i * 32 + 192, 0); g.fill(); } g.clearRect(22, 22, 212, 148); g.fillStyle = 'rgba(226,52,34,0.55)'; g.fillRect(22, 22, 212, 148); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, emissive: 0x3a2a10 }); };
+  const vleugels = (op, em) => () => new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, emissive: em });
+  return {
+    meeuw: [['meeuwvl', () => M.meeuwvl(), () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x20242a })]],
+    vin: [['vinwak', () => M.vinwak()], ['schaduw9', strook, donkerVlak], ['vinplons', () => M.vinplons(), () => new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x4a6a78 })]],
+    walkind: [['vlek', rond, donkerVlak]],
+    paal: [['paalman', () => M.paalman()], ['schaduw9', strook, donkerVlak]],
+    doedel: [['doedelwind', () => M.doedelwind(), () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92, depthWrite: false })]],
+    libel: [['libelvl', () => M.libelvl(), vleugels(0.55, 0x3a5a60)]],
+    vleesplant: [['vleeskaak', () => M.vleeskaak()]],
+    vuurvlieg: [['vuurgloed', () => new THREE.PlaneGeometry(4.2, 4.2).rotateY(PI / 2), gloed('rgba(232,255,90,0.95)', 0.85)]],
+    pers: [['persvlak', () => plat(new THREE.PlaneGeometry(5.0, 3.6)), vak]],
+    robotarm: [['fabbrug', () => M.fabbrug()]],
+    magneet: [['fabbrug', () => M.fabbrug()], ['magneetveld', () => M.magneetveld(), () => licht(0.5)]],
+  };
+}
+// eigen materialen
+export const MAT10 = (THREE, W) => { const l = (e, o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, emissive: e, ...o }), nacht = W.night || W.licht === 'nacht'; return {
+  kwal: l(0x3a2a44, { transparent: true, opacity: 0.88 }), goudvis: l(0x4a1c00), arendsei: l(0x2e2208), vuurvlieg: l(nacht ? 0x5a5a18 : 0x34340c), robotje: l(nacht ? 0x2c2c34 : 0), pers: l(nacht ? 0x24262c : 0), robotarm: l(nacht ? 0x24262c : 0), doos: l(nacht ? 0x2a241e : 0), magneet: l(nacht ? 0x34201e : 0) }; };
+
+// ---------- hoe het beweegt. Geeft true als het hier getekend is ----------
+const EIGEN = new Set(['meeuw', 'meeuwvl', 'kwal', 'goudvis', 'vin', 'vinwak', 'vinplons', 'schaduw9', 'krab', 'geit', 'marmot', 'kuiken', 'arendsei', 'steenslag', 'hooglander', 'doedel', 'doedelwind', 'paal', 'paalman', 'bootje', 'haggis', 'libel', 'libelvl', 'vleesplant', 'vleeskaak', 'schildpad', 'vuurvlieg', 'vuurgloed', 'kikkertje', 'persvlak', 'robotarm', 'fabbrug', 'magneet', 'magneetveld']);
+export function teken9({ m, i, o, q, soort, t, F, P, bankY, M4, M5, E, Q, P3, S3, NUL }) {
+  if (!EIGEN.has(soort)) return false;
+  const niet = () => { m.setMatrixAt(i, NUL); return true; }, hel = -Math.atan(F.sl), k = q.i || 0, kant = q.kant || 1, w = o.weg > t && o.wegT <= t ? t - o.wegT : -1, VOOR = PI / 2, NAAR = -PI / 2, DWARS = kant > 0 ? 0 : PI;   // kijkt naar beneden, naar jou, of dwars over de piste
+  const leg = (d, y, rx, ry, rz, sx = 1, sy = sx, sz = sx) => { P3.set(F.x + Math.cos(F.th) * d, F.y + bankY(F, d) + y, F.z + Math.sin(F.th) * d); E.set(rx, ry - F.th, rz); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.set(sx, sy, sz))); return true; };
+  // hetzelfde, met nog een draai in het model zelf: om het scharnier (x, y) of om zijn eigen as
+  const legMet = (d, y, rx, ry, rz, sc, x2, y2, rx2, ry2, rz2) => { leg(d, y, rx, ry, rz, sc); E.set(rx2, ry2, rz2); Q.setFromEuler(E); m.setMatrixAt(i, M4.multiply(M5.compose(P3.set(x2, y2, 0), Q, S3.setScalar(1)))); return true; };
+  const om = (y, ry) => { if (w > 1.7) return niet(); P.at(o.s + w * o.wegV * 0.55, F); return leg(o.d + o.wegD * w * 9, y + 7.5 * w - 6.5 * w * w, w * 7, ry, w * 9); };   // omvergereden: het tolt opzij
+  const loop = (tempo, hoog, wieg = 0.05, sc = 1) => { if (w >= 0) return om(0, (q.dir ?? 1) > 0 ? 0 : PI); if (Math.abs(o.d - (o.dWas ?? o.d)) > 1e-4) q.dir = o.d > o.dWas ? 1 : -1; const r = q.rust, g = t * tempo + o.s, h = r ? (q.dir ?? 1) > 0 ? -1.0 : PI + 1.0 : (q.dir ?? 1) > 0 ? 0 : PI; q.kijk = (q.kijk ?? h) + (h - (q.kijk ?? h)) * 0.12; return leg(o.d, r ? 0 : Math.abs(Math.sin(g)) * hoog, r ? 0 : Math.sin(g) * wieg, q.kijk, r ? 0 : Math.sin(g * 2) * wieg, sc); };
+  const zweef = (y, sc) => { if (w >= 0) return w > 0.35 ? niet() : leg(o.d, y + w * 7, 0, NAAR + w * 20, 0, Math.max(0.01, (1 - w / 0.35) * sc)); return leg(o.d, y + 0.14 * Math.sin(t * 3 + o.s), 0, NAAR + Math.sin(t * 1.8 + o.s) * 0.5, 0, sc); };
+  // iets langs de kant dat over de baan valt (staart, boomstam): u = 0 rechtop, 1 ligt; val = de hoek, met een kleine naveer
+  const omval = () => { const u = Math.min(1, q.u2 || 0); return [u, PI / 2 * (u < 1 ? u ** 2.3 : 1 - Math.abs(Math.sin(Math.min(1, (q.u2 - 1) / 0.5) * PI * 2)) * 0.05 * (1.6 - q.u2)), kant * (q.hw + 1.4), 1.4 + 2 * q.hw * q.deel]; };
+  switch (soort) {
+    case 'schaduw9': { const [u, , d0, L] = omval(); return u <= 0.05 ? niet() : leg(d0 - kant * L / 2, 0.14, hel, 0, 0, L, 1, q.soort === 'vin' ? 2.6 : 1.1); }
+    // Walvis
+    case 'meeuw': case 'meeuwvl': { if (q.uit > 5) return niet(); if (w >= 0) return soort === 'meeuw' ? om(0.8, DWARS) : niet(); const g = t * 9 + o.s, y = 0.75 + (q.op || 0) * 1.3 - Math.sin(g) * 0.1; if (soort === 'meeuw') return leg(o.d, y, 0, DWARS, 0.1 + Math.sin(g * 0.5) * 0.06, 1.25); return leg(o.d, y + 0.6, 0, DWARS, 0.1, 1.25, 1.25 * (0.35 + Math.sin(g) * 1.15), 1.25 * (1 - 0.12 * Math.abs(Math.sin(g)))); }
+    case 'kwal': { const u = Math.sin(t * 6.283 / (q.period || 4) * 2 + o.s); return w >= 0 ? om(1, NAAR) : leg(o.d, Math.max(0.1, (q.op || 0) - 0.3), Math.sin(t * 1.3 + o.s) * 0.1, NAAR + Math.sin(t * 0.8 + o.s) * 0.3, Math.cos(t * 1.1 + o.s) * 0.1, 1.15 * (1 - 0.1 * u), 1.15 * (1 + 0.13 * u)); }
+    case 'goudvis': return zweef(1.2, 1.35 + 0.05 * Math.sin(t * 9)); case 'arendsei': return zweef(1.15, 1.15); case 'vuurvlieg': return zweef(1.35, 1.1);
+    case 'vuurgloed': return w >= 0 ? niet() : leg(o.d, 1.3 + 0.14 * Math.sin(t * 3 + o.s), 0, NAAR, 0, 0.8 + 0.25 * Math.sin(t * 4.4 + o.s));
+    case 'vinwak': return leg(kant * (q.hw + 1.4), -0.05, hel, 0, 0, 1);
+    case 'vin': { const [u, val, d0, L] = omval(); if (q.u2 > 0.001 && u < 0.98) o.schud = t; const rust = 1 - Math.min(1, u * 2.4), z = Math.sin(t * 1.5 + o.s) * 0.13 * rust; return legMet(d0, 0.3, 0, DWARS, val + z, L / 9.2, 0, 0, 0, (kant > 0 ? 1 : -1) * PI / 2 * (1 - ss(u * 1.5)) + Math.sin(t * 1.1 + o.s) * 0.25 * rust, 0); }
+    case 'vinplons': { const v = ((q.u2 || 0) - 0.96) / 0.6, [, , d0, L] = omval(); if (v <= 0 || v >= 1) return niet(); return leg(d0 - kant * L / 2, 0.1 - v * v * 2.2, 0, 0, 0, L / 9.4, 0.3 + 1.5 * Math.sin(Math.min(1, v * 1.5) * PI / 2), 0.7 + v * 0.8); }
+    case 'krab': { if (w >= 0) return om(0, NAAR); const g = t * (q.rust ? 5 : 17) + o.s; return leg(o.d, Math.abs(Math.sin(g)) * 0.06, Math.sin(g) * (q.rust ? 0.05 : 0.12), NAAR, 0, 1.15); }
+    // Arendsnest
+    case 'geit': { if (w >= 0) return om(0, (q.dir ?? 1) > 0 ? 0 : PI); if (Math.abs(o.d - (o.dWas ?? o.d)) > 1e-3) q.dir = o.d > o.dWas ? 1 : -1; const g = Math.abs(Math.sin(t * 5.2 + o.s)), h = (q.dir ?? 1) > 0 ? 0 : PI; q.kijk = (q.kijk ?? h) + (h - (q.kijk ?? h)) * 0.15; return leg(o.d, g * 0.75, 0, q.kijk, Math.cos(t * 5.2 + o.s) * Math.sign(Math.sin(t * 5.2 + o.s)) * 0.3, 1.1); }
+    case 'marmot': { if (w >= 0) return om(0, NAAR); if (Math.abs(o.d - (o.dWas ?? o.d)) > 1e-4) q.dir = o.d > o.dWas ? 1 : -1; const h = q.rust ? 0 : 1; q.leun = (q.leun ?? h) + (h - (q.leun ?? h)) * 0.18; const g = t * 15 + o.s, r = (q.dir ?? 1) > 0 ? 0 : PI; return leg(o.d, 0.1 * q.leun + Math.abs(Math.sin(g)) * 0.12 * q.leun, 0, r + (NAAR - r) * (1 - q.leun) * ((q.dir ?? 1) > 0 ? 1 : 0.34), -1.05 * q.leun + Math.sin(g) * 0.12 * q.leun, 1, 1 + 0.03 * Math.sin(t * 5) * (1 - q.leun)); }
+    case 'kuiken': { const g = t * 6 + o.s * 0.7, na = q.klap != null ? t - q.klap : 9, sp = na < 0.7 ? Math.sin(na / 0.7 * PI) * 1.6 : 0; return leg(o.d, Math.abs(Math.sin(g)) * 0.16 + sp, Math.sin(g) * 0.1, NAAR + Math.sin(t * 1.7 + o.s) * 0.35 + (sp ? na * 9 : 0), 0, 1 + 0.03 * Math.sin(g * 2), 1 - 0.05 * Math.sin(g * 2)); }
+    case 'steenslag': { if (q.uit > 5) return niet(); if (w >= 0) return om(0.4, NAAR); const u = Math.min(0.55, q.u2 || 0); return legMet(o.d, q.op || 0, 0, NAAR, 0, 1, 0, 0.75, u * 21, 0, u * 13); }
+    // Loch Ness
+    case 'hooglander': return loop(4.6, 0.1, 0.045, 1.12); case 'schildpad': return loop(3.4, 0.05, 0.06, 1.05);
+    case 'doedel': { const u = q.u2 || 0, D0 = q.aanDeel || 0.5, vol = q.aan ? 1 : u > 0.78 ? 0.42 + 0.58 * ss((u - 0.78) / 0.2) : 1 - 0.58 * ss((u - D0) / 0.1), b = q.aan ? Math.sin(t * 30) * 0.03 : 0; return leg(o.d, 0, 0, NAAR + Math.sin(t * 1.3 + o.s) * 0.12, b, 1.15 * (1.24 - 0.24 * vol + b), 1.15 * (vol + b), 1.15 * (1.24 - 0.24 * vol)); }
+    case 'doedelwind': { if (!q.aan) return niet(); const u = (q.u2 || 0) / (q.aanDeel || 0.5), f = Math.min(1, u * 7, (1 - u) * 9); return leg(o.d, Math.sin(t * 13) * 0.08, 0, -t * 3.4, 0, f * (1 + 0.1 * Math.sin(t * 17)), f); }
+    case 'paal': { const [u, val, d0, L] = omval(); if (q.u2 > 0.001 && u < 0.98) o.schud = t; return leg(d0, 1.5 * (1 - ss(u * 1.3)) + 0.3, 0, DWARS, val + Math.sin(t * 2.3 + o.s) * 0.04 * (1 - u), Math.max(1.1, L / 9.4), L / 9.4); }
+    case 'paalman': { const u = Math.min(1, q.u2 || 0), blij = u >= 1 ? Math.abs(Math.sin(t * 7)) * 0.5 : 0; return leg(kant * (q.hw + 2.1), blij - 0.05, 0, kant > 0 ? PI : 0, u > 0 && u < 0.4 ? -0.2 * Math.sin(u / 0.4 * PI) : Math.sin(t * 2.3 + o.s) * 0.03, 1.25); }
+    case 'bootje': return w >= 0 ? om(0, VOOR) : leg(o.d, 0.05 + Math.sin(t * 1.9 + o.s) * 0.12, Math.sin(t * 1.5 + o.s) * 0.08, VOOR + (o.d > 0 ? 0.5 : -0.5) + Math.sin(t * 0.7 + o.s) * 0.2, Math.sin(t * 1.9 + o.s + 1) * 0.06, 1.1);
+    case 'haggis': { if (w >= 0) return om(0, DWARS); if (q.uit > 1.6) return niet(); const g = t * 15 + k * 2; return leg(o.d, Math.abs(Math.sin(g)) * 0.13, 0.16 + Math.sin(g) * 0.1, DWARS, Math.sin(g * 2) * 0.06, 1); }   // twee poten zijn korter dan de andere: zo loopt hij recht op een berg
+    // Kikkermoeras
+    case 'libel': case 'libelvl': { if (q.uit > 5) return niet(); if (w >= 0) return soort === 'libel' ? om(0.8, DWARS) : niet(); const y = 0.7 + (q.op || 0) * 1.4 + Math.sin(t * 7 + o.s) * 0.12; if (soort === 'libel') return leg(o.d, y, Math.sin(t * 5 + o.s) * 0.1, DWARS, 0.06, 1.35); const f = Math.sin(t * 80 + i); return leg(o.d, y + 0.9, f * 0.32, DWARS, 0.06, 1.35, 1.35, 1.35 * (1 - 0.15 * Math.abs(f))); }
+    case 'vleesplant': case 'vleeskaak': { const d0 = kant * (q.hw + 2.7), hap = q.hap || 0, wieg = hap <= 0.01 && hap >= -0.01 ? Math.sin(t * 1.6 + o.s) * 0.06 : 0, rz = hap >= 0 ? -0.7 * hap + wieg : -hap * 0.9, ry = kant > 0 ? PI : 0, open = hap < 0 ? 0.55 - hap * 2.2 : hap > 0.55 ? 0.06 : 0.55 + Math.sin(t * 2.6 + o.s) * 0.12; if (soort === 'vleesplant') return leg(d0, 0, 0, ry, rz, 1.12); return legMet(d0, 0, 0, ry, rz, 1.12, 2.2, 3.1, 0, 0, open - 0.12); }
+    case 'kikkertje': { if (w >= 0) return om(0, (q.dir ?? 1) > 0 ? 0 : PI); if (Math.abs(o.d - (o.dWas ?? o.d)) > 1e-3) q.dir = o.d > o.dWas ? 1 : -1; const g = t * 4.6 + o.s, u = g / PI - Math.floor(g / PI), v = Math.sin(u * PI), h = (q.dir ?? 1) > 0 ? 0 : PI; q.kijk = (q.kijk ?? h) + (h - (q.kijk ?? h)) * 0.2; return leg(o.d, v * 0.95, 0, q.kijk, (0.5 - u) * 0.9 * v, 1.15 + v * 0.18, 1.15 - v * 0.05 - (v < 0.25 ? 0.25 - v : 0)); }
+    // Robotfabriek
+    case 'persvlak': return leg(q.d || 0, 0.07, hel, 0, 0, 1);
+    case 'robotarm': return leg(o.d, q.op || 0, q.schuin || 0, NAAR, 0, 1);
+    case 'fabbrug': { const b = (F.wr - F.wl) / 2 + 1.9; return leg((F.wl + F.wr) / 2, 0, 0, 0, 0, b / 10, 1, 1); }
+    case 'magneet': { const v = q.rust ? 0 : (o.d - (o.dWas ?? o.d)) * 1.2; q.zw = (q.zw || 0) + (Math.max(-0.3, Math.min(0.3, v)) - (q.zw || 0)) * 0.06; return leg(o.d, 0, q.zw, NAAR, Math.sin(t * 2.1) * 0.03, 1); }
+    case 'magneetveld': return leg(o.d, 0.06, 0, t * 2, 0, 1 + 0.05 * Math.sin(t * 21), 0.94 + 0.06 * Math.sin(t * 9));
+    default: return false;
+  }
+}
