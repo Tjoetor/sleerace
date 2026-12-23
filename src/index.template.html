@@ -711,11 +711,13 @@
   #sKaart, #sDag, #sRad, #sGoud { display:none !important; }   /* de strook met pistes bleef (Andy 14u58: "de kleine race slider wel makkelijk") */
   #sVandaag { right:max(1.1em, env(safe-area-inset-right)); top:calc(50% + 2.4em); } #sVandaag span { border-radius:1.3em; color:var(--lijn); background:#fff; border:.22em solid var(--lijn); box-shadow:0 .25em 0 var(--diep); } #sVandaag b { font-size:1.05em; }
   #stage:not(.staand) button#sVandaag { top:7.6em; } #startScr.hub #sVandaag { display:none; }
-  #vdLijst { display:flex; flex-direction:column; gap:.6em; }
-  .vdRij { position:relative; display:grid; grid-template-columns:4.4em 1fr; align-items:center; gap:.9em; width:100%; margin:0; padding:.7em .9em; text-align:left; color:var(--lijn); background:#fff; border:.16em solid var(--lijn); border-radius:1.1em; box-shadow:0 .2em 0 var(--diep); min-height:44px; }
-  .vdIco { display:grid; place-items:center; width:4.4em; height:4.4em; border-radius:1em; color:#fff; background:var(--blue); position:relative; } .vdIco svg { width:2.6em; height:2.6em; } .vdRij.rad .vdIco { background:none; } .vdRij.rad .vdIco svg { width:4.4em; height:4.4em; } .vdIco u { display:none; } .vdIco .kroon { color:#fff; }
-  .vdTxt b { display:block; font-size:1.5em; font-weight:800; } .vdTxt b i { font-style:normal; font-weight:700; font-size:.75em; opacity:.6; } .vdTxt small { display:block; margin-top:.15em; font-size:1.15em; font-weight:500; line-height:1.3; color:#3d5479; }
-  .vdRij > em { position:absolute; right:-.4em; top:-.5em; min-width:1.6em; padding:0 .4em; font-style:normal; font-size:1.25em; font-weight:800; line-height:1.6em; border-radius:1em; color:#fff; background:#e5352b; border:.12em solid #fff; }
+  /* compact (Andy 15u05: "De kaart voor vandaag moet veel compacter"): vier tegels naast elkaar, één woord en een korte regel */
+  #vdLijst { display:grid; grid-template-columns:repeat(auto-fit, minmax(8.6em, 1fr)); gap:.6em; font-size:.74em; }
+  .vdRij { position:relative; display:flex; flex-direction:column; align-items:center; gap:.25em; width:100%; margin:0; padding:.7em .3em .6em; text-align:center; color:var(--lijn); background:#fff; border:.16em solid var(--lijn); border-radius:1em; box-shadow:0 .2em 0 var(--diep); min-height:44px; }
+  .vdIco { display:grid; place-items:center; width:3.6em; height:3.6em; border-radius:.9em; color:#fff; background:var(--blue); position:relative; } .vdIco svg { width:2.2em; height:2.2em; } .vdRij.rad .vdIco { background:none; } .vdRij.rad .vdIco svg { width:3.6em; height:3.6em; } .vdIco u { display:none; } .vdIco .kroon { color:#fff; }
+  .vdTxt b { display:block; font-size:1.15em; font-weight:800; white-space:nowrap; } .vdTxt b i { display:none; } .vdTxt small { display:block; font-size:1em; font-weight:500; line-height:1.2; color:#3d5479; }
+  .vdRij > em { position:absolute; right:-.4em; top:-.5em; min-width:1.6em; padding:0 .4em; font-style:normal; font-size:1.2em; font-weight:800; line-height:1.6em; border-radius:1em; color:#fff; background:#e5352b; border:.12em solid #fff; }
+  #vdPop .blad { width:min(36em, 100%); } #vdPop .in { padding-bottom:1em; }
   /* eindscherm: wat je verdiende in één witte kaart, elke beloning met één regel uitleg */
   .buit { flex-direction:column; align-items:stretch; gap:.5em; padding:1em 1.1em; color:var(--lijn); background:#fff; border:.2em solid var(--lijn); box-shadow:0 .3em 0 var(--diep); }
   .buit::before { content:attr(data-kop); text-align:left; padding-left:.3em; font-size:1.05em; font-weight:800; letter-spacing:.1em; color:#4a628d; }
@@ -724,7 +726,6 @@
   .buit b { color:var(--lijn); -webkit-text-stroke:0; font-size:1.9em; } .buit .coin { width:3.4em; height:3.4em; }
   #eDag { background:#ffe3ef; } .buit #eDag > svg { color:#d62f7f; } .buit #eDag b { font-family:"Rubik", system-ui, sans-serif; font-weight:800; font-size:1.5em; } .buit #eDag { animation:radPop .4s cubic-bezier(.2,1.7,.4,1) both; }
   .buit button > i { left:auto; right:.3em; top:.3em; } .buit button[data-uit]::after { content:attr(data-uit); grid-column:2; font-size:1.15em; font-weight:500; line-height:1.25; color:#3d5479; }
-  #vdPop .blad { font-size:.82em; }
   /* podium van een feestspel: de punten in het blok, niet nog eens erboven */
   #endScr.solo .podS { position:relative; } #endScr.solo .podS small { position:absolute; left:0; right:0; bottom:.7em; text-align:center; color:var(--lijn); text-shadow:none; font-size:1.2em; z-index:1; }
   #endScr.solo .podS .blk { align-items:start; padding-top:.5em; } #endScr.solo .podS.p2 .blk { height:6em; }
