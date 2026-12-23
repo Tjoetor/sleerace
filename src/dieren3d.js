@@ -11,6 +11,7 @@ import { stap6, VERSIES6, PER_RIJ6, erbij6, teken6, MAT6 } from './dieren6.js';
 import { stap7, VERSIES7, erbij7, WISSEL } from './ding3d.js';
 import { stap8, VERSIES8, PER_RIJ8, erbij8, MAT8, teken7 } from './dieren7.js';
 import { stap9, VERSIES9, PER_RIJ9, erbij9, MAT9, teken8 } from './dieren8.js';
+import { stap10, VERSIES10, PER_RIJ10 } from './dieren9.js';
 import { SOORTEN9 } from './soorten9.js';
 
 const V = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -117,12 +118,12 @@ export function modellen(THREE) {
   };
   const hooiKl = (x, y, z) => (Math.sin(x * 23 + y * 17) * Math.sin(z * 19 + y * 7) > 0.15 ? 0xe9c25a : 0xcf9f3a);
   M.zet = zet; M.lijm = lijm; M.bol = bol; M.doos = doos; M.rol = rol; M.kegel = kegel; M.wiel = wiel; M.ogen = ogen; M.viervoeter = viervoeter; M.vlekken = vlekken; M.hoorns = hoorns; M.buis = buis; M.blad = blad; M.plekken = plekken;
-  Object.assign(M, stap4(THREE, M), stap5(THREE, M), stap6(THREE, M), stap7(THREE, M), stap8(THREE, M), stap9(THREE, M));
+  Object.assign(M, stap4(THREE, M), stap5(THREE, M), stap6(THREE, M), stap7(THREE, M), stap8(THREE, M), stap9(THREE, M), stap10(THREE, M));
   return M;
 }
 
 // Alle dieren van deze piste. update(R, t) zet ze elk beeld op hun plek.
-const KLEUREN = { botsauto: 4, ...VERSIES, ...VERSIES5, ...VERSIES6, ...VERSIES7, ...VERSIES8, ...VERSIES9 }; for (const k of [...PER_RIJ5, ...PER_RIJ6, ...PER_RIJ8, ...PER_RIJ9]) PER_RIJ.add(k);
+const KLEUREN = { botsauto: 4, ...VERSIES, ...VERSIES5, ...VERSIES6, ...VERSIES7, ...VERSIES8, ...VERSIES9, ...VERSIES10 }; for (const k of [...PER_RIJ5, ...PER_RIJ6, ...PER_RIJ8, ...PER_RIJ9, ...PER_RIJ10]) PER_RIJ.add(k);
 const VLIEGT = new Set(['vleer', 'ptero', 'papegaai']);
 const WIEBEL = new Set(['pinguin', 'zeehond']);   // staat nooit helemaal stil
 export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
