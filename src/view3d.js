@@ -839,7 +839,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   // ---------- pistepaaltjes ----------
   if (!ZWEEFT) {
     const list = [];
-    W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 6) for (const side of [0, 1]) { if (apronW[pi][i * 2 + side] < 1.2 || (side ? P.eR[i] : P.eL[i]) !== 0 || gapAt(pi, i) || (W.free && pi === 0 && i * DS < W.sFinish - 110)) continue; const v = pt(P, i, side ? P.wr[i] + 0.9 : P.wl[i] - 0.9); list.push({ p: v, y: P.y[i] + 0.75, th: P.th[i], c: W.goud ? PAAL : BAND[P.col[i]] }); } });
+    W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 6) for (const side of [0, 1]) { if (apronW[pi][i * 2 + side] < 1.2 || (side ? P.eR[i] : P.eL[i]) !== 0 || gapAt(pi, i) || (W.free && pi === 0 && i * DS < W.sFinish - 110) || (pi === 0 && (W.arenden || []).some((q) => i * DS > q.s0 - 6 && i * DS < q.s1 + 6))) continue; const v = pt(P, i, side ? P.wr[i] + 0.9 : P.wl[i] - 0.9); list.push({ p: v, y: P.y[i] + 0.75, th: P.th[i], c: W.goud ? PAAL : BAND[P.col[i]] }); } });
     const tint = (g, k) => { g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(k), 3)); return g; };   // de stok iets donkerder dan de schijf
     const poleG = new THREE.CylinderGeometry(0.05, 0.06, 2.3, 5); poleG.translate(0, 1.15, 0);
     const discG = new THREE.CylinderGeometry(0.3, 0.3, 0.05, 10); discG.rotateX(Math.PI / 2); discG.translate(0, 2.25, 0);
