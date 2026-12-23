@@ -42,6 +42,10 @@ export function toeters({ tone, burst, notes, syl }) {
     // een berg munten die rinkelt, en dan een klein fanfaartje
     schat: (t) => { for (let i = 0; i < 12; i++) bel(t + i * 0.035, 1700 + (i * 379) % 1900, 0.08, 0.14); koper(t + 0.36, [523, 659, 784, 1047], 0.075, 0.2, 0.07); },
     bella: (t) => { bel(t, 1047, 0.2, 0.6); bel(t + 0.17, 880, 0.16, 0.6); syl(t + 0.3, 1.0, [185, 218, 140], ['m', 'oe', 'oe'], 0.6); },
+    // een stenen deksel dat openschuift, en wie eronder lag, wordt wakker
+    sarco: (t) => { burst(t, 'lowpass', 260, 520, 0.5, 0.5, 1.2, 0.05); burst(t + 0.05, 'bandpass', 900, 1500, 0.42, 0.16, 5, 0.05); for (const [i, f] of [330, 349, 415, 349, 330].entries()) tone(t + 0.34 + i * 0.1, 'triangle', f, f, i === 4 ? 0.4 : 0.11, 0.18); syl(t + 0.5, 0.75, [110, 190, 95], ['oe', 'a', 'oe'], 0.5, 0.2); },
+    // krak, krak: een kopje uit het ei, en een heel klein brulletje
+    dinoei: (t) => { for (const [d, f] of [[0, 2600], [0.11, 3300]]) { burst(t + d, 'bandpass', f, f * 0.5, 0.05, 0.5, 2, 0.001); tone(t + d, 'triangle', 900, 520, 0.05, 0.2, 0.001); } syl(t + 0.26, 0.16, [620, 880], ['i', 'i'], 0.4, 0.1); syl(t + 0.46, 0.5, [430, 640, 330], ['r', 'a', 'a'], 0.5, 0.35); },
     rendier: (t) => { for (const i of [0, 1, 2, 4, 5, 6]) { const u = t + i * 0.13; tone(u, 'triangle', 1319, 1319, i % 4 === 2 ? 0.3 : 0.12, 0.2, 0.002); tone(u, 'sine', 2637, 2637, 0.1, 0.08, 0.002); burst(u, 'highpass', 7200, 7200, 0.05, 0.14, 1, 0.001); } },
   };
 }

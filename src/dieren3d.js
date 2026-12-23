@@ -5,7 +5,7 @@ import { SOORTEN } from './dieren.js';
 import { stap4, VERSIES, PER_RIJ } from './dieren4.js';
 import { stap5, VERSIES5, PER_RIJ5, erbij5, teken5, MAT5 } from './dieren5.js';
 import { stap6, VERSIES6, PER_RIJ6, erbij6, teken6, MAT6 } from './dieren6.js';
-import { stap7, VERSIES7, erbij7 } from './ding3d.js';
+import { stap7, VERSIES7, erbij7, WISSEL } from './ding3d.js';
 
 const V = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
 
@@ -121,9 +121,10 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
   const per = {}, M = modellen(THREE);
   for (const o of W.obstacles) if (o.dier) (per[o.dier.soort] = per[o.dier.soort] || []).push(o);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), NUL = new THREE.Matrix4().makeScale(0, 0, 0), KL = new THREE.Color(), sets = [], extra = { ...erbij5(THREE, M), ...(W.mood === 'ruimte' ? erbij6(THREE, M) : {}), ...(W.exp ? erbij7(THREE, M) : {}) }, eigen = { ...MAT5(THREE), ...(W.mood === 'ruimte' ? MAT6(THREE) : {}) };
-  const erbij = (geo, m2, l, soort, schaduw = true) => { const m = new THREE.InstancedMesh(geo, m2, l.length); m.castShadow = schaduw; m.receiveShadow = !schaduw; m.frustumCulled = false; m.userData.prop = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < l.length; i++) m.setMatrixAt(i, NUL); scene.add(m); sets.push({ m, l, soort, kijk: l.map(() => 0) }); return m; };
+  const erbij = (geo, m2, l, soort, schaduw = true, fase = null) => { const m = new THREE.InstancedMesh(geo, m2, l.length); m.castShadow = schaduw; m.receiveShadow = !schaduw; m.frustumCulled = false; m.userData.prop = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < l.length; i++) m.setMatrixAt(i, NUL); scene.add(m); sets.push({ m, l, soort, fase, kijk: l.map(() => 0) }); return m; };
   for (const soort in per) {
-    if (!M[soort]) continue; const l = per[soort], n = Math.min(l.length, KLEUREN[soort] || 1);
+    if (!M[soort]) continue; const l = per[soort], n = WISSEL[soort] ? 0 : Math.min(l.length, KLEUREN[soort] || 1);
+    if (WISSEL[soort]) for (let v = 0; v < KLEUREN[soort]; v++) erbij(M[soort](v), mat, l, soort, true, v);   // alle versies liggen klaar; er is er altijd één te zien
     for (let v = 0; v < n; v++) erbij(M[soort](v), eigen[soort] || mat, l.filter((o, i) => (PER_RIJ.has(soort) ? o.dier.i : i) % n === v), soort);   // botsauto's in vier kleuren, de locomotief voorop
     for (const [naam, geo, m2, schaduw] of extra[soort] || []) { const im = erbij(geo(), m2 ? m2() : mat, l, naam, !m2); if (m2 && naam !== 'krater') im.renderOrder = 1; if (naam === 'mik') for (let i = 0; i < l.length; i++) im.setColorAt(i, KL.setHex(0xffffff)); }   // dieren5.js
     if (soort === 'luik') erbij(M.tegel(), mat, l, 'tegel', false);   // hetzelfde luik als het dicht is
@@ -156,12 +157,14 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
       });
       m.instanceMatrix.needsUpdate = true;
     }
-    for (const { m, l, soort, kijk } of sets) {
+    for (const { m, l, soort, fase, kijk } of sets) {
       let zicht = false;
       l.forEach((o, i) => {
         const q = o.dier, ver = o.s - pl.s; let x = 0, y = 0, rz = 0, rx = 0, sc = 1;
         if (pl.path !== o.path && Math.abs(ver) < 200 ? false : ver > 330 || ver < -40) { m.setMatrixAt(i, NUL); return; }
         const P = W.paths[o.path]; P.at(o.s, F); zicht = true;
+        if (fase != null && WISSEL[soort](q, t) !== fase) { m.setMatrixAt(i, NUL); return; }
+        if (soort === 'eirol') { P3.set(F.x + Math.cos(F.th) * o.d, F.y + bankY(F, o.d) + (q.op || 0) + 0.74, F.z + Math.sin(F.th) * o.d); E.set(0, -F.th + Math.PI / 2 - Math.atan2(q.vd || 0, Math.max(9, q.v)), -(o.s - q.s0) / 0.78); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar(1))); return; }   // het rollende ei onder de aap
         if (teken5({ m, i, o, q, soort, t, F, bankY, M4, E, Q, P3, S3, NUL, K: KL }) || (W.mood === 'ruimte' && teken6({ m, i, o, q, soort, t, W, F, bankY, M4, E, Q, P3, S3, NUL }))) return;
         const haas = q.gedrag === 'haas', mee = q.gedrag === 'rol' || q.gedrag === 'slang' || haas, dir = mee ? 0 : o.d >= (o.dWas ?? o.d) ? 1 : -1; if (!mee && Math.abs(o.d - (o.dWas ?? o.d)) > 1e-4) q.dir = dir;
         const rust = q.gedrag === 'steek' && q.rust; kijk[i] += ((rust ? 1 : 0) - kijk[i]) * Math.min(1, dt * 4);
@@ -176,6 +179,8 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
         const stap = t * (q.v || 2) * 3.2 + q.i * 1.7;
         if (LOOPT && !rust && !q.langs) { y = Math.abs(Math.sin(stap)) * 0.08 + (q.op || 0); rx = Math.sin(stap) * 0.05; }
         if (q.gedrag === 'waai' || q.gedrag === 'stuit') rz = VLIEGT.has(soort) ? 0 : -(q.rolD || 0) / 0.88; else if (soort === 'baal' || q.rolt) rz = -(o.s - q.s0) / 0.88; else if (haas && q.soort === 'ufo') { y = (q.op || 0) + 0.45 + 0.22 * Math.sin(t * 2.7); rz = q.vl > 0 ? 0.35 - 0.8 * (1 - q.vl / 1.25) : -0.06 - Math.min(0.14, q.v * 0.004); rx = Math.max(-0.5, Math.min(0.5, (q.vd || 0) * 0.09)) + (q.vang ? Math.sin(t * 8) * 0.05 * q.vang : 0); ry -= Math.atan2(q.vd || 0, Math.max(9, q.v)) * 0.5; }   // de ufo zweeft, hangt in de bocht en wiebelt meer na elke deuk
+        else if (haas && q.soort === 'mumslee') { y = (q.op || 0) + Math.abs(Math.sin(t * 7.3)) * (q.v > 3 ? 0.07 : 0.02); rz = q.vl > 0 ? 0.45 - 0.95 * (1 - q.vl / 1.25) : 0.02 + Math.sin(t * 5.1) * 0.03; rx = Math.max(-0.42, Math.min(0.42, (q.vd || 0) * 0.075)) + Math.sin(t * 6.7) * (0.03 + 0.03 * q.vang); ry -= Math.atan2(q.vd || 0, Math.max(9, q.v)) * 1.1; }   // de mummie surft: hij hangt in de bocht, en wankelt meer als hij afgewikkeld raakt
+        else if (haas && q.soort === 'aapei') { y = (q.op || 0) + 1.5 + Math.abs(Math.sin(t * (q.v > 3 ? 17 : 6))) * 0.06 + (q.vl > 0 ? 0.5 * Math.sin((1 - q.vl / 1.25) * Math.PI) : 0); rz = Math.sin(t * 5.3) * 0.07 - 0.04; rx = Math.sin(t * 6.1) * 0.13 + Math.max(-0.3, Math.min(0.3, (q.vd || 0) * 0.06)); ry -= Math.atan2(q.vd || 0, Math.max(9, q.v)); }   // bovenop zijn ei: hij zoekt zijn evenwicht
         else if (haas) { const g = t * (q.v > 3 ? 12 : 2.6); y = (q.op || 0) + Math.abs(Math.sin(g)) * (q.v > 3 ? 0.32 : 0.06); rz = q.vl > 0 ? 0.5 - 1.1 * (1 - q.vl / 1.25) : Math.sin(g * 2) * (q.v > 3 ? 0.12 : 0.02); ry -= Math.atan2(q.vd || 0, Math.max(9, q.v)) * 1.5; } else if (soort === 'raptor') { const g = t * 13 + q.i * 2.1; y = Math.abs(Math.sin(g)) * 0.34; rz = Math.sin(g * 2) * 0.09; } else if (mee) y = Math.sin(t * 17 + q.i) * 0.025;
         if (soort === 'pinguin' && q.gedrag === 'slang') { rz = -Math.PI / 2; y = 0.34 + Math.abs(Math.sin(t * 9 + q.i * 2)) * 0.05; }   // op zijn buik, kop vooruit
         else if (WIEBEL.has(soort) && q.gedrag === 'staat') { rx = Math.sin(t * 2.6 + o.s) * 0.09; y = Math.abs(Math.sin(t * 2.6 + o.s)) * 0.05; }

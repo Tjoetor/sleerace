@@ -9,8 +9,8 @@ import { tekstballon } from './tekstballon.js';
 const OPDRACHT = {
   cadeau: 'RAAP {0} CADEAUS!', sneeuwman: 'RAM {0} SNEEUWMANNEN!', rinus: 'VANG HET RENDIER!', sneeuw: 'BLIJF DE LAWINE VOOR!', klok: 'WEES OP TIJD!', zak: 'VAL NIET!',
   bel: 'RAAP {0} BELLEN!', pop: 'RAM {0} VOGELVERSCHRIKKERS!', stier: 'BLIJF DE STIER VOOR!', ufo: 'VANG DE UFO!', melk: 'RAAP {0} FLESSEN MELK!', bella: 'VAL NIET!',
-  kever: 'RAAP {0} GOUDEN KEVERS!', cactus: 'RAM {0} CACTUSSEN!', loper: 'WEES OP TIJD!', mummie: 'VANG DE MUMMIE!', juweel: 'RAAP {0} EDELSTENEN!', steen: 'BLIJF DE STEEN VOOR!',
-  aap: 'VANG DE AAP!', blad: 'RAAP {0} BLADEREN!', trex: 'BLIJF DE T-REX VOOR!', ei: 'VAL NIET!', banaan: 'RAAP {0} BANANEN!',
+  kever: 'RAAP {0} GOUDEN KEVERS!', cactus: 'RAM {0} CACTUSSEN!', loper: 'WEES OP TIJD!', mumslee: 'VANG DE MUMMIE!', juweel: 'RAAP {0} EDELSTENEN!', steen: 'BLIJF DE STEEN VOOR!',
+  aapei: 'VANG DE AAP!', blad: 'RAAP {0} BLADEREN!', trex: 'BLIJF DE T-REX VOOR!', ei: 'VAL NIET!', banaan: 'RAAP {0} BANANEN!',
 };
 // wat de boef roept als het je begint te lukken, en als het zover is
 const HALF = { tover: t('BLIJF AF!'), ruimte: t('WIEP! BLIJF AF!'), woestijn: t('DIEVEN!') }, HEET = 10;

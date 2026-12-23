@@ -6,7 +6,7 @@ export const NO_GEAR = { slee: 'slee0', boots: 'boot0', hoofd: 'hoofd0', pak: 'p
 // De volgorde ligt vast, want online gaat enkel de plaats in deze rij mee (één letter). Een nieuwe komt altijd achteraan.
 export const VORMEN = ['doos', 'donut', 'banaan', 'hotdog', 'pizza', 'eend', 'bad', 'slak', 'bed', 'haai', 'kroko', 'arren', 'auto', 'piano', 'raket', 'eenhoorn', 'piraat', 'draak', 'monster', 'koets',
   'skislee', 'kruiwagen', 'ketel', 'ijsblok', 'tapijt', 'hoorn', 'zwaan', 'kampioen', 'bot', 'ufo',
-  'rendier', 'schat', 'bella'];
+  'rendier', 'schat', 'bella', 'sarco', 'dinoei'];
 const LETTER = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const OK = { slee: /^slee[0-3]$/, boots: /^boot[0-3]$/, hoofd: /^hoofd[0-3]$/, pak: /^pak[01]$/, vorm: new RegExp(`^(vorm0|${VORMEN.join('|')})$`) };
 // alleen geldige onderdelen doorlaten (komt ook van andere toestellen binnen)

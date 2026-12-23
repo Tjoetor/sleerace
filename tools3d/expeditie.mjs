@@ -17,10 +17,13 @@ let r, M, D, L; window.teken = (ding, wit) => {
     sneeuw: () => lijm([[0, 0.62, 0, 0.78], [0.2, 0.5, 0.86, 0.6], [0.16, 0.5, -0.9, 0.62], [-0.5, 1.12, 0.3, 0.72], [-0.52, 1.05, -0.5, 0.68], [-0.34, 0.9, 1.05, 0.5], [-0.36, 0.86, -1.18, 0.5], [0.78, 0.24, 0.42, 0.3], [0.86, 0.2, -0.36, 0.26], [0.7, 0.18, 1.26, 0.22], [0.62, 0.2, -1.3, 0.24], [0.34, 1.52, 0.1, 0.24], [0.2, 1.36, 0.82, 0.18], [0.24, 1.4, -0.76, 0.2]].map(([x, y, z, q], i) => [bol(q, x, y, z, 1, 1, 1, 18), (a, b) => (b < y - q * 0.35 ? 0x9cc6ea : b < y + q * 0.1 ? 0xd3e8f8 : 0xffffff)])),
   };
   const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0xc8d0e0, 2.1)); const d = new THREE.DirectionalLight(0xfff0d8, 2.4); d.position.set(3, 5, 4); sc.add(d);
-  const g = eigen[ding] ? eigen[ding]() : D[ding] ? lijm(D[ding][0]()) : L[ding] ? lijm(L[ding]()) : M[ding](0); if (L[ding]) g.rotateY(ding === 'bella' ? 0.62 : -Math.PI / 2);   // Bella kijkt achteruit: haar gezicht naar ons
+  const g = eigen[ding] ? eigen[ding]() : D[ding] ? lijm(D[ding][0]()) : L[ding] ? lijm(L[ding]()) : M[ding](0); if (L[ding] && !D[ding]) g.rotateY(ding === 'bella' || ding === 'ei' ? 0.62 : -Math.PI / 2); if (ding === 'blad') g.rotateY(0.72);   // Bella en het ei kijken achteruit: hun gezicht naar ons
   g.computeBoundingSphere(); const b = g.boundingSphere, vk = new THREE.MeshLambertMaterial({ vertexColors: true }); sc.add(new THREE.Mesh(g, vk));
   if (ding === 'rinus') sc.add(new THREE.Mesh(M.rlamp(), new THREE.MeshBasicMaterial({ vertexColors: true })));
   if (ding === 'ufo') { const lamp = new THREE.Mesh(M.ulamp(), new THREE.MeshBasicMaterial({ vertexColors: true })), glas = new THREE.Mesh(M.ukoepel(), new THREE.MeshLambertMaterial({ color: 0xd8fff0, transparent: true, opacity: 0.32, depthWrite: false })); sc.add(lamp, glas); sc.rotation.y = Math.PI; }   // Bella kijkt achterom: draai haar naar ons
+  if (ding === 'mumslee' || ding === 'aapei') sc.rotation.y = 2.62;   // ook zij kijken achterom
+  if (ding === 'aapei') { const e = new THREE.Mesh(M.eirol(), vk); e.position.y = 0.74 - 1.5; e.rotation.x = 0.25; sc.add(e); b.center.y -= 0.62; b.radius *= 1.12; }
+  if (sc.rotation.y) b.center.applyAxisAngle(new THREE.Vector3(0, 1, 0), sc.rotation.y);
   const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 400), v = new THREE.Vector3(1.5, 0.75, 1.5).normalize().multiplyScalar(b.radius * 4.6); cam.position.copy(b.center).add(v); cam.lookAt(b.center); r.render(sc, cam); return r.domElement.toDataURL('image/png'); };`, resolveDir: wortel }, bundle: true, write: false, format: 'iife' }).outputFiles[0].text;
 mkdirSync(wortel + 'docs/assets/exp', { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('pageerror', (e) => console.log('FOUT', e.message));
@@ -47,13 +50,13 @@ g=Image.new("L",(B,H),0); ImageDraw.Draw(g).ellipse((B*.40-74,H*.56-66,B*.40+74,
 random.seed(4)
 for i in range(46):
     x,y,r=random.random()*B,random.random()*H,random.choice((.9,1.3,1.9,2.6)); v=Image.new("RGBA",(16,16)); ImageDraw.Draw(v).ellipse((8-r,8-r,8+r,8+r),fill=(255,255,255,215)); a.alpha_composite(v.filter(ImageFilter.GaussianBlur(.5)),(int(x),int(y))) if x<B-16 and y<H-16 else None
-def plak(f,h,x,y,draai=0,rand=0):
-    q=Image.open(f).convert("RGBA"); q=q.crop(q.getbbox()); q=q.resize((int(q.width*h/q.height),h),Image.LANCZOS)
+def plak(f,h,x,y,draai=0,rand=0,breed=999):
+    q=Image.open(f).convert("RGBA"); q=q.crop(q.getbbox()); w=int(q.width*h/q.height); w,h2=(breed,int(q.height*breed/q.width)) if w>breed else (w,h); y+=(h-h2)//2; h=h2; q=q.resize((w,h),Image.LANCZOS)
     if draai: q=q.rotate(draai,Image.BICUBIC,expand=True)
     n=Image.new("RGBA",(q.width+16,q.height+16)); n.paste(q,(8,8)); al=n.split()[3]; u=Image.new("RGBA",n.size,(22,32,46,0)); u.putalpha(al.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(.8))) if rand else None; u.alpha_composite(n)
     z=Image.new("RGBA",a.size); z.paste(u,(x-8,y-8)); a.alpha_composite(z)
 plak(sys.argv[2],int(H*1.0),14,H-int(H*1.0)+2,0,1)
-for f,h,x,y,r in ((sys.argv[4],72,150,84,-7),(sys.argv[5],56,164,26,9)): plak(f,h,x,y,r)
+for f,h,x,y,r in ((sys.argv[4],72,150,84,-7),(sys.argv[5],56,164,26,9)): plak(f,h,x,y,r,0,222-x)
 a.convert("RGB").save(sys.argv[1],quality=84,method=6)`, '', f, kop, X.kleur, ...(TEGEL[e] || [X.ritten[0].ding, X.ritten[2].ding]).map((n) => `${wortel}docs/assets/exp/${n}.webp`)); console.log('tegel', e, kb(f));
 }
 await b.close();

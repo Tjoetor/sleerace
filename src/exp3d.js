@@ -37,6 +37,17 @@ export function expBeeld({ THREE, W, scene, F, bankY, glow, RS }) {
       if (Math.random() < o.dier.vang * 0.3) uit(o.d + w(1.4), 2.4, w(2), 2.2, w(2), 1.1, 0.5, 1.5, 0x59606c, 0.55, 4, -0.6);
       if (o.dier.vang && Math.random() < 0.3) uit(o.d + w(2), 2.1, w(9), 3 + Math.random() * 3, w(9), 0.4, 0.18, 0.05, 0xffe27a, 1, 1, 9);
     }
+    // de mummie laat zand opstuiven, en hoe vaker je hem pakt, hoe meer windsels er losraken
+    if (soort === 'mumslee') {
+      for (const k of [-1, 1]) if (Math.random() < 0.6) uit(o.d + k * 0.5 + w(0.3), 0.2, k * (1.6 + Math.random() * 1.8), 0.7 + Math.random(), w(1.5), 0.5, 0.3, 0.8, W.night ? 0xd9a95e : 0xecd09a, 0.45, 4, 2.5);
+      if (Math.random() < 0.6) uit(o.d + 0.95 + w(0.3), 2.9 + Math.random() * 0.8, w(0.8), 0.3 + Math.random() * 0.5, w(0.8), 1.1, 0.3, 0.08, 0xffd23a, 1, W.night ? 0 : 1, 0.8);   // de sleutel flonkert: zo zie je hem ook in het donker
+      const n = o.dier.vl > 0 ? 3 : Math.random() < 0.12 + o.dier.vang * 0.12 ? 1 : 0; for (let i = 0; i < n; i++) uit(o.d + w(1.4), 1.4 + Math.random() * 2, w(6), 1.5 + Math.random() * 3.5, w(6), 1.3, 0.42, 0.36, [0xfff6dd, 0xeadbb4, 0xffffff][i % 3], 1, 5, 6);
+    }
+    // onder het rollende ei vliegen bladeren en aarde op
+    if (soort === 'aapei') {
+      if (Math.random() < 0.7) uit(o.d + w(1), 0.25, w(4), 1.6 + Math.random() * 2, w(3), 0.6, 0.45, 0.95, 0x9a7a52, 0.5, 4, 2);
+      const n = o.dier.vl > 0 ? 3 : Math.random() < 0.5 ? 1 : 0; for (let i = 0; i < n; i++) uit(o.d + w(1.6), 0.4 + Math.random() * (o.dier.vl > 0 ? 2.4 : 0.6), w(7), 3 + Math.random() * 3.5, w(6), 1, 0.36, 0.3, [0x4fae4a, 0x8ad05a, 0xd8c05a][Math.floor(Math.random() * 3)], 1, 5, 9);
+    }
     if (soort !== 'rinus') return;
     for (const k of [-1, 1]) { const d = o.d + k * (0.4 + Math.random() * 0.5), h = 2.6 + Math.random() * 0.9 + (o.dier.op || 0); glow(P.x + Math.cos(P.th) * d, P.y + bankY(P, d) + h, P.z + Math.sin(P.th) * d, Math.random() - 0.5, 0.4 + Math.random() * 0.6, Math.random() - 0.5, 1.5, 0.34, 0.1, LICHT[Math.floor(Math.random() * 5)], 1, W.night ? 0 : 2, 0.6); }
   }
