@@ -25,6 +25,7 @@ import { baasBeeld } from './baas3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
+import { bundelaar } from './bundel.js';
 import { thema, set as spulSet, vlokVan } from './spullen.js';
 import { VLOKKEN, vlokVorm } from './vlokken.js';
 import { trucKlok, botTruc } from './trucs.js';
@@ -839,11 +840,12 @@ export function* bouwView(canvas, W, bezig = {}) {
   if (!ZWEEFT) {
     const list = [];
     W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 6) for (const side of [0, 1]) { if (apronW[pi][i * 2 + side] < 1.2 || (side ? P.eR[i] : P.eL[i]) !== 0 || gapAt(pi, i) || (W.free && pi === 0 && i * DS < W.sFinish - 110)) continue; const v = pt(P, i, side ? P.wr[i] + 0.9 : P.wl[i] - 0.9); list.push({ p: v, y: P.y[i] + 0.75, th: P.th[i], c: W.goud ? PAAL : BAND[P.col[i]] }); } });
+    const tint = (g, k) => { g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(k), 3)); return g; };   // de stok iets donkerder dan de schijf
     const poleG = new THREE.CylinderGeometry(0.05, 0.06, 2.3, 5); poleG.translate(0, 1.15, 0);
     const discG = new THREE.CylinderGeometry(0.3, 0.3, 0.05, 10); discG.rotateX(Math.PI / 2); discG.translate(0, 2.25, 0);
-    const pMat = new THREE.MeshLambertMaterial(), M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    const fill = (dark) => (im, o, i) => { Qn.setFromAxisAngle(YA, -o.th); M.compose(V.set(o.p[0], o.y, o.p[2]), Qn, Sc); im.setMatrixAt(i, M); im.setColorAt(i, dark ? c.setHex(o.c).lerp(new THREE.Color(0x222831), 0.15) : c.setHex(o.c)); };
-    instancedBands(poleG, pMat, list, (o) => o.p[2], fill(true), true, 'paaltjes'); instancedBands(discG, pMat, list, (o) => o.p[2], fill(false), true, 'paaltjes');
+    const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    const fill = (im, o, i) => { Qn.setFromAxisAngle(YA, -o.th); M.compose(V.set(o.p[0], o.y, o.p[2]), Qn, Sc); im.setMatrixAt(i, M); im.setColorAt(i, c.setHex(o.c)); };
+    instancedBands(mergeGeometries([tint(poleG, 0.85), tint(discG, 1)]), new THREE.MeshLambertMaterial({ vertexColors: true }), list, (o) => o.p[2], fill, true, 'paaltjes');
   }
 
   yield;
@@ -1103,10 +1105,11 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   // ---- boostplaten, poortjes en diepe sneeuw (eenvoudige vormen, in beide tekenlagen gelijk)
   const iceMat = new THREE.MeshPhongMaterial({ color: 0x8fd6f4, emissive: 0x0d3a52, specular: 0xffffff, shininess: 90 });
+  const bundel = bundelaar(THREE, scene);   // alles wat hierna met bundel.doos of bundel.lap gemaakt wordt, tekenen we samen
   const strip = (P, s, d, w, len, h, hex) => {
     P.at(s, F); const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), lam(hex));
     m.position.set(F.x + Math.cos(F.th) * d, F.y + h / 2 + (W.rel && P === W.main ? reliefH(W, s, d) + 0.12 : 0), F.z + Math.sin(F.th) * d);
-    m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); scene.add(m); return m;
+    m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); return bundel.doos(m);
   };
   // bevroren meer (Noorderlicht): platen van blauw ijs over de hele breedte van de piste
   for (const z of W.ijs || []) for (let sv = z.s0; sv < z.s1; sv += 4) { W.main.at(sv + 2, F); const m = strip(W.main, sv + 2, (F.wl + F.wr) / 2, F.wr - F.wl + 1.5, 4.4, 0.07, 0x7fd2f2); m.material = iceMat; m.receiveShadow = true; }
@@ -1174,7 +1177,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       }
       for (let i = 0; i < NS; i++) for (let j = 0; j < NW; j++) { const a = i * (NW + 1) + j, b = a + 1, c = a + NW + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-      const m = new THREE.Mesh(g, mat); m.renderOrder = order; scene.add(m); return m;
+      const m = new THREE.Mesh(g, mat); m.renderOrder = order; return bundel.lap(m);
     };
     // eigen platen (22 dec): de grote boosts van de moeilijke route en de springveer. Elk een eigen kleur, een eigen teken, en een lichtzuil die je van ver ziet.
     const PLAAT = {   // [onder, midden, boven, rand, zuil (r,g,b), teken]; teken(g) tekent in een vak van 200 x 200 rond (0, 0)
@@ -1204,7 +1207,7 @@ export function* bouwView(canvas, W, bezig = {}) {
         const E = plaat(p.soort), P = W.paths[p.path], s0 = p.s - p.len / 2 - 1, s1 = p.s + p.len / 2 + 1; lap(P, s0, s1, p.d - p.hw, p.d + p.hw, 0.07, E.base, 1, 1, 2);
         if (E.flow) { padFlow.push(lap(P, s0 + 0.8, s1 - 0.8, p.d - p.hw * 0.8, p.d + p.hw * 0.8, 0.09, E.flow, 1, 3, 3)); flowEigen.push(E.pijl); }
         P.at(p.s, F); const x = F.x + Math.cos(F.th) * p.d, z = F.z + Math.sin(F.th) * p.d, y = F.y + bankY(F, p.d);
-        for (const a of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(p.hw * 2, 13), E.zuil); b.position.set(x, y + 6.5, z); b.rotation.y = -F.th + a; b.renderOrder = 4; scene.add(b); }
+        for (const a of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(p.hw * 2, 13), E.zuil); b.position.set(x, y + 6.5, z); b.rotation.y = -F.th + a; b.renderOrder = 4; bundel.lap(b); }
         continue;
       }
       const P = W.paths[p.path], n = Math.max(1, Math.round(p.hw / 2.6)), lift = W.free && P === W.main ? 0.1 : 0.05, s0 = p.s - p.len / 2, s1 = p.s + p.len / 2;   // een brede plaat = platen naast elkaar
@@ -1216,7 +1219,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       }
       if (W.free && P === W.main) {   // lichtzuil: twee gekruiste vlakken
         P.at(p.s, F); const y = F.y + reliefH(W, p.s, p.d), x = F.x + Math.cos(F.th) * p.d, z = F.z + Math.sin(F.th) * p.d;
-        for (const a of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(p.hw * 2, 15), beamMat); b.position.set(x, y + 7.5, z); b.rotation.y = -F.th + a; b.renderOrder = 4; scene.add(b); }
+        for (const a of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(p.hw * 2, 15), beamMat); b.position.set(x, y + 7.5, z); b.rotation.y = -F.th + a; b.renderOrder = 4; bundel.lap(b); }
       }
     }
   }
@@ -1253,15 +1256,15 @@ export function* bouwView(canvas, W, bezig = {}) {
     } else
     for (const pts of L) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.085, 6), oranje); m.castShadow = true; scene.add(m); }
     const lg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.08, 0.2), new THREE.MeshLambertMaterial({ color: kl }), liggers.length); lg.visible = liggers.length > 0; liggers.forEach((m, i) => lg.setMatrixAt(i, m)); lg.castShadow = true; lg.frustumCulled = false; scene.add(lg);
-    const pm = lam((W.wereld && W.wereld.railPaal) ?? 0x8a5a34), paal = (x0, y0, z0, x1, y1, z1) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), v = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, v.length(), 7), pm); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.castShadow = true; scene.add(m); };
+    const pm = lam((W.wereld && W.wereld.railPaal) ?? 0x8a5a34), paal = (x0, y0, z0, x1, y1, z1) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), v = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, v.length(), 7), pm); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.castShadow = true; bundel.doos(m); };
     if (!ZWEEFT) for (const [x, y, z, h, c, sn] of palen) { if (h < 3) paal(x, y - 1.5, z, x, y + h - 0.12, z); else for (const k of [-1, 1]) { const u = 1.9 + h * 0.12; paal(x + c * k * u, y - 1.5, z + sn * k * u, x + c * k * 0.4, y + h - 0.12, z + sn * k * 0.4); } }   // hoge rails staan op twee schuine poten: wie eronderdoor rijdt, heeft geen paal voor zijn neus
   }
   (W.gates || []).forEach((q, i) => {   // poortje: twee stokken met een vlagje, om en om rood en blauw
     const P = W.paths[q.path]; P.at(q.s, F); const hex = i % 2 ? 0x2f7de1 : 0xe5352b;
     for (const sd of [-1, 1]) {
       const d = q.d + sd * q.hw, x = F.x + Math.cos(F.th) * d, z = F.z + Math.sin(F.th) * d;
-      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.16), lam(hex)); pole.position.set(x, F.y + 1.15, z); pole.castShadow = true; scene.add(pole);
-      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.75), lam(hex)); flag.position.set(x - Math.cos(F.th) * sd * 0.4, F.y + 2.0, z - Math.sin(F.th) * sd * 0.4); flag.rotation.y = -F.th; scene.add(flag);
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.16), lam(hex)); pole.position.set(x, F.y + 1.15, z); pole.castShadow = true; bundel.doos(pole);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.75), lam(hex)); flag.position.set(x - Math.cos(F.th) * sd * 0.4, F.y + 2.0, z - Math.sin(F.th) * sd * 0.4); flag.rotation.y = -F.th; bundel.doos(flag);
     }
   });
   for (const zn of W.snow || []) {   // diepe sneeuw: een dikke ruwe laag over de hele breedte
@@ -1293,13 +1296,14 @@ export function* bouwView(canvas, W, bezig = {}) {
       for (let i = 0; i < ns; i++) for (let k = 0; k < NX; k++) { const a = b0 + i * (NX + 1) + k, c = a + NX + 1; idx.push(a, a + 1, c, c, a + 1, c + 1); }
       if (z.wal || poel) continue;
       W.main.at(z.s0 + 1.2, F); const x = F.x + Math.cos(F.th) * z.d, zz = F.z + Math.sin(F.th) * z.d, y = F.y + bankY(F, z.d);
-      const m = new THREE.Mesh(paal, donker); m.position.set(x, y + 1.05, zz); m.castShadow = true; scene.add(m);
-      for (const [q, h] of [[1, 1.86], [-1, 1.86]]) { const f = new THREE.Mesh(vlag, oranje); f.position.set(x + Math.cos(F.th) * q * 0.36, y + h, zz + Math.sin(F.th) * q * 0.36); f.rotation.y = Math.PI / 2 - F.th; scene.add(f); }
+      const m = new THREE.Mesh(paal, donker); m.position.set(x, y + 1.05, zz); m.castShadow = true; bundel.doos(m);
+      for (const [q, h] of [[1, 1.86], [-1, 1.86]]) { const f = new THREE.Mesh(vlag, oranje); f.position.set(x + Math.cos(F.th) * q * 0.36, y + h, zz + Math.sin(F.th) * q * 0.36); f.rotation.y = Math.PI / 2 - F.th; bundel.doos(f); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = true; scene.add(m);
   };
   { const nat = (z) => z.soort === 'honing' || z.soort === 'slijm', l = (W.hopen || []).filter((z) => z.soort !== 'zee' && z.soort !== 'lucht' && z.soort !== 'band'); if (l.some((z) => !nat(z))) hopenNet(l.filter((z) => !nat(z)), powderMat); if (l.some(nat)) hopenNet(l.filter(nat), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c0, shininess: 90, emissive: 0x3a1c00 })); }   // honing en slijm glanzen
+  bundel.klaar();
   const gate = (s, text, bg) => {
     W.main.at(s, F);
     const g = new THREE.Group(), w = F.wr - F.wl + 2;
