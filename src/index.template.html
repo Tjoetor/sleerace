@@ -398,6 +398,10 @@
   #kortWijs { position:absolute; left:max(.6em, env(safe-area-inset-left)); top:38%; z-index:2; display:flex; align-items:center; gap:.3em; padding:.35em .8em .35em .5em; border-radius:.5em; background:#16181d; color:#fff; font-size:1.5em; font-weight:900; letter-spacing:.03em; box-shadow:0 .15em .5em rgba(0,0,0,.35), inset 0 0 0 .12em #ffc928; pointer-events:none; animation:kortKlop .55s ease-in-out infinite alternate; }
   #kortWijs b { font-size:1.2em; color:#ffc928; } #kortWijs.dicht { background:#ffc928; color:#16181d; } #kortWijs.dicht b { color:#16181d; }
   @keyframes kortKlop { from { transform:translateX(0) scale(1); } to { transform:translateX(-.25em) scale(1.06); } }
+  /* (23 dec, Andy: "Als er een rail aankomt, altijd aangeven") midden onder de plaats: RAIL met een pijl naar de kant waar hij begint */
+  #railWijs { position:absolute; left:50%; top:24%; z-index:2; display:flex; align-items:center; gap:.35em; padding:.3em .8em; border-radius:.5em; background:#2f7de1; color:#fff; font-size:1.45em; font-weight:900; letter-spacing:.03em; box-shadow:0 .15em .5em rgba(0,0,0,.35), inset 0 0 0 .12em #fff; pointer-events:none; transform:translateX(-50%); animation:railKlop .5s ease-in-out infinite alternate; }
+  #railWijs b { font-size:1.15em; } #railWijs.dicht { background:#ffc928; color:#16181d; box-shadow:0 .15em .5em rgba(0,0,0,.35), inset 0 0 0 .12em #16181d; }
+  @keyframes railKlop { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.07); } }
   #progKort { position:absolute; top:-.25em; width:.35em; height:1.25em; margin-left:-.175em; border-radius:.2em; background:#16181d; box-shadow:0 0 0 .1em #ffc928; }
   .rustig .prog { display:block; } .rustig #rankOf, .rustig #piste, .rustig #gain, .rustig .map, .rustig .meters, .rustig #time, .rustig #dist, .rustig .fin > small, .rustig .foot small, .rustig #doel:not(.ok) { display:none !important; }
   .rustig .fin { top:4.6em; } .rustig #spk { position:static; display:inline-block; margin-top:.5em; } .rustig .right { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; } .rustig .right #spk { flex-basis:auto; }
@@ -766,6 +770,7 @@
     <div class="banner" id="banner"></div>
     <div id="klein"></div>
     <div id="kortWijs" class="hide"><b>◀</b><span></span></div>
+    <div id="railWijs" class="hide"><b></b><span></span></div>
     <div id="valTxt"><b>JE BESTE VAL</b><small>tik om verder te gaan</small></div>
     <div class="tag shadow" id="tag"></div>
   </div>
