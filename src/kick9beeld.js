@@ -27,11 +27,11 @@ export function kick9Beeld({ THREE, W, scene, F, bankY, glow }) {
         // het lange touw loopt van de slee naar het voorste paar; elk paar hangt er met twee korte touwen aan
         const kop = zet(clamp(r.s + 1.15, 0, P.len - 2), r.d, 0.42 + Math.max(0, r.h)).clone(); let vorig = kop;
         for (let i = 0; i < paren; i++) {
-          const x = 2.75 + i * 1.75, buig = q.k * ((x / 6.4) ** 1.3), s = q.s + x * (0.35 + 0.65 * in_), d0 = clamp(q.d + buig, -99, 99), midden = zet(clamp(s - 0.75, 0, P.len - 2), d0, 0.72).clone();
+          const x = 2.75 + i * 1.75, wijd = eig ? [1.42, 1.2, 0.86][i] : 0.5, buig = q.k * ((x / 6.4) ** 1.3), s = q.s + x * (0.35 + 0.65 * in_), d0 = clamp(q.d + buig, -99, 99), midden = zet(clamp(s - 0.75, 0, P.len - 2), d0, 0.72).clone();
           if (!los && in_ > 0.8) { lijn(vorig, midden, 1.25); vorig = midden; }
-          for (const k of [-1, 1]) { const zij = k * (0.5 + (1 - in_) * 5 + los * los * 7 + los * 2.6), f = q.fase + i * 0.7 + (k > 0 ? 0.45 : 0), h = clamp(buig * 0.22 + (los ? k * Math.min(1.1, los * 1.6) : 0) - (1 - in_) * k * 0.7, -1.2, 1.2); const p = hond((i + (k > 0 ? 1 : 0) + (eig ? 0 : 1)) % 3, f, s + (k > 0 ? 0.18 : 0), d0 + zij, los ? 0 : 0, h, sc); if (p && !los && in_ > 0.8) { A.copy(p); A.y += 0.86; lijn(midden, A, 0.8); } }
-          // sneeuw die onder hun poten opspat
-          if (eig && !los && Math.random() < dt * 26) { const p = zet(s - 0.4, d0 + (Math.random() - 0.5) * 1.5, 0.1); glow(p.x, p.y, p.z, Math.sin(F.th) * r.v * 0.55 + (Math.random() - 0.5) * 3, 1.2 + Math.random() * 1.8, -Math.cos(F.th) * r.v * 0.55 + (Math.random() - 0.5) * 3, 0.45, 0.25, 0.8, 0xeaf4ff, 0.75, 4, 6); }
+          for (const k of [-1, 1]) { const zij = k * (wijd + (1 - in_) * 5 + los * los * 7 + los * 2.6), f = q.fase + i * 0.7 + (k > 0 ? 0.45 : 0), h = clamp(buig * 0.22 + (los ? k * Math.min(1.1, los * 1.6) : 0) - (1 - in_) * k * 0.7, -1.2, 1.2); const p = hond((i + (k > 0 ? 1 : 0) + (eig ? 0 : 1)) % 3, f, s + (k > 0 ? 0.18 : 0), d0 + zij, los ? 0 : 0, h, sc); if (p && !los && in_ > 0.8) { A.copy(p); A.y += 0.86; lijn(midden, A, 0.8); } }
+          // sneeuw die onder hun poten opspat: laag, aan de buitenkant en bijna even snel als zij, anders waait ze in de camera en zie je de honden niet meer
+          if (eig && !los && Math.random() < dt * 13) { const k = Math.random() < 0.5 ? -1 : 1, p = zet(s - 0.5, d0 + k * (wijd + 0.25), 0.08), mee = r.v * 0.84; glow(p.x, p.y, p.z, Math.sin(F.th) * mee + Math.cos(F.th) * k * 1.6, 0.9 + Math.random() * 1.1, -Math.cos(F.th) * mee + Math.sin(F.th) * k * 1.6, 0.26, 0.12, 0.4, 0xeaf4ff, 0.6, 4, 6); }
         }
       }
       honden.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; if (n[i]) m.instanceMatrix.needsUpdate = true; }); touw.count = nt; touw.visible = nt > 0; if (nt) touw.instanceMatrix.needsUpdate = true;

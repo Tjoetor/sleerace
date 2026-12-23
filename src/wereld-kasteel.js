@@ -154,6 +154,8 @@ export const KASTEEL = {
     dag: { haze: 0xd2e2f4, hor: 0xe2f0ff, mid: 0x74b2f0, zen: 0x2c68cc, warm: 0.5, zon: 0xfff0d4, zonK: 1.05, hemi: 0xd8e6ff, grond: 0xa0b47a, wolk: 1 },
     nacht: { haze: 0x2a2450, mist: 0.0015, hor: 0x5a3a7a, mid: 0x241f58, zen: 0x090a28, warm: 0.1, hemi: 0xaab4f4, grond: 0x5c5a80, hemiK: 1.6, zon: 0xc4ccff, zonK: 1.4, wolk: 0.2 },
   },
+  // geen bomen onder de vlucht, tussen de katapult en de slotmuur: anders kijk je tegen een kruin in plaats van op de poort
+  open: (W) => { const c = W.cannons && W.cannons[0], l = []; if (c) for (let s = c.s - 8; s < c.s + 62; s += 9) l.push([s, -5, 16], [s, 5, 16]); return l; },
   // slanke populieren
   boom: (THREE, { limb, partsGeo, rng }) => (seed) => {
     const r = rng(seed), parts = [[limb(0, -0.5, 0, 0, 3, 0, 0.32, 0.24), (y, ny) => { const k = 0.8 + 0.3 * ny; return [0.34 * k, 0.22 * k, 0.16 * k]; }]];

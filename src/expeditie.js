@@ -13,10 +13,10 @@ export const EXPEDITIES = {
   kst: { id: 'kst', naam: 'De Gestolen Cadeaus', kleur: '#c8202a', wie: 'tover', slee: 'rendier', ritten: [
     { p: 'kerst', naam: 'De lekke zak', taak: 'raap', ding: 'cadeau', n: 20, van: 30, zeg: 'HI HI! Al jullie cadeaus zijn van mij!', uit: 'Een gat in mijn zak?!' },
     { p: 'dorp', naam: 'Valse sneeuwmannen', taak: 'tel', ding: 'sneeuwman', n: 8, van: 20, zeg: 'Mijn sneeuwmannen houden je wel tegen!', uit: 'Mijn mooie sneeuwmannen!' },
-    { p: 'nacht', naam: 'De lichtjes achterna', taak: 'vang', ding: 'rinus', n: 3, zeg: 'BOE! Kijk dat rendier eens lopen!', uit: 'Hij was van míj!' },
+    { p: 'nacht', naam: 'De lichtjes achterna', taak: 'vang', ding: 'rinus', n: 4, zeg: 'BOE! Kijk dat rendier eens lopen!', uit: 'Hij was van míj!' },
     { p: 'lawine', naam: 'De hele berg', taak: 'vlucht', ding: 'sneeuw', n: 3, zeg: 'Dan gooi ik de hele berg naar je hoofd!', uit: 'Ontsnapt?! Dat kan niet!' },
     { p: 'stad', naam: 'Voor middernacht', taak: 'tijd', ding: 'klok', n: 66, van: 12, zeg: 'Om middernacht is kerst voorbij!', uit: 'Net op tijd... bah!' },
-    { p: 'himal', naam: 'Voorzichtig, breekbaar!', taak: 'heel', ding: 'zak', n: 3, zeg: 'Eén bots en alles is stuk!', uit: 'Alles nog heel?!' },
+    { p: 'himal', naam: 'Voorzichtig, breekbaar!', taak: 'heel', ding: 'zak', n: 4, zeg: 'Eén bots en alles is stuk!', uit: 'Alles nog heel?!' },
     { p: 'btover', naam: 'De Sneeuwheks', taak: 'baas', ding: 'zak', zeg: 'Geef die zak terug!', uit: 'Goed, goed... Vrolijk kerstfeest.' },
   ] },
   koe: { id: 'koe', naam: 'De Verdwenen Koe', kleur: '#3f9a4a', wie: 'ruimte', slee: 'bella', ritten: [
