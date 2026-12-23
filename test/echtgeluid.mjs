@@ -1,4 +1,4 @@
-// Echte geluiden (ElevenLabs, 23 dec): laden ze na de eerste aanraking allemaal, en vervangen ze de doorlopende lagen? (na `node build3d.mjs`)
+// Echte geluiden en muziek (ElevenLabs, 23 dec): laden ze na de eerste aanraking allemaal, en vervangen ze de doorlopende lagen? (na `node build3d.mjs`)
 // Gebruik vanuit de repo-map: node test/echtgeluid.mjs
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';
@@ -22,6 +22,14 @@ const got = await page.evaluate(() => window.__game.snd.echt());
 ok(got === n, `alle ${n} echte geluiden geladen (${got})`);
 const fout = await page.evaluate(() => { try { for (const e of ['munt', 'jump', 'boost', 'crash', 'finish', 'use:thermos', 'nietsbestaand']) window.__game.snd.ev(e); return null; } catch (e) { return e.message; } });
 ok(!fout, 'geluiden afspelen geeft geen fout' + (fout ? ': ' + fout : ''));
+await page.waitForFunction(() => window.__game.snd.music.info().files.length >= 4, null, { timeout: 30000 }).catch(() => {});
+const mi = await page.evaluate(() => window.__game.snd.music.info());
+ok(mi.files.length === 4, `de vier muziekstukken geladen (${mi.files.join(', ')})`);
+ok(!mi.on || mi.file === 'menu' || mi.want !== 'menu', `in het menu speelt de echte menumuziek (${JSON.stringify(mi)})`);
+const seen = new Set();
+await page.evaluate(() => { window.__game.setAuto(true); window.__game.start(); });
+for (let i = 0; i < 160; i++) { await page.waitForTimeout(250); const st = await page.evaluate(() => [window.__game.state, window.__game.snd.music.info().file]); seen.add(st.join(':')); if (st[0] === "race" && seen.size > 1 && i > 40) break; }
+ok(seen.has('race:race') && ![...seen].some((x) => x.startsWith('race:') && x !== 'race:race'), `in de race speelt de echte racemuziek (${[...seen].join(' ')})`);
 ok(!errs.length, 'geen fouten op de pagina' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 await browser.close(); srv.close();
 process.exit(bad.length ? 1 : 0);

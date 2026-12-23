@@ -215,21 +215,55 @@ export function createMusic() {
   const run = () => { if (!timer && typeof setInterval !== 'undefined') timer = setInterval(tickNow, 30); };
   const halt = () => { if (timer) clearInterval(timer); timer = 0; };
   function tickNow() { if (!live() || ctx.state !== 'running') return; if (pend && ctx.currentTime >= pend[1]) { const n = pend[0]; pend = null; go(n); } core.schedule(ctx.currentTime + 0.15); }
+  // Echte muziek (ElevenLabs Music via Higgsfield, Andy koos 23 dec menu A en race B): docs/assets/muziek/*.mp3, geladen na de eerste
+  // aanraking. Menu en race herhalen naadloos tussen loopStart en loopEnd (de overgang is in het bestand zelf al overgevloeid; de race
+  // begint met een rustiger intro die één keer speelt, al tijdens het aftellen). Zolang een bestand er niet is, speelt de oude muziek.
+  const FILES = { menu: { loop: [1.0, 27.0], vol: 1.0 }, race: { loop: [6.5, 26.0], vol: 0.75 }, win: { vol: 0.85 }, conso: { vol: 0.85 } };
+  const BUF = {}; let filesAsked = false, fileCur = null;
+  const fileOf = (name) => (name === 'count' ? 'race' : name);
+  function loadFiles() {
+    if (filesAsked || typeof fetch === 'undefined' || typeof location === 'undefined') return; filesAsked = true;
+    const base = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/muziek/';
+    for (const n of Object.keys(FILES)) {
+      fetch(base + n + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((ab) => new Promise((ok, no) => { const pr = ctx.decodeAudioData(ab, ok, no); if (pr && pr.catch) pr.catch(no); }))
+        .then((b) => { BUF[n] = b; if (want && fileOf(want) === n && live() && (!fileCur || fileCur.name !== n)) { core.play(null, ctx.currentTime + 0.05); filePlay(n); } }).catch(() => {});
+    }
+  }
+  function fileStop(fade = 0.4) {
+    if (!fileCur) return; const t = ctx.currentTime, { src, g } = fileCur; fileCur = null;
+    g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, fade / 3); try { src.stop(t + fade + 0.1); } catch (e) { /* al gestopt */ }
+  }
+  function filePlay(n) {
+    if (fileCur && fileCur.name === n) return true;
+    const b = BUF[n]; if (!b) return false;
+    fileStop(); const t = ctx.currentTime + 0.04, src = ctx.createBufferSource(), g = ctx.createGain(), f = FILES[n];
+    src.buffer = b; if (f.loop) { src.loop = true; src.loopStart = f.loop[0]; src.loopEnd = Math.min(f.loop[1], b.duration); }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(f.vol, t + (n === 'menu' ? 0.8 : 0.05)); src.connect(g).connect(core.out); src.start(t);
+    fileCur = { name: n, src, g }; return true;
+  }
   function go(name) {
     want = name; if (name) pend = null;
-    if (!live() || core.playing() === name) return;
+    if (!live()) return;
+    if (name && BUF[fileOf(name)]) { if (core.playing()) core.play(null, ctx.currentTime + 0.04); filePlay(fileOf(name)); return; }
+    if (!name) fileStop();
+    if (core.playing() === name) return;
     core.play(name, ctx.currentTime + 0.04); if (name) run();
   }
-  function sting(name, arg) { if (!live()) return 0; return core.sting(name, ctx.currentTime + 0.03, arg); }
+  function sting(name, arg) {
+    if (!live()) return 0;
+    if (fileCur && name === 'go') return 0;   // de echte racemuziek heeft zelf een begin
+    if (BUF[name]) { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = BUF[name]; g.gain.value = FILES[name].vol; src.connect(g).connect(core.out); src.start(ctx.currentTime + 0.03); return BUF[name].duration; }
+    return core.sting(name, ctx.currentTime + 0.03, arg);
+  }
   function apply() {
     if (!core) return;
     const t = ctx.currentTime;
-    if (live()) { core.level(MUSIC_VOL, t); if (want && !core.playing()) { core.play(want, t + 0.05); run(); } }
-    else { core.level(0, t); core.play(null, t + 0.1); halt(); }
+    if (live()) { core.level(MUSIC_VOL, t); if (want && !core.playing() && !fileCur) go(want); }
+    else { core.level(0, t); core.play(null, t + 0.1); fileStop(0.1); halt(); }
   }
   function setIntensity(v) { k = Math.max(0, Math.min(1, +v || 0)); if (core) core.setIntensity(k); }
   return {
-    attach(c, dest) { if (core) return; ctx = c; core = musicCore(c, dest); core.out.gain.value = 0; apply(); },
+    attach(c, dest) { if (core) return; ctx = c; core = musicCore(c, dest); core.out.gain.value = 0; apply(); loadFiles(); },
     // elk beeld vanuit main.js: de spelstand ('menu', 'count', 'race', 'end'), je plaats en hoe ver je bent (0..1)
     update(state, rank, prog) {
       if (state !== last) {
@@ -247,7 +281,7 @@ export function createMusic() {
     setSfx(v) { sfx = !!v; apply(); },
     setOn(v) { on = !!v; try { localStorage.setItem(KEY, on ? 'aan' : 'uit'); } catch (e) { /* geen opslag */ } apply(); },
     isOn: () => on,
-    info: () => ({ on, sfx, live: live(), playing: core ? core.playing() : null, want, intensity: k }),
+    info: () => ({ on, sfx, live: live(), playing: core ? core.playing() : null, file: fileCur ? fileCur.name : null, files: Object.keys(BUF), want, intensity: k }),
     render: renderMusic,
   };
 }
