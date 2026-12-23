@@ -16,7 +16,7 @@ await c.route(/workers\.dev|supabase/, (r) => r.abort());
 const p = await c.newPage(); p.on('pageerror', (e) => console.log('FOUT', e.message));
 await p.goto(`http://localhost:${srv.address().port}/?p=boost&kw=2`);
 await p.waitForFunction(() => window.__game && window.__game.view.quality().modellen !== 'laden', null, { timeout: 60000 });
-await p.addStyleTag({ content: '#stage > *:not(#c), #splash { display:none !important; }' });
+await p.addStyleTag({ content: '#stage > *:not(#c), #splash { display:none !important; } #c { transform:none !important; transition:none !important; }' });
 const ids = welke ? welke.split(',') : await p.evaluate(() => window.__game.TRACK_IDS);
 for (const id of ids) {
   await p.evaluate(async (id) => { const g = window.__game; await g.wissel(id); g.pauze(true); const o = g.view.riders.get(g.player.id); for (const k in o) if (o[k] && o[k].isObject3D) Object.defineProperty(o[k], 'visible', { get: () => false, set() {} }); }, id);
