@@ -129,6 +129,7 @@ export const SOORTEN = {
   // Expedities (23 dec, stap 6; expeditie.js)
   sneeuwman: { r: 0.62, l: 0.62, h: 2.2, raak: 'licht', gedrag: 'staat' },
   rinus: { r: 0.8, l: 1.3, h: 0, raak: 'geen', gedrag: 'haas', lokaal: true, hoog: 5 },                     // een rendier met kerstlichtjes in zijn gewei
+  ufo: { r: 1.4, l: 1.4, h: 0, raak: 'geen', gedrag: 'haas', lokaal: true, hoog: 7 },                       // de ufo die Bella meenam
 };
 const GAT_DEUR = 2.3;   // halve breedte van de opening tussen twee schuifdeuren
 const frac = (x) => x - Math.floor(x), ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };

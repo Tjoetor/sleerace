@@ -67,7 +67,8 @@ let LINKROOM = '';   // kamer uit een gedeelde link die net geopend werd (koude 
 // een ploeg uit een gedeelde link (?ploeg=CODE&n=naam): je komt erbij zodra we je naam weten (samenhud.js)
 let LINKPLOEG = null;
 const ploegUit = (q) => { const c = (q.get('ploeg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); return c.length > 2 ? { code: roomOf(c), naam: (q.get('n') || '').slice(0, 16) } : null; };
-if ((LINKPLOEG = ploegUit(Q))) { Q.delete('ploeg'); Q.delete('n'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : '')); }
+if ((LINKPLOEG = ploegUit(Q))) { Q.delete('ploeg'); Q.delete('n'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : '')); try { localStorage.setItem('sleerace.ploegin', JSON.stringify(LINKPLOEG)); } catch (e) { /* geen opslag */ } }
+else try { LINKPLOEG = JSON.parse(localStorage.getItem('sleerace.ploegin') || 'null'); } catch (e) { /* oud */ }   // wie nieuw is, rijdt eerst en geeft dan pas een naam: tot zolang onthouden we de uitnodiging
 const KAMER0 = roomOf((Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16));
 let ROOM = '', ONLINE = false;   // in een kamer? (kamerIn, kamerUit)
 // Piste: ?p=duwgraat, anders de laatst gekozen. Een andere piste kiezen bouwt alleen de wereld opnieuw, achter een beeld van die piste (wissel, hieronder):
@@ -1095,6 +1096,11 @@ function ploegIn(q) {   // de anderen moeten zien wie je bent
   if (!nameOk(lsGet('sleerace.naam')) && !navigator.webdriver) { ask(t('Hoe heet je?'), t('bv. Lotte'), '', false, (n) => { if (nameOk(n)) { LINKPLOEG = q; asGuest(n); } }); return; }
   samen.erin(q.code, q.naam);
 }
+// uitgenodigd in een ploeg: zodra het spel er staat en we je naam weten
+function ploegNu() {
+  if (!LINKPLOEG || acMode || !nameOk(lsGet('sleerace.naam'))) return; if (!samen || splashN >= 0) { setTimeout(ploegNu, 300); return; }
+  const q = LINKPLOEG; LINKPLOEG = null; lsSet('sleerace.ploegin', null); ploegIn(q);
+}
 function goRoom(c) {
   c = cleanCode(c); roomPop(false); if (!c || c === ROOM) return;
   if (!nameOk(lsGet('sleerace.naam')) && !navigator.webdriver) { ask(t('Hoe heet je?'), t('bv. Lotte'), '', false, (n) => { if (nameOk(n)) { asGuest(n); goRoom(c); } }); return; }   // de anderen moeten zien wie je bent
@@ -1186,7 +1192,7 @@ function asGuest(naam) {
   lookLaad();
   $('drHi').textContent = t('Hoi {0}!', cleanName(naam));
   if (LINKROOM && !ONLINE) { const c = LINKROOM; LINKROOM = ''; goRoom(c); return; }   // uitgenodigd via een link: meteen de kamer in
-  acMode = ''; acRender(); layout(); if (LINKPLOEG && samen) { const q = LINKPLOEG; LINKPLOEG = null; ploegIn(q); }
+  acMode = ''; acRender(); layout(); ploegNu();
 }
 shopLoad();
 // ---- karaktermaker: na je naam (eerste keer), en later via je naam > MIJN SLEEËR of op het draai-scherm
@@ -1855,4 +1861,4 @@ if (KAMER0) { const c = KAMER0; setTimeout(() => goRoom(c)); }   // ?k= in het a
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { TRACK_IDS, pauze(aan) { paused = !!aan; }, get PISTE() { return PISTE; }, get W() { return W; }, T, S, get R() { return R; }, get player() { return player; }, start, tick, get view() { return view; }, STAGE, remotes, bots, baasH, get ONLINE() { return ONLINE; }, menu, keuze, wissel, get bouwt() { return !!bouwt; }, get modus() { return HUB; }, hubSet, kamerIn, kamerUit, naarMenu, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, get spook() { return spook; }, rad, feet, fire, snd, hap, get cup() { return CUP; }, finish, coach, get goals() { return goals; }, get vrij() { return vrij; }, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };
+window.__game = { TRACK_IDS, get kist() { return kist; }, get samen() { return samen; }, pauze(aan) { paused = !!aan; }, get PISTE() { return PISTE; }, get W() { return W; }, T, S, get R() { return R; }, get player() { return player; }, start, tick, get view() { return view; }, STAGE, remotes, bots, baasH, get ONLINE() { return ONLINE; }, menu, keuze, wissel, get bouwt() { return !!bouwt; }, get modus() { return HUB; }, hubSet, kamerIn, kamerUit, naarMenu, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, get spook() { return spook; }, rad, feet, fire, snd, hap, get cup() { return CUP; }, finish, coach, get goals() { return goals; }, get vrij() { return vrij; }, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };

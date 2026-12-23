@@ -51,6 +51,6 @@ export function virtueel(id, basis) {
   if (isDag(id)) { const x = id.slice(7), r = REGELS.find((q) => x.endsWith(q.id) && Object.hasOwn(basis, x.slice(0, -q.id.length))), p = r && x.slice(0, -r.id.length); return p ? metRegel(basis[p], r, { beeld: p, virtueel: 'dag' }) : null; }
   if (isGoud(id) && PISTES.includes(gewoon(id))) { const p = gewoon(id), B = basis[p]; return B ? { ...B, name: B.name + ' (' + t('goud') + ')', kortNaam: B.name, goud: true, spiegel: true, night: false, licht: 'goud', railKl: [0xffc21a, 0xb87600, 0.7, 0xfff0b0], beeld: p, decor: B.decor || p, virtueel: 'goud' } : null; }
   if (isLaatst(id) && laatstBerg(id)) { const p = id.slice(6), B = basis[p]; return B ? { ...B, name: t('Laatste Slee'), hook: t('De klauw grijpt telkens wie als laatste rijdt'), laatst: true, beeld: p, decor: B.decor || p, virtueel: 'laatst' } : null; }
-  if (isExp(id)) { const q = ritVan(id), B = basis[q.p]; return B ? { ...B, name: t(q.naam), kortNaam: B.name, hook: '', exp: { ...q, id, exp: expVan(id).id, nr: nrVan(id), ...wieVan(id) }, jager: q.jager || B.jager, alleen: ['thermos', 'thermos', 'ster'], beeld: q.p, decor: B.decor || q.p, virtueel: 'exp' } : null; }
+  if (isExp(id)) { const q = ritVan(id), B = basis[q.p]; return B ? { ...B, name: t(q.naam), kortNaam: B.name, hook: '', exp: { ...q, id, exp: expVan(id).id, nr: nrVan(id), ...wieVan(id) }, jager: q.jager || B.jager, overal: q.overal || B.overal, alleen: ['thermos', 'thermos', 'ster'], beeld: q.p, decor: B.decor || q.p, virtueel: 'exp' } : null; }
   return null;
 }

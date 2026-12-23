@@ -2,6 +2,7 @@
 // Elke rit is een gewone piste met een opdracht erop (expspel.js). Het id is 'x' + expeditie + nummer (xkst1); virtueel.js maakt er een piste van.
 // Niets verdwijnt: wat je uitreed, blijft uitgereden, en een oude expeditie komt terug.
 //   taak: raap (raap n van de `van` dingen) · tel (rij n van de `van` dingen omver) · vang (haal wie voor je uit rent n keer in) · vlucht (blijf wie achter je zit voor, n hartjes)
+//         (overal: true = hij zit de hele weg achter je aan)
 //         tijd (n tellen, en klokken op de baan) · heel (breng de lading naar beneden, n hartjes) · baas (het gevecht met de baas van die berg)
 //   zeg = wat er vooraf gezegd wordt, uit = als het je lukt, wie = wiens kop erbij hoort (de id van een berg: baas.js), kop = welk gezicht (lach, boos, gewoon, au), vriend = hij vraagt hulp in plaats van je uit te lachen
 import { dagVan, dagNr } from './virtueel.js';
@@ -21,7 +22,7 @@ export const EXPEDITIES = {
   koe: { id: 'koe', naam: 'De Verdwenen Koe', kleur: '#3f9a4a', wie: 'ruimte', slee: 'bella', ritten: [
     { p: 'alm', naam: 'Het spoor van bellen', taak: 'raap', ding: 'bel', n: 20, van: 30, wie: 'boer', kop: 'boos', zeg: 'Mijn Bella is weg! Volg haar bellen!', uit: 'Goed zo! Verder, het maïsveld in!' },
     { p: 'mais', naam: 'Wie verstopt zich daar?', taak: 'tel', ding: 'pop', n: 8, van: 18, wie: 'boer', kop: 'boos', zeg: 'Kijk achter alle vogelverschrikkers!', uit: 'Een cirkel in het maïs... Aliens!' },
-    { p: 'stier', naam: 'De verkeerde koe', taak: 'vlucht', ding: 'stier', n: 3, wie: 'boer', kop: 'au', zeg: 'Dat is Bella niet! LOPEN!', uit: 'Oef. Dat was de stier.' },
+    { p: 'stier', naam: 'De verkeerde koe', taak: 'vlucht', ding: 'stier', n: 3, overal: true, wie: 'boer', kop: 'au', zeg: 'Dat is Bella niet! LOPEN!', uit: 'Oef. Dat was de stier.' },
     { p: 'ontvoer', naam: 'Achter de ufo aan', taak: 'vang', ding: 'ufo', n: 3, zeg: 'WIEP! Jullie krijgen haar nooit!', uit: 'Mijn mooie ufo! Een deuk!' },
     { p: 'mars', naam: 'Melk op Mars', taak: 'raap', ding: 'melk', n: 20, van: 30, zeg: 'Hier vinden jullie haar nooit!', uit: 'Ze morst ook overal, die koe.' },
     { p: 'regen', naam: 'Bella naar huis', taak: 'heel', ding: 'bella', n: 3, zeg: 'Laat haar niet vallen! Ik wil haar terug!', uit: 'Moe? Mijn ontbijt is weg!' },

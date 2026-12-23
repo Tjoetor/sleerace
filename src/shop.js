@@ -47,6 +47,7 @@ export const ITEMS = [
   { id: 'ufo', cat: 'vorm', baas: 'ruimte', naam: t('Ufo-slee'), info: t('Van de Alien geweest.'), prijs: 0 },
   // de sleeën van de expedities (expeditie.js): ook niet te koop
   { id: 'rendier', cat: 'vorm', exp: 'kst', naam: t('Rendierslee'), info: t('Uit De Gestolen Cadeaus.'), prijs: 0 },
+  { id: 'bella', cat: 'vorm', exp: 'koe', naam: t('Bella'), info: t('Uit De Verdwenen Koe.'), prijs: 0 },
   { id: 'schat', cat: 'vorm', samen: 1, naam: t('Schatkist'), info: t('Uit de derde kist van je ploeg.'), prijs: 0 },   // het samen-doel: samen.js
   { id: 'slee0', cat: 'slee', naam: t('Houten slee'), info: t('De gewone slee. Van alles een beetje.'), prijs: 0 },
   { id: 'slee1', cat: 'slee', naam: t('Gladde glijders'), plus: t('Boost gaat langer mee'), min: t('Remt minder hard'), prijs: 200, mul: { boostDrain: 0.82, brake: 0.8 } },

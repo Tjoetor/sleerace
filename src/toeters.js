@@ -41,6 +41,7 @@ export function toeters({ tone, burst, notes, syl }) {
     // sleebellen: E E E, E E E (Jingle Bells, 1857), met een rinkel op elke tel
     // een berg munten die rinkelt, en dan een klein fanfaartje
     schat: (t) => { for (let i = 0; i < 12; i++) bel(t + i * 0.035, 1700 + (i * 379) % 1900, 0.08, 0.14); koper(t + 0.36, [523, 659, 784, 1047], 0.075, 0.2, 0.07); },
+    bella: (t) => { bel(t, 1047, 0.2, 0.6); bel(t + 0.17, 880, 0.16, 0.6); syl(t + 0.3, 1.0, [185, 218, 140], ['m', 'oe', 'oe'], 0.6); },
     rendier: (t) => { for (const i of [0, 1, 2, 4, 5, 6]) { const u = t + i * 0.13; tone(u, 'triangle', 1319, 1319, i % 4 === 2 ? 0.3 : 0.12, 0.2, 0.002); tone(u, 'sine', 2637, 2637, 0.1, 0.08, 0.002); burst(u, 'highpass', 7200, 7200, 0.05, 0.14, 1, 0.001); } },
   };
 }

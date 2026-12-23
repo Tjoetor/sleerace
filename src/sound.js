@@ -126,6 +126,7 @@ export function buildSounds(ctx, out) {
     railster: (t) => notes(t, 'triangle', [1318, 1976], 0.04, 0.14, 0.13), railtop: (t) => notes(t, 'triangle', [C5, E5, G5, C6, E6, G6], 0.05, 0.24, 0.14),
     kortOk: (t) => { notes(t, 'square', [G5, C6, E6], 0.05, 0.18, 0.1); burst(t, 'bandpass', 400, 4200, 0.4, 0.22, 1.2); },
     beuk: (t) => { burst(t, 'lowpass', 1800, 160, 0.25, 0.5, 0.8); tone(t, 'sine', 160, 60, 0.2, 0.3); }, dier: (t) => { burst(t, 'lowpass', 900, 200, 0.16, 0.34, 0.8); },
+    'dier:ufo': (t) => { tone(t, 'square', 210, 90, 0.2, 0.18); burst(t, 'bandpass', 2300, 700, 0.18, 0.5, 2.4); for (let i = 0; i < 4; i++) tone(t + 0.12 + i * 0.09, 'sine', 980 - i * 150, 660 - i * 110, 0.1, 0.16); syl(t + 0.4, 0.85, [240, 310, 200], ['m', 'oe', 'oe'], 0.5); },
     'dier:koe': (t) => { syl(t, 1.05, [165, 178, 120], ['m', 'oe', 'oe'], 0.62); }, 'dier:stier': (t) => { syl(t, 0.7, [105, 128, 80], ['m', 'oe', 'o'], 0.75, 0.3); },
     'dier:schaap': (t) => { for (let i = 0; i < 5; i++) syl(t + i * 0.09, 0.085, [400 - i * 8, 372 - i * 8], ['e', 'e'], 0.36); },
     'dier:gans': (t) => { for (const d of [0, 0.2, 0.36]) syl(t + d, 0.13, [520, 400], ['a', 'o'], 0.42); }, 'dier:kip': (t) => { for (const [d, f] of [[0, 700], [0.12, 720], [0.24, 1050]]) syl(t + d, 0.09, [f, f * 0.8], ['o', 'a'], 0.36); },

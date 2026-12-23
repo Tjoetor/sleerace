@@ -133,7 +133,7 @@ export function maakRad3d(renderer, { pano = '', leeg = false } = {}) {   // lee
   if (pano) new THREE.TextureLoader().load(pano, (tx) => { if (dood) { tx.dispose(); return; } houd(tx); tx.colorSpace = THREE.SRGBColorSpace; panoM.map = tx; panoM.needsUpdate = true; panoM.visible = true; const a = tx.image.width / tx.image.height, h = 6.6; tx.wrapS = THREE.MirroredRepeatWrapping; tx.repeat.x = 3; panoV.scale.set(h * a * 3, h, 1); panoV.position.set(-1.1, GROND + h * 0.27, -10.5); });
   const grondM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, envMapIntensity: 0.55 });
   // de sneeuw: een zachte bult onder het rad, naar de zijkanten loopt ze omhoog
-  const grondY = (x, z) => Math.exp(-(x * x * 0.32 + (z + 0.4) ** 2 * 0.5)) * 0.14 + (Math.sin(x * 2.1 + z) * Math.cos(z * 1.7 - x * 0.6)) * 0.018 + Math.max(0, Math.abs(x) - 1.7) ** 1.6 * 0.1 - Math.max(0, z - 1.4) * 0.05 - 0.06;
+  const grondY = (x, z) => Math.exp(-(x * x * 0.32 + (z + 0.4) ** 2 * 0.5)) * 0.14 + (Math.sin(x * 2.1 + z) * Math.cos(z * 1.7 - x * 0.6)) * 0.018 + Math.min(leeg ? 0.3 : 9, Math.max(0, Math.abs(x) - 1.7) ** 1.6 * 0.1) - Math.max(0, z - 1.4) * 0.05 - 0.06;
   { const g = new THREE.PlaneGeometry(22, 14, 88, 56); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, grondY(x, z)); } g.computeVertexNormals(); const m = new THREE.Mesh(g, grondM); m.position.set(0, GROND, 0); m.receiveShadow = true; scene.add(m); }
 
   // ---- het rad zelf

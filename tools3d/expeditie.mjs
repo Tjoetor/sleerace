@@ -8,6 +8,7 @@ import { mkdirSync, statSync } from 'node:fs';
 const rq = createRequire(import.meta.url), { chromium } = rq('playwright'), wortel = new URL('..', import.meta.url).pathname;
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { EXPEDITIES } = await import('../src/expeditie.js'), welke = process.argv[2] ? process.argv[2].split(',') : Object.keys(EXPEDITIES);
+const TEGEL = { koe: ['bella', 'bel'], pir: ['juweel', 'kever'], ei: ['ei', 'banaan'] };   // wat er op de tegel ligt: vooraan groot, daarboven klein (anders: rit 1 en rit 3)
 const js = rq('esbuild').buildSync({ stdin: { contents: `import * as THREE from 'three'; import { modellen } from './src/dieren3d.js'; import { oprapen, lading } from './src/ding3d.js';
 let r, M, D, L; window.teken = (ding, wit) => {
   if (!r) { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(500, 500); r.setClearColor(0, 0); M = modellen(THREE); D = oprapen(THREE, M); L = lading(THREE, M); }
@@ -16,8 +17,10 @@ let r, M, D, L; window.teken = (ding, wit) => {
     sneeuw: () => lijm([[0, 0.62, 0, 0.78], [0.2, 0.5, 0.86, 0.6], [0.16, 0.5, -0.9, 0.62], [-0.5, 1.12, 0.3, 0.72], [-0.52, 1.05, -0.5, 0.68], [-0.34, 0.9, 1.05, 0.5], [-0.36, 0.86, -1.18, 0.5], [0.78, 0.24, 0.42, 0.3], [0.86, 0.2, -0.36, 0.26], [0.7, 0.18, 1.26, 0.22], [0.62, 0.2, -1.3, 0.24], [0.34, 1.52, 0.1, 0.24], [0.2, 1.36, 0.82, 0.18], [0.24, 1.4, -0.76, 0.2]].map(([x, y, z, q], i) => [bol(q, x, y, z, 1, 1, 1, 18), (a, b) => (b < y - q * 0.35 ? 0x9cc6ea : b < y + q * 0.1 ? 0xd3e8f8 : 0xffffff)])),
   };
   const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0xc8d0e0, 2.1)); const d = new THREE.DirectionalLight(0xfff0d8, 2.4); d.position.set(3, 5, 4); sc.add(d);
-  const g = eigen[ding] ? eigen[ding]() : D[ding] ? lijm(D[ding][0]()) : L[ding] ? lijm(L[ding]()) : M[ding](0); if (L[ding]) g.rotateY(-Math.PI / 2); g.computeBoundingSphere(); const b = g.boundingSphere, vk = new THREE.MeshLambertMaterial({ vertexColors: true }); sc.add(new THREE.Mesh(g, vk));
+  const g = eigen[ding] ? eigen[ding]() : D[ding] ? lijm(D[ding][0]()) : L[ding] ? lijm(L[ding]()) : M[ding](0); if (L[ding]) g.rotateY(ding === 'bella' ? 0.62 : -Math.PI / 2);   // Bella kijkt achteruit: haar gezicht naar ons
+  g.computeBoundingSphere(); const b = g.boundingSphere, vk = new THREE.MeshLambertMaterial({ vertexColors: true }); sc.add(new THREE.Mesh(g, vk));
   if (ding === 'rinus') sc.add(new THREE.Mesh(M.rlamp(), new THREE.MeshBasicMaterial({ vertexColors: true })));
+  if (ding === 'ufo') { const lamp = new THREE.Mesh(M.ulamp(), new THREE.MeshBasicMaterial({ vertexColors: true })), glas = new THREE.Mesh(M.ukoepel(), new THREE.MeshLambertMaterial({ color: 0xd8fff0, transparent: true, opacity: 0.32, depthWrite: false })); sc.add(lamp, glas); sc.rotation.y = Math.PI; }   // Bella kijkt achterom: draai haar naar ons
   const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 400), v = new THREE.Vector3(1.5, 0.75, 1.5).normalize().multiplyScalar(b.radius * 4.6); cam.position.copy(b.center).add(v); cam.lookAt(b.center); r.render(sc, cam); return r.domElement.toDataURL('image/png'); };`, resolveDir: wortel }, bundle: true, write: false, format: 'iife' }).outputFiles[0].text;
 mkdirSync(wortel + 'docs/assets/exp', { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('pageerror', (e) => console.log('FOUT', e.message));
@@ -51,6 +54,6 @@ def plak(f,h,x,y,draai=0,rand=0):
     z=Image.new("RGBA",a.size); z.paste(u,(x-8,y-8)); a.alpha_composite(z)
 plak(sys.argv[2],int(H*1.0),14,H-int(H*1.0)+2,0,1)
 for f,h,x,y,r in ((sys.argv[4],72,150,84,-7),(sys.argv[5],56,164,26,9)): plak(f,h,x,y,r)
-a.convert("RGB").save(sys.argv[1],quality=84,method=6)`, '', f, kop, X.kleur, ...[X.ritten[0].ding, X.ritten[X.ritten.length > 5 ? 2 : 1].ding].map((n) => `${wortel}docs/assets/exp/${n}.webp`)); console.log('tegel', e, kb(f));
+a.convert("RGB").save(sys.argv[1],quality=84,method=6)`, '', f, kop, X.kleur, ...(TEGEL[e] || [X.ritten[0].ding, X.ritten[2].ding]).map((n) => `${wortel}docs/assets/exp/${n}.webp`)); console.log('tegel', e, kb(f));
 }
 await b.close();

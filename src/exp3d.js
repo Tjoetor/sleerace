@@ -29,8 +29,15 @@ export function expBeeld({ THREE, W, scene, F, bankY, glow, RS }) {
     const pl = R.player, E = R.exp, t = W.t || 0; if (!pl) return; if (munt) munt.tik(t, pl); if (boef) boef.tik(R, dt, camera);
     if (E && stapel.length) { heb = E.heb; const n = Math.min(STAPEL.length, Math.ceil(heb / Math.max(1, E.n) * STAPEL.length)); stapel.forEach((m, i) => { const u = m.userData; u.k += ((i < n ? 1 : 0) - u.k) * Math.min(1, dt * 9); m.scale.setScalar(Math.max(0.001, 0.27 * u.k * (1 + 0.5 * Math.sin(Math.min(1, u.k) * PI)))); }); }
     if (slee && slee.lading) slee.lading.rotation.z = Math.sin(t * 9) * 0.03 - klem(pl.vd * 0.03, -0.2, 0.2);
-    // het rendier laat een spoor van kerstlichtjes achter: zo zie je ook in het donker waar hij heen ging
-    const o = W.haas; if (!o || o.dier.soort !== 'rinus' || o.s - pl.prog > 240) return; lampT -= dt; if (lampT > 0) return; lampT = 0.045; W.main.at(Math.max(0, o.s), P);
+    // wie voor je uit rent, laat een spoor achter: zo zie je ook in het donker waar hij heen ging. Het rendier kerstlichtjes, de ufo licht, en rook na elke deuk
+    const o = W.haas; if (!o || o.s - pl.prog > 240) return; lampT -= dt; if (lampT > 0) return; lampT = 0.045; W.main.at(Math.max(0, o.s), P); const soort = o.dier.soort, hang = o.dier.op || 0;
+    const uit = (d, h, ...r) => glow(P.x + Math.cos(P.th) * d, P.y + bankY(P, d) + h + hang, P.z + Math.sin(P.th) * d, ...r), w = (k = 1) => (Math.random() - 0.5) * k;
+    if (soort === 'ufo') {
+      for (const k of [-1, 1]) uit(o.d + k * 1.3 + w(0.4), 1.7, w(2), 0.3, w(2), 0.7, 0.75, 0.1, k > 0 ? 0x7dffb0 : 0xff7af0, 0.9, 0, 0);
+      if (Math.random() < o.dier.vang * 0.3) uit(o.d + w(1.4), 2.4, w(2), 2.2, w(2), 1.1, 0.5, 1.5, 0x59606c, 0.55, 4, -0.6);
+      if (o.dier.vang && Math.random() < 0.3) uit(o.d + w(2), 2.1, w(9), 3 + Math.random() * 3, w(9), 0.4, 0.18, 0.05, 0xffe27a, 1, 1, 9);
+    }
+    if (soort !== 'rinus') return;
     for (const k of [-1, 1]) { const d = o.d + k * (0.4 + Math.random() * 0.5), h = 2.6 + Math.random() * 0.9 + (o.dier.op || 0); glow(P.x + Math.cos(P.th) * d, P.y + bankY(P, d) + h, P.z + Math.sin(P.th) * d, Math.random() - 0.5, 0.4 + Math.random() * 0.6, Math.random() - 0.5, 1.5, 0.34, 0.1, LICHT[Math.floor(Math.random() * 5)], 1, W.night ? 0 : 2, 0.6); }
   }
   // een hartje kwijt: een deel van de lading vliegt in het rond
