@@ -5,7 +5,7 @@ import { modellen } from './dieren3d.js';
 import { DUIK } from './soorten8.js';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, frac = (x) => x - Math.floor(x), gok = (i, k = 0) => frac(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453);
-export const EIGENJAGER = new Set(['breker', 'worm', 'golf', 'kudde']);
+export const EIGENJAGER = new Set(['breker', 'worm', 'golf', 'kudde', 'zwerm', 'trein']);
 
 export function jagerBeeld({ THREE, W, scene, F, bankY, surface, glow }) {
   if (!EIGENJAGER.has(W.jager)) return null;
@@ -89,5 +89,19 @@ export function jagerBeeld({ THREE, W, scene, F, bankY, surface, glow }) {
       st = st > 0.05 ? 0 : st + dt; for (const q of leden) q.m.instanceMatrix.needsUpdate = true;
     };
   }
+  // ---------- de zwerm: tachtig boze bijen die langs allebei de kanten om elkaar heen draaien; pakken ze je, dan draaien ze een paar tellen rond je hoofd ----------
+  if (W.jager === 'zwerm') {
+    const NB = 80, lijf = inst(M.bij(), mat, NB, false), vl = inst(M.bijvleugel(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, emissive: 0x4a5a5a }), NB, false), wit = new THREE.Vector3(), l = Array.from({ length: NB }, (_, i) => ({ k: i % 2 ? 1 : -1, x: -Math.pow(gok(i, 1), 1.3) * 40, r: 0.7 + gok(i, 2) * 2.7, a: gok(i, 3) * 6.3, w: (2.2 + gok(i, 4) * 2.6) * (i % 3 ? 1 : -1), m: 0.62 + gok(i, 5) * 0.5 })); vl.renderOrder = 2; let st = 0;
+    return (R, t, dt) => {
+      const pl = R.player, n = stand(pl, dt), op = n > 0.02; lijf.visible = vl.visible = op; if (!op) return; const P = W.paths[pl.path], top = -24 + 48 * n + val * 6, om = val ? Math.min(1, val * 1.8) : 0; if (om) { P.at(pl.s, F); wit.set(F.x + Math.cos(F.th) * pl.d, F.y + bankY(F, pl.d) + 1.5 + (pl.h || 0), F.z + Math.sin(F.th) * pl.d); }
+      l.forEach((q, i) => {
+        const a = q.a + t * q.w, s = pl.s + top + q.x + Math.sin(t * 1.3 + q.a) * 2.5; naast(P, s, q.k, 2.7 - Math.max(0, n - 0.6) * 1.8, 2.2, 1.4); const z = Math.cos(a) * q.r; P3.set(V.x + Math.cos(F.th) * z, V.y + 2.5 + Math.sin(a) * q.r * 0.72 + Math.sin(t * 9 + i) * 0.12, V.z + Math.sin(F.th) * z); let ry = -F.th + PI / 2 - Math.sin(a) * 0.45 * Math.sign(q.w);
+        if (om) { const b = a * 1.7, R2 = 1.0 + q.r * 0.75; V.set(wit.x + Math.cos(b) * R2, wit.y + Math.sin(b * 1.7 + i) * 1.5, wit.z + Math.sin(b) * R2); P3.lerp(V, om); ry += (-b - PI / 2 - ry) * om; }
+        E.set(0, ry, Math.sin(t * 3 + i) * 0.16 - Math.atan(F.sl) * 0.6 * (1 - om)); Q.setFromEuler(E); lijf.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar(q.m))); S3.y = q.m * (0.35 + 0.65 * Math.abs(Math.sin(t * 46 + i * 1.9))); vl.setMatrixAt(i, M4.compose(P3, Q, S3)); if (st > 0.09 && i % 9 === Math.floor(t * 9) % 9) glow(P3.x, P3.y, P3.z, 0, -0.6, 0, 0.7, 0.12, 0.3, 0xffe27a, 0.6, 2, 1);
+      });
+      st = st > 0.09 ? 0 : st + dt; lijf.instanceMatrix.needsUpdate = vl.instanceMatrix.needsUpdate = true;
+    };
+  }
+
   return null;
 }
