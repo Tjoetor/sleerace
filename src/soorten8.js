@@ -12,7 +12,7 @@ export const SOORTEN8 = {
   schaatser: { r: 0.5, l: 0.6, h: 1.6, raak: 'licht', gedrag: 'slang', n: 7, v: 21, len: 164, tussen: 4.6, zwaai: 4.8, golf: 21 },   // een ploeg schaatsers op één lijn
   // Kaasrace
   kaasdrager: { r: 1.7, l: 0.55, h: 1.7, raak: 'zacht', gedrag: 'steek', period: 11 },                           // twee mannen met een berrie vol kazen
-  kaasje: { r: 0.75, l: 0.8, h: 1.5, raak: 'zacht', gedrag: 'rol', v: 14, len: 100, zwaai: 1.4 },
+  kaasje: { r: 0.75, l: 0.8, h: 1.5, raak: 'zacht', gedrag: 'rol', v: 14, len: 100, zwaai: 1.4, rolt: true },
   muis: { r: 0.36, l: 0.4, h: 0.6, raak: 'licht', gedrag: 'kudde', n: 6, v: 3.4, gat: 7, tussen: 1.4 },
   muizenval: { r: 1.25, l: 0.9, h: 0.8, raak: 'zacht', gedrag: 'straal', period: 3, aanDeel: 0.5 },              // klapt dicht, en gaat traag weer open
   // Regenboog
@@ -23,7 +23,7 @@ export const SOORTEN8 = {
   boei: { r: 0.75, l: 0.75, h: 2.6, raak: 'stuiter', gedrag: 'staat' },
   // Zandworm
   wormpje: { r: 0.75, l: 0.7, h: 2.2, raak: 'zacht', gedrag: 'straal', period: 3, aanDeel: 0.55 },               // schiet uit het zand omhoog
-  worm: { r: 1.5, l: 1.7, h: 2.8, raak: 'zwaar', gedrag: 'boog', period: 6.5, hoog: 10 },
+  worm: { r: 1.35, l: 1.4, h: 9, raak: 'zwaar', gedrag: 'duik', period: 6.5, n: 2 },                              // springt in een boog over de baan: gevaarlijk waar hij uit het zand komt en waar hij er weer in duikt, in het midden rij je eronderdoor
   tand: { r: 0.65, l: 0.65, h: 2.4, raak: 'stuiter', gedrag: 'staat' },
   // Stuwdam
   lek: { r: 2.1, l: 0.7, h: 2.4, raak: 'nat', gedrag: 'straal', period: 3.2, rand: 2.1, duw: -1 },               // een barst: het water spuit over je helft van de baan
@@ -33,7 +33,7 @@ export const SOORTEN8 = {
   flip: { r: 1.7, l: 1.5, h: 1.6, raak: 'flip', gedrag: 'staat', rand: 1.5 },
   draaikruis: { r: 1.2, l: 0.4, h: 2.4, raak: 'spin', gedrag: 'staat' },
   doelwit: { r: 0.85, l: 0.4, h: 1.5, raak: 'licht', rem: 0.97, gedrag: 'staat' },
-  kogel: { r: 0.85, l: 0.85, h: 1.7, raak: 'stuiter', gedrag: 'rol', v: 16, len: 174, zwaai: 4 },
+  kogel: { r: 0.85, l: 0.85, h: 1.7, raak: 'stuiter', gedrag: 'rol', v: 16, len: 174, zwaai: 4, rolt: true },
   // Safari
   zebra: { r: 0.55, l: 0.5, h: 1.6, raak: 'zacht', gedrag: 'kudde', n: 6, v: 3.4, gat: 9, tussen: 2.3 },
   giraf: { r: 0.1, l: 0.1, h: 0, raak: 'geen', gedrag: 'stap', period: 11, uitw: 0.8, poten: 2.7, pootS: 'gpoot' },   // onder zijn buik door
@@ -46,7 +46,7 @@ export const SOORTEN8 = {
   flamingo: { r: 0.4, l: 0.4, h: 1.6, raak: 'licht', gedrag: 'kudde', n: 7, v: 1.5, gat: 7, tussen: 1.5 },
   // Bottenravijn
   bot: { r: 0.42, l: 0.5, h: 0.9, raak: 'licht', rem: 0.95, gedrag: 'staat' },
-  schedel: { r: 0.8, l: 0.85, h: 1.5, raak: 'zacht', gedrag: 'rol', v: 13, len: 136, zwaai: 2 },
+  schedel: { r: 0.8, l: 0.85, h: 1.5, raak: 'zacht', gedrag: 'rol', v: 13, len: 136, zwaai: 2, rolt: true },
   raptorbot: { r: 0.5, l: 0.9, h: 1.7, raak: 'zacht', gedrag: 'rol', n: 3, v: 23, len: 150, zwaai: 2.6 },
   fossiel: { r: 0.5, l: 0.5, h: 1.3, raak: 'licht', gedrag: 'val', period: 3.6 },
 };

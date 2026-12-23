@@ -18,6 +18,7 @@
 //   slang (n, v, len, tussen, zwaai, golf, breed)   een lange rij achter elkaar die naar beneden slingert (v < 0: naar boven)
 //   stuit (v, kant, phase)               stuitert met grote sprongen dwars over de piste (q.op = hoogte)
 //   boog  (period, phase, hoog)          springt af en toe in een boog over de piste
+//   duik  (period, phase, kant, d)       een reuzenworm springt in een halve cirkel over de baan (DUIK): telt als twee zuilen, een waar hij uit het zand komt en een waar hij erin duikt
 //   stap  (period, phase, uitw)          stapt traag heen en weer; een mammoet heeft vier poten (soort 'poot') die apart tellen
 //   slinger (period, phase, arm, hoek)   zwaait dwars over de piste aan een lange arm (q.op = hoogte, q.schuin)
 //   hap   (period, phase, kant)          staat naast de piste en hapt ernaar (q.hap 0..1, q.op = hoogte van de kop)
@@ -36,7 +37,7 @@
 //       'stuiter' = je botst opzij, zonder crash; 'nat' = een duw opzij; 'pluk' = goed om te raken: boost; 'val' = het gat in; 'breek' = breekt met boost, anders een crash; 'geen' = enkel beeld. Met een boost knal je door alles wat niet zwaar is, zonder vaart te verliezen.
 import { sluisRicht, schuifRicht } from './ruimte.js';
 import { haasRicht } from './haas.js';
-import { SOORTEN8, JAGERS8 } from './soorten8.js';
+import { SOORTEN8, JAGERS8, DUIK } from './soorten8.js';
 export const SOORTEN = {
   ...SOORTEN8,   // de pistes van stap 8
   koe: { r: 1.0, l: 0.75, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 13 },
@@ -141,7 +142,7 @@ const frac = (x) => x - Math.floor(x), ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 :
 
 // de hindernissen van één regel uit een pistesegment. s = plek langs de baan, hw = halve breedte van de piste daar.
 export function maakDier(soort, s, o, hw) {
-  const q = { ...SOORTEN[soort], ...o }, uit = [], n = q.gedrag === 'kudde' || q.gedrag === 'rol' || q.gedrag === 'slang' ? q.n || 1 : 1;
+  const q = { ...SOORTEN[soort], ...o }, uit = [], n = q.gedrag === 'kudde' || q.gedrag === 'rol' || q.gedrag === 'slang' || q.gedrag === 'duik' ? q.n || 1 : 1;
   const L = q.gedrag === 'kudde' ? Math.max(n * q.tussen + q.gat, 2 * hw + 6) : 0;
   for (let i = 0; i < n; i++) uit.push({ path: 0, s, d: q.d || 0, r: q.r, dier: { ...q, soort, i, n, s0: s, hw, L, kant: q.kant || 1, phase: q.phase || 0 } });
   if (q.armen) for (let k = 0; k < q.armen; k++) for (const R of q.stralen) uit.push({ path: 0, s, d: q.d || 0, r: SOORTEN.totemarm.r, dier: { ...SOORTEN.totemarm, soort: 'totemarm', period: q.period, phase: q.phase || 0, hoek: k * 6.2832 / q.armen, R, i: 0, n: 1, s0: s, d0: q.d || 0, hw, L: 0, kant: q.kant || 1 } });
@@ -182,6 +183,8 @@ export function zetDier(o, t) {
     const L = 2 * q.hw + 6, x = frac(t * q.v / L + q.phase) * L - L / 2; o.d = x * q.kant; o.s = q.s0 + x * 0.8; q.uit = Math.max(0, Math.abs(x) - q.hw - 0.4); const b = frac(x / 6.2 + 0.5); q.op = 4 * b * (1 - b) * 3.6; q.rolD = x * q.kant;
   } else if (q.gedrag === 'boog') {
     const u = frac(t / q.period + q.phase) / 0.42, A = q.wijd || q.hw + 5; q.uit = u > 1 ? 9 : 0; o.d = (q.d || 0) + (u * 2 - 1) * A * q.kant; q.op = 4 * u * (1 - u) * q.hoog - 1; q.boogh = Math.atan2(4 * q.hoog * (1 - 2 * u), 2 * A);
+  } else if (q.gedrag === 'duik') {
+    const u = frac(t / q.period + q.phase), a = q.i ? DUIK.boog : 0; q.u2 = u; o.d = (q.d || 0) + (q.i ? 1 : -1) * q.kant * DUIK.R; q.uit = u > a && u < a + DUIK.lijf ? 0 : 9;
   } else if (q.gedrag === 'stap') {
     const w = t * 6.283 / q.period + q.phase * 6.283; o.d = (q.d || 0) + Math.sin(w) * q.uitw; q.loop = Math.cos(w);
   } else if (q.gedrag === 'slinger') {
