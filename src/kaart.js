@@ -3,8 +3,9 @@
 // De kroon bovenaan keert de kaart om: dezelfde bergen, maar van goud (goud.js). Bovenaan een gouden berg staat een kroon die volloopt.
 //   data(goud) -> [{ id, naam, kleur, beeld, open, zin, kroon: { n, van, klaar }, pistes: [{ id, naam, beeld, los, sterren: [..], tijd, nieuw, geheim }], dieren: [url] }] van de eerste berg naar de laatste
 import { t } from './i18n.js';
+import { ik } from './iconen.js';
 const X = [26, 62, 76, 44, 20, 54, 78, 40], STAP = 9.6;   // plek van elke piste: van links naar rechts slingeren (in %), en zoveel em per stap omhoog
-const SLOT = '<svg viewBox="0 0 24 24" class="slot" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.500" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>';
+const SLOT = ik('slot', 'slot');   // 23 dec: icoon in logostijl
 export function createKaart({ $, data, nu, start, daag, rank, ster, ico, goudKan = () => false, isGoud = () => false, flits = () => {} }) {
   const scherm = $('kaart'), rol = $('kaartRol'), knop = $('kaartGoud'); let kies = '', l = [], goud = false;
   function teken() {

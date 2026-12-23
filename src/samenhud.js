@@ -1,10 +1,11 @@
 // Wat je ziet van het samen-doel (samen.js): het tellertje tijdens de race, de strook met de kist op het eindscherm, en de kisten van je ploegen bij SAMEN.
 // Het openen zelf is een eigen scherm (kistscherm.js). main.js geeft hier alles mee wat van buiten komt: de lijst met ploegen, het adres van het bord, delen en een naam vragen.
 import { t } from './i18n.js';
+import { IK } from './iconen.js';
 import * as S from './samen.js';
 
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-const ERBIJ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M12 4.500v15M4.500 12h15"/></svg>';
+const ERBIJ = IK.erbij;   // 23 dec: icoon in logostijl
 const hop = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k); };
 
 // h: { $, basis, snd, hap, ico (deel-knop), api, dev, naam(), net() (mag er verkeer zijn?), favs(), setFavs(l), vraag(kop, hint, klaar), deel(tekst, link), meld(tekst, goed), wortel(), naar() (naar SAMEN), open(uitslag, code) }

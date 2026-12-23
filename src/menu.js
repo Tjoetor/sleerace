@@ -7,7 +7,8 @@
 //   data(modus)  -> { n, i, tegel(k): [piste, dicht, nieuwe berg], stuk(k) } ; stuk = { wereld: [id, vr], naam, doek, kleur, rij, zin, dicht, go, goUit, links, rechts }
 //   kies(modus, k) = de speler koos dit; vast() = true: vegen kan nu niet (een ander kiest de piste)
 import { t } from './i18n.js';
-const SLOT = '<svg viewBox="0 0 24 24" class="slot" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
+import { ik } from './iconen.js';
+const SLOT = ik('slot', 'slot');   // 23 dec: icoon in logostijl
 // een naam staat op één of twee regels, zo groot als past; drie regels zouden op de knoppen links en rechts vallen. -> [letterhoogte in em, html]
 export function titel(naam) {
   const w = naam.replace(/([^\s-]{3,}-)(?=\S)/g, '$1 ').split(/\s+/).filter(Boolean), plak = (l) => l.join(' ').replace(/- /g, '-'), langst = (r) => Math.max(...r.map((x) => x.length)), maat = (r) => Math.min(6.4, 49.5 / langst(r));
