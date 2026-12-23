@@ -23,6 +23,9 @@ const bulten = (tekst, n, turn, per = [], na = {}) => [
   val(120, 1.0, na),
 ];
 
+// papa walvis ligt in zee: de piste is daar zijn tong en de bodem van zijn buik (getekend in wereld-walvis.js)
+const BUIK = { zee: 'zee', laag: 1.6, vlot: [] };
+
 export const ronde2b = () => {
   const P = {
     // =========================================================================================== IJsberg
@@ -41,15 +44,15 @@ export const ronde2b = () => {
         zee([[2, 26, 0, 3.2, 'schots'], [30, 24, -3, 2.8, 'schots'], [56, 24, 1, 2.8, 'schots'], [82, 24, 4, 2.8, 'schots'], [108, 24, 0, 3.4, 'schots']], { len: 134, turn: 40, pads: [[40, -3], [92, 4]], dier: [['goudvis', 68, { d: 1 }], ['kwal', 74, { d: -3.4 }], ['kwal', 118, { d: 4.4, phase: 0.5 }]] }),
         // 3. Er is maar één weg: zijn bek in
         rood({ len: 40, slope: 0.34, hw: 7, pads: [[12, 0], [30, 0]], warn: [[2, 0, t('IN DE BEK!')]] }),
-        pijp({ len: 140, turn: -62, dier: [['goudvis', 34, { d: 0 }], ['kwal', 62, { d: -2.2 }], ['ton', 84, { d: 2.4 }], ['ton', 85, { d: 1.2 }], ['kwal', 112, { d: 1.8, phase: 0.4 }]], pads: [[48, 2.6], [98, -2.6]], items: [128] }),
-        pijp({ len: 130, turn: 84, dier: [['krab', 24, { phase: 0.2 }], ['kwal', 54, { d: 0, phase: 0.2 }], ['goudvis', 82, { d: 2.6 }], ['ton', 104, { d: -1 }]], pads: [[36, -2.6], [70, 2.6]] }),
+        pijp({ ...BUIK, len: 140, turn: -62, dier: [['goudvis', 34, { d: 0 }], ['kwal', 62, { d: -2.2 }], ['ton', 84, { d: 2.4 }], ['ton', 85, { d: 1.2 }], ['kwal', 112, { d: 1.8, phase: 0.4 }]], pads: [[48, 2.6], [98, -2.6]], items: [128] }),
+        pijp({ ...BUIK, len: 130, turn: 84, dier: [['krab', 24, { phase: 0.2 }], ['kwal', 54, { d: 0, phase: 0.2 }], ['goudvis', 82, { d: 2.6 }], ['ton', 104, { d: -1 }]], pads: [[36, -2.6], [70, 2.6]] }),
         // 4. En eruit langs boven
-        ...kanonschot(t('UIT ZIJN SPUITGAT!'), 196, [[0.26, 0], [0.42, -2.8], [0.56, 0], [0.7, 2.8], [0.86, 0]], { lift: 130, slope: 0.46, schiet: 'spuit', vang: 'goudvis' }),
+        ...kanonschot(t('UIT ZIJN SPUITGAT!'), 196, [[0.26, 0], [0.42, -2.8], [0.56, 0], [0.7, 2.8], [0.86, 0]], { lift: 130, slope: 0.46, schiet: 'spuit', vang: 'goudvis' }).map((g, i) => (i < 2 ? { ...BUIK, ...g } : g)),
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({}, { a: { hoop: [[24, 12, 0, 2.6]] }, c: { dier: [['krab', 22, { phase: 0.3 }]] } }),
         // 5. De kleintjes springen over je heen
         rood({ len: 160, turn: -44, slope: 0.33, hw: 8.5, bank: 0.25, dier: [['walkind', 38, { phase: 0.1 }], ['meeuw', 60, { phase: 0.5 }], ['walkind', 84, { phase: 0.5, kant: -1 }], ['walkind', 126, { phase: 0.85 }]], pads: [[24, -4.4], [70, 4.4], [112, -4.4]], items: [146], warn: [[2, 0, t('ZE SPRINGEN!')]] }),
-        ...railstuk('golf', 1, 20, t('OVER DE GOLVEN!')),
+        ...railstuk('golf', 1, 20, t('OVER DE GOLVEN!'), { zee: 'zee', laag: 0.9, vlot: [] }),
         bocht(66, 110, { items: [84] }),
         // 6. Over de rug van mama
         ...overrug(t('OVER MAMA HAAR RUG!'), { zee: 'zee', laag: 1.7 }, {}, { dier: [['krab', 16, { phase: 0.4 }], ['goudvis', 44, { d: 0 }]] }),

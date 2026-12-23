@@ -23,6 +23,7 @@ import { NESSIE } from './wereld-nessie.js';
 import { MOERAS } from './wereld-moeras.js';
 import { FABRIEK } from './wereld-fabriek.js';
 import { AREND } from './wereld-arend.js';
+import { WALVIS } from './wereld-walvis.js';
 
 
 // ---------- lucht ----------
@@ -104,4 +105,4 @@ export const WERELDEN = {
 };
 // de wereld van een piste; een wereld met `per` ziet er op elke piste (basis) anders uit
 // En een piste met eigen dingen (EIGEN, stap 8) legt die over de wereld van haar berg
-export const wereldVan = (mood, basis) => { const w = WERELDEN[mood]; if (!w) return null; const b = w.per ? w.per(basis) : w, e = EIGEN[basis] || EIGEN2[basis]; return e ? { ...b, ...(typeof e === 'function' ? e(b) : e) } : b; };
+export const wereldVan = (mood, basis) => { const w = WERELDEN[mood]; if (!w) return null; const b = w.per ? w.per(basis) : w, e = EIGEN[basis] || EIGEN2[basis] || (basis === 'walvis' ? WALVIS : null); return e ? { ...b, ...(typeof e === 'function' ? e(b) : e) } : b; };

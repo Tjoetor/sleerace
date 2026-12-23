@@ -196,7 +196,7 @@ const decor = (D) => {
     D.zet(G, s, (F.wl + F.wr) / 2, 0);
     // ze reiken hoog boven de schans uit, en duiken in het nest als jij eraan komt
     const fx = Math.sin(F.th), fz = -Math.cos(F.th), p0 = G.position.clone(), hoog = kk.map((m) => { m.geometry.computeBoundingBox(); return m.geometry.boundingBox.max.y * m.scale.y; }), st = kk.map(() => [0, 0]); let vt = null;
-    tikken.push((t, cam) => { const dt = vt == null ? 0 : Math.min(0.05, Math.max(0, t - vt)); vt = t; if (!cam) return; const a = (cam.x - p0.x) * fx + (cam.z - p0.z) * fz; kk.forEach((m, i) => { const op = y0 + 3.6 - hoog[i] + Math.abs(Math.sin(t * 3.2 + i * 1.4)) * 1.6, neer = y0 - 3.4 - hoog[i], u = a > -52 && a < 14 ? 1 : 0, q = st[i]; q[1] += ((u - q[0]) * 60 - q[1] * 11) * dt; q[0] += q[1] * dt; m.position.y = op + (neer - op) * q[0]; m.rotation.z = Math.sin(t * 2.4 + i) * 0.06; }); }); } }
+    tikken.push((t, cam) => { const dt = vt == null ? 0 : Math.min(0.05, Math.max(0, t - vt)); vt = t; if (!cam) return; const a = (cam.x - p0.x) * fx + (cam.z - p0.z) * fz; kk.forEach((m, i) => { const op = y0 + 6.8 - hoog[i] + Math.abs(Math.sin(t * 3.2 + i * 1.4)) * 1.6, neer = y0 - 3.4 - hoog[i], u = a > -52 && a < 14 ? 1 : 0, q = st[i]; q[1] += ((u - q[0]) * 60 - q[1] * 11) * dt; q[0] += q[1] * dt; m.position.y = op + (neer - op) * q[0]; m.rotation.z = Math.sin(t * 2.4 + i) * 0.06; }); }); } }
 
   // ---- wandelaars die juichen aan de start en de finish
   { const v = []; for (const [a, b] of [[12, 70], [W.sFinish - 62, W.sFinish + 12]]) for (const uit of [3.0, 4.6, 6.2]) for (const q of langs(D, 2.3, uit, { van: a + uit * 0.4, tot: b })) v.push([q[0], Math.max(q[1] - 0.05, grond(q[0], q[2]).h), q[2], q[3] + PI / 2]); publiek(D, M, v); }
