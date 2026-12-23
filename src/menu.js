@@ -58,7 +58,7 @@ rij.classList.toggle('hide', !pijl); if (pijl) strookTeken(d, ri);
   // de strook: elke piste een beeldje, de gekozen piste in het midden. Tikken kiest, de strook zelf schuift met je vinger
   function strookTeken(d, ri) {
     const l = Array.from({ length: n }, (_, i) => d.tegel(i)), wie = mode + l.map((x) => x[0]).join();
-    if (wie !== strook) { strook = wie; ri = null; rij.innerHTML = l.map(([id, , berg, , merk], i) => `<button data-i="${i}" class="${berg ? 'berg' : ''}" style="background-image:url(${basis}start/${van(id).p}-k.webp)" aria-label="${d.stuk(i).naam}" data-nw="${merk || t('NIEUW')}">${SLOT}</button>`).join(''); }
+    if (wie !== strook) { strook = wie; ri = null; rij.innerHTML = l.map(([id, , berg, , merk, eigen], i) => `<button data-i="${i}" class="${berg ? 'berg' : ''}${eigen ? ' baas' : ''}" style="background-image:url(${eigen || `${basis}start/${van(id).p}-k.webp`})" aria-label="${d.stuk(i).naam}" data-nw="${merk || t('NIEUW')}">${SLOT}</button>`).join(''); }
     l.forEach((x, i) => { const b = rij.children[i]; b.classList.toggle('on', i === k); b.classList.toggle('dicht', !!x[1]); b.classList.toggle('nieuw', !!x[3]); });
     const b = rij.children[k]; rij.scrollTo({ left: b.offsetLeft - (rij.clientWidth - b.offsetWidth) / 2, behavior: ri == null ? 'auto' : 'smooth' });
   }

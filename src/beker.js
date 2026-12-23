@@ -5,6 +5,7 @@
 // De stand staat in localStorage (sleerace.beker), want een andere piste kiezen laadt de pagina opnieuw.
 import { t } from './i18n.js';
 import { starsOf } from './doelen.js';
+import { BAZEN } from './baas.js';
 export const CUPS = [
   { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp', 'school', 'blazer'] },
   { id: 'boer', naam: t('Boerenberg'), sub: t('koeien, varkens en een boze stier'), kleur: '#7ac943', pistes: ['alm', 'varken', 'schuur', 'mais', 'tractor', 'stier'], open: true },
@@ -33,7 +34,7 @@ export const lengte = (id) => { const c = cup(id); return c ? c.pistes.length : 
 
 // ---- pistes vrijspelen
 export const BERGEN = CUPS.filter((c) => !c.sterren), PISTES = BERGEN.flatMap((c) => c.pistes);
-export const bergVan = (piste) => BERGEN.find((c) => c.pistes.includes(piste)) || null;
+export const bergVan = (piste) => BERGEN.find((c) => c.pistes.includes(piste) || (BAZEN[c.id] && BAZEN[c.id].piste === piste)) || null;
 const GEREDEN = 'sleerace.gereden';
 export const rijd = (piste) => { const o = get(GEREDEN) || {}; if (o[piste]) return false; o[piste] = 1; put(GEREDEN, o); return true; };
 // ooit uitgereden? Ook van vóór de bergen: een record of een ster telt, zodat niemand een piste kwijtraakt die hij al reed.
@@ -41,8 +42,21 @@ export const gereden = (piste) => !!((get(GEREDEN) || {})[piste] || (get('sleera
 export const sterrenOp = (c) => c.pistes.reduce((n, p) => n + starsOf(p).filter(Boolean).length, 0);
 export const nodig = (c) => Math.min(5, Math.ceil(c.pistes.length * 3 / 2));   // 23 dec: de bergen groeiden naar zes pistes, maar wie een berg al open had, raakt hem niet kwijt
 export function pisteOpen(piste) {
-  const c = bergVan(piste); if (!c || c.open || gereden(piste)) return true;
+  const c = bergVan(piste); if (c && !c.pistes.includes(piste)) return baasOpen(c); if (!c || c.open || gereden(piste)) return true;
   const k = c.pistes.indexOf(piste); return isOpen(c.id) && (k === 0 || gereden(c.pistes[k - 1]));
+}
+// ---- de baas van elke berg (23 dec, baas.js). Hij daagt je uit zodra je vier pistes van zijn berg uitreed, of er een podium haalde. Versla je hem,
+// dan is zijn slee van jou en gaat de volgende berg open. sleerace.bazen = { berg: hoe vaak verslagen }; sleerace.baasv = { berg: hoe vaak na elkaar verloren }
+const BAZEN_KEY = 'sleerace.bazen', VERLIES = 'sleerace.baasv';
+export const BAAS_NODIG = 4;
+export const baasWinst = (berg) => (get(BAZEN_KEY) || {})[berg] || 0;
+export const baasTel = (c) => Math.min(BAAS_NODIG, c.pistes.filter(gereden).length);
+export const baasOpen = (c) => !!BAZEN[c.id] && (baasWinst(c.id) > 0 || best()[c.id] != null || baasTel(c) >= BAAS_NODIG);
+export const baasVerloren = (berg) => (get(VERLIES) || {})[berg] || 0;
+// na een gevecht: geeft terug hoe vaak hij nu verslagen is (0 = verloren)
+export function baasKlaar(berg, gewonnen) {
+  const v = get(VERLIES) || {}; v[berg] = gewonnen ? 0 : Math.min(99, (v[berg] || 0) + 1); put(VERLIES, v); if (!gewonnen) return 0;
+  const o = get(BAZEN_KEY) || {}; o[berg] = (o[berg] || 0) + 1; put(BAZEN_KEY, o); return o[berg];
 }
 // lopende beker: { cup, i (race die nu komt, 0..3), pts {id: punten}, done (laatste afgewerkte race), last [[id, plaats, punten]...] }
 export function current() {
@@ -63,7 +77,7 @@ export function isOpen(id, stars = 0) {
   const b = best(), c = CUPS.find((x) => x.id === id); if (!c) return false;
   const v = vorigeBerg(c); if (!v || b[id] != null) return true;   // de eerste berg en de Toverberg zijn altijd open
   if (c.sterren) return stars >= c.sterren;
-  return b[v.id] != null || sterrenOp(v) >= nodig(v) || KETEN.slice(KETEN.indexOf(c) + 1).some((x) => !x.sterren && b[x.id] != null);
+  return b[v.id] != null || baasWinst(v.id) > 0 || sterrenOp(v) >= nodig(v) || KETEN.slice(KETEN.indexOf(c) + 1).some((x) => !x.sterren && b[x.id] != null);
 }
 // welke beker gaat open met een podium in deze (null = geen)
 export const opens = (id) => { const k = KETEN.findIndex((c) => c.id === id), n = KETEN[k + 1]; return k >= 0 && n && !n.sterren ? n : null; };

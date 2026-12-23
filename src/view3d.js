@@ -1272,7 +1272,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const board = (s, d, text, bg, w = 9) => { // bord hoog boven de baan, zonder paal in de rijlijn
     W.main.at(s, F);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 512), label(text, bg));
-    m.position.set(F.x + Math.cos(F.th) * d, F.y + 7.2, F.z + Math.sin(F.th) * d); m.rotation.y = -F.th; scene.add(m);
+    m.position.set(F.x + Math.cos(F.th) * d, F.y + 7.2 + Math.max(bankY(F, d - w / 2), bankY(F, d), bankY(F, d + w / 2)), F.z + Math.sin(F.th) * d); m.rotation.y = -F.th; scene.add(m);   // helt de baan (bocht vlak voor de splitsing), dan hangt het bord mee hoger, anders kijkt de camera ertegenaan
     // in de grot: het bord hangt onder het ijsplafond (anders steekt het door de boog of hangt het erboven) en is hooguit zo breed dat het past
     if ((W.tunnels || []).some((z) => z.cave && z.path === 0 && s > z.s0 && s < z.s1)) {
       const R = (F.wr - F.wl) / 2 + 2.35, off = Math.abs(d - (F.wl + F.wr) / 2);
@@ -2069,7 +2069,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   // Alleen beeld, binnen de tijd die een val al duurde. Twee exemplaren, allebei al in de scène voor de start (warm() zet hun shaders klaar);
   // hun stoffen zijn altijd doorzichtig, zodat ze kunnen opkomen, wegvagen en vlak voor de camera vervagen zonder van shader te wisselen.
   const PBN = 2, pbPool = [], pbHook = { snd: null }, PF = {}, PBC = {}, PBV = new THREE.Vector3(), PBV2 = new THREE.Vector3();
-  let pbFrame = 0, pbPending = null, pbMe = null, camOver = null;
+  let pbFrame = 0, pbPending = null, pbMe = null, camOver = null, inMenu = false, schuif = -1, schuifNu = 0;
   const PB_ROPE = new THREE.CylinderGeometry(0.035, 0.035, 1, 6, 1, true); PB_ROPE.rotateX(Math.PI / 2); PB_ROPE.translate(0, 0, 0.5);
   const PB_HITCH = new THREE.Vector3(0, 0.345, 1.67), PB_BACK = new THREE.Vector3(0, 0.7, 1.16), SLEE_NEUS = new THREE.Vector3(0, 0.3, -0.92);
   function pbBuild(gltf, kid, mask, kidBase) {
@@ -2285,7 +2285,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const ms = level === 2 ? 2048 : 1024;
     if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   }
-  function resize(w, h) { vw = w; vh = h; applyLevel(); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  function resize(w, h) { vw = w; vh = h; schuifNu = schuif = -1; camera.clearViewOffset(); applyLevel(); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   let fpsEl = null;
   if (GL.fps) GL.fps.remove();
   if (QS.has('fps')) { GL.fps = fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99;font:700 12px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(fpsEl); Object.assign(fpsEl, { worst: 0, hik: 0, hikAll: 0, shownWorst: 0, shownHik: 0, t0: 0 }); }
@@ -2549,6 +2549,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (const p of pbPool) if (p.owner && p.seen !== pbFrame) pbFree(p);   // die slee is uit beeld (of weg)
     if (at) follow(player, at, dt);
     if (pub.im.length) pubTick(player, dt);
+    // staand op het startscherm hangt de titel precies voor het gezicht van een baas: het beeld schuift daar een stuk naar beneden (meer lucht), en bij het aftellen terug
+    if (W.baas) { const wil = inMenu && camera.aspect < 0.95 ? 0.2 : 0; schuif = schuif < 0 || !dt ? wil : schuif + (wil - schuif) * (1 - Math.exp(-4 * dt)); if (Math.abs(schuif - schuifNu) > 0.0005) { schuifNu = schuif; if (schuif > 0.001) camera.setViewOffset(vw, vh, 0, -schuif * vh, vw, vh); else camera.clearViewOffset(); } }
     if (camOver) { camera.position.set(camOver[0], camOver[1], camOver[2]); camera.lookAt(camOver[3], camOver[4], camOver[5]); }   // vaste camera, alleen voor beelden (tests)
     if (headlamp && at) {   // koplamp: van net boven de camera naar 30 m voor de slee; halo's alleen rond de dichtstbijzijnde fakkels
       headlamp.position.set(camera.position.x, camera.position.y + 0.6, camera.position.z);
@@ -2666,5 +2668,5 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
 
   af();
-  return { weg, baas: baasV, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { weg, baas: baasV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

@@ -3,6 +3,7 @@
 // Beelden: docs/assets/stickers/<naam>.webp (tools3d/stickers.mjs maakt ze van de modellen uit dieren3d.js).
 import { BERGEN } from './beker.js';
 import { geheimGevonden } from './geheim.js';
+import { BAZEN } from './baas.js';
 const KEY = 'sleerace.stickers', PRIJS = 'sleerace.boekprijs';
 export const BLAD_PRIJS = 500;   // punten voor een volle bladzijde
 export const DIEREN = {
@@ -15,6 +16,8 @@ export const DIEREN = {
   woestijn: [['kameel', 'Kameel'], ['cactus', 'Cactus'], ['tuimel', 'Tuimelkruid'], ['koets', 'Postkoets'], ['mummie', 'Mummie'], ['schorp', 'Schorpioen'], ['gier', 'Gier'], ['kroko', 'Krokodil'], ['kokos', 'Kokosnoot'], ['steen', 'Reuzensteen']],
   kermis: [['botsauto', 'Botsauto'], ['ballon', 'Ballonnen'], ['clown', 'Clown'], ['spiegel', 'Lachspiegel'], ['stam', 'Boomstam'], ['straal', 'Waterkanon'], ['schip', 'Piratenschip'], ['blik', 'Blikken']],
 };
+for (const b in BAZEN) if (DIEREN[b]) DIEREN[b].push([BAZEN[b].piste, BAZEN[b].naam]);   // de baas zelf: alleen te krijgen door hem te verslaan (beeld: tools3d/bazen.mjs)
+const VAN_BAAS = new Set(Object.values(BAZEN).map((q) => q.piste));
 const lees = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
 const zet = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* geen opslag */ } };
 const ALLE = () => Object.values(DIEREN).flat();
@@ -23,7 +26,7 @@ export const heeft = (id) => !!lees(KEY)[id];
 // true = nieuw in het boek
 export function vind(id) { if (!naamVan(id)) return false; const o = lees(KEY); if (o[id]) return false; o[id] = Date.now(); zet(KEY, o); return true; }
 // het Toverrad geeft een sticker die je nog niet hebt; '' = alles al gevonden
-export function willekeurig(x = Math.random()) { const l = ALLE().filter(([id]) => !heeft(id)); if (!l.length) return ''; const id = l[Math.floor(x * l.length)][0]; vind(id); return id; }
+export function willekeurig(x = Math.random()) { const l = ALLE().filter(([id]) => !heeft(id) && !VAN_BAAS.has(id)); if (!l.length) return ''; const id = l[Math.floor(x * l.length)][0]; vind(id); return id; }
 export function bladzijden() {
   return BERGEN.map((b) => { const s = b.pistes.map((p) => ({ soort: 'ster', id: p, op: geheimGevonden(p) })).concat((DIEREN[b.id] || []).map(([id, naam]) => ({ soort: 'dier', id, naam, op: heeft(id) }))); return { id: b.id, naam: b.naam, kleur: b.kleur, stickers: s, n: s.filter((x) => x.op).length }; });
 }

@@ -34,6 +34,15 @@ export const ITEMS = [
   { id: 'monster', cat: 'vorm', naam: t('Monstertruck'), info: t('Past nergens onder.'), prijs: 3000 },
   { id: 'draak', cat: 'vorm', naam: t('Draak'), info: t('Kan vliegen. Bijna.'), prijs: 3500 },
   { id: 'koets', cat: 'vorm', naam: t('Koninklijke koets'), info: t('Voor koninklijke billen.'), prijs: 5000 },
+  // de sleeën van de bazen (baas.js): niet te koop, wel te winnen
+  { id: 'skislee', cat: 'vorm', baas: 'sneeuw', naam: t('Skischool-slee'), info: t('Van de Skileraar geweest.'), prijs: 0 },
+  { id: 'kruiwagen', cat: 'vorm', baas: 'boer', naam: t('Kruiwagen'), info: t('Van de Boze Boer geweest.'), prijs: 0 },
+  { id: 'ketel', cat: 'vorm', baas: 'tover', naam: t('Heksenketel'), info: t('Van de Sneeuwheks geweest.'), prijs: 0 },
+  { id: 'ijsblok', cat: 'vorm', baas: 'ijs', naam: t('IJsblok'), info: t('Van de Yeti geweest.'), prijs: 0 },
+  { id: 'tapijt', cat: 'vorm', baas: 'woestijn', naam: t('Vliegend tapijt'), info: t('Van de Kamelenkoning geweest.'), prijs: 0 },
+  { id: 'hoorn', cat: 'vorm', baas: 'zwart', naam: t('Hoornslee'), info: t('Van de Gekke Berggeit geweest.'), prijs: 0 },
+  { id: 'zwaan', cat: 'vorm', baas: 'kermis', naam: t('Kermiszwaan'), info: t('Van de Kermisdirecteur geweest.'), prijs: 0 },
+  { id: 'kampioen', cat: 'vorm', baas: 'wereld', naam: t('Kampioensslee'), info: t('Van de Wereldkampioen geweest.'), prijs: 0 },
   { id: 'slee0', cat: 'slee', naam: t('Houten slee'), info: t('De gewone slee. Van alles een beetje.'), prijs: 0 },
   { id: 'slee1', cat: 'slee', naam: t('Gladde glijders'), plus: t('Boost gaat langer mee'), min: t('Remt minder hard'), prijs: 200, mul: { boostDrain: 0.82, brake: 0.8 } },
   { id: 'slee2', cat: 'slee', naam: t('Brede latten'), plus: t('Meer grip in de bocht'), min: t('Trager op zwarte stukken'), prijs: 200, mul: { drift: 0.93, vBlack: 0.95 } },
@@ -50,7 +59,7 @@ export const ITEMS = [
   { id: 'pak0', cat: 'pak', naam: t('Donsjas'), info: t('Je eigen jas, in je eigen kleuren.'), prijs: 0 },
   { id: 'pak1', cat: 'pak', naam: t('Kerstman'), info: t('Ho-ho-ho! Muts, baard en rood pak. Alleen voor de looks.'), prijs: 0 },
 ];
-const BY = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+const BY = Object.fromEntries(ITEMS.map((i) => [i.id, i])), gratis = (i) => i.prijs === 0 && !i.baas;   // een baas-slee kost niets, maar je moet hem winnen
 export const item = (id) => BY[id];
 const FIRST = Object.fromEntries(CATS.map((c) => [c, ITEMS.find((i) => i.cat === c).id]));
 
@@ -60,8 +69,8 @@ export function cleanShop(s) {
   const o = emptyShop(); if (!s || typeof s !== 'object') return o;
   const n = (x) => (Number.isFinite(x) && x >= 0 ? Math.min(Math.floor(x), 9999999) : 0);
   o.p = n(s.p); o.t = Math.max(n(s.t), o.p);
-  o.k = Array.isArray(s.k) ? [...new Set(s.k.filter((id) => BY[id] && BY[id].prijs > 0))] : [];
-  for (const c of CATS) { const id = s.a && s.a[c]; if (BY[id] && BY[id].cat === c && (BY[id].prijs === 0 || o.k.includes(id))) o.a[c] = id; }
+  o.k = Array.isArray(s.k) ? [...new Set(s.k.filter((id) => BY[id] && !gratis(BY[id])))] : [];
+  for (const c of CATS) { const id = s.a && s.a[c]; if (BY[id] && BY[id].cat === c && (gratis(BY[id]) || o.k.includes(id))) o.a[c] = id; }
   return o;
 }
 // welke van twee kopieën (toestel en account) is de nieuwste: wie het meest verdiende, daarna wie het meest kocht
@@ -72,8 +81,9 @@ export function samenShop(a, b) {
   const w = newest(a, b), extra = (w === a ? b : a).k.filter((id) => !w.k.includes(id)); if (!extra.length) return w;
   return { ...w, k: [...w.k, ...extra], p: Math.max(0, w.p - extra.reduce((s, id) => s + ((BY[id] && BY[id].prijs) || 0), 0)) };
 }
-export const owns = (s, id) => BY[id].prijs === 0 || s.k.includes(id);
-export function buy(s, id) { const it = BY[id]; if (!it || owns(s, id) || s.p < it.prijs) return false; s.p -= it.prijs; s.k.push(id); s.a[it.cat] = id; return true; }
+export const owns = (s, id) => gratis(BY[id]) || s.k.includes(id);
+export const win = (s, id) => { if (!BY[id] || owns(s, id)) return false; s.k.push(id); return true; };   // een slee die je van een baas wint
+export function buy(s, id) { const it = BY[id]; if (!it || it.baas || owns(s, id) || s.p < it.prijs) return false; s.p -= it.prijs; s.k.push(id); s.a[it.cat] = id; return true; }
 export function wear(s, id) { const it = BY[id]; if (!it || !owns(s, id)) return false; s.a[it.cat] = id; return true; }
 
 // Wat je draagt, samengeteld tot één set vermenigvuldigers.

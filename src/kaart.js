@@ -9,24 +9,25 @@ export function createKaart({ $, data, nu, start, daag, rank, ster, ico }) {
   function teken() {
     l = data(); const hier = nu();
     rol.innerHTML = [...l].reverse().map((b) => {
-      const n = b.pistes.length, h = n * STAP + 12, y = (i) => h - 9.5 - i * STAP, pt = (i) => [X[i % X.length], y(i)];
-      let pad = `M50 ${h}`; for (let i = 0; i < n; i++) { const [x, yy] = pt(i), [, vy] = i ? pt(i - 1) : [50, h]; pad += `C${i ? pt(i - 1)[0] : 50} ${(vy - STAP * 0.55).toFixed(1)} ${x} ${(yy + STAP * 0.55).toFixed(1)} ${x} ${yy.toFixed(1)}`; } pad += `C${pt(n - 1)[0]} ${(y(n - 1) - 5).toFixed(1)} 50 5 50 0`;
+      const n = b.pistes.length, B = b.baas, h = n * STAP + (B ? 26 : 12), y = (i) => h - 9.5 - i * STAP, pt = (i) => [X[i % X.length], y(i)], top = 13.5;   // bovenaan de berg staat de baas
+      let pad = `M50 ${h}`; for (let i = 0; i < n; i++) { const [x, yy] = pt(i), [, vy] = i ? pt(i - 1) : [50, h]; pad += `C${i ? pt(i - 1)[0] : 50} ${(vy - STAP * 0.55).toFixed(1)} ${x} ${(yy + STAP * 0.55).toFixed(1)} ${x} ${yy.toFixed(1)}`; } pad += B ? `C${pt(n - 1)[0]} ${(y(n - 1) - 5).toFixed(1)} 50 ${top + 7} 50 ${top}V0` : `C${pt(n - 1)[0]} ${(y(n - 1) - 5).toFixed(1)} 50 5 50 0`;
       return `<section class="kW${b.open ? '' : ' dicht'}" data-w="${b.id}" style="--k:${b.kleur};height:${h}em"><div class="kF" style="--f:url(${b.beeld})"></div><svg class="kPad" viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${pad}"/><path d="${pad}" class="s"/></svg>
         ${(b.dieren || []).map((u, i) => { const k = Math.floor((i + 0.5) * n / b.dieren.length), x = pt(k)[0]; return `<img class="kD" src="${u}" alt="" loading="lazy" style="left:${x > 50 ? 6 + i % 2 * 8 : 74 + i % 2 * 8}%;top:${(y(k) - (k === n - 1 ? -1 : 3)).toFixed(1)}em">`; }).join('')}
         ${b.pistes.map((p, i) => `<button class="kP${p.los ? '' : ' dicht'}${p.id === hier ? ' nu' : ''}" data-p="${p.id}" aria-label="${p.naam}" style="left:${X[i % X.length]}%;top:${y(i).toFixed(1)}em"><span style="background-image:url(${p.beeld})">${p.los ? '' : SLOT}</span>${p.los ? `<em>${p.sterren.map(ster).join('')}</em>` : ''}${p.nieuw ? `<i>${t('NIEUW')}</i>` : ''}</button>`).join('')}
+        ${B ? `<button class="kP baas${B.los ? '' : ' dicht'}${B.n ? ' klaar' : ''}${B.id === hier ? ' nu' : ''}" data-p="${B.id}" aria-label="${B.naam}" style="left:50%;top:${top}em"><span style="background-image:url(${B.beeld})">${B.los ? '' : SLOT}</span><i>${B.n ? '✓' : t('BAAS')}</i></button>` : ''}
         <h4 class="doek">${b.naam}</h4>${b.open ? '' : `<p>${b.zin}</p>`}</section>`;
     }).join('');
   }
   function kaartje(id) {
-    kies = id; let p = null, b = null; for (const x of l) for (const q of x.pistes) if (q.id === id) { p = q; b = x; }
+    kies = id; let p = null, b = null; for (const x of l) for (const q of x.baas ? [...x.pistes, x.baas] : x.pistes) if (q.id === id) { p = q; b = x; }
     $('kKies').classList.toggle('hide', !p); for (const e of rol.querySelectorAll('.kP')) e.classList.toggle('kies', e.dataset.p === id); if (!p) return;
     $('kKies').style.setProperty('--f', `url(${p.beeld})`); $('kKies').classList.toggle('dicht', !p.los);
-    $('kNaam').textContent = p.naam; $('kInfo').innerHTML = p.los ? `${p.sterren.map(ster).join('')}${p.tijd ? `<b>${p.tijd}</b>` : ''}${p.geheim ? `<b class="gv">${t('geheime weg')} ✓</b>` : ''}` : `<b>${p.zin || b.zin || ''}</b>`;
+    $('kNaam').textContent = p.naam; $('kInfo').innerHTML = p.los ? `${p.harten ? `<span class="mHart">${p.harten}</span>` : ''}${p.sterren.map(ster).join('')}${p.tijd ? `<b>${p.tijd}</b>` : ''}${p.geheim ? `<b class="gv">${t('geheime weg')} ✓</b>` : ''}` : `<b>${p.zin || b.zin || ''}</b>`;
     $('kGo').innerHTML = p.los ? 'START' : SLOT; $('kGo').disabled = !p.los; $('kDaag').classList.toggle('hide', !p.los); $('kBord').classList.toggle('hide', !p.los);
   }
   rol.addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) kaartje(b.dataset.p); });
   $('kDaag').innerHTML = ico.deel; $('kBord').innerHTML = ico.podium;
   $('kGo').addEventListener('click', () => { dicht(); start(kies); }); $('kDaag').addEventListener('click', () => daag(kies, $('kDaag'))); $('kBord').addEventListener('click', () => rank(kies));
   const dicht = () => scherm.classList.add('hide'); $('kaartOk').addEventListener('click', dicht);
-  return { open() { teken(); scherm.classList.remove('hide'); const id = nu(), e = rol.querySelector(`[data-p="${id}"]`) || rol.querySelector('.kP'); kaartje(e.dataset.p); rol.scrollTop = e.closest('section').offsetTop + e.offsetTop - rol.clientHeight * 0.5; }, dicht, teken };
+  return { open(wie) { teken(); scherm.classList.remove('hide'); const id = wie || nu(), e = rol.querySelector(`[data-p="${id}"]`) || rol.querySelector('.kP'); kaartje(e.dataset.p); rol.scrollTop = e.closest('section').offsetTop + e.offsetTop - rol.clientHeight * 0.5; }, dicht, teken };
 }

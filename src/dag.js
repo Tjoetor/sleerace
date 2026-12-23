@@ -5,7 +5,7 @@
 // Elk onderdeel heeft zijn eigen schakelaar.
 import { t } from './i18n.js';
 import { dagVan, dagNr } from './virtueel.js';
-import { BERGEN, isOpen } from './beker.js';
+import { BERGEN, isOpen, baasOpen } from './beker.js';
 import { totalStars } from './doelen.js';
 export const AAN = { rad: true, dagpiste: true, opdrachten: true, stickers: true, kaart: true };
 
@@ -90,6 +90,7 @@ export const POOL = [
   ['record', 'Verbeter je eigen tijd', 1, 70, null, (c) => (c.record ? 1 : 0)],
   ['dagp', 'Rij de piste van de dag', 1, 60, null, (c) => (c.dag ? 1 : 0)],
   ['berg', 'Rij {0} races op de {1}', 2, 60, null, (c, q) => (c.berg === q.w ? 1 : 0)],
+  ['baas', 'Versla een baas', 1, 90, null, (c) => (c.baas && c.place === 1 ? 1 : 0)],
   ['daag', 'Daag een vriend uit', 1, 120, ['daag']],
   ['duel', 'Rij tegen de rit van een vriend', 1, 120, null, (c) => (c.duel ? 1 : 0)],
 ];
@@ -101,7 +102,7 @@ export function opdrachten(d = dagVan(), rnd = Math.random) {
   if (o.d === d) return o.q;
   const weg = o.q.filter((x) => x.op); o.q = o.q.filter((x) => !x.op); o.d = d;
   while (o.q.length < 3) {
-    const kan = POOL.filter(([id]) => !o.q.some((x) => x.id === id) && !weg.some((x) => x.id === id) && !(VRIEND.includes(id) && o.q.some((x) => VRIEND.includes(x.id))));
+    const kan = POOL.filter(([id]) => !o.q.some((x) => x.id === id) && !weg.some((x) => x.id === id) && (id !== 'baas' || BERGEN.some(baasOpen)) && !(VRIEND.includes(id) && o.q.some((x) => VRIEND.includes(x.id))));
     const vriend = !o.q.some((x) => VRIEND.includes(x.id)) && o.q.length === 2 && rnd() < 0.6, l = vriend ? kan.filter(([id]) => VRIEND.includes(id)) : kan.filter(([id]) => !VRIEND.includes(id));
     const p = l.length ? l[Math.floor(rnd() * l.length)] : kan[0], q = { id: p[0], n: 0 }; if (p[0] === 'berg') { const ster = totalStars(), l2 = BERGEN.filter((b) => isOpen(b.id, ster)); q.w = l2[Math.floor(rnd() * l2.length)].id; }   // alleen een berg waar je al mag rijden
     o.q.push(q);

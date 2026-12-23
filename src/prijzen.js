@@ -23,10 +23,14 @@ export const PRIJZEN = [
   ['beker', 'Bekerwinnaar', 'Win een beker in het kampioenschap.'],
   ['reiziger', 'Wereldreiziger', 'Finish in Lapland, Japan en op de Vulkaan.', 'werelden', 3],
   ['kenner', 'Pistekenner', 'Finish op elke piste.', 'pistes', 0],
+  ['baas', 'Baas over de baas', 'Versla een baas.', 'bazen', 1],
+  ['bazen4', 'Bazenschrik', 'Versla vier bazen.', 'bazen', 4],
+  ['bazen8', 'Koning van de bergen', 'Versla acht bazen.', 'bazen', 8],
 ];
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o === 'object') return { won: o.won && typeof o.won === 'object' ? o.won : {}, n: o.n && typeof o.n === 'object' ? o.n : {}, p: Array.isArray(o.p) ? o.p : [] }; } catch (e) { /* kapot */ } return { won: {}, n: {}, p: [] }; };
 const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* geen opslag */ } };
-const count = (o, k, ids) => (k === 'werelden' ? WERELDEN.filter((w) => o.p.includes(w)).length : k === 'pistes' ? o.p.filter((p) => ids.includes(p)).length : o.n[k] || 0);
+const bazen = () => { try { return Object.values(JSON.parse(localStorage.getItem('sleerace.bazen')) || {}).filter((n) => n > 0).length; } catch (e) { return 0; } };   // hoeveel verschillende bazen je al versloeg (beker.js)
+const count = (o, k, ids) => (k === 'bazen' ? bazen() : k === 'werelden' ? WERELDEN.filter((w) => o.p.includes(w)).length : k === 'pistes' ? o.p.filter((p) => ids.includes(p)).length : o.n[k] || 0);
 
 // raceIds: alle racepistes (voor Pistekenner). Tijdens een race: ev(naam) bij elke gebeurtenis van de speler; aan de finish: einde(ctx).
 export function createPrijzen(raceIds) {
@@ -53,6 +57,8 @@ export function createPrijzen(raceIds) {
       }
       save(o); return fresh;
     },
+    // na een gevecht met een baas: welke bazenprijzen komen erbij
+    bazen() { const o = load(), fresh = []; for (const [id, naam, , k, g] of PRIJZEN) if (k === 'bazen' && !o.won[id] && bazen() >= g) { o.won[id] = Date.now(); fresh.push(t(naam)); } if (fresh.length) save(o); return fresh; },
     // één prijs los geven (de beker: pas bekend na de laatste race van het kampioenschap)
     geef(id) { const o = load(), pr = PRIJZEN.find((x) => x[0] === id); if (!pr || o.won[id]) return null; o.won[id] = Date.now(); save(o); return t(pr[1]); },
     aantal: () => { const o = load(); return PRIJZEN.filter(([id]) => o.won[id]).length; },

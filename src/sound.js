@@ -44,6 +44,7 @@ const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, bu
 
 import { createMusic } from './music.js';
 import { toeters } from './toeters.js';
+import { baasStemmen } from './baasstem.js';
 
 const KEY = 'sleerace.geluid';
 
@@ -242,6 +243,7 @@ export function buildSounds(ctx, out) {
   SHOTS['pb:motor'] = (t) => { tone(t, 'sawtooth', 62, 118, 0.9, 0.06, 0.08); tone(t, 'square', 31, 59, 0.9, 0.04, 0.08); burst(t, 'lowpass', 300, 700, 0.9, 0.06, 0.7, 0.08); };
   VOICES.ko = VOICES.wraak = VOICES.raak; VOICES.ko3 = VOICES.kortOk = VOICES.boost; VOICES.railtop = VOICES.trickland; VOICES.rakel2 = VOICES.jump; VOICES.pad = VOICES.boost; VOICES.rocket = VOICES.boost; VOICES.cannon = VOICES.jump; VOICES['use:thermos'] = VOICES.boost; VOICES['use:ster'] = VOICES.trickland;
   { const q = toeters({ tone, burst, notes, syl }); for (const n in q) SHOTS['toet:' + n] = q[n]; }   // de toeters van de gekke sleeën (toeters.js)
+  { const q = baasStemmen({ tone, burst, notes, syl }); for (const n in q) SHOTS['baas:' + n] = q[n]; }   // de bazen (baasstem.js)
   for (const n in VOICES) SHOTS['stem:' + n] = (t) => VOICES[n](t);   // zo rekent test/geluid.mjs ook elk stemmetje na
   return { SHOTS, noiseBuf };
 }
@@ -318,7 +320,7 @@ export function createSound() {
 
   // een stemmetje bij de gebeurtenis, maar nooit twee door elkaar; boosts zijn vaak, dus daar hoogstens om de 2,5 s een "whoe-hoew"
   let talkUntil = 0; const lastVoice = {};
-  const BIG = { ko: 1, wraak: 1, crash: 1, fall: 1, ravine: 1, buried: 1, pushed: 1, hit: 1, finish: 1 };   // deze mogen een ander stemmetje onderbreken
+  const BIG = { 'baas:ko': 1, 'baas:au': 1, 'baas:win': 1, 'baas:intro': 1, ko: 1, wraak: 1, crash: 1, fall: 1, ravine: 1, buried: 1, pushed: 1, hit: 1, finish: 1 };   // deze mogen een ander stemmetje onderbreken
   const GAP = { boost: 2.5, pad: 2.5, rocket: 2.5, jump: 1.5, item: 2, snow: 3, raak: 1 };
   // Met het kerstmanpak aan zegt je slee op vier momenten "Ho-ho-ho" in plaats van het kinderstemmetje (de rest blijft het kind).
   let santa = false, winning = () => false;

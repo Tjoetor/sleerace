@@ -1,5 +1,5 @@
 // De schermen van 22 dec: past alles op het scherm, werkt elke knop, en wisselt het spel van piste en van manier van spelen zonder de pagina te herladen?
-//   node build3d.mjs && node test/menu.mjs [breed hoog deel]        deel 1 = race en beker, deel 2 = vrij, feest en samen, leeg = alles. bv. 430 932 (iPhone), 375 667 (kleine iPhone), 852 393 (liggend), 1180 820 en 820 1180 (iPad)
+//   node build3d.mjs && node test/menu.mjs [breed hoog deel]        deel 1 = race en beker, deel 2 = vrij, feest en samen, deel 3 = de bazen, leeg = 1 en 2. bv. 430 932 (iPhone), 375 667 (kleine iPhone), 852 393 (liggend), 1180 820 en 820 1180 (iPad)
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -29,7 +29,7 @@ const past = async (naam, sel) => { await p.waitForTimeout(sel === '#endScr' ? 1
   const top = document.querySelector('#mKop h1'), log = document.querySelector('.mTop .logo'); if (sel === '#startScr' && top && log) { const a = top.getBoundingClientRect(), d = log.getBoundingClientRect(); if (Math.min(a.right, d.right) - Math.max(a.left, d.left) > 0 && Math.min(a.bottom, d.bottom) - Math.max(a.top, d.top) > 8) uit.push('titel over het logo'); }
   return uit; }, sel); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/${bw}-${naam.replace(/ /g, '-')}.png` }); ok(!r.length, `${naam} past ${[...new Set(r)].slice(0, 6).join('; ')}`); };
 const finish = async () => { await wacht(() => window.__game.state !== 'menu' && !window.__game.bouwt); await p.evaluate(() => { const g = window.__game; g.setAuto(true, true); for (let i = 0; i < 160; i++) g.tick(1 / 30); g.player.s = g.W.sFinish - 5; g.player.path = 0; g.player.d = 0; g.player.h = 0; for (let i = 0; i < 700 && document.getElementById('endScr').classList.contains('hide'); i++) g.tick(1 / 30); }); };
-if (deel !== '2') {
+if (deel !== '2' && deel !== '3') {
 await past('RACE', '#startScr');
 await p.click('#mL'); await past('ranking', '#rankPop'); await p.click('#rankOk');
 await p.click('#mR'); await past('prijzen', '#prijsPop'); await p.click('#prijsOk');
@@ -43,7 +43,7 @@ ok(await wacht(() => window.__game.PISTE === 'flachau' && window.__game.state !=
 await p.evaluate(() => window.__game.naarMenu('race')); ok(await p.evaluate(() => window.__game.state === 'menu'), 'terug naar het startscherm');
 await p.click('#go'); await wacht(() => window.__game.state !== 'menu'); ok(await p.evaluate(() => !document.getElementById('progRv') && !/rivaal/i.test(document.body.innerText)), 'geen computerspeler met een naam in een gewone race'); await finish(); await past('uitslag race', '#endScr'); ok(!/rivaal|Yeti|Husky|Zigzag/i.test(await p.innerText('#endScr')), 'ook niet in de uitslag'); await p.click(await p.evaluate(() => (document.getElementById('again').offsetWidth ? '#again' : '#againR'))); ok(await wacht(() => window.__game.state !== 'end' && window.__game.state !== 'menu', null, 5000), 'OPNIEUW: meteen weer aan de start');
 }
-if (deel !== '1') {
+if (deel !== '1' && deel !== '3') {
 await p.evaluate(() => window.__game.naarMenu('vrij')); await past('VRIJ', '#startScr'); ok(await wacht(() => window.__game.PISTE === 'vrij' && !window.__game.bouwt), 'vrij: de vrije berg staat klaar');
 await p.click('#mL'); await past('spoor', '#spoorPop'); await p.click('#spoorOk'); await p.click('#go'); await finish(); await past('uitslag vrij', '#endScr'); await p.click('#menu');
 await p.click('#mModi [data-m=feest]'); await past('FEEST', '#startScr'); await wacht(() => !window.__game.bouwt && window.__game.W.arena);
@@ -51,6 +51,24 @@ await p.click('#mModi [data-m=samen]'); await past('SAMEN', '#startScr'); ok(awa
 await p.click('#shDaag'); await past('daag uit', '#daagPop'); await p.click('#daagOk'); await p.click('#shKamer'); await past('kamers', '#roomPop'); await p.click('#roomClose');
 await p.click('#shPlak'); ok(await wacht(() => !document.getElementById('typ').classList.contains('hide')), 'plak een link: zelf plakken als de browser het klembord niet geeft'); await past('plakvenster', '#typ'); await p.click('#typX');
 await p.click('#mModi [data-m=race]'); await p.evaluate(() => { document.querySelector('#mStrook [data-i="2"]').click(); }); ok(await wacht(() => window.__game.keuze.race === 'flachau'), 'een beeldje in de strook kiest die piste');
+}
+// de bazen (23 dec): vier pistes gereden = de baas daagt je uit, verliezen, winnen, zijn slee aantrekken
+if (deel === '3') {
+const lees = (k) => p.evaluate((k) => JSON.parse(localStorage.getItem('sleerace.' + k) || '{}'), k), heeft = (id, kl) => p.evaluate(([id, kl]) => document.getElementById(id).classList.contains(kl), [id, kl]);
+// een echte rit (geen automaat aan de finish, die verdient niets): hoe = 'win' schiet het laatste hartje eraf, 'verlies' laat de baas eerst binnen
+const echt = async (hoe) => { await wacht(() => window.__game.state !== 'menu' && !window.__game.bouwt); await p.evaluate((hoe) => { const g = window.__game, pl = g.player, B = g.R.baas, tik = (n) => { for (let i = 0; i < n; i++) g.tick(1 / 30); }; g.setAuto(true, true); tik(160);
+  if (hoe === 'win') { Object.assign(B, { hart: 1, onk: 0, nodig: 0, truc: null, wacht: 99, pantserT: 0 }); B.spul.length = 0; for (let i = 0; i < 90 && !B.ko; i++) { if (i % 15 === 0) { B.r.s = pl.s + 10; B.r.d = pl.d; B.r.path = pl.path; g.R.balls.push({ s: pl.s + 3, d: pl.d, v: pl.v + 28, owner: pl.id, path: pl.path, t: 0, h: 1 }); } g.tick(1 / 60); } tik(60); }
+  if (hoe === 'verlies') { B.r.s = g.W.sFinish - 6; B.r.path = 0; tik(20); }
+  Object.assign(pl, { s: g.W.sFinish - 5, path: 0, d: 0, h: 0 }); g.setAuto(false); for (let i = 0; i < 700 && document.getElementById('endScr').classList.contains('hide'); i++) g.tick(1 / 30); }, hoe); };
+await p.evaluate(() => { localStorage.setItem('sleerace.gereden', '{"boost":1,"flachau":1,"bob":1}'); window.__game.keuze.race = 'bsneeuw'; window.__game.menu.teken(1); }); ok(await p.evaluate(() => document.getElementById('go').disabled), 'met drie pistes is de baas nog op slot'); await past('baas op slot', '#startScr');
+await p.evaluate(() => { window.__game.keuze.race = 'dorp'; window.__game.menu.teken(1); }); await wacht(() => window.__game.PISTE === 'dorp' && !window.__game.bouwt); await p.click('#go'); await echt(''); await past('de baas daagt uit', '#endScr'); ok(await heeft('nextP', 'baas'), 'vierde piste: de grote knop gaat naar de baas');
+await p.click('#nextP'); ok(await wacht(() => window.__game.PISTE === 'bsneeuw' && window.__game.state !== 'menu' && !window.__game.bouwt), 'die knop start het gevecht'); ok(await p.evaluate(() => window.__game.R.racers.length === 2 && document.getElementById('stage').classList.contains('baasG') && document.querySelectorAll('#bHart i').length === 3), 'één tegen één, met zijn hartjes in beeld');
+await echt('verlies'); await past('verloren van de baas', '#endScr'); ok((await lees('baasv')).sneeuw === 1 && !(await lees('bazen')).sneeuw, 'verloren telt als verloren'); ok(!(await heeft('again', 'hide')), 'OPNIEUW is de grote knop');
+await p.click('#again'); await wacht(() => window.__game.state === 'count' || window.__game.state === 'race'); ok(await p.evaluate(() => window.__game.R.baasVerloren === 1), 'het spel onthoudt hoe vaak je na elkaar verloor'); const voor = await p.evaluate(() => window.__game.shop.p);
+await echt('win'); await past('baas verslagen', '#endScr'); ok((await lees('bazen')).sneeuw === 1 && (await lees('baasv')).sneeuw === 0, 'gewonnen telt'); ok(await p.evaluate(() => window.__game.shop.k.includes('skislee')), 'zijn slee staat in de garage'); ok(!!(await lees('stickers')).bsneeuw, 'zijn sticker zit in het boek'); ok(await p.evaluate((v) => window.__game.shop.p >= v + 250, voor), 'minstens 250 munten erbij');
+await p.click('#nextP'); ok(await wacht(() => window.__game.PISTE !== 'bsneeuw' && window.__game.state !== 'menu' && !window.__game.bouwt), 'RIJ ERMEE start de volgende piste'); ok(await p.evaluate(() => window.__game.shop.a.vorm === 'skislee' && !document.getElementById('stage').classList.contains('baasG')), 'je zit op zijn slee, en de hartjes zijn weg');
+await p.evaluate(() => { window.__game.naarMenu('race'); window.__game.keuze.race = 'bsneeuw'; window.__game.menu.teken(1); }); await past('baas al verslagen', '#startScr'); await wacht(() => window.__game.PISTE === 'bsneeuw' && !window.__game.bouwt); await p.click('#go'); await echt('win'); await past('nog eens verslagen', '#endScr'); ok((await lees('bazen')).sneeuw === 2, 'nog een keer mag altijd');
+await p.click('#menu'); await p.click('#meChip'); await p.click('#mkMain [data-c=vorm]'); await p.evaluate(() => document.querySelector('.shCard[data-id=kruiwagen]').click()); await past('garage: slee van een baas', '#acct'); await p.click('#shKoop'); ok(await p.evaluate(() => !document.getElementById('kaart').classList.contains('hide') && document.getElementById('kNaam').textContent === 'De Boze Boer'), 'VERSLA DE BAAS opent de kaart bij die baas'); await past('kaart bij een baas', '#kKies'); await p.click('#kaartOk');
 }
 ok(await p.evaluate(() => window.zelfde === 1), 'de pagina is nooit herladen'); ok(!fouten.length, 'geen fouten op de pagina ' + fouten.join(' | '));
 await b.close(); srv.close(); console.log(fout ? fout + ' FOUT' : 'alles ok'); process.exit(fout ? 1 : 0);

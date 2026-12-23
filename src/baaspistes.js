@@ -3,7 +3,8 @@
 // een kombocht om op adem te komen (daar gooit hij niets). De binnenweg blijft: wie hem haalt, komt met een volle boost vlak achter de baas weer op de piste.
 // Een veld is de plek voor zijn truc, een ketting is de plek om hem te rammen.
 import { t } from './i18n.js';
-import { val, kuip, ketting, splits, start, bocht, rand, grote, veer, einde, kort, rij, recht, duinen } from './bouwstenen.js';
+import { val, kuip, ketting, splits, start, bocht, rand, grote, veer, einde, kort, rij, recht, duinen, wig } from './bouwstenen.js';
+const snel = () => kort({ mid: [...wig(-1), { len: 20, c: 'black', pads: [[4, 0]] }, ...wig(1)] });   // de binnenweg met een boostplaat in het midden: wie hem durft, haalt de baas in
 
 const s1 = (x) => Math.sign(x) || 1;
 // een veld: breed en rood, met een rij blokken en twee platen
@@ -27,7 +28,7 @@ export const baasPistes = () => {
         veld(130, 30),
         kuip({ len: 110, turn: -60, slope: 0.28, pads: [[40, -5], [84, -5]] }),
         terug(70),
-        ...splits({}, { c: { pads: [[30, 3]] } }),
+        ...splits({}, {}),
         ketting(110, 'red', 0.36, 3.2, { turn: -25, hw: 7.6 }),
         veld(150, 45, { items: [44, 120] }),
         rand({ gap: 12 }), val(100, 0.95),
@@ -37,7 +38,7 @@ export const baasPistes = () => {
         slot(130, 15),
         ...einde({ torii: [20] }),
       ],
-      short: kort(),
+      short: snel(),
     },
     // ------------------------------------------------------------------------------------------- Boerenberg: modder, melkbussen en rollend hooi
     bboer: {
@@ -62,7 +63,7 @@ export const baasPistes = () => {
         slot(130, 10),
         ...einde({ torii: [20] }),
       ],
-      short: kort(),
+      short: snel(),
     },
     // ------------------------------------------------------------------------------------------- Toverberg: het spookbos bij volle maan
     btover: {
@@ -77,7 +78,7 @@ export const baasPistes = () => {
         veld(140, 30, { items: [40, 112] }),
         kuip({ len: 110, turn: -65, slope: 0.28, pads: [[40, -5], [84, -5]] }),
         terug(80, { items: [30] }),
-        ...splits({}, { c: { pads: [[30, 3]] } }),
+        ...splits({}, {}),
         veld(130, 40),
         ketting(110, 'red', 0.36, 3.2, { turn: -30, hw: 7.6 }),
         grote(t('SPRING!')), val(110, 1.0),
@@ -87,7 +88,7 @@ export const baasPistes = () => {
         slot(130, -10),
         ...einde({}),
       ],
-      short: kort(),
+      short: snel(),
     },
     // ------------------------------------------------------------------------------------------- IJsberg: bevroren meren in de sneeuwstorm
     bijs: {
@@ -102,7 +103,7 @@ export const baasPistes = () => {
         grote(t('OVER DE SPLEET!'), { gap: 16 }), val(120, 1.05),
         kuip({ len: 120, turn: 60, slope: 0.28, pads: [[40, 5], [90, 5]] }),
         terug(80, { items: [30] }),
-        ...splits({}, { c: { pads: [[30, 3]] } }),
+        ...splits({}, {}),
         veld(150, -45, { zone: 'ijs', items: [44, 120] }),
         ketting(110, 'red', 0.38, 3.2, { turn: 30, hw: 7.6 }),
         rand({ gap: 14 }), val(100, 1.0),
@@ -112,7 +113,7 @@ export const baasPistes = () => {
         slot(140, 30),
         ...einde({ torii: [20] }),
       ],
-      short: kort(),
+      short: snel(),
     },
     // ------------------------------------------------------------------------------------------- Woestijn: duinen bij zonsondergang
     bwoestijn: {
@@ -128,7 +129,7 @@ export const baasPistes = () => {
         veld(130, -35),
         kuip({ len: 110, turn: 50, slope: 0.28, pads: [[40, 5], [84, 5]] }),
         terug(80, { items: [30] }),
-        ...splits({}, { c: { pads: [[30, 3]] } }),
+        ...splits({}, {}),
         veld(150, 45, { zone: 'zandstorm', items: [44, 120] }),
         grote(t('OVER HET ZAND!')), val(110, 1.0),
         bocht(-65, 100, { items: [80] }),
@@ -138,7 +139,7 @@ export const baasPistes = () => {
         slot(130, 25),
         ...einde({ torii: [20] }),
       ],
-      short: kort(),
+      short: snel(),
     },
     // ------------------------------------------------------------------------------------------- Zwarte Berg: de graat, met de afgrond ernaast
     bzwart: {
@@ -153,7 +154,7 @@ export const baasPistes = () => {
         grote(t('OVER DE KLOOF!'), { gap: 18 }), val(120, 1.05),
         bocht(-55, 100, { items: [80] }),
         terug(80),
-        ...splits({}, { c: { pads: [[30, 3]] } }),
+        ...splits({}, {}),
         veld(160, 35, { hw: 7, cliff: 'R', pads: [[104, -4]], items: [44, 130] }),
         ketting(110, 'red', 0.38, 3.2, { turn: -20 }),
         rand({ gap: 14 }), val(110, 1.0),
@@ -162,7 +163,7 @@ export const baasPistes = () => {
         slot(140, 10, { hw: 7 }),
         ...einde({}),
       ],
-      short: kort(),
+      short: snel(),
     },
     // ------------------------------------------------------------------------------------------- Kermis: door de botsautohal, bij nacht
     bkermis: {
@@ -177,7 +178,7 @@ export const baasPistes = () => {
         grote(t('HOOGGEËERD PUBLIEK!')), val(120, 1.0),
         ketting(110, 'red', 0.36, 3.2, { hw: 7.6, turn: -30 }),
         terug(80, { items: [30] }),
-        ...splits({}, { c: { pads: [[30, 3]] } }),
+        ...splits({}, {}),
         veld(150, -40, { items: [44, 120] }),
         kuip({ len: 120, turn: 65, slope: 0.28, pads: [[40, 5], [90, 5]] }),
         veld(140, -25),
@@ -187,7 +188,7 @@ export const baasPistes = () => {
         slot(140, 10),
         ...einde({ torii: [20] }),
       ],
-      short: kort(),
+      short: snel(),
     },
     // ------------------------------------------------------------------------------------------- Wereldberg: het dak van de wereld, bij zonsondergang
     bwereld: {
@@ -202,7 +203,7 @@ export const baasPistes = () => {
         grote(t('BOVEN DE WOLKEN!'), { gap: 18 }), val(130, 1.1),
         bocht(-60, 100, { items: [80] }),
         terug(80),
-        ...splits({}, { c: { pads: [[30, 3]] } }),
+        ...splits({}, {}),
         veld(150, 45, { items: [44, 120] }),
         ketting(110, 'red', 0.38, 3.2, { hw: 7.6, turn: -25 }),
         rand({ gap: 16 }), val(110, 1.0),
@@ -213,7 +214,7 @@ export const baasPistes = () => {
         slot(150, 15),
         ...einde({ torii: [20] }),
       ],
-      short: kort(),
+      short: snel(),
     },
   };
   for (const id in P) P[id].course = recht(P[id].course);

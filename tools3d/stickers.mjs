@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';
 const rq = createRequire(import.meta.url), { chromium } = rq('playwright'), wortel = new URL('..', import.meta.url).pathname;
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { DIEREN } = await import('../src/stickers.js'), namen = process.argv[2] ? process.argv[2].split(',') : Object.values(DIEREN).flat().map((x) => x[0]);
+const { DIEREN } = await import('../src/stickers.js'), namen = process.argv[2] ? process.argv[2].split(',') : Object.values(DIEREN).flat().map((x) => x[0]).filter((id) => !/^b(sneeuw|boer|tover|ijs|woestijn|zwart|kermis|wereld)$/.test(id));   // de bazen komen uit tools3d/bazen.mjs
 const js = rq('esbuild').buildSync({ stdin: { contents: `import * as THREE from 'three'; import { modellen } from './src/dieren3d.js';
 window.teken = (naam) => { const M = modellen(THREE), r = window.r || (window.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })); r.setSize(440, 440); r.setClearColor(0, 0); const sc = new THREE.Scene();
   sc.add(new THREE.HemisphereLight(0xffffff, 0xc8d0e0, 2.1)); const d = new THREE.DirectionalLight(0xfff0d8, 2.4); d.position.set(3, 5, 4); sc.add(d);
