@@ -31,8 +31,40 @@ export const SOORTEN9 = {
   bandiet: { r: 0.5, l: 0.5, h: 1.9, raak: 'licht', gedrag: 'steek', period: 8 },
   buit: { r: 0.95, l: 0.9, h: 2.4, raak: 'pluk', gedrag: 'staat' },                                              // een zak geld van de bank
   drasine: { r: 1.2, l: 1.3, h: 2.2, raak: 'zacht', gedrag: 'rol', v: 15, len: 120, zwaai: 0.6 },
+  // Walvis
+  meeuw: { r: 0.5, l: 0.5, h: 2.4, raak: 'licht', gedrag: 'waai', v: 7 },
+  kwal: { r: 0.9, l: 0.9, h: 2.0, raak: 'stuiter', gedrag: 'zweef', period: 4.6, zwaai: 1.4 },
+  goudvis: { r: 0.95, l: 0.9, h: 2.4, raak: 'pluk', gedrag: 'staat' },
+  vin: { r: 3, l: 1.1, h: 1.4, raak: 'zacht', gedrag: 'omval', lokaal: true, ver: 84, deel: 0.52, duur: 1.0 },          // de staart van een walvis klapt op de baan
+  walkind: { r: 1.4, l: 1.6, h: 1.8, raak: 'zwaar', gedrag: 'boog', period: 5.4, hoog: 6.5 },
+  krab: { r: 0.5, l: 0.45, h: 0.7, raak: 'licht', gedrag: 'steek', period: 7 },
+  // Arendsnest
+  geit: { r: 0.55, l: 0.6, h: 1.4, raak: 'zacht', gedrag: 'spring', period: 6 },
+  marmot: { r: 0.4, l: 0.4, h: 0.9, raak: 'licht', gedrag: 'steek', period: 6.5 },
+  kuiken: { r: 0.9, l: 0.9, h: 1.9, raak: 'blij', gedrag: 'staat' },
+  arendsei: { r: 0.95, l: 0.95, h: 2.4, raak: 'pluk', gedrag: 'staat' },
+  steenslag: { r: 0.8, l: 0.8, h: 1.4, raak: 'zacht', gedrag: 'val', period: 3.2 },
+  // Loch Ness
+  hooglander: { r: 1.1, l: 1.0, h: 1.9, raak: 'zwaar', gedrag: 'steek', period: 13 },
+  doedel: { r: 0.8, l: 0.8, h: 3, raak: 'nat', gedrag: 'straal', period: 3.4 },
+  paal: { r: 3, l: 0.55, h: 1.0, raak: 'zacht', gedrag: 'omval', lokaal: true, ver: 84, deel: 0.54, duur: 1.1 },          // paalwerpen: hij valt net voor jou
+  bootje: { r: 0.9, l: 1.6, h: 1.2, raak: 'zacht', gedrag: 'staat' },
+  haggis: { r: 0.38, l: 0.38, h: 0.7, raak: 'licht', gedrag: 'kudde', n: 8, v: 3.4, gat: 7, tussen: 1.4 },                // een bolletje met pootjes: dat bestaat echt niet
+  // Kikkermoeras
+  libel: { r: 0.7, l: 0.5, h: 2.6, raak: 'licht', gedrag: 'waai', v: 9 },
+  vleesplant: { r: 2.0, l: 1.2, h: 3, raak: 'zacht', gedrag: 'hap', period: 4.2 },
+  schildpad: { r: 1.0, l: 0.95, h: 1.1, raak: 'stuiter', gedrag: 'steek', period: 15 },
+  vuurvlieg: { r: 0.95, l: 0.9, h: 2.4, raak: 'pluk', gedrag: 'staat' },
+  kikkertje: { r: 0.38, l: 0.38, h: 0.7, raak: 'licht', gedrag: 'spring', period: 5 },
+  // Robotfabriek
+  pers: { r: 2.2, l: 1.5, h: 99, raak: 'zwaar', gedrag: 'hef', period: 4 },
+  robotarm: { r: 0.9, l: 0.8, h: 3, raak: 'stuiter', gedrag: 'slinger', period: 4.8, arm: 9, hoek: 0.8 },
+  doos: { r: 0.75, l: 0.75, h: 1.4, raak: 'zacht', gedrag: 'rol', n: 3, v: 12, len: 120, zwaai: 1.6 },
+  robotje: { r: 0.4, l: 0.4, h: 1.0, raak: 'licht', gedrag: 'kudde', n: 7, v: 2.8, gat: 7, tussen: 1.6 },
+  magneet: { r: 1.6, l: 1.6, h: 6, raak: 'hoos', gedrag: 'steek', period: 10 },                                               // tilt je op en laat je weer vallen
 };
 // [het vakje bovenaan, wat er staat als hij vertrekt, wat er staat als hij je heeft]
 export const JAGERS9 = {
   zwerm: ['ZWERM', 'DE BIJEN ZIJN BOOS!', 'GEPRIKT!'], ridderz: ['RIDDER', 'DE ZWARTE RIDDER!', 'VAN JE SLEE GESTOTEN!'], trein: ['TREIN', 'DE TREIN KOMT!', 'VAN HET SPOOR!'],
+  nessie: ['NESSIE', 'NESSIE WIL SPELEN!', 'NATGESPETTERD!'], krokodil: ['KROKODIL', 'EEN KROKODIL!', 'HAP!'], dozen: ['DOZEN', 'DE STAPEL VALT OM!', 'INGEPAKT!'],
 };

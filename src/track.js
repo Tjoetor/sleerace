@@ -17,7 +17,7 @@ import { dinoPistes } from './dinopistes.js';
 import { ruimtePistes } from './ruimtepistes.js';
 import { baasPistes } from './baaspistes.js';
 import { ronde1 } from './ronde1.js';
-import { ronde2 } from './ronde2.js';
+import { ronde2 } from './ronde2.js'; import { ronde2b } from './ronde2b.js';
 import { banden, arendRingen } from './kick9.js';
 
 export const DS = 2;          // afstand tussen samples (m)
@@ -1064,7 +1064,7 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
 });
-Object.assign(TRACKS, boerPistes(), woestijnPistes(), kermisPistes(), nieuwePistes(), dinoPistes(), ruimtePistes(), ronde1(), ronde2(), baasPistes());   // de werelden van 22 dec: elk in een eigen bestand; de baaspistes staan in geen enkele lijst (baas.js)
+Object.assign(TRACKS, boerPistes(), woestijnPistes(), kermisPistes(), nieuwePistes(), dinoPistes(), ruimtePistes(), ronde1(), ronde2(), ronde2b(), baasPistes());   // de werelden van 22 dec: elk in een eigen bestand; de baaspistes staan in geen enkele lijst (baas.js)
 export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !TRACKS[k].uit && !TRACKS[k].baas);   // een arena in aanbouw (bouw) of vervangen (uit) staat niet in het menu (wel met ?p=)
 
 const GRIJPT = new Set(['liaan', 'arend']);
