@@ -3,11 +3,8 @@
 import { vormhulp } from './vormhulp.js';
 
 export function stap5(THREE, M) {
-  const { lijm, zet, bol, doos, rol, kegel } = M, { twee, ring, slurf, plaat } = vormhulp(THREE, M), PI = Math.PI, wit = 0xffffff, zwart = 0x15161a;
-  const ei = (x, y, z, sx, sy, sz, n = 20, rz = 0) => zet(new THREE.SphereGeometry(1, n, Math.round(n * 0.7)), x, y, z, 0, 0, rz, sx, sy, sz);
-  const oog = (x, y, z, r, pk = zwart, boos = 0) => twee((s) => [[bol(r, x, y, s * z, 0.8, 1, 1, 12), wit], [bol(r * 0.55, x + r * 0.62, y - r * 0.05, s * (z + r * 0.12), 0.6, 1, 1, 10), pk], [bol(r * 0.2, x + r * 0.98, y + r * 0.2, s * (z + r * 0.02), 1, 1, 1, 6), wit], ...(boos ? [[zet(new THREE.CapsuleGeometry(r * 0.3, r * 1.7, 4, 7), x + r * 0.35, y + r * 0.95, s * z, PI / 2 + s * 0.55 * boos), boos > 1 ? 0x5a160c : 0x3a2a1a]] : [])]);
+  const { lijm, zet, bol, doos, rol, kegel } = M, { twee, ring, slurf, plaat, ei, oog, tanden } = vormhulp(THREE, M), PI = Math.PI, wit = 0xffffff, zwart = 0x15161a;
   const streep = (a, b, buik, y0, k = 5, f = 0) => (x, y, z) => (y < y0 ? buik : Math.sin(x * k + Math.abs(z) * 2 + f) > 0.55 && y > y0 + 0.12 ? b : a);
-  const tanden = (x0, x1, n, y, z0, z1, h, op) => twee((s) => Array.from({ length: n }, (_, i) => { const u = i / (n - 1); return [kegel(h * 0.32, h, x0 + (x1 - x0) * u, y, s * (z0 + (z1 - z0) * u), op ? 0 : PI, 0, 0, 5), 0xfffbea]; }));
 
   // de T-rex: 2,75 m hoog en 4,2 m lang. los = zonder poten (die staan stil als hij hapt, dieren.js 'hap')
   const REXK = [0xe0572a, 0x9a2c1c, 0xffe0a6], rexLijf = () => {

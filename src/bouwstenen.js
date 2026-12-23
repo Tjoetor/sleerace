@@ -77,10 +77,10 @@ export const kanonschot = (tekst, len = 170, ballen = [], x = {}, na = {}) => [
 ];
 // het spiegelpaleis: een rij van vijf spiegels waarvan er één ontbreekt. open = de vrije gang (0 links .. 4 rechts)
 export const spiegels = (o, open, n = 5, tussen = 3.1) => Array.from({ length: n }, (_, i) => i).filter((i) => ![].concat(open).includes(i)).map((i) => ['spiegel', o, { d: (i - (n - 1) / 2) * tussen }]);
-// turn: 'recht' = draai terug tot de baan weer recht naar beneden wijst
+// turn: 'recht' = draai terug tot de baan weer recht naar beneden wijst (een hele krul van 360 graden telt niet mee)
 export function recht(course) {
   let h = 0; if (!course.some((g) => g.turn === 'recht')) return course;
-  return course.map((g) => { if (g.turn !== 'recht') { h += g.turn || 0; return g; } const turn = -h; h = 0; return { bank: 0.42, ...g, turn, pads: g.pads || (Math.abs(turn) > 25 ? [[Math.round(g.len * 0.55), kant(turn) * 3.9]] : [[Math.round(g.len * 0.5), 0]]) }; });
+  return course.map((g) => { if (g.turn !== 'recht') { h += g.turn || 0; return g; } const turn = 180 - (((h + 180) % 360) + 360) % 360; h = 0; return { bank: 0.42, ...g, turn, pads: g.pads || (Math.abs(turn) > 25 ? [[Math.round(g.len * 0.55), kant(turn) * 3.9]] : [[Math.round(g.len * 0.5), 0]]) }; });
 }
 // een rij van iets over een stuk van de baan: rij('mais', 10, 60, 2.4, -2.5) = om de 2,4 m een pol op 2,5 m links van het midden
 export const rij = (soort, van, tot, om, d, x = {}) => { const uit = []; for (let o = van; o <= tot; o += om) uit.push([soort, o, { d, ...x }]); return uit; };
