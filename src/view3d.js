@@ -1608,10 +1608,16 @@ export function* bouwView(canvas, W, bezig = {}) {
     gearBuild(o);
   }
   // een kopie van je eigen sleeër (zelfde vormen en stoffen, niets nieuws in het geheugen) om op een ander podium te zetten: voor het dagelijkse rad (rad3d.js)
-  function mannetje() {
+  function mannetje(houding = 'S') {
     const o = [...riders.values()].find((x) => x.isPlayer); if (!o || MODEL.state !== 'klaar' || !o.pose) return null;
     const g = new THREE.Group(), neem = (c, naar) => { const n = c.isMesh ? new THREE.Mesh(c.geometry, c.material) : new THREE.Group(); if (c.matrixAutoUpdate) { n.position.copy(c.position); n.quaternion.copy(c.quaternion); n.scale.copy(c.scale); } else { n.matrixAutoUpdate = false; n.matrix.copy(c.matrix); } naar.add(n); for (const k of c.children) if (k.isMesh) neem(k, n); return n; };
-    for (const c of o.sled.children) if (c.isMesh && c.visible) neem(c, g); neem(o.pose.S, g); return g;
+    for (const c of o.sled.children) if (c.isMesh && c.visible) neem(c, g); neem(o.pose[houding] || o.pose.S, g); return g;
+  }
+  // een sleeër die nergens op de piste staat: eigen kleuren (look.js) en een eigen slee (vorm uit gear.js), voor de anderen op het podium (podiumscherm.js)
+  function figuur(look, vorm, houding = 'S') {
+    const set = MODEL.lo; if (MODEL.state !== 'klaar' || !set || !set.v2) return null; const g = new THREE.Group(), gek = gekkeVorm(vorm);
+    if (gek) g.add(new THREE.Mesh(gek, GEK.mat)); else for (const q of set.sled) g.add(new THREE.Mesh(q.g, woodMat({ lookObj: look }, q.m)));
+    g.add(new THREE.Mesh(set.pose[houding] || set.pose.S, kidLookMat(set, look))); return g;
   }
   function buildFallback(o) { // als de modellen niet laden: de blokfiguur van de grijze versie, zodat het spel speelbaar blijft
     if (o.baas) return;
@@ -2716,5 +2722,5 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   af();
   if (W.goud) goudVer({ THREE, scene });   // nevels, planeten en het land in de verte kleuren mee
-  return { weg, baas: baasV, exp: expV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { weg, baas: baasV, exp: expV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, figuur, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

@@ -10,7 +10,7 @@ import { TIJDEN, DUELS, voegSamen, verschil, duelsSamen } from './voegsamen.js';
 const API = new URLSearchParams(location.search).get('kontoapi') || 'https://sleddor.andy-636.workers.dev/api/acc/';
 const K = 'sleerace.konto', LATER = 'sleerace.kontoLater';
 // niet mee: dingen van dit toestel of dit moment (kamer, wie host, herladen), de kopjes-cache en spookritten (groot)
-const SKIP = /^sleerace\.(konto|kontoLater|kamer|host|herlaad|nav|meteen|gast|account|kistst|ploegin|wereld)$|^sleerace\.(kop|spook)\./;
+const SKIP = /^sleerace\.(konto|kontoLater|kamer|host|herlaad|nav|meteen|gast|account|kistst|ploegin|wereld|compb)$|^sleerace\.(kop|spook)\./;
 const synced = (k) => typeof k === 'string' && k.startsWith('sleerace.') && !SKIP.test(k);
 const LS = window.localStorage, P = Storage.prototype, rawSet = P.setItem, rawRemove = P.removeItem;
 const get = (k) => { try { return LS.getItem(k); } catch (e) { return null; } };

@@ -15,6 +15,11 @@ export function duelsSamen(a, b) {
   const m = new Map(); for (const d of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) { if (!d || !d.k) continue; const o = m.get(d.k); if (!o || (d.at || 0) > (o.at || 0)) m.set(d.k, d); }
   return [...m.values()].sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 20);
 }
+// de weekcompetitie (competitie.js): de nieuwste week met de meeste punten; je divisie komt van het toestel dat de laatste uitslag kreeg, en een uitslag krijg je maar één keer
+function weekStand(a, b) {
+  const l = (a.w || '') > (b.w || '') || (a.w === b.w && (a.n | 0) >= (b.n | 0)) ? a : b, q = l === a ? b : a, af = (a.af || '') > (b.af || '') ? a.af : b.af || '', v = (a.af || '') === (b.af || '') ? l : (a.af || '') > (b.af || '') ? a : b, w = v === l ? q : l;
+  return { ...l, af, d: v.d | 0, g: v.w === l.w ? v.g || (w.w === l.w && w.d === v.d ? w.g : 0) || 0 : 0, oud: [l.oud, q.oud].find((x) => x && x.w > af) || null, hoog: Math.max(a.hoog | 0, b.hoog | 0), win: Math.max(a.win | 0, b.win | 0) };
+}
 const WINST = {   // wat je verdiende gaat nooit verloren
   'sleerace.records2': perStuk(min), 'sleerace.bekers': perStuk(min), 'sleerace.gereden': perStuk(max), 'sleerace.coach': perStuk(max),
   'sleerace.kristal': perStuk((x, y) => x | y), 'sleerace.doelen': perStuk((x, y) => (Array.isArray(x) && Array.isArray(y) ? x.map((v, i) => v || y[i] || 0) : x)),
@@ -22,6 +27,9 @@ const WINST = {   // wat je verdiende gaat nooit verloren
   'sleerace.laatst': perStuk((x, y) => (x && y && typeof x === 'object' && typeof y === 'object' ? { w: Math.max(x.w | 0, y.w | 0), b: Math.min(x.b || 99, y.b || 99) } : max(x, y))), 'sleerace.geheim': perStuk(max), 'sleerace.boekprijs': perStuk(max),
   // het dagelijkse rad: wie het laatst draaide, heeft de juiste reeks (ook als het andere toestel daarna nog iets bewaarde); wat je ooit haalde, blijft
   'sleerace.rad': (a, b) => { const l = (a.d | 0) > (b.d | 0) || (a.d | 0) === (b.d | 0) && (a.r | 0) >= (b.r | 0) ? a : b, o = { ...l }; for (const k of ['b', 't', 'g']) o[k] = Math.max(a[k] | 0, b[k] | 0); return o; },
+  // de uitslag van de piste van gisteren: de nieuwste dag telt, en op welk toestel je ze ook zag: gezien is gezien
+  'sleerace.dagstand': (a, b) => ((a.d | 0) !== (b.d | 0) ? ((a.d | 0) > (b.d | 0) ? a : b) : { ...a, ...(a.op || b.op ? { op: 1 } : {}) }),
+  'sleerace.comp': weekStand,
   'sleerace.prijzen': (a, b) => ({ won: { ...(b.won || {}), ...(a.won || {}) }, n: perStuk(max)(a.n || {}, b.n || {}), p: uniek(a.p, b.p) }),
 };
 const GETAL = new Set(['sleerace.medaille', 'sleerace.trickrecord']);

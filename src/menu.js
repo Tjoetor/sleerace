@@ -72,9 +72,10 @@ rij.classList.toggle('hide', !pijl); if (pijl) strookTeken(d, ri);
   rij.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'), i = b ? +b.dataset.i : k; if (i === k) return; const ri = i > k ? 1 : -1; kies(mode, i); teken(ri); });
   const geveegd = () => { try { return !!localStorage.getItem('sleerace.geveegd'); } catch (e) { return true; } };
   // nog nooit geveegd: de volgende piste schuift even een stukje binnen en gaat weer weg
+  const bezet = () => stage.matches('.radAan, .kistAan, .podAan');   // het rad, de kist of het podium gebruikt het beeld: dan schuift er niets
   async function hint() {
-    if (el.classList.contains('hide') || sleep || vast() || n < 2) return; const hierK = k, d = data(mode), id = d.stuk((k + 1) % n).wereld[0]; await laad(id);
-    if (sleep || k !== hierK || el.classList.contains('hide')) return; hints++;
+    if (bezet()) { clearTimeout(hintT); hintT = setTimeout(hint, 5000); return; } if (el.classList.contains('hide') || sleep || vast() || n < 2) return; const hierK = k, d = data(mode), id = d.stuk((k + 1) % n).wereld[0]; await laad(id);
+    if (sleep || k !== hierK || el.classList.contains('hide') || bezet()) return; hints++;
     const hier = nu === null ? cv : lagen[0], buur = lagen[1]; vul(buur, id); buur.style.opacity = 1; buur.style.zIndex = 3; zetX(buur, 100); buur.getBoundingClientRect(); zetX(hier, -20, 480); zetX(buur, 80, 480);
     setTimeout(() => { if (!sleep && k === hierK && buur === lagen[1]) terug(1, 420); hintT = setTimeout(hint, 5000); }, 760);
   }

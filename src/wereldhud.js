@@ -27,7 +27,7 @@ export function createWereldHud(h) {
   function leeg() { nr++; cancelAnimationFrame(raf); pak = null; $('eTrap').classList.add('hide'); $('eWereld').classList.add('hide'); }
   // een rit is binnen: { munt, regel } = wat je ermee verdiende, en wat er groot bij je tijd staat
   function einde(id, tijd, beste) {
-    const l = tijden(id), q = h.baas(id); if (!l || !q) return { munt: 0, regel: '' };
+    const l = tijden(id), q = h.baas(id); if (!l || !q) return { munt: 0, treden: 0, regel: '' };
     const k = klim(id, Math.min(tijd, beste || tijd)), naar = plek(id, tijd), e = $('eTrap'), wie = nr, doel = k.nu < 4 ? k.nu + 1 : 0;
     e.innerHTML = `<u><i></i></u>${[1, 2, 3, 4].map((m) => `<span class="tM m${m}${m <= k.was ? ' ja' : ''}" style="left:${m * 25}%">${munt(m, q, m > k.nu)}</span>`).join('')}
       <span class="tIk"><img src="${esc(h.kop())}" alt=""></span><b class="tNog${naar > 0.5 ? ' links' : ''}">${doel ? t('nog {0}', sec(tijd - l[doel - 1])) : ''}</b>`;
@@ -40,7 +40,7 @@ export function createWereldHud(h) {
       if (u < 1) raf = requestAnimationFrame(stap); else { nog.classList.toggle('aan', !!doel); if (doel) M[doel - 1].classList.add('doel'); }
     };
     raf = requestAnimationFrame(stap);
-    return { munt: k.munt, regel: k.nu > k.was ? (k.nu === 4 ? t('SNELLER DAN {0}!', q.naam.toUpperCase()) : t(TREDE[k.nu - 1]) + '!') : '' };
+    return { munt: k.munt, treden: Math.max(0, k.nu - k.was), regel: k.nu > k.was ? (k.nu === 4 ? t('SNELLER DAN {0}!', q.naam.toUpperCase()) : t(TREDE[k.nu - 1]) + '!') : '' };
   }
   // je plaats in de wereld, zodra de server antwoordt. belofte -> { van, naar, n, boven }
   async function wereldRij(id, belofte) {
@@ -95,12 +95,14 @@ export function createWereldHud(h) {
       || `<p class="leeg">${t('Rij een race uit, dan zie je hier waar je staat in de wereld.')}</p>`);
     $('rankList').closest('.in').scrollTop = 0;
   }
-  const teken = () => { tab(); $('rankTitle').textContent = blad === 'piste' ? h.naam(piste) : t('MIJN PLAATSEN'); if (blad === 'piste') tekenPiste(); else tekenPlaatsen(); };
+  const teken = () => { tab(); $('rankTitle').textContent = blad === 'piste' ? h.naam(piste) : t(blad === 'comp' ? 'COMPETITIE' : 'MIJN PLAATSEN'); if (blad === 'piste') tekenPiste(); else if (blad === 'comp') tekenComp(); else tekenPlaatsen(); };
+  function tekenComp() { $('rankList').innerHTML = h.comp.blad(); const me = $('rankList').querySelector('.me'), vak = $('rankList').closest('.in'); vak.scrollTop = me && me.offsetTop + me.offsetHeight > vak.clientHeight ? me.offsetTop - vak.clientHeight / 2 : 0; }
+  const compVers = () => h.comp.ververs().then((ja) => { if (ja && blad === 'comp' && !$('rankPop').classList.contains('hide')) teken(); });
   async function open(id, b = 'piste') {
-    piste = id; blad = b; rijen = null; $('rankPop').classList.remove('hide'); teken(); if (b === 'piste') laad();
+    piste = id; blad = b; rijen = null; $('rankPop').classList.remove('hide'); teken(); if (b === 'piste') laad(); if (b === 'comp') compVers();
   }
   async function laad() { const id = piste, l = await W.bord(id, h.sleutel(id)); if (piste !== id) return; rijen = l || false; if (blad === 'piste' && !$('rankPop').classList.contains('hide')) teken(); }
-  $('rankPop').querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b || b.dataset.t === blad) return; blad = b.dataset.t; teken(); if (blad === 'piste' && !rijen) laad(); });
+  $('rankPop').querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b || b.dataset.t === blad) return; blad = b.dataset.t; teken(); if (blad === 'piste' && !rijen) laad(); if (blad === 'comp') compVers(); });
   $('rankOk').addEventListener('click', () => $('rankPop').classList.add('hide'));
   $('rankList').addEventListener('click', (e) => {
     if (e.target.closest('.dob')) { nieuweBijnaam(); snd.ev('radtik'); hap.ask('tik'); teken(); return; }

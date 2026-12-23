@@ -37,6 +37,7 @@ export function createWereld(o) {
   }
   // het hele bord, voor de lijst: altijd vers. null = geen verbinding
   async function bord(p, k) { if (!o.mag()) return null; try { const l = await vraag(`${o.api}${p}?k=${encodeURIComponent(k)}`); verwerk(p, k, l); return l; } catch (e) { return null; } }
+  const ruw = async (p, k) => { if (!o.mag()) return null; try { return await vraag(`${o.api}${p}?k=${encodeURIComponent(k)}`); } catch (e) { return null; } };   // een bord dat we niet volgen (de piste van gisteren)
   let bezig = false;
   // bij het openen en bij het terugkomen: een handvol borden nakijken, de langst vergeten eerst. ids = alle pistes. Geeft terug of er iets veranderde
   async function ronde(ids) {
@@ -46,7 +47,7 @@ export function createWereld(o) {
     bezig = false; zet(); return foto() !== was;
   }
   return {
-    stuur, haal, bord, ronde, verwerk,
+    stuur, haal, bord, ruw, ronde, verwerk,
     plaats: (p) => { const q = S.p[p]; return q && q.r ? { r: q.r, n: q.n, ms: q.ms, boven: q.boven, top: q.top, k: q.k } : null; },
     nieuws: () => S.nieuws.slice(), nieuwsOp: (p) => S.nieuws.find((x) => x.p === p) || null,
     vers: () => S.nieuws.filter((x) => !x.z), gezien() { for (const x of S.nieuws) x.z = 1; zet(); },   // elk nieuws komt één keer groot op het scherm; daarna blijft het in de lijst staan tot je hem terugpakte

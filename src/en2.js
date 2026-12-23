@@ -213,4 +213,9 @@ export const EN2 = {
   "NOG 1 PISTE": "1 MORE TRACK", "NOG {0} PISTES": "{0} MORE TRACKS", "TERUGGEPAKT!": "GOT IT BACK!", "Goudhamster": "Gold hamster", "Haal goud op tien pistes.": "Get gold on ten tracks.", "Sneller dan de baas": "Faster than the boss",
   "Rij op vijf pistes sneller dan de baas.": "Be faster than the boss on five tracks.", "Wereldrecord": "World record", "Word op een piste de snelste van de wereld.": "Become the fastest in the world on a track.", "Teruggepakt": "Got it back",
   "Pak je plaats terug van wie je voorbijging.": "Take your place back from whoever overtook you.",
+  // het podium en de weekcompetitie (23 dec)
+  "PISTE VAN GISTEREN": "YESTERDAY'S TRACK", "PISTE VAN {0}": "TRACK OF {0}", "ZONDAG": "SUNDAY", "MAANDAG": "MONDAY", "DINSDAG": "TUESDAY", "WOENSDAG": "WEDNESDAY", "DONDERDAG": "THURSDAY", "VRIJDAG": "FRIDAY", "ZATERDAG": "SATURDAY", "VAN {0}": "OF {0}", "JOUW PLAATS": "YOUR PLACE",
+  "DE PINGUÏNS": "THE PENGUINS", "DE ZEEHONDEN": "THE SEALS", "DE YAKS": "THE YAKS", "DE MAMMOETEN": "THE MAMMOTHS", "DE YETI'S": "THE YETIS", "COMPETITIE": "LEAGUE", "PLAATSEN": "PLACES", "NOG 1 DAG": "1 DAY LEFT", "NOG {0} DAGEN": "{0} DAYS LEFT", "LAATSTE DAG!": "LAST DAY!",
+  "TOP {0} GAAT OMHOOG": "TOP {0} MOVE UP", "DE LAATSTE {0} ZAKKEN": "BOTTOM {0} DROP", "Rij een race. Elke race geeft punten, en de top {0} gaat maandag omhoog.": "Ride a race. Every race gives points, and the top {0} move up on Monday.", "DE WEEK IS OM": "THE WEEK IS OVER", "{0} punten": "{0} points", "NAAR {0}!": "UP TO {0}!", "TERUG NAAR {0}": "BACK TO {0}", "JE BLIJFT BIJ {0}": "STAYING WITH {0}",
+  "Dagwinnaar": "Winner of the day", "Wees de snelste op de piste van de dag.": "Be the fastest on the track of the day.", "Kampioen van de week": "Champion of the week", "Word eerste in de weekcompetitie.": "Finish first in the weekly league.", "Bij de yeti's": "With the yetis", "Bereik de hoogste divisie.": "Reach the highest division.",
 };

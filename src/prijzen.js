@@ -39,6 +39,9 @@ export const PRIJZEN = [
   ['baastijd', 'Sneller dan de baas', 'Rij op vijf pistes sneller dan de baas.', 'medbaas', 5],
   ['record', 'Wereldrecord', 'Word op een piste de snelste van de wereld.'],
   ['terug', 'Teruggepakt', 'Pak je plaats terug van wie je voorbijging.'],
+  ['dagwin', 'Dagwinnaar', 'Wees de snelste op de piste van de dag.'],
+  ['week', 'Kampioen van de week', 'Word eerste in de weekcompetitie.'],
+  ['yeti', "Bij de yeti's", 'Bereik de hoogste divisie.'],
 ];
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o === 'object') return { won: o.won && typeof o.won === 'object' ? o.won : {}, n: o.n && typeof o.n === 'object' ? o.n : {}, p: Array.isArray(o.p) ? o.p : [] }; } catch (e) { /* kapot */ } return { won: {}, n: {}, p: [] }; };
 const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* geen opslag */ } };
