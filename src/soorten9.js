@@ -59,7 +59,7 @@ export const SOORTEN9 = {
   // Robotfabriek
   pers: { r: 2.2, l: 1.5, h: 99, raak: 'zwaar', gedrag: 'hef', period: 4 },
   robotarm: { r: 0.9, l: 0.8, h: 3, raak: 'stuiter', gedrag: 'slinger', period: 4.8, arm: 9, hoek: 0.8 },
-  doos: { r: 0.75, l: 0.75, h: 1.4, raak: 'zacht', gedrag: 'rol', n: 3, v: 12, len: 120, zwaai: 1.6 },
+  karton: { r: 0.75, l: 0.75, h: 1.4, raak: 'zacht', gedrag: 'rol', n: 3, v: 12, len: 120, zwaai: 1.6 },
   robotje: { r: 0.4, l: 0.4, h: 1.0, raak: 'licht', gedrag: 'kudde', n: 7, v: 2.8, gat: 7, tussen: 1.6 },
   magneet: { r: 1.6, l: 1.6, h: 6, raak: 'hoos', gedrag: 'steek', period: 10 },                                               // tilt je op en laat je weer vallen
 };

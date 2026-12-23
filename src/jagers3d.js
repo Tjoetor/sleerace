@@ -5,9 +5,10 @@ import { modellen } from './dieren3d.js';
 import { DUIK } from './soorten8.js';
 import { vormhulp } from './vormhulp.js';
 import { spoorOp, inTunnel } from './spoor.js';
+import { jager9 } from './jagers9.js';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, frac = (x) => x - Math.floor(x), gok = (i, k = 0) => frac(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453);
-export const EIGENJAGER = new Set(['breker', 'worm', 'golf', 'kudde', 'zwerm', 'trein']);
+export const EIGENJAGER = new Set(['breker', 'worm', 'golf', 'kudde', 'zwerm', 'trein', 'nessie', 'krokodil', 'dozen']);
 
 export function jagerBeeld({ THREE, W, scene, F, bankY, surface, glow }) {
   if (!EIGENJAGER.has(W.jager)) return null;
@@ -126,7 +127,7 @@ export function jagerBeeld({ THREE, W, scene, F, bankY, surface, glow }) {
     };
   }
 
-  return null;
+  naast.V = V; return jager9({ THREE, W, M, F, mat, inst, naast, stand, glow, scene, H: { get val() { return val; }, get kant() { return kant; } } });
 }
 
 // de locomotief van de Westerntrein, met een gezicht op zijn ketel en een koevanger als gebit. Kijkt naar +x, y = 0 op de rails

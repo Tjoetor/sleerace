@@ -174,7 +174,7 @@ export const ronde2b = () => {
         val(80, 0.96),
         bocht(-60, 100, { items: [80] }),
         // 1. Kies de juiste band: groen loopt mee, rood loopt achteruit
-        rood({ len: 164, turn: 20, slope: 0.32, hw: 8, band: [[14, 66, -4.2, 2.6, -1], [14, 66, 3.6, 2.6, 1], [88, 64, 4.2, 2.6, -1], [88, 64, -3.6, 2.6, 1]], dier: [['robotje', 82, { n: 5, phase: 0.6 }], ['doos', 90, { n: 2, len: 60, d: 4 }]], pads: [[50, 3.6], [120, -3.6]], items: [154], warn: [[2, 0, t('DE BAND LOOPT ACHTERUIT!')]] }),
+        rood({ len: 164, turn: 20, slope: 0.32, hw: 8, band: [[14, 66, -4.2, 2.6, -1], [14, 66, 3.6, 2.6, 1], [88, 64, 4.2, 2.6, -1], [88, 64, -3.6, 2.6, 1]], dier: [['robotje', 82, { n: 5, phase: 0.6 }], ['karton', 90, { n: 2, len: 60, d: 4 }]], pads: [[50, 3.6], [120, -3.6]], items: [154], warn: [[2, 0, t('DE BAND LOOPT ACHTERUIT!')]] }),
         rand(), val(100, 0.98),
         // 2. De persen
         rood({ len: 30, slope: 0.3, pads: [[14, 0]], warn: [[2, 0, t('DE PERSEN!')]] }),
@@ -186,7 +186,7 @@ export const ronde2b = () => {
         ...splits({}, { a: { hoop: [[24, 12, 0, 2.6]] }, c: { dier: [['robotje', 22, { n: 5, phase: 0.1 }]] } }),
         // 4. De stapel dozen valt om
         bang(rood({ len: 40, slope: 0.34, warn: [[2, 0, t('DE STAPEL WIEBELT!')]] })), bang(rand()), bang(val(110, 1.02)),
-        bang(rood({ len: 150, turn: -44, slope: 0.35, hw: 8, bank: 0.2, band: [[18, 54, 3.6, 2.6, -1], [18, 54, -3.6, 2.6, 1], [84, 54, -3.6, 2.6, -1], [84, 54, 3.6, 2.6, 1]], dier: [['doos', 20, { n: 2, len: 110, zwaai: 3 }]], pads: [[40, -3.6], [108, 3.6]], items: [138] })),
+        bang(rood({ len: 150, turn: -44, slope: 0.35, hw: 8, bank: 0.2, band: [[18, 54, 3.6, 2.6, -1], [18, 54, -3.6, 2.6, 1], [84, 54, -3.6, 2.6, -1], [84, 54, 3.6, 2.6, 1]], dier: [['karton', 20, { n: 2, len: 110, zwaai: 3 }]], pads: [[40, -3.6], [108, 3.6]], items: [138] })),
         bang(kuip({ len: 120, turn: 72, slope: 0.3, pads: [[40, 5], [86, 5]] })),
         // 5. De magneet tilt je op, en daarna de lasers
         rood({ len: 150, turn: -40, slope: 0.33, hw: 8.5, dier: [['magneet', 34, { phase: 0.1 }], ['laser', 74, { d: -4, phase: 0 }], ['laser', 74, { d: 4, phase: 0.5 }], ['laser', 100, { d: 0, phase: 0.25 }], ['magneet', 128, { phase: 0.6 }]], pads: [[50, 4.4], [88, -4.4]], items: [116], warn: [[2, 0, t('PAS OP DE MAGNEET!')]] }),
@@ -195,7 +195,7 @@ export const ronde2b = () => {
         ketting(110, 'red', 0.38, 3, { turn: -24 }),
         // 6. Klaar, en op transport
         grote(t('OP TRANSPORT!'), { gap: 26 }), val(150, 1.06),
-        rood({ len: 90, turn: 'recht', hw: 8, dier: [['doos', 10, { n: 2, len: 70, zwaai: 2 }], ['robotje', 56, { n: 5, phase: 0.7 }]], pads: [[18, 0], [78, -3]], items: [84] }),
+        rood({ len: 90, turn: 'recht', hw: 8, dier: [['karton', 10, { n: 2, len: 70, zwaai: 2 }], ['robotje', 56, { n: 5, phase: 0.7 }]], pads: [[18, 0], [78, -3]], items: [84] }),
         ...einde({ torii: [20] }),
       ],
       short: kort(),

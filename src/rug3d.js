@@ -5,10 +5,14 @@ import { vormhulp } from './vormhulp.js';
 import { baanhulp } from './baanhulp.js';
 import { grondbeeld, plaat } from './wereld-ronde1.js';
 import { balken, rook } from './wereld-ronde2.js';
+import { DIERHUID } from './rugdier3d.js';
 
 const PI = Math.PI, ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // de kleuren van een huid, voor de schans aan het einde: [lijf, rug, vlek, buik]
-export const RUGKL = { dek: [0xe5352b, 0xfff6ea, 0xe5352b, 0x8a1e1a], graat: [0xe8dcb8, 0xf8f0d8, 0xc8b48a, 0xdccaa0], trein: [0x2c3345, 0x8a5a34, 0xffc02e, 0x191e2b] };
+export const RUGKL = { dek: [0xe5352b, 0xfff6ea, 0xe5352b, 0x8a1e1a], graat: [0xe8dcb8, 0xf8f0d8, 0xc8b48a, 0xdccaa0], trein: [0x2c3345, 0x8a5a34, 0xffc02e, 0x191e2b], nessie: [0x2c9676, 0x5ad0a2, 0xb98af2, 0xf6e8a8], walvis: [0x2c68aa, 0x4a94d8, 0x8ccaf4, 0xf4fbff] };
+
+// huiden met een eigen rand (kam, zeepokken): daar tekent view3d.js geen leuning
+export const EIGENRAND = new Set(['nessie', 'walvis']);
 
 export function rugBeeld({ THREE, W, scene, F, bankY, surface }) {
   if (!HUIDEN[W.rugS]) return null;
@@ -16,17 +20,17 @@ export function rugBeeld({ THREE, W, scene, F, bankY, surface }) {
   const vk = new THREE.MeshLambertMaterial({ vertexColors: true }), D = { THREE, W, scene, F, bankY, doek };
   // een lijf dat de baan volgt: sn(s) geeft een doorsnede als [[links/rechts, hoogte, kleur], ...]; na `uit` loopt het recht door in de lucht (een boeg die uitsteekt)
   const romp = (van, tot, stap, sn, mat = vk, uit = 1e9) => {
-    const N = Math.max(2, Math.round((tot - van) / stap)), pos = [], col = [], idx = []; let n = 0;
-    for (let i = 0; i <= N; i++) { const s = van + (tot - van) * i / N, o = Math.max(0, s - uit), l = sn(s); n = l.length; P.at(Math.min(s, uit), F); const c = Math.cos(F.th), q = Math.sin(F.th); for (const [x, y, k] of l) { pos.push(F.x + c * x + q * o, F.y + y, F.z + q * x - c * o); K.setHex(k); col.push(K.r, K.g, K.b); } }
+    const N = Math.max(2, Math.round((tot - van) / stap)), pos = [], col = [], idx = [], uv = []; let n = 0;
+    for (let i = 0; i <= N; i++) { const s = van + (tot - van) * i / N, o = Math.max(0, s - uit), l = sn(s); n = l.length; P.at(Math.min(s, uit), F); const c = Math.cos(F.th), q = Math.sin(F.th); let u = 0, vx = 0, vy = 0; l.forEach(([x, y, k], j) => { if (j) u += Math.hypot(x - vx, y - vy); vx = x; vy = y; pos.push(F.x + c * x + q * o, F.y + y, F.z + q * x - c * o); uv.push(u / 8, s / 8); K.setHex(k); col.push(K.r, K.g, K.b); }); }
     for (let i = 0; i < N; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, c = a + n; idx.push(a, c, a + 1, a + 1, c, c + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
   };
   // iets op de rug zetten, mee met de helling; geo of een lijst van modellen()
   const op = (o, s, d = 0, h = 0, { draai = 0, sc = 1, mat = vk, vlak = false } = {}) => { const m = new THREE.Mesh(Array.isArray(o) ? M.lijm(o) : o, mat); m.castShadow = m.receiveShadow = true; m.position.copy(H.zet(s, d, h)); m.rotation.order = 'YXZ'; m.rotation.set(vlak ? 0 : -Math.atan(F.sl), -F.th + draai, 0); m.scale.setScalar(sc); scene.add(m); return m; };
   // veel dezelfde dingen: lijst = [s, d, h, schaal | [x, y, z], kantel links/rechts, draai]
   const veel = (geo, lijst, mat = vk) => { if (!lijst.length) return null; const im = H.inst(geo, mat, lijst.length); lijst.forEach(([s, d, h, sc = 1, rz = 0, ry = 0], i) => { const p = H.zet(s, d, h); E.set(-Math.atan(F.sl), -F.th + ry, rz); Q.setFromEuler(E); im.setMatrixAt(i, X.compose(p, Q, Array.isArray(sc) ? S.set(...sc) : S.setScalar(sc))); }); return im; };
-  const beesten = []; for (const z of W.rug) { const b = beesten[beesten.length - 1]; if (b && Math.abs(b.s1 - z.s0) < 1) { b.s1 = z.s1; b[z.deel] = z; } else beesten.push({ s0: z.s0, s1: z.s1, [z.deel]: z }); }
-  const T = { THREE, W, F, P, H, M, V, D, vk, scene, tikken, surface, romp, op, veel, breed: (s) => { P.at(s, F); return F.wr; } }; for (const b of beesten) if (b.staart && b.lijf && b.kop) HUIDEN[W.rugS](T, b); else if (b.brug) schraagbrug(T, b);
+  const beesten = []; for (const z of W.rug) { const b = beesten[beesten.length - 1]; if (b && Math.abs(b.s1 - z.s0) < 1) { b.s1 = z.s1; b[z.deel] = z; b.delen.push(z); } else beesten.push({ s0: z.s0, s1: z.s1, [z.deel]: z, delen: [z] }); }
+  const T = { THREE, W, F, P, H, M, V, D, vk, scene, tikken, surface, romp, op, veel, breed: (s) => { P.at(s, F); return F.wr; } }; for (const b of beesten) if (b.staart && (b.lijf || b.bult) && b.kop) HUIDEN[W.rugS](T, b); else if (b.brug) schraagbrug(T, b);
   return tikken.length ? (R, t) => { for (const f of tikken) f(R, t); } : null;
 }
 
@@ -39,6 +43,7 @@ function schraagbrug({ THREE, F, H, M, D, vk, scene, surface, veel, breed }, b) 
 }
 
 const HUIDEN = {
+  ...DIERHUID,
   // ------------------------------------------------------------------------------ het dek van een ijsbreker die dwars over je weg ligt
   dek({ THREE, F, P, H, M, V, D, vk, scene, tikken, romp, op, veel, breed }, b) {
     const rood = 0xd8322a, dr = 0x8a1e1a, wit = 0xfff6ea, blauw = 0x1f3a63, geel = 0xffc928, oranje = 0xff8a1f, staal = 0xb8c4d2, van = b.s0 - 3, tip = b.s1 + 12, uit = b.s1, w = (s) => (breed(Math.min(s, uit)) + 0.75) * (s < uit - 6 ? 1 : Math.max(0.05, 1 - ((s - uit + 6) / 18) ** 1.7)), { slurf } = V;

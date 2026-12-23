@@ -15,6 +15,7 @@ import { kicksBeeld } from './kicks3d.js';
 import { stuntsBeeld } from './stunts3d.js';
 import { kickBeeld, huidVan } from './kick3d.js';
 import { peil } from './meer.js';
+import { EIGENRAND } from './rug3d.js';
 import { ruimteBeeld } from './ruimte3d.js';
 import { portaalBeeld, knipBaan } from './portaal3d.js';
 import { jagerBeeld } from './jagers3d.js'; import { schietBeeld } from './schiet3d.js'; import { kick9Beeld } from './kick9beeld.js';
@@ -1489,7 +1490,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (const side of [0, 1]) {
       const pos = [], idx = []; let run = 0;
       for (let i = 0; i < P.n; i++) {
-        const on = (side ? P.eR[i] : P.eL[i]) === 2;
+        const on = (side ? P.eR[i] : P.eL[i]) === 2 && !(EIGENRAND.has(W.rugS) && P === W.main && W.rug.some((z) => i * DS >= z.s0 - 1 && i * DS < z.s1 + 1));
         if (!on) { run = 0; continue; }
         const d = side ? P.wr[i] + 0.12 : P.wl[i] - 0.12, a = pt(P, i, d, 0.75), b = pt(P, i, d, -0.3), n = pos.length / 3;
         pos.push(a[0], a[1], a[2], b[0], b[1], b[2]);
