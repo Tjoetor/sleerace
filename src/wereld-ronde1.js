@@ -4,6 +4,7 @@ import { modellen } from './dieren3d.js';
 import { zetten, land, langs, slinger, poorten, dansers, publiek, toeval } from './wereldhulp.js';
 import { klaar, naarBaan, chalet, vlaggetjes, fontein } from './wereld-berg.js';
 import { baanhulp } from './baanhulp.js';
+import { railAt } from './track.js';
 
 const PI = Math.PI, wit = 0xffffff, rood = 0xe5352b, blauw = 0x2f7de1, geel = 0xffc928, groen = 0x2fae5a, oranje = 0xff8a1f, zwart = 0x15161a, staal = 0x8a96a6, hout = 0x7a4a26;
 
@@ -37,6 +38,8 @@ export function vuur(D, plekken, KL = [0xff5a12, 0xffa21f, 0xfff0a0]) {
   if (!plekken.length) return; const { THREE, scene, tikken } = D, X = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), ms = KL.map((k, i) => { const g = new THREE.ConeGeometry(1 - i * 0.27, 3.4 - i * 0.85, 9, 4); g.translate(0, (3.4 - i * 0.85) / 2, 0); const p = g.attributes.position; for (let j = 0; j < p.count; j++) { const y = p.getY(j) / (3.4 - i * 0.85), q = Math.sin(Math.min(1, y * 1.25 + 0.2) * PI) * 0.5 + 0.72; if (y < 0.98) { p.setX(j, p.getX(j) * q); p.setZ(j, p.getZ(j) * q); } } const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: k, fog: false, toneMapped: false }), plekken.length); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; });
   tikken.push((t) => ms.forEach((m, i) => { plekken.forEach(([x, y, z, sc = 1], j) => { const a = Math.sin(t * (9 + i * 2.3) + j * 2 + i) * 0.13 + Math.sin(t * 17 + j + i * 2) * 0.07; Q.setFromAxisAngle(V.set(Math.sin(t * 4 + j), 0, Math.cos(t * 5 + i)).normalize(), 0.09); m.setMatrixAt(j, X.compose(V.set(x, y, z), Q, S.set(sc * (1 - a * 0.4), sc * (1 + a), sc * (1 - a * 0.4)))); }); m.instanceMatrix.needsUpdate = true; }));
 }
+// punten onder een rail door (n stuks, `dh` m onder de baan van de slee): [[x, y, z, richting, s], ...]
+export const railpunten = (D, q, n, dh = 1, van = q.s0 + 2, tot = q.s1 - 2) => { const { W, F, bankY } = D, A = {}, P = W.paths[q.path || 0], l = []; for (let i = 0; i <= n; i++) { const s = van + (tot - van) * i / n; railAt(q, s, A); P.at(s, F); l.push([F.x + Math.cos(F.th) * A.d, F.y + bankY(F, A.d) + A.h - dh, F.z + Math.sin(F.th) * A.d, F.th, s]); } return l; };
 // een plek ver naast de finish om iets groots te zetten: [s, d]
 const eind = (W, F, uit, na = 34) => { W.main.at(W.sFinish, F); return [W.sFinish + na, F.wr + uit]; };
 

@@ -9,7 +9,7 @@ const PI = Math.PI, BOT = 0xf4e9cc, BOT2 = 0xdccaa0, STEEN = 0x9a9a78, STEEN2 = 
 const rgb = (k, a = 1) => `rgba(${(k >> 16) & 255},${(k >> 8) & 255},${k & 255},${a})`, meng = (a, b, u) => [16, 8, 0].reduce((s, q) => s | (Math.round(((a >> q) & 255) * (1 - u) + ((b >> q) & 255) * u) << q), 0);
 
 // een krans van gebogen bladeren (varen, palm, bananenplant): n bladeren van L lang en b breed. tand = de rand is gekarteld, zoals bij een varen
-const krans = (THREE, n, L, b, { x = 0, y = 0, z = 0, op = 0.5, neer = 0.6, N = 5, draai = 0, vouw = 0.35, tand = 0 } = {}) => {
+export const krans = (THREE, n, L, b, { x = 0, y = 0, z = 0, op = 0.5, neer = 0.6, N = 5, draai = 0, vouw = 0.35, tand = 0 } = {}) => {
   const pos = [];
   for (let i = 0; i < n; i++) {
     const a = draai + i / n * 2 * PI + Math.sin(i * 7.3) * 0.14, l = L * (0.84 + 0.3 * Math.abs(Math.sin(i * 3.1))), c = Math.cos(a), s = Math.sin(a);
@@ -19,7 +19,7 @@ const krans = (THREE, n, L, b, { x = 0, y = 0, z = 0, op = 0.5, neer = 0.6, N = 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 };
 // modellen met kleur aan elkaar zetten: [geo, x, y, z, draai, schaal]
-const voeg = (THREE, l) => {
+export const voeg = (THREE, l) => {
   const pos = [], nor = [], kl = [];
   for (const [g0, x = 0, y = 0, z = 0, ry = 0, s = 1] of l) { const g = g0.clone(); g.scale(s, s, s); if (ry) g.rotateY(ry); g.translate(x, y, z); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); kl.push(...g.attributes.color.array); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3)); g.computeBoundingSphere(); return g;
@@ -56,6 +56,9 @@ const DIEP = {
   dag: { ver: 0xd2efdc, licht: 0x6bbd45, donker: 0x1e5c38, rivier: 0x8fe0ea, nek: 0x3f8f8a }, ochtend: { ver: 0xf6e8c4, licht: 0xa2c658, donker: 0x3c7050, rivier: 0xfff0c8, nek: 0x6a8f74 },
   avond: { ver: 0xf4a468, licht: 0x9a8a3c, donker: 0x33433a, rivier: 0xffc078, nek: 0x5a4a50 }, nacht: { ver: 0x32192e, licht: 0x3a2c30, donker: 0x120c14, rivier: 0xff6a24, nek: 0x1a1018 },
 };
+
+// de kop van een dino als geraamte: kijkt naar +z, ongeveer 3 m breed
+export const dinoschedel = (THREE, M) => [[M.bol(1.5, 0, 0, 0, 1, 0.84, 1.1, 16), BOT], [M.bol(1.12, 0, -0.32, 1.55, 1, 0.66, 1.4, 14), BOT], ...[-1, 1].flatMap((k) => [[M.bol(0.46, k * 0.86, 0.3, 0.98, 0.7, 1, 1, 10), 0x2a1a14], [M.bol(0.15, k * 0.29, 0.02, 2.98, 1, 1, 1, 7), 0x2a1a14], [M.bol(0.42, k * 1.12, 0.78, 0.3, 1.1, 0.5, 1.5, 9), BOT2]]), ...[-3, -2, -1, 0, 1, 2, 3].map((k) => [M.kegel(0.15, 0.62, k * 0.27, -1.02, 2.75 - Math.abs(k) * 0.24, PI, 0, 0, 6), 0xffffff]), [M.zet(new THREE.SphereGeometry(1.02, 14, 10), 0, -1.72, 1.1, 0.34, 0, 0, 1, 0.3, 1.5), BOT2], ...[-2, -1, 0, 1, 2].map((k) => [M.kegel(0.13, 0.5, k * 0.3, -1.45, 2.35 - Math.abs(k) * 0.2, 0.3, 0, 0, 6), 0xffffff])];
 
 export const JUNGLE = {
   kl: { snow: 0x7cc447, snowLo: 0x4f9c36, under: 0x3c7a2e, rock: 0x7a6248, rock2: 0x9c8258, forest: 0x2f7d38, forestFar: 0x2f7440, field: 0x8fd052, piste: 0xecbd80 },
@@ -131,7 +134,7 @@ export const JUNGLE = {
       const vlieg = (t, z0) => { let om = false; mid.forEach((q, i) => { if (z0 != null && Math.abs(q[2] - z0) > 520) return; om = true; for (let k = 0; k < n; k++) { const a = t * (0.34 + k * 0.05) * (i % 2 ? -1 : 1) + k * 2.1 + i, R = 17 + k * 6, d = i % 2 ? -1 : 1, slag = Math.max(0, Math.sin(t * 0.5 + i + k)) * Math.sin(t * 9 + k * 2); E.set(-d * 0.38, Math.atan2(-Math.cos(a) * d, -Math.sin(a) * d), 0); Q.setFromEuler(E); im.setMatrixAt(i * n + k, X.compose(V.set(q[0] + Math.cos(a) * R, q[1] + 25 + k * 5 + Math.sin(t * 0.7 + k) * 2, q[2] + Math.sin(a) * R), Q, S.set(1.5, 1.5 * (1 + slag * 0.9), 1.5))); } }); if (om) im.instanceMatrix.needsUpdate = true; }; vlieg(0); tikken.push((t, cam) => vlieg(t, cam ? cam.z : 0));
     }
     // ---- geraamtes die half uit de grond steken: ribben, een ruggengraat en een kop
-    const schedel = [[M.bol(1.5, 0, 0, 0, 1, 0.84, 1.1, 16), BOT], [M.bol(1.12, 0, -0.32, 1.55, 1, 0.66, 1.4, 14), BOT], ...[-1, 1].flatMap((k) => [[M.bol(0.46, k * 0.86, 0.3, 0.98, 0.7, 1, 1, 10), 0x2a1a14], [M.bol(0.15, k * 0.29, 0.02, 2.98, 1, 1, 1, 7), 0x2a1a14], [M.bol(0.42, k * 1.12, 0.78, 0.3, 1.1, 0.5, 1.5, 9), BOT2]]), ...[-3, -2, -1, 0, 1, 2, 3].map((k) => [M.kegel(0.15, 0.62, k * 0.27, -1.02, 2.75 - Math.abs(k) * 0.24, PI, 0, 0, 6), 0xffffff]), [M.zet(new THREE.SphereGeometry(1.02, 14, 10), 0, -1.72, 1.1, 0.34, 0, 0, 1, 0.3, 1.5), BOT2], ...[-2, -1, 0, 1, 2].map((k) => [M.kegel(0.13, 0.5, k * 0.3, -1.45, 2.35 - Math.abs(k) * 0.2, 0.3, 0, 0, 6), 0xffffff])];
+    const schedel = dinoschedel(THREE, M);
     {
       const rib = l([...[0, 1, 2, 3, 4, 5].flatMap((i) => [-1, 1].flatMap((k) => { const x = -3.6 + i * 1.35, H = 1 - Math.abs(i - 2.4) * 0.13; return slurf([[x, 3.7 * H, 0, 0.17], [x + 0.1, 3.5 * H, k * 1.4 * H, 0.17], [x + 0.2, 2.1 * H, k * 2.15 * H, 0.15], [x + 0.25, 0.2, k * 1.7 * H, 0.1], [x + 0.25, -0.6, k * 1.2 * H, 0.06]], BOT); })), ...[...Array(11)].map((_, i) => [M.bol(0.34, -6.4 + i * 1.02, 3.75 - Math.max(0, 3 - i) * 0.85 - Math.max(0, i - 8) * 0.2, 0, 1.05, 0.9, 0.9, 8), i % 2 ? BOT : BOT2])]);
       const kop = l(schedel), sp = land(D, { stap: as ? 150 : 230, van: 8, tot: 20, zaad: 37, los: 0.4 }).filter((q) => !nat(q[5])); zetten(THREE, scene, rib, vk, sp.map((q) => [q[0], q[1] - 0.3, q[2], -q[3] + PI / 2 + (q[6] - 0.5), 1.15])); zetten(THREE, scene, kop, vk, sp.map((q) => { const a = -q[3] + PI / 2 + (q[6] - 0.5); return [q[0] + Math.cos(a) * 7.6, q[1] + 1.3, q[2] - Math.sin(a) * 7.6, naarBaan(q) + PI / 2 + 0.5, 0.95]; }));

@@ -4,12 +4,13 @@ import { LIAAN, LIAAN_TOP, liaanOp, stroomD } from './stunts.js';
 import { modellen } from './dieren3d.js';
 import { baanhulp } from './baanhulp.js';
 import { toeval } from './wereldhulp.js';
+import { rugBeeld, RUGKL } from './rug3d.js';
 
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
 // de langnekken: lijf, rug, vlekken en buik. huidVan = de kleuren van de langnek waar je op afstand `s` op rijdt (voor de schans op zijn kop)
 const VEL = [[0x3aa8a0, 0x7ad8c0, 0x1f7a78, 0xf2ead0], [0x6ab03a, 0xb0dc5a, 0x3f7a24, 0xfff0c0], [0x9a6ad0, 0xc8a0f0, 0x6a3f9a, 0xffe8d8]];
-export const huidVan = (W, s) => { let nr = -1, vorig = -9; for (const z of W.rug || []) { if (Math.abs(vorig - z.s0) > 1) nr++; vorig = z.s1; if (s > z.s0 - 2 && s < z.s1 + 2) return VEL[nr % 3]; } return null; };
+export const huidVan = (W, s) => { if (W.rugS) return (W.rug || []).some((z) => s > z.s0 - 2 && s < z.s1 + 2) ? RUGKL[W.rugS] : null; let nr = -1, vorig = -9; for (const z of W.rug || []) { if (Math.abs(vorig - z.s0) > 1) nr++; vorig = z.s1; if (s > z.s0 - 2 && s < z.s1 + 2) return VEL[nr % 3]; } return null; };
 
 export function kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut = (m) => m }) {
   const tikken = [], M4 = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), V1 = new THREE.Vector3(), K = new THREE.Color();
@@ -91,7 +92,8 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut = (m) =>
   }
 
   // ---------- een langnek om over te rijden: het lijf volgt de baan, de rug is de piste ----------
-  if (W.rug && W.rug.length) {
+  if (W.rug && W.rug.length && W.rugS) { const f = rugBeeld({ THREE, W, scene, F, bankY, surface }); if (f) tikken.push(f); }   // over een schip, een ruggengraat, ...
+  else if (W.rug && W.rug.length) {
     const M = modellen(THREE), beesten = []; for (const z of W.rug) { const b = beesten[beesten.length - 1]; if (b && Math.abs(b.s1 - z.s0) < 1) { b.s1 = z.s1; b[z.deel] = z; } else beesten.push({ s0: z.s0, s1: z.s1, [z.deel]: z }); }
     const KL = VEL, kleur = new THREE.Color();
     beesten.forEach((b, nr) => {

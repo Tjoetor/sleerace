@@ -152,6 +152,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   for (const pc of pieces) {
     const { t } = pc, P = W.paths[t.path], rs = rings(pc); RS.set(pc, rs);
     if (t.chute) { chuteWalls(rs); continue; }
+    if (HUID.geen && !t.cave) continue;   // de wereld tekent haar eigen gang (een ribbenkast)
     const outer = add(new THREE.Mesh(tubeGeo(rs, t, 0), t.cave || HUID.buiten == null ? iceOut : new THREE.MeshLambertMaterial({ color: HUID.buiten, side: THREE.DoubleSide }))); outer.receiveShadow = true;
     if (!t.cave) {
       const g = tubeGeo(rs, t, 0.2), m = new THREE.MeshBasicMaterial({ color: HUID.binnen ?? 0x2f4d66, side: THREE.DoubleSide });

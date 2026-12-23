@@ -39,6 +39,15 @@ export function hek({ THREE, W, scene, F, bankY }, { hout, sneeuw, over = () => 
   for (let n0 = 0; n0 < latten.length; n0 += 60) { const deel = latten.slice(n0, n0 + 60), im = new THREE.InstancedMesh(lg, lm, deel.length * 2); deel.forEach(([a, b], i) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz); E.set(0, -Math.atan2(dz, dx), Math.asin(dy / L)); Q.setFromEuler(E); [0.55, 1.0].forEach((h, k) => im.setMatrixAt(i * 2 + k, M.compose(V.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + h, (a[2] + b[2]) / 2), Q, S.set(L, 1, 1)))); });
     im.castShadow = true; im.computeBoundingSphere(); const q = im.boundingSphere; (scene.userData.brokken = scene.userData.brokken || []).push({ m: im, x: q.center.x, y: q.center.y, z: q.center.z, r: q.radius, ver: 420 }); scene.add(im); }
 }
+// een pol gras van n losse sprieten (één driehoek per spriet, van twee kanten te zien): R = straal, L = lengte, kl = [voet, top, andere top]
+export const sprieten = (THREE, n, R, L, kl, zaad = 3) => {
+  const r = toeval(zaad), pos = [], nor = [], col = [], c = kl.map((k) => new THREE.Color(k));
+  for (let i = 0; i < n; i++) {
+    const a = r() * 6.2832, q = Math.sqrt(r()) * R, x = Math.cos(a) * q, z = Math.sin(a) * q, h = L * (0.55 + r() * 0.6), d = r() * 6.2832, b = 0.045 + L * 0.035, lx = Math.cos(a) * h * (0.1 + r() * 0.3), lz = Math.sin(a) * h * (0.1 + r() * 0.3), A = [x - Math.cos(d) * b, 0, z - Math.sin(d) * b], B = [x + Math.cos(d) * b, 0, z + Math.sin(d) * b], T = [x + lx, h, z + lz], t = c[1 + i % (c.length - 1)];
+    for (const [p, k] of [[A, c[0]], [B, c[0]], [T, t], [B, c[0]], [A, c[0]], [T, t]]) { pos.push(...p); nor.push(0, 1, 0); col.push(k.r, k.g, k.b); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
+};
 // een ronde tent met banen in twee kleuren: 2,75 m straal, 4,3 m hoog
 export const tent = (THREE, M, hex, wit = 0xfff2d8, n = 8) => {
   const w = [], a = 6.2832 / n; for (let k = 0; k < n; k++) { const c = k % 2 ? wit : hex; w.push([new THREE.ConeGeometry(2.6, 2.3, n, 1, true, k * a, a).translate(0, 3.0, 0), c], [new THREE.CylinderGeometry(2.6, 2.75, 1.9, n, 1, true, k * a, a).translate(0, 0.95, 0), k === 0 ? 0x3a2214 : c]); }
@@ -72,6 +81,15 @@ export function dansers({ THREE, scene, tikken }, plekken, kleuren) {
 export function publiek({ THREE, scene, tikken }, M, lijst) {
   if (!lijst.length) return; const KL = [0xe5352b, 0x2f7de1, 0xffc928, 0x2fae5a, 0xff6ab0, 0xff8a1f, 0x8a4af0, 0x35c8c0], g = M.lijm([[M.bol(0.3, 0, 0.62, 0, 1, 1.35, 0.85, 8), 0xffffff], [M.bol(0.02, 0, 0, 0), 0xffffff]]), kop = M.lijm([[M.bol(0.21, 0, 1.2, 0, 1, 1, 1, 8), 0xf0c29a], [M.bol(0.225, 0, 1.3, -0.03, 1, 0.75, 1, 8), 0x3a3f4a]]), arm = M.lijm([-1, 1].map((k) => [M.rol(0.07, 0.6, k * 0.38, 1.25, 0, 0, 0, k * -0.45, 0.06, 5), 0xffffff])), vk = new THREE.MeshLambertMaterial({ vertexColors: true });
   for (let groep = 0; groep < 3; groep++) { const l = lijst.filter((_, i) => i % 3 === groep); if (!l.length) continue; const ms = [g, kop, arm].map((q, k) => zetten(THREE, scene, q, k === 1 ? vk : vk.clone(), l.map((p, i) => [p[0], p[1], p[2], p[3], 1, k === 1 ? null : KL[(i * 5 + groep * 3) % 8]]), false)); tikken.push((t) => { const h = Math.abs(Math.sin(t * 4.2 + groep * 1.1)) * 0.38; for (const m of ms) m.position.y = h; }); }
+}
+// zwermen vogels (of vleermuizen) die voor je uit door de lucht trekken: `zw` groepen van `n`, in een V of los door elkaar. lijf = een model dat naar +x kijkt; de vleugels slaan zelf
+export function zwermen({ THREE, W, F, scene, tikken }, lijf, kleur, { n = 9, zw = 3, maat = 1.15, slag = 6, los = false, breed = 2.5, ver = 95, hoog = 34, gloed = 0 } = {}) {
+  const P = W.main; P.at(0, F); const x0 = F.x, z0 = F.z; P.at(W.sFinish, F); const az = Math.atan2(F.z - z0, F.x - x0), c = Math.cos(az), s = Math.sin(az), vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute([0.5, 0, 0, -0.6, 0, 0, -0.1, 0, breed, 0.5, 0, 0, -0.1, 0, -breed, -0.6, 0, 0], 3)); vg.computeVertexNormals();
+  const a = new THREE.InstancedMesh(lijf, new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, emissive: gloed }), n * zw), b = new THREE.InstancedMesh(vg, new THREE.MeshLambertMaterial({ color: kleur, side: THREE.DoubleSide, fog: false, emissive: gloed }), n * zw), X = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), U = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0); for (const m of [a, b]) { m.frustumCulled = false; scene.add(m); }
+  tikken.push((t, cam) => {
+    if (!cam) return; for (let j = 0; j < zw; j++) { const u = (t / (26 + j * 7) + j * 0.37) % 1, kt = j % 2 ? 1 : -1, D0 = ver * (1 + j * 0.47), zij = (u - 0.5) * 2.4 * ver * kt, hg = hoog * (1 + j * 0.38), ry = Math.atan2(-c * kt, -s * kt); for (let i = 0; i < n; i++) { const r = Math.ceil(i / 2), k = i % 2 ? 1 : -1, lx = los ? Math.sin(i * 2.4 + t * 0.7) * 6 + Math.sin(i * 7.1) * 7 : -r * 3.1, lz = los ? Math.cos(i * 3.7 + t * 0.9) * 5 + Math.cos(i * 5.3) * 7 : r * k * 2.6; U.set(cam.x + c * D0 - s * zij + Math.cos(ry) * lx + Math.sin(ry) * lz, cam.y + hg + Math.sin(t * (los ? 2.6 : 1.4) + i) * (los ? 2.4 : 0.5) + (los ? Math.sin(i * 9) * 5 : 0), cam.z + s * D0 + c * zij - Math.sin(ry) * lx + Math.cos(ry) * lz); Q.setFromAxisAngle(Y, ry); a.setMatrixAt(j * n + i, X.compose(U, Q, S.setScalar(maat))); b.setMatrixAt(j * n + i, X); } }
+    a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; const p = vg.attributes.position, h = Math.sin(t * slag) * breed * 0.44; p.setY(2, h); p.setY(4, h); p.needsUpdate = true;
+  });
 }
 // een beeld rond de hele horizon dat met de camera meereist (behang van een kamer, een skyline, een rotswand): binnenkant van een grote ton of bol.
 // teken(g, w, h) tekent één stuk; `keer` stukken rond; het midden van een stuk ligt in de rijrichting. laag en hoog = tangens van de hoek onder en boven de horizon

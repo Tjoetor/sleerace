@@ -883,9 +883,9 @@ export function* bouwView(canvas, W, bezig = {}) {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(24000, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { sunDir: { value: sunDir }, cHor: { value: GOUD ? new THREE.Color(0xffc49a) : HAZE }, cMid: { value: new THREE.Color(GOUD ? 0x8fb0f0 : 0x5ea2ea) }, cZen: { value: new THREE.Color(GOUD ? 0x2f58c4 : 0x0e3f9e) }, uWarm: { value: 1 },
-        tPano: { value: null }, uPano: { value: 0 }, uPanoTint: { value: new THREE.Color(0xffffff) }, cMist: { value: HAZE }, tNoise: { value: null }, uCloud: { value: GOUD && !W.night ? 1 : 0 }, uWorld: { value: 0 }, uLmAz: { value: 0 }, cVer: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.78 : 0.3, W.mood === 'japan' ? 0.66 : 0.1, W.mood === 'japan' ? 0.86 : 0.12) }, cDicht: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.56 : 0.1, W.mood === 'japan' ? 0.48 : 0.04, W.mood === 'japan' ? 0.74 : 0.06) }, cTop: { value: new THREE.Color().setRGB(0.98, 0.95, 1.0) }, cBerg: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.42 : 0.08, W.mood === 'japan' ? 0.42 : 0.035, W.mood === 'japan' ? 0.7 : 0.045) } },   // bergkleuren per wereld: ver, dichtbij, de grote berg
+        tPano: { value: null }, uPano: { value: 0 }, uPanoTint: { value: new THREE.Color(0xffffff) }, cMist: { value: HAZE }, tNoise: { value: null }, uCloud: { value: GOUD && !W.night ? 1 : 0 }, uZon: { value: 1 }, uWorld: { value: 0 }, uLmAz: { value: 0 }, cVer: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.78 : 0.3, W.mood === 'japan' ? 0.66 : 0.1, W.mood === 'japan' ? 0.86 : 0.12) }, cDicht: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.56 : 0.1, W.mood === 'japan' ? 0.48 : 0.04, W.mood === 'japan' ? 0.74 : 0.06) }, cTop: { value: new THREE.Color().setRGB(0.98, 0.95, 1.0) }, cBerg: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.42 : 0.08, W.mood === 'japan' ? 0.42 : 0.035, W.mood === 'japan' ? 0.7 : 0.045) } },   // bergkleuren per wereld: ver, dichtbij, de grote berg
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec3 vDir; uniform vec3 sunDir, cHor, cMid, cZen, uPanoTint, cMist, cVer, cDicht, cBerg, cTop; uniform float uWarm, uPano, uCloud, uWorld, uLmAz; uniform sampler2D tPano, tNoise;
+      fragmentShader: `varying vec3 vDir; uniform vec3 sunDir, cHor, cMid, cZen, uPanoTint, cMist, cVer, cDicht, cBerg, cTop; uniform float uWarm, uPano, uCloud, uZon, uWorld, uLmAz; uniform sampler2D tPano, tNoise;
         float cl(vec2 p) { return texture2D(tNoise, p).r * 0.55 + texture2D(tNoise, p * 2.17 + 0.37).r * 0.3 + texture2D(tNoise, p * 4.9 + 0.11).r * 0.15; }
         void main(){ vec3 d = normalize(vDir); float h = d.y;
           // heldere nevel aan de horizon, diep blauw naar boven; aan de kant van de zon een warme gloed laag bij de horizon
@@ -893,7 +893,7 @@ export function* bouwView(canvas, W, bezig = {}) {
           float sd = max(dot(d, sunDir), 0.0), az = max(dot(normalize(vec2(d.x, d.z) + 1e-5), normalize(vec2(sunDir.x, sunDir.z) + 1e-5)), 0.0);
           c = mix(c, vec3(1.0, 0.74, 0.44), uWarm * pow(az, 2.5) * (1.0 - smoothstep(0.0, 0.34, h)) * 0.7);
           vec3 glow = vec3(1.0, 0.8, 0.52) * (pow(sd, 6.0) * 0.4 + pow(sd, 48.0) * 0.7) * mix(0.5, 1.0, uWarm) * (uWorld > 2.5 ? 0.25 : 1.0);   // op de maan is er geen lucht die gloeit
-          c += glow + vec3(1.0, 0.96, 0.86) * smoothstep(0.99925, 0.99965, sd) * 9.0;
+          c += glow + vec3(1.0, 0.96, 0.86) * smoothstep(0.99925, 0.99965, sd) * 9.0 * uZon;
           // wolken (16 dec): een laag sluiers hoog in de lucht, oranje waar de zon erdoor schijnt, lila in de schaduw
           if (uCloud > 0.0 && h > 0.015) {
             vec2 q = d.xz / (h + 0.16) * 0.11; float n = cl(q + 0.3) * 0.75 + cl(q * 0.37 + 0.71) * 0.45;
