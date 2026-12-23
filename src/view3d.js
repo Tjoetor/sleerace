@@ -13,7 +13,8 @@ import { buildProps } from './props.js';
 import { dierenBeeld } from './dieren3d.js';
 import { kicksBeeld } from './kicks3d.js';
 import { stuntsBeeld } from './stunts3d.js';
-import { kickBeeld } from './kick3d.js';
+import { kickBeeld, huidVan } from './kick3d.js';
+import { LIAAN, liaanOp } from './stunts.js';
 import { baasBeeld } from './baas3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
@@ -327,11 +328,12 @@ export function* bouwView(canvas, W, bezig = {}) {
   }, { srgb: false, k: 'dapple' });
   dapple.repeat.set(17 / 320, 17 / 320);
   const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map: dapple });
-  farMat.customProgramCacheKey = () => 'ver' + WARM;   // zand en sneeuw krijgen elk hun eigen shader, ook als je van wereld wisselt
+  const VLEK = W.wereld && W.wereld.vlek ? `vec3(${W.wereld.vlek.map((v) => v.toFixed(3)).join(', ')})` : WARM ? 'vec3(0.72, 0.42, 0.2)' : 'vec3(0.93, 0.96, 1.0)';   // wat er tussen de verre bomen doorschijnt: zand, gras of sneeuw
+  farMat.customProgramCacheKey = () => 'ver' + VLEK;   // zand en sneeuw krijgen elk hun eigen shader, ook als je van wereld wisselt
   farMat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `#include <color_fragment>
       { vec4 dp = texture2D(map, vMapUv); float fo = 1.0 - smoothstep(0.3, 0.8, diffuseColor.r);
-        diffuseColor.rgb = mix(diffuseColor.rgb, ${WARM ? 'vec3(0.72, 0.42, 0.2)' : 'vec3(0.93, 0.96, 1.0)'}, fo * dp.r * 0.7);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${VLEK}, fo * dp.r * 0.7);
         diffuseColor.rgb *= 0.9 + 0.1 * texture2D(map, vMapUv * 0.145 + 0.4).g; }`);
   };
   const C = (hex) => new THREE.Color(hex);
@@ -627,14 +629,14 @@ export function* bouwView(canvas, W, bezig = {}) {
   boughTex.wrapS = boughTex.wrapT = THREE.ClampToEdgeWrapping;
   // Wat tussen de camera en de slee komt (boomtak, valmat, rots) lost op in puntjes. De camera hangt 5 m achter de slee en vloog er
   // anders dwars doorheen: dan vulde één boom het hele beeld (16 dec). Schaduwen blijven: enkel het gewone beeld knipt.
-  function nearCut(m) {
+  function nearCut(m, a = 3.6, b = 4.6) {
     const prev = m.onBeforeCompile, base = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : prev ? prev.toString() : '';
     m.onBeforeCompile = (sh, rr) => {
       if (prev) prev(sh, rr);
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      { float nd = vViewPosition.z; if (nd < 4.6) { float nk = smoothstep(3.6, 4.6, nd); if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= nk) discard; } }`);
+      { float nd = vViewPosition.z; if (nd < ${b.toFixed(2)}) { float nk = smoothstep(${a.toFixed(2)}, ${b.toFixed(2)}, nd); if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= nk) discard; } }`);
     };
-    m.customProgramCacheKey = () => base + '|dichtbij';
+    m.customProgramCacheKey = () => base + '|dichtbij' + a;
     return m;
   }
   const treeMat = new THREE.MeshLambertMaterial({ map: boughTex, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
@@ -1050,7 +1052,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const jw = Math.min(j.hw, (F.wr - F.wl) / 2 - 0.3);   // een schans voor een ravijn is zo breed als de piste
     const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(j.len, 0); sh.lineTo(j.len, j.h); sh.lineTo(0, 0);
     const g = new THREE.ExtrudeGeometry(sh, { depth: jw * 2, bevelEnabled: false }); g.translate(-j.len / 2, 0, -jw);
-    const m = new THREE.Mesh(g, [orange, snowL]); m.castShadow = true; m.receiveShadow = true;
+    const huid = huidVan(W, j.s), m = new THREE.Mesh(g, huid ? [lam(huid[2]), lam(huid[1])] : [orange, W.wereld && W.wereld.schans ? lam(W.wereld.schans) : snowL]); m.castShadow = true; m.receiveShadow = true;   // op de kop van een langnek: zijn vel
     const lip = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, jw * 2), orange); lip.position.set(j.len / 2 - 0.22, j.h + 0.02, 0); lip.rotation.z = Math.atan(j.h / j.len); m.add(lip);
     { // pijlen in oranje sneeuwverf op de aanloop (16 dec): geen losse planken meer
       const L = Math.hypot(j.len, j.h), tx = jumpTex.clone(); tx.needsUpdate = true; tx.repeat.set(1, Math.max(1, Math.round(jw * 2 / 3.6)));
@@ -1192,7 +1194,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     };
     return new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xe8e4ff });
   })() : null;
-  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
+  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
   for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan')) {   // een reuzenrad heeft geen rail (stunts3d.js)
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1886,6 +1888,7 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   yield;
   // ---------- één slee in de wereld zetten ----------
+  const LIA = {};
   let shadowsOn = true, camKick = 0;
   function place(r, dt, near, far) {
     const o = riders.get(r.id); if (!o) return;
@@ -1896,6 +1899,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     const k = 1 - Math.exp(-10 * dt);
     const yawT = clamp(Math.atan2(r.vd, Math.max(r.v, 4)) * 1.6 + (r.sliding ? r.slideDir * 0.5 : 0), -0.95, 0.95);
     o.yaw += (yawT - o.yaw) * k;
+    const lq = W.lianen && r.path === 0 && r.mode === 'race' ? W.lianen.find((q) => r.s > q.s0 && r.s < q.s1) : null;   // aan een liaan (of ertussen): armen omhoog, en het lijf hangt schuin mee met het touw
+    if (lq) liaanOp(lq, r.s, LIA); o.lia = (o.lia || 0) + ((lq ? (LIA.hang ? LIA.hoek : 0) : 0) - (o.lia || 0)) * Math.min(1, dt * 12); o.liaZ = (o.liaZ || 0) + ((lq && LIA.hang ? (r.d < -2 ? -1 : 1) * LIAAN.schuin : 0) - (o.liaZ || 0)) * Math.min(1, dt * 9);
     if (o.kmat) { const w = o.kmat.userData.wind; w.value += (clamp(r.v / 32, 0, 1) + (r.air ? 0.25 : 0) + (r.boosting ? 0.2 : 0) - w.value) * k; }   // kerstpak: de baard wappert harder met de snelheid
     o.lean += (clamp(-r.vd * 0.045, -0.35, 0.35) - o.lean) * k;
     // diepsneeuw: op de grond zakt de slee een handbreed in de poeder (de glijders verdwijnen erin)
@@ -1911,9 +1916,9 @@ export function* bouwView(canvas, W, bezig = {}) {
     const grab = W.free && r.air && (r.grab || (r.remote && r.footL && r.footR));   // free ride: twee duimen = grab, de neus van de slee omhoog
     o.grabK = (o.grabK || 0) + ((grab ? 1 : 0) - (o.grabK || 0)) * Math.min(1, dt * 14);
     o.root.rotation.y = -F.th - o.yaw + sp * Math.PI * 2;
-    o.root.rotation.x = r.kanon && r.wvy != null ? clamp(Math.atan2(r.wvy, Math.max(4, r.v)), -0.8, 1.1) * 0.75 : -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0) + o.grabK * 0.45;   // kanon: de slee volgt de boog (neus omhoog, dan omlaag), niet de klim eronder
+    o.root.rotation.x = r.kanon && r.wvy != null ? clamp(Math.atan2(r.wvy, Math.max(4, r.v)), -0.8, 1.1) * 0.75 : -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0) + o.grabK * 0.45 + o.lia;   // kanon: de slee volgt de boog (neus omhoog, dan omlaag), niet de klim eronder
     const pg = W.pipes && r.path === 0 && !r.air ? (pipeH(W, r.s, r.d + 0.3) - pipeH(W, r.s, r.d - 0.3)) / 0.6 : 0;   // halfpipe: op de wand ligt de slee schuin
-    o.root.rotation.z = (r.rol || 0) * Math.PI * 2 + o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0) + Math.atan(pg);
+    o.root.rotation.z = (r.rol || 0) * Math.PI * 2 + o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0) + Math.atan(pg) - o.liaZ;
     if (o.bals) {   // ballonnengevecht: zoveel ballonnen als de slee heeft; wie er een verliest, ziet hem knallen
       const n = r.out > 0 ? 0 : Math.max(0, Math.min(BALLON.MAX, r.bal ?? BALLON.N));
       if (n < o.balN && near) for (let i = n; i < o.balN; i++) { o.bals[i].userData.top.getWorldPosition(balW); for (let k = 0; k < 14; k++) spray(balW.x, balW.y, balW.z, (Math.random() - 0.5) * 7, (Math.random() - 0.2) * 6, (Math.random() - 0.5) * 7, 0); spray(balW.x, balW.y, balW.z, 0, 0.5, 0, 2, 0.8); }
@@ -1940,14 +1945,14 @@ export function* bouwView(canvas, W, bezig = {}) {
     const down = [r.footL && !r.air, r.footR && !r.air];
     if (o.pose) {
       // crash als lappenpop: in de lucht wisselen vier houdingen elkaar snel af (armen en benen zwaaien), in de sneeuw trappelen de benen
-      let want = (down[0] && down[1]) || r.braking ? 'B' : down[0] ? 'L' : down[1] ? 'R' : 'S';
+      let want = lq && o.pose.H ? 'H' : (down[0] && down[1]) || r.braking ? 'B' : down[0] ? 'L' : down[1] ? 'R' : 'S';
       if (r.mode === 'crash') {
         const u = r.crashT / (r.crashDur || 2), fall = r.crashCause === 'afgrond' || r.crashCause === 'ravijn';
         if (r.hitch) want = 'S'; else if (r.lost && o.pose.X) want = r.lost.t < 0.4 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : LIEPOSE[Math.floor(r.crashT / 0.19) % 4]; else
         want = !o.pose.X ? 'S' : fall || u < 0.5 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : u < 0.84 ? LIEPOSE[Math.floor(r.crashT / 0.19) % 4] : 'S';
       }
       if (want !== o.poseNow) { for (const key in o.pose) o.pose[key].visible = key === want; o.poseNow = want; }
-      for (const m of o.ropes) m.visible = r.mode !== 'crash' && !o.geenTouw;
+      for (const m of o.ropes) m.visible = r.mode !== 'crash' && !o.geenTouw && want !== 'H';
     }
     // sneeuw: brokjes en poeder waar een voet sleept (meer bij remmen en powerslide), een pluim achter een snelle slee,
     // een wolk bij de landing en een grote bij een crash

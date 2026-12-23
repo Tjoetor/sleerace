@@ -72,7 +72,7 @@ export const windOp = (t, s) => 5.5 * Math.sin(t * 0.75 + s * 0.004);
 // rail: [plek, lengte, [], { soort: 'liaan', n, sl, goud }]. Van liaan naar liaan over een kloof. De baan ligt vast (slingeren, vliegen, slingeren, ...), dus niemand valt ertussen.
 // Jij kiest het moment waarop je loslaat: in de gouden ring op het hoogste punt = perfect, en elke perfecte zwaai maakt de volgende sneller. Tik links of rechts en je vliegt
 // naar de liaan aan die kant; eentje is telkens van goud. goud = op welke baan (0 links, 1 midden, 2 rechts) de gouden hangt, per zwaai. sl = de helling van de baan daar.
-export const LIAAN = { L: 22, half: 13, vlucht: 26, ring: 24.2, banen: [-4.2, 0, 4.2], v: 23, plus: 3 };
+export const LIAAN = { schuin: 0.15, L: 22, half: 13, vlucht: 26, ring: 24.2, banen: [-4.2, 0, 4.2], v: 23, plus: 3 };
 export const LIAAN_LEN = (n) => n * 2 * LIAAN.half + (n - 1) * LIAAN.vlucht;
 const LD = Math.sqrt(LIAAN.L ** 2 - LIAAN.half ** 2), LK = LIAAN.half / LD;   // LD: hoe diep je hangt bij het vastgrijpen; LK: hoe steil je dan gaat
 export const LIAAN_TOP = LD + 1.3;   // zo hoog boven je slee zit de liaan vast aan de tak (op het moment dat je hem grijpt)

@@ -252,7 +252,7 @@ export function createHud(W, R) {
         el.itemLbl.textContent = r.item ? ITEMNAAM[r.item] + (r.item === 'bal3' ? ' x' + r.itemN : '') : '';
       }
       // sneeuwstorm: sneeuw over het scherm, het midden blijft half zichtbaar; de laatste halve seconde trekt hij weg
-      { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); s.classList.toggle('zand', !!(W.wereld && W.wereld.warm)); s.classList.toggle('confetti', W.mood === 'kermis'); } } }
+      { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); const st = W.wereld && (W.wereld.storm || (W.wereld.warm && 'zand')); s.classList.toggle('zand', st === 'zand'); s.classList.toggle('blad', st === 'blad'); s.classList.toggle('confetti', W.mood === 'kermis'); } } }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) el.banner.classList.remove('show'); }
       if (splitT > 0) { splitT -= dt; if (splitT <= 0 && spk) spk.classList.remove('on'); }
     },

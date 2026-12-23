@@ -8,6 +8,7 @@ import { KERMIS } from './wereld-kermis.js';
 import { SNEEUW, POOLZEE, ZWART, HIMAL } from './wereld-berg.js';
 import { SPEEL, WOLKEN } from './wereld-speel.js';
 import { STAD, MIJN, VIKING } from './wereld-stad.js';
+import { JUNGLE } from './wereld-dino.js';
 
 
 // ---------- lucht ----------
@@ -34,6 +35,7 @@ const planken = (g, w, h) => { const r = toeval(5); for (let i = 0; i < 16; i++)
 export const WERELDEN = {
   woestijn: WOESTIJN,
   kermis: KERMIS,
+  jungle: JUNGLE,   // stap 5
   sneeuw: SNEEUW, speel: SPEEL, wolken: WOLKEN, poolzee: POOLZEE, zwart: ZWART, mijn: MIJN, stad: STAD, viking: VIKING, himal: HIMAL,   // stap 4: de nieuwe pistes op de vijf oude bergen
   // ------------------------------------------------------------------------------------------- Boerenberg
   boer: {

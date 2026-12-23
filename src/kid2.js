@@ -25,8 +25,10 @@ const LEFT = [...BODY, ['Spine', 'z', -5], ...leg(LEGS, 'Right'), ...OUT];
 const STAR = [['LeftArm', 'z', 78], ['RightArm', 'z', -78], ['LeftUpLeg', 'z', 32], ['RightUpLeg', 'z', -32], ['Head', 'x', -12]];
 const LONG = [['LeftArm', 'z', 128], ['RightArm', 'z', -128], ['LeftUpLeg', 'z', 7], ['RightUpLeg', 'z', -7]];
 const FLAIL = [['LeftArm', 'z', 115], ['RightArm', 'z', 22], ['RightArm', 'x', -40], ['LeftUpLeg', 'x', -75], ['LeftLeg', 'x', 85], ['RightUpLeg', 'x', 28], ['RightLeg', 'x', 45], ['Spine', 'z', 8]];
+// Aan een liaan (23 dec): op de slee, allebei de armen recht omhoog aan het touw, de benen wat hoger
+const HANG = [['Hips', 'x', -10], ['Spine', 'x', -4], ['Head', 'x', -10], ['LeftArm', 'z', 128], ['RightArm', 'z', -128], ['LeftArm', 'x', -14], ['RightArm', 'x', -14], ['LeftForeArm', 'z', 26], ['RightForeArm', 'z', -26], ...LEGS];
 export const CRASH = ['X', 'Z', 'Y', 'W'];   // in deze volgorde wisselen ze af
-export const POSES = { S: SIT, L: LEFT, R: mirror(LEFT), B: [...BODY, ...OUT, ...mirror(OUT)], X: STAR, Y: LONG, Z: FLAIL, W: mirror(FLAIL) };
+export const POSES = { S: SIT, L: LEFT, R: mirror(LEFT), B: [...BODY, ...OUT, ...mirror(OUT)], X: STAR, Y: LONG, Z: FLAIL, W: mirror(FLAIL), H: HANG };
 // hoe licht elke kleurzone van de textuur van zichzelf is (uit het zone-script, zie tools3d/kid2.mjs); nodig om een gekozen kleur even licht te maken
 export const REF = { jas: 0.228, muts: 0.615, haar: 0.237, huid: 0.559, ogen: 0.265, broek: 0.235, sjaal: 0.365 };
 // plaats in het frame van de slee (voorkant = -Z, zitvlak op ±0,27): draaien, schalen, verschuiven

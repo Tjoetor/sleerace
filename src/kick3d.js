@@ -7,7 +7,11 @@ import { toeval } from './wereldhulp.js';
 
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
-export function kickBeeld({ THREE, W, scene, F, bankY, surface }) {
+// de langnekken: lijf, rug, vlekken en buik. huidVan = de kleuren van de langnek waar je op afstand `s` op rijdt (voor de schans op zijn kop)
+const VEL = [[0x3aa8a0, 0x7ad8c0, 0x1f7a78, 0xf2ead0], [0x6ab03a, 0xb0dc5a, 0x3f7a24, 0xfff0c0], [0x9a6ad0, 0xc8a0f0, 0x6a3f9a, 0xffe8d8]];
+export const huidVan = (W, s) => { let nr = -1, vorig = -9; for (const z of W.rug || []) { if (Math.abs(vorig - z.s0) > 1) nr++; vorig = z.s1; if (s > z.s0 - 2 && s < z.s1 + 2) return VEL[nr % 3]; } return null; };
+
+export function kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut = (m) => m }) {
   const tikken = [], M4 = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), V1 = new THREE.Vector3(), K = new THREE.Color();
   const { P, zet, lint, inst } = baanhulp({ THREE, W, scene, F, bankY, P3 }), PI = Math.PI, vk = new THREE.MeshLambertMaterial({ vertexColors: true });
   const vlek = (w, h, teken) => { const c = document.createElement('canvas'); c.width = w; c.height = h; teken(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -44,11 +48,12 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface }) {
       const s = q.s0 + i * U + half, h = LIAAN_TOP + q.sl * half; banen.forEach((d, k) => touw.push({ q, i, k, s, p: zet(s, d, h).clone(), goud: q.goud && q.goud[i] === k, a: 0, los: -99 })); bomen.push({ s, h, kant: i % 2 ? -1 : 1 });
     }
     // de liaan: een touw met blaadjes, en onderaan een lus om vast te houden. Het hangt naar beneden vanaf y = 0
-    const liaanG = (goud) => { const d = [], K1 = goud ? 0xffd23a : 0x6a8a2a, K2 = goud ? 0xfff09a : 0x4aa838; for (let j = 0; j < 11; j++) { const y0 = -j * L / 11, y1 = -(j + 1) * L / 11, x0 = Math.sin(j * 1.9) * 0.16, x1 = Math.sin((j + 1) * 1.9) * 0.16 * (j < 10 ? 1 : 0), H = Math.hypot(x1 - x0, y1 - y0); d.push([M.zet(new THREE.CylinderGeometry(0.13, 0.12, H + 0.08, 6), (x0 + x1) / 2, (y0 + y1) / 2, 0, 0, 0, -Math.atan2(x1 - x0, y0 - y1) * -1), K1]);
-        if (j > 0 && j < 10) for (const k of [-1, 1]) d.push([M.bol(0.3, x0 + k * 0.3, y0 - 0.2, 0.05 * k, 1.2, 0.28, 0.7, 7), K2]); }
+    const liaanG = (goud) => { const d = [], K1 = goud ? 0xffd23a : 0x6a8a2a, K2 = goud ? 0xfff09a : 0x4aa838; for (let j = 0; j < 11; j++) { const y0 = -j * L / 11, y1 = -(j + 1) * L / 11, x0 = Math.sin(j * 1.9) * 0.16, x1 = Math.sin((j + 1) * 1.9) * 0.16 * (j < 10 ? 1 : 0), H = Math.hypot(x1 - x0, y1 - y0); d.push([M.zet(new THREE.CylinderGeometry(0.09, 0.085, H + 0.08, 6), (x0 + x1) / 2, (y0 + y1) / 2, 0, 0, 0, -Math.atan2(x1 - x0, y0 - y1) * -1), K1]);
+        if (j > 0 && j < 10) for (const k of [-1, 1]) d.push([M.zet(new THREE.SphereGeometry(0.21, 7, 5), x0 + k * 0.22, y0 - 0.2, 0.05 * k, 0, 0, k * -0.5, 1.25, 0.24, 0.7), K2]); }
       d.push([M.zet(new THREE.TorusGeometry(0.3, 0.1, 7, 16), 0, -L - 0.18, 0), goud ? 0xffb81a : 0x8a5a2a]); return M.lijm(d); };
-    const gewoon = touw.filter((o) => !o.goud), goud = touw.filter((o) => o.goud), gm = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffa81a, emissiveIntensity: 0.55 }), im = [inst(liaanG(false), vk, gewoon.length), inst(liaanG(true), gm, Math.max(1, goud.length))]; for (const m of im) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    const hang = (o, m, i) => { P.at(o.s, F); E.set(o.a, -F.th, 0); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(o.p, Q, S3.setScalar(1))); };
+    const gewoon = touw.filter((o) => !o.goud), goud = touw.filter((o) => o.goud), gm = nearCut(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffa81a, emissiveIntensity: 0.55 }), 1.3, 2.2), im = [inst(liaanG(false), nearCut(vk.clone(), 1.3, 2.2), gewoon.length), inst(liaanG(true), gm, Math.max(1, goud.length))]; for (const m of im) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // o.z: de liaan waar jij aan hangt loopt schuin naar boven (het ophangpunt schuift over de tak), anders hangt ze vlak voor de camera
+    const hang = (o, m, i) => { P.at(o.s, F); const z = o.z || 0; E.set(o.a, -F.th, z); Q.setFromEuler(E); V1.copy(o.p); if (z) { const u = -L * Math.sin(z); V1.x += Math.cos(F.th) * u; V1.z += Math.sin(F.th) * u; V1.y -= L * (1 - Math.cos(z)) * Math.cos(o.a); } m.setMatrixAt(i, M4.compose(V1, Q, S3.setScalar(1))); };
     gewoon.forEach((o, i) => hang(o, im[0], i)); goud.forEach((o, i) => hang(o, im[1], i));
     // de kapokbomen: een stam van 50 m hoog in de kloof, plankwortels, en een kroon als een parasol. De tak ligt dwars over de baan
     const bast = 0x8a6a48, bast2 = 0x6e5236, mos = 0x5a8a34, boomG = (() => {
@@ -70,11 +75,11 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface }) {
       rg.visible = rb.visible = pijl.visible = false; if (!dichtbij) return;
       const q = dichtbij, v = Math.max(16, pl.v), op = pl.rail === q && pl.lia ? pl.lia : null;
       for (const o of touw) {   // elk touw slingert: naar jou toe als je eraan komt, met jou mee als je eraan hangt, en dan nog wat na
-        if (o.q !== q) continue; const x = pl.s - (o.s - half);   // x = hoever je voorbij het grijppunt bent
+        if (o.q !== q) continue; const x = pl.s - (o.s - half), vast = op && op.i === o.i && op.van === o.k && x >= 0 && x <= 2 * half; o.z = (o.z || 0) + ((vast ? (o.k ? -1 : 1) * LIAAN.schuin : 0) - (o.z || 0)) * Math.min(1, dt * 9);   // x = hoever je voorbij het grijppunt bent
         if (x < 0) { const tt = -x / v; o.a = hoek0 * Math.cos(tt * NAT) * (1 - ss(1.4, 4.2, tt)) + Math.sin(t * 0.8 + o.s + o.k) * 0.03; }
         else { const tt = Math.max(0, x - 2 * half) / v, mee = x <= 2 * half ? Math.asin((x - half) / L) : hoek0 * Math.cos(tt * NAT) * Math.exp(-tt * 0.5); o.a = -mee; }
       }
-      for (const b of [...R.bots, ...(R.remotes ? R.remotes.values() : [])]) { if (b === pl || b.path !== 0 || !(b.s > q.s0 && b.s < q.s1)) continue; liaanOp(q, b.s, A); if (!A.hang) continue; let best = null; for (const o of touw) if (o.q === q && o.i === A.i && (!best || Math.abs(banen[o.k] - b.d) < Math.abs(banen[best.k] - b.d))) best = o; if (best && !(op && op.i === best.i && op.van === best.k)) best.a = -A.hoek; }
+      for (const b of R.racers) { if (b === pl || b.path !== 0 || !(b.s > q.s0 && b.s < q.s1)) continue; liaanOp(q, b.s, A); if (!A.hang) continue; let best = null; for (const o of touw) if (o.q === q && o.i === A.i && (!best || Math.abs(banen[o.k] - b.d) < Math.abs(banen[best.k] - b.d))) best = o; if (best && !(op && op.i === best.i && op.van === best.k)) best.a = -A.hoek; }
       let g0 = false, g1 = false; gewoon.forEach((o, i) => { if (o.q === q) { hang(o, im[0], i); g0 = true; } }); goud.forEach((o, i) => { if (o.q === q) { hang(o, im[1], i); g1 = true; } }); if (g0) im[0].instanceMatrix.needsUpdate = true; if (g1) im[1].instanceMatrix.needsUpdate = true;
       gm.emissiveIntensity = 0.55 + 0.3 * Math.sin(t * 7);
       // de ring
@@ -88,7 +93,7 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface }) {
   // ---------- een langnek om over te rijden: het lijf volgt de baan, de rug is de piste ----------
   if (W.rug && W.rug.length) {
     const M = modellen(THREE), beesten = []; for (const z of W.rug) { const b = beesten[beesten.length - 1]; if (b && Math.abs(b.s1 - z.s0) < 1) { b.s1 = z.s1; b[z.deel] = z; } else beesten.push({ s0: z.s0, s1: z.s1, [z.deel]: z }); }
-    const KL = [[0x3aa8a0, 0x7ad8c0, 0x1f7a78, 0xf2ead0], [0x6ab03a, 0xb0dc5a, 0x3f7a24, 0xfff0c0], [0x9a6ad0, 0xc8a0f0, 0x6a3f9a, 0xffe8d8]], kleur = new THREE.Color();
+    const KL = VEL, kleur = new THREE.Color();
     beesten.forEach((b, nr) => {
       const [k1, k2, k3, k4] = KL[nr % 3].map((h) => new THREE.Color(h)), kop = b.kop || { s0: b.s1 - 26, s1: b.s1 }, van = b.s0 - 13, tot = kop.s0 + 3, N = Math.round((tot - van) / 1.6), NR = 26, pos = [], col = [], idx = [];
       const lijf = (s) => ss(b.staart.s0 - 6, b.lijf.s0 + 10, s) * (1 - ss(b.lijf.s1 - 10, b.nek.s0 + 14, s));   // 0 = dun (staart of nek), 1 = de dikke buik
@@ -125,7 +130,7 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface }) {
   if (W.basis === 'piranha' && W.water.length) {
     const M = modellen(THREE), t = stroomTegel(['#dff6ff', '#ffffff', 'rgba(120,206,236,0.9)', 'rgba(56,150,196,0.75)'], 120, 9, 31), mat = new THREE.MeshLambertMaterial({ map: t, emissive: 0x5a8aa0, emissiveIntensity: 0.45 }), val = W.vallen.filter((z) => W.water.some((q) => z.s0 > q.s0 && z.s1 < q.s1 + 2)), wolk = [], steen = [], r = toeval(5);
     for (const z of val) {   // het steile stuk zelf is de waterval: wit, razend snel water, met rotsen ernaast en een wolk nevel aan de voet
-      lint(z.s0 - 3, z.s1 - 6, (f) => f.wl + 0.2, (f) => f.wr - 0.2, (f, s, d) => 0.13 + Math.sin(d * 2.3 + s * 0.4) * 0.05, mat, { uvS: 9 }).receiveShadow = true;
+      lint(z.s0 - 3, z.s1 - 6, (f) => f.wl + 0.2, (f) => f.wr - 0.2, (f, s, d) => 0.13 + 0.42 * ss(z.s0 - 3, z.s0 + 9, s) * (1 - ss(z.s1 - 16, z.s1 - 6, s)) + Math.sin(d * 2.3 + s * 0.4) * 0.05, mat, { uvS: 9 }).receiveShadow = true;
       for (let i = 0; i < 26; i++) { const u = r(), d = (r() * 2 - 1) * 8; wolk.push({ s: z.s1 - 9 + u * 9, d, R: 0.9 + r() * 1.5, f: r() * 6.28 }); } for (let i = 0; i < 9; i++) for (const k of [-1, 1]) steen.push([z.s0 - 2 + i * (z.s1 - z.s0) / 8, k, 1.4 + r() * 1.9, r() * 6]);
     }
     if (val.length) {
@@ -135,7 +140,7 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface }) {
       tikken.push((R, tt) => { t.offset.y = -tt * 2.6 % 1; if (val.some((z) => Math.abs(z.s1 - R.player.s) < 260)) leg(tt); });
     }
     // het vlot: vijf stammen met touw, een vlaggetje van een blad
-    const hout = [0xa8703a, 0x94602e, 0xb67e46], vlot = new THREE.Mesh(M.lijm([...[-2, -1, 0, 1, 2].flatMap((k) => [[M.zet(new THREE.CylinderGeometry(0.25, 0.25, 3.0 - Math.abs(k) * 0.18, 10), k * 0.47, 0.12, 0, PI / 2), hout[(k + 2) % 3]], ...[-1, 1].map((q) => [M.zet(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 10), k * 0.47, 0.12, q * (1.5 - Math.abs(k) * 0.09), PI / 2), 0xf0d2a0])]), ...[-0.95, 0.95].map((z) => [M.zet(new THREE.CylinderGeometry(0.3, 0.3, 2.42, 8), 0, 0.12, z, 0, 0, PI / 2, 1, 1, 0.34), 0xe8dcb0]), [M.rol(0.05, 1.9, 1.05, 1.0, 1.35), 0x7a4a22], [M.zet(new THREE.SphereGeometry(0.5, 10, 6), 0.55, 1.6, 1.35, 0, 0, 0, 1.1, 0.7, 0.1), 0x4ab840]]), vk); vlot.castShadow = true; vlot.rotation.order = 'YXZ'; vlot.visible = false; scene.add(vlot); let k = 0;
+    const hout = [0xa8703a, 0x94602e, 0xb67e46], vlot = new THREE.Mesh(M.lijm([...[-2, -1, 0, 1, 2].flatMap((k) => [[M.zet(new THREE.CylinderGeometry(0.25, 0.25, 3.0 - Math.abs(k) * 0.18, 10), k * 0.47, 0.12, 0, PI / 2), hout[(k + 2) % 3]], ...[-1, 1].map((q) => [M.zet(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 10), k * 0.47, 0.12, q * (1.5 - Math.abs(k) * 0.09), PI / 2), 0xf0d2a0])]), ...[-0.95, 0.95].map((z) => [M.zet(new THREE.CylinderGeometry(0.3, 0.3, 2.42, 8), 0, 0.12, z, 0, 0, PI / 2, 1, 1, 0.34), 0xe8dcb0]), [M.rol(0.045, 1.5, 1.05, 0.85, -1.25), 0x7a4a22], [M.zet(new THREE.SphereGeometry(0.4, 10, 6), 0.68, 1.35, -1.25, 0, 0, 0, 1.0, 0.62, 0.1), 0x6fd04e]]), vk); vlot.castShadow = true; vlot.rotation.order = 'YXZ'; vlot.visible = false; scene.add(vlot); let k = 0;
     tikken.push((R, tt, dt) => { const pl = R.player, op = pl.path === 0 && pl.mode === 'race' && !pl.rail && W.water.some((z) => pl.s > z.s0 && pl.s < z.s1); k += ((op ? 1 : 0) - k) * Math.min(1, dt * 9); vlot.visible = k > 0.05 && !pl.rail; if (!vlot.visible) return; P.at(pl.s, F); vlot.position.set(F.x + Math.cos(F.th) * pl.d, F.y + bankY(F, pl.d) + pl.h - 0.16 + Math.sin(tt * 5) * 0.04 - (1 - k) * 0.5, F.z + Math.sin(F.th) * pl.d); vlot.rotation.set(-Math.atan(F.sl) * (pl.air ? 0.6 : 1) + Math.sin(tt * 4) * 0.03, -F.th - Math.atan2(pl.vd, Math.max(pl.v, 4)) * 1.2, Math.sin(tt * 3) * 0.05 - pl.vd * 0.02); vlot.scale.setScalar(k); });
   }
   return tikken.length ? (R, t, dt) => { for (const f of tikken) f(R, t, dt); } : null;
