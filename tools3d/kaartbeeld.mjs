@@ -14,6 +14,7 @@ const WAAR = { boost: ['rail', 0, 1.5], flachau: ['rail', 0, 1.3], bob: ['s', 33
   school: ['s', 296, 0.4], blazer: ['s', 140, 0.6], speel: ['s', 1500, 0.6], wolken: ['s', 1776, 0.6], pinguin: ['s', 1146, 0.3], schots: ['s', 1480, 0.6], mammoet: ['s', 350, 0.3], schans: ['s', 512, 1.1],
   kabel: ['rail', 0, 1.4], mijn: ['rail', 0, 1.2], stad: ['s', 1714, 0.5], viking: ['s', 1640, 0.6], himal: ['s', 566, 0.6],
   bsneeuw: ['s', 420, 0.4], bboer: ['s', 420, 0.4], btover: ['s', 420, 0.4], bijs: ['s', 420, 0.4], bwoestijn: ['s', 420, 0.4], bzwart: ['s', 420, 0.4], bkermis: ['s', 420, 0.4], bwereld: ['s', 420, 0.4] };   // een baas rijdt vlak voor je
+const BAAS = { bsneeuw: 1, bboer: 1, btover: 1, bijs: 1, bwoestijn: 1, bzwart: 1, bkermis: 1, bwereld: 1 };   // groot en dichtbij: het beeld iets hoger uitsnijden
 const welke = process.argv[2] ? process.argv[2].split(',') : Object.keys(WAAR), root = new URL('../docs', import.meta.url).pathname;
 const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' };
 const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; const f = root + p; if (p.includes('..') || !existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[f.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(f)); }).listen(0);
@@ -40,8 +41,8 @@ for (const id of welke) {
   const r = spawnSync('python3', ['-c', `import sys,io
 from PIL import Image
 a=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB")
-a.crop((0,86,640,394)).save(sys.argv[1],quality=74,method=6)
-a.crop((60,40,573,400)).resize((228,160),Image.LANCZOS).save(sys.argv[2],quality=72,method=6)`, `${root}/assets/pistes/${id}.webp`, `${root}/assets/start/${id}-k.webp`], { input: png });
+y=int(sys.argv[3]); a.crop((0,y,640,y+308)).save(sys.argv[1],quality=74,method=6)
+a.crop((60,y//2,573,y//2+360)).resize((228,160),Image.LANCZOS).save(sys.argv[2],quality=72,method=6)`, `${root}/assets/pistes/${id}.webp`, `${root}/assets/start/${id}-k.webp`, id in BAAS ? '12' : '86'], { input: png });
   if (r.status) throw new Error(String(r.stderr)); console.log(id);
 }
 await b.close(); srv.close();
