@@ -95,21 +95,24 @@ export const HEMELS = {
     const r = toeval(4); for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (0.1 + r() * 0.3), R = h * (0.02 + r() * 0.035); for (let k = 0; k < 7; k++) { const q = R * (0.6 + r() * 0.8), dx = (k - 3) * R * 0.95, dy = (r() - 0.5) * R * 0.5; rond(x + dx, w, q * 1.8, (X) => { g.save(); g.translate(X, y + dy); g.scale(1.8, 0.62); pluim(g, 0, 0, q, 0xffa86a, 0x6a2a50, 0.5, -1); g.restore(); }); } }   // aswolken, van onder verlicht
     g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = r() * w, y = h * (0.06 + r() * 0.24), L = h * (0.05 + r() * 0.07), z = g.createLinearGradient(x, y, x + L * 0.8, y - L); z.addColorStop(0, 'rgba(255,246,200,1)'); z.addColorStop(0.2, 'rgba(255,170,70,0.8)'); z.addColorStop(1, 'rgba(255,90,40,0)'); g.strokeStyle = z; g.lineWidth = h * 0.006; g.beginPath(); g.moveTo(x, y); g.lineTo(x + L * 0.8, y - L); g.stroke(); }   // vallende stenen, ver weg
   },
-  // de boerderij hangt boven je hoofd: velden, sloten en wegen, zoals je ze uit een vliegtuig ziet. Onder je is niets dan lucht, met de zon
-  boer: (g, w, h) => {
-    const d = g.createImageData(w, h), VELD = [0x7cc850, 0x5fae3e, 0xe8cc5a, 0x94d460, 0xb8d468, 0xd8a84a, 0x4c9a3c, 0xf2dc7a, 0x8a6a3e, 0xb48ae0], hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-    for (let y = 0; y < h; y++) { const e = (0.5 - (y + 0.5) / h) * PI, laag = y >= h / 2;
-      for (let x = 0; x < w; x++) { let c, f = 1; const o = (y * w + x) * 4;
-        if (laag) { const u = (y / h - 0.5) * 2, a = u < 0.25 ? meng(0xf4fbff, 0xa8dcff, u / 0.25) : u < 0.7 ? meng(0xa8dcff, 0x3f9cf4, (u - 0.25) / 0.45) : meng(0x3f9cf4, 0x1f6cd8, (u - 0.7) / 0.3); c = a; }
-        else { const a = x / w * 2 * PI, D = 1 / Math.tan(Math.max(0.004, e)), X = Math.cos(a) * D * 2.1 + 0.35, Z = Math.sin(a) * D * 2.1 + 0.2, q = X * 0.94 + Z * 0.34, p = Z * 0.94 - X * 0.34, rij = Math.floor(p), k = q * (0.62 + hash(rij, 3) * 0.5) + hash(rij, 9) * 5, kol = Math.floor(k), fx = k - kol, fz = p - rij, n = hash(kol, rij); c = VELD[Math.floor(n * 10)]; const rijtjes = Math.sin((n > 0.5 ? q : p) * 44) * 0.5 + 0.5; f = 0.9 + 0.14 * rijtjes * Math.min(1, 6 / D / D + 0.1); const rand = Math.min(fx, 1 - fx, fz, 1 - fz); if (rand < 0.05) c = 0x2f7a34; if (fz < 0.035 && rij % 3 === 0) c = 0xe8dcc0; if (rij % 4 === 1 && fz < 0.07) c = 0x54b8f0; const ver = klem((D - 3) / 14); c = meng(c, 0xeaf8ea, ver * 0.92); }
-        d.data[o] = ((c >> 16) & 255) * f; d.data[o + 1] = ((c >> 8) & 255) * f; d.data[o + 2] = (c & 255) * f; d.data[o + 3] = 255; } }
-    g.putImageData(d, 0, 0); wolkjes(g, w, h, 34, 0xffffff, 0xb8d8f6, { zaad: 9, laag: 0.54, hoog: 0.92, a: 0.95 });
-  },
+  // de boerderij hangt boven je hoofd (het land zelf is een echt vlak: VELDEN). Onder je is niets dan lucht, met de zon
+  boer: (g, w, h) => { verloop(g, w, h, [[0, 0x8fcf68], [0.3, 0xb4e08c], [0.42, 0xdcf2cc], [0.5, 0xf4fbf6], [0.62, 0xa8dcff], [0.85, 0x3f9cf4], [1, 0x1f6cd8]]); wolkjes(g, w, h, 34, 0xffffff, 0xb8d8f6, { zaad: 9, laag: 0.54, hoog: 0.92, a: 0.95 }); },
   kermis: (g, w, h) => {
     verloop(g, w, h, [[0, 0x0a0430], [0.24, 0x22105e], [0.4, 0x5c2394], [0.47, 0xc04a9a], [0.5, 0xff9a62], [0.52, 0x8a2f8a], [0.6, 0x32145e], [1, 0x140838]]);
     const r = toeval(12); for (let i = 0; i < 700; i++) { const x = r() * w, y = r() * h * 0.42, q = r() < 0.9 ? 1 : 2; g.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.65})`; g.fillRect(x, y, q, q); }
     for (let i = 0; i < 1500; i++) { const u = Math.pow(r(), 1.6), y = h * (0.525 + u * 0.44), q = 1 + u * 2.4; g.fillStyle = rgb([0xffd86a, 0xff7ab8, 0x7ae0ff, 0xffffff, 0xffa04a][i % 5], 0.5 + r() * 0.5); g.beginPath(); g.arc(r() * w, y, q, 0, 6.3); g.fill(); }   // de lichtjes van de stad onder je
   },
+};
+
+// het land zoals je het uit een vliegtuig ziet, of hier: zoals het boven je hangt. Eén tegel die aan alle kanten aansluit
+export const VELDEN = (g, w, h) => {
+  const r = toeval(77), breuk = (x) => x - Math.floor(x), N = 7, KL = [0x7cc850, 0x5fae3e, 0xe8cc5a, 0x94d460, 0xb8d468, 0xd8a84a, 0x4c9a3c, 0xf2dc7a, 0xa07a48, 0xb48ae0], H = h / N; g.fillStyle = '#2f7a34'; g.fillRect(0, 0, w, h);
+  for (let j = 0; j < N; j++) { const x0 = r() * w, deel = [0]; while (deel[deel.length - 1] < 0.86) deel.push(deel[deel.length - 1] + 0.11 + r() * 0.13); deel[deel.length - 1] = 1;
+    for (let i = 0; i < deel.length - 1; i++) for (const o of [-w, 0]) { const x = x0 + o + deel[i] * w + 4, b = (deel[i + 1] - deel[i]) * w - 8, y = j * H + 4, z = H - 8, k = KL[Math.floor(breuk(Math.sin(i * 12.9 + j * 78.2) * 437.5) * KL.length)]; g.save(); g.beginPath(); g.rect(x, y, b, z); g.clip(); g.fillStyle = rgb(k); g.fillRect(x, y, b, z); g.strokeStyle = rgb(meng(k, (i + j) % 2 ? 0xffffff : 0x2a4a1a, 0.26), 0.8); g.lineWidth = 3.4; const dw = (i + j) % 3 === 0; for (let q = 0; q < Math.max(b, z); q += 11) { g.beginPath(); if (dw) { g.moveTo(x, y + q); g.lineTo(x + b, y + q); } else { g.moveTo(x + q, y); g.lineTo(x + q, y + z); } g.stroke(); } g.restore(); } }
+  for (const [y, k, d] of [[2, 0xf0e4c8, 9], [4, 0x54b8f0, 15]]) { g.fillStyle = rgb(k); g.fillRect(0, y * H - d / 2, w, d); } g.fillStyle = rgb(0xf0e4c8); g.fillRect(w * 0.37, 0, 9, h);   // twee wegen en een vaart
+  const overal = (x, y, f) => { for (const a of [-w, 0, w]) for (const b of [-h, 0, h]) if (x + a > -40 && x + a < w + 40 && y + b > -40 && y + b < h + 40) f(x + a, y + b); };
+  for (let i = 0; i < 150; i++) { const y = Math.floor(r() * N) * H + (r() - 0.5) * 7, x = r() * w, R = 5 + r() * 6; overal(x, y, (a, b) => { g.fillStyle = 'rgba(20,50,20,0.35)'; g.beginPath(); g.arc(a + 3, b + 4, R, 0, 6.3); g.fill(); g.fillStyle = rgb(i % 3 ? 0x4c9a3c : 0x3a8434); g.beginPath(); g.arc(a, b, R, 0, 6.3); g.fill(); g.fillStyle = rgb(0x8ad05a, 0.8); g.beginPath(); g.arc(a - R * 0.3, b - R * 0.3, R * 0.5, 0, 6.3); g.fill(); }); }
+  for (let i = 0; i < 7; i++) { const x = r() * w, y = (Math.floor(r() * N) + 0.5) * H, q = i % 2; overal(x, y, (a, b) => { g.fillStyle = 'rgba(20,40,20,0.35)'; g.fillRect(a - 15, b - 9, 40, 26); g.fillStyle = rgb(0xd8402e); g.fillRect(a - 19, b - 13, 38, 12); g.fillStyle = rgb(0xa82a20); g.fillRect(a - 19, b - 1, 38, 12); if (q) { g.fillStyle = rgb(0xe4ecf4); g.beginPath(); g.arc(a + 30, b - 4, 8, 0, 6.3); g.fill(); } }); }
 };
 
 // ---------- horizonten: één stuk van L radialen, getekend in hoeken: x loopt van 0 tot L (rond), y is de hoogte boven de horizon, omhoog = plus ----------

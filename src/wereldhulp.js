@@ -7,7 +7,7 @@ export const zetten = (THREE, scene, geo, mat, lijst, schaduw = true) => {
   if (!geo.boundingSphere) geo.computeBoundingSphere(); let gr = 0; for (const [, , , , sc = 1] of lijst) gr = Math.max(gr, Array.isArray(sc) ? Math.max(...sc) : sc); gr *= geo.boundingSphere.radius + geo.boundingSphere.center.length();
   const ver = Math.min(3200, Math.max(300, gr * 150)), stuk = Math.min(900, Math.max(180, ver * 0.45)); for (const q of lijst) { const k = Math.floor(q[2] / stuk); per.has(k) ? per.get(k).push(q) : per.set(k, [q]); }
   for (const l of per.values()) {
-    const im = new THREE.InstancedMesh(geo, mat, l.length); l.forEach(([x, y, z, ry = 0, sc = 1, kl], i) => { Q.setFromAxisAngle(Y, ry); M.compose(V.set(x, y, z), Q, Array.isArray(sc) ? S.set(...sc) : S.setScalar(sc)); im.setMatrixAt(i, M); if (kl != null) im.setColorAt(i, c.setHex(kl)); });
+    const im = new THREE.InstancedMesh(geo, mat, l.length); l.forEach(([x, y, z, ry = 0, sc = 1, kl], i) => { Q.setFromAxisAngle(Y, ry); M.compose(V.set(x, y, z), Q, Array.isArray(sc) ? S.set(...sc) : S.setScalar(sc)); im.setMatrixAt(i, M); if (kl > 1) im.setColorAt(i, c.setHex(kl)); });   // 1 en -1 zijn geen kleur maar de kant van de baan (strooi)
     im.castShadow = schaduw; im.receiveShadow = true; im.computeBoundingSphere(); const b = im.boundingSphere; b.radius += 3; groep.add(im); (scene.userData.brokken = scene.userData.brokken || []).push({ m: im, x: b.center.x, y: b.center.y, z: b.center.z, r: b.radius, ver });
   }
   scene.add(groep); return groep;
@@ -94,7 +94,7 @@ export function zwermen({ THREE, W, F, scene, tikken }, lijf, kleur, { n = 9, zw
 // een beeld rond de hele horizon dat met de camera meereist (behang van een kamer, een skyline, een rotswand): binnenkant van een grote ton of bol.
 // teken(g, w, h) tekent één stuk; `keer` stukken rond; het midden van een stuk ligt in de rijrichting. laag en hoog = tangens van de hoek onder en boven de horizon
 export function horizon({ THREE, W, F, scene, doek }, teken, { w = 2048, h = 512, laag = -0.12, hoog = 0.5, keer = 1, bol = false, orde = -6, draai = 0, straal = 19000 } = {}) {
-  const t = new THREE.CanvasTexture(doek(w, h, teken)), R = straal, P = W.main; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = keer; t.offset.x = keer % 2 ? 0 : 0.5; t.anisotropy = 4; P.at(0, F); const x0 = F.x, z0 = F.z; P.at(W.sFinish, F);
+  const t = new THREE.CanvasTexture(doek(w, h, teken)), R = straal, P = W.main; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = keer; t.offset.x = keer % 2 ? 0 : 0.5; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; P.at(0, F); const x0 = F.x, z0 = F.z; P.at(W.sFinish, F);
   const g = bol ? new THREE.SphereGeometry(R, 48, 28) : new THREE.CylinderGeometry(R, R, (hoog - laag) * R, 60, 1, true); if (!bol) g.translate(0, (hoog + laag) / 2 * R, 0); else g.rotateY(-Math.PI / 2); g.scale(-1, 1, 1);
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false, toneMapped: false })); if (W.night && W.wereld && !W.wereld.lucht.nacht) m.material.color.setHex(0x3a4670); m.rotation.y = -Math.PI / 2 - Math.atan2(F.z - z0, F.x - x0) + draai; m.renderOrder = orde; m.frustumCulled = false; m.matrixAutoUpdate = true;
   m.onBeforeRender = (r, s, cam) => { m.position.setFromMatrixPosition(cam.matrixWorld); m.updateMatrixWorld(true); }; scene.add(m); return m;
