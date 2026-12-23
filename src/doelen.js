@@ -18,7 +18,7 @@ export const GOALS = {
   mars: ['hoos', 3], saturn: ['beuk', 4], station: ['sluis', 2], regen: ['jager', 1], ontvoer: ['ufo', 1], gat: ['boost', 4],   // 23 dec: de Ruimte
   kerst: ['item', 5], maan: ['trick', 3], snoep: ['veer', 3], spook: ['boost', 4],   // 22 dec: de Toverberg
 };
-const doelVan = (id) => GOALS[id] || (isGoud(id) ? ['munt', MUNT_DOEL] : null);   // een gouden piste: pak de helft van de munten
+const doelVan = (id) => GOALS[id] || (isGoud(id) ? ['munt', MUNT_DOEL] : null);   // een gouden piste: raap genoeg munten op
 // soort -> [volle zin, kort voor de teller tijdens de race, kort voor het eindscherm]; EV = de gebeurtenis van de slee die telt
 const TXT = {
   munt: ['Pak {0} munten', 'MUNTEN', '{0} munten'],

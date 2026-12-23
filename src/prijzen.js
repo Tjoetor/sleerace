@@ -64,7 +64,7 @@ export function createPrijzen(raceIds) {
       save(o); return fresh;
     },
     // na een gevecht met een baas: welke bazenprijzen komen erbij
-    bazen() { const o = load(), fresh = []; for (const [id, naam, , k, g] of PRIJZEN) if (k === 'bazen' && !o.won[id] && bazen() >= g) { o.won[id] = Date.now(); fresh.push(t(naam)); } if (fresh.length) save(o); return fresh; },
+    bazen() { const o = load(), fresh = []; for (const [id, naam, , k, g] of PRIJZEN) if (((k === 'bazen' && bazen() >= g) || (k === 'goudberg' && goudbergen() >= g)) && !o.won[id]) { o.won[id] = Date.now(); fresh.push(t(naam)); } if (fresh.length) save(o); return fresh; },
     // één prijs los geven (de beker: pas bekend na de laatste race van het kampioenschap)
     geef(id) { const o = load(), pr = PRIJZEN.find((x) => x[0] === id); if (!pr || o.won[id]) return null; o.won[id] = Date.now(); save(o); return t(pr[1]); },
     aantal: () => { const o = load(); return PRIJZEN.filter(([id]) => o.won[id]).length; },

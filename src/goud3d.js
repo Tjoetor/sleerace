@@ -11,6 +11,10 @@ export function goudLicht({ THREE, W, scene, sky, HAZE, sun, hemi }) {
   u.cHor.value = new THREE.Color(0xffbe55); u.cMid.value.setHex(0xff8f5e); u.cZen.value.setHex(0x6b35ad); u.uWarm.value = 1; u.uCloud.value = ruimte ? 0 : 1; u.uPanoTint.value.setRGB(1.3, 0.86, 0.6);
   u.cVer.value.setHex(0xe08a5a); u.cDicht.value.setHex(0xa8553c); u.cBerg.value.setHex(0xc86a3a); u.cTop.value.setHex(0xffe9b0);
   sun.color.setHex(0xffc24a); sun.intensity = 10; hemi.color.setHex(0xc090e8); hemi.groundColor.setHex(0xffb45a); hemi.intensity = 1.12;
+  if (W.basis === 'mijn') {   // onder de grond schijnt geen zon: dit is een goudmijn, donker met een warme gloed
+    HAZE.setHex(0x5a3210); scene.fog.color.copy(HAZE); scene.fog.density = 0.003; u.cHor.value = HAZE; u.cMid.value.setHex(0x3a1c08); u.cZen.value.setHex(0x140803); u.uWarm.value = 0; u.uCloud.value = 0;
+    sun.color.setHex(0xffc060); sun.intensity = 1.5; hemi.color.setHex(0xffd488); hemi.groundColor.setHex(0xb0641c); hemi.intensity = 2.7;
+  }
 }
 // de bomen: wat niet wit is, wordt goud met licht en donker. Ook de verre bomen: die zijn een foto van deze stof
 export function goudBoom(m) {
@@ -29,7 +33,7 @@ export function goudVer({ THREE, scene }) {
   scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m) || !(o.renderOrder <= -3.5) || !m.color || m.isShaderMaterial || m.userData.goud) return; m.userData.goud = true; m.color.multiply(g); });
 }
 
-// de munten: één model, zestig plekken. Ze draaien en wippen in een golf, zodat een sliert op je af rolt
+// de munten: één model, honderd plekken. Ze draaien en wippen in een golf, zodat een sliert op je af rolt
 export function muntBeeld({ THREE, W, scene, F, bankY, glow }) {
   const M = modellen(THREE), N = W.munten.length, NUL = new THREE.Matrix4().makeScale(0, 0, 0), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3();
   // de munt geeft zelf wat licht in haar eigen geel: anders verdwijnt ze in al dat oranje. En er loopt een glans over
@@ -41,19 +45,19 @@ export function muntBeeld({ THREE, W, scene, F, bankY, glow }) {
   const im = new THREE.InstancedMesh(M.lijm(baasSpul(THREE, M).munt()), stof, N);
   im.frustumCulled = false; im.castShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
   // elke munt ligt vast op haar plek: die rekenen we één keer uit
-  const plek = W.munten.map((m) => { W.paths[m.path].at(m.s, F); return { x: F.x + Math.cos(F.th) * m.d, y: F.y + bankY(F, m.d) + 1.05 + m.h, z: F.z + Math.sin(F.th) * m.d, th: F.th }; });
+  const plek = W.munten.map((m) => { W.paths[m.path].at(m.s, F); return { x: F.x + Math.cos(F.th) * m.d, y: F.y + bankY(F, m.d) + 1.05, z: F.z + Math.sin(F.th) * m.d, th: F.th }; });
   for (let i = 0; i < N; i++) im.setMatrixAt(i, NUL);
   const was = new Uint8Array(N);
   return {
     tik(t, pl) {   // pl = de slee van de speler
       let n = 0; uT.value = t;
       for (let i = 0; i < N; i++) {
-        const m = W.munten[i], p = plek[i], u = m.weg ? (t - m.weg) / 0.28 : 0, ver = m.path === pl.path ? m.s - pl.s : Math.hypot(p.x - pl.x, p.z - pl.z);
+        const m = W.munten[i], p = plek[i], y = p.y + m.h, u = m.weg ? (t - m.weg) / 0.28 : 0, ver = m.path === pl.path ? m.s - pl.s : Math.hypot(p.x - pl.x, p.z - pl.z);
         if (u >= 1 || ver < -9 || ver > 190) { if (was[i]) { im.setMatrixAt(i, NUL); was[i] = 0; n++; } continue; }
-        if (m.weg && was[i] !== 2) { for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + i; glow(p.x, p.y, p.z, Math.sin(p.th) * pl.v * 0.85 + Math.cos(a) * 3.4, 1.5 + Math.sin(a) * 3.4, -Math.cos(p.th) * pl.v * 0.85, 0.38, 0.22, 0.05, k % 2 ? 0xffe27a : 0xffb01a, 1, 4, 6); } }
+        if (m.weg && was[i] !== 2) { for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + i; glow(p.x, y, p.z, Math.sin(p.th) * pl.v * 0.85 + Math.cos(a) * 3.4, 1.5 + Math.sin(a) * 3.4, -Math.cos(p.th) * pl.v * 0.85, 0.38, 0.22, 0.05, k % 2 ? 0xffe27a : 0xffb01a, 1, 4, 6); } }
         const f = m.weg ? u : 0, wip = Math.sin(t * 4.2 - m.s * 0.32) * 0.13, gr = 0.98 * (1 - f * f);
         // opgepakt: ze vliegt nog even met je mee, omhoog
-        E.set(0, -p.th - Math.PI / 2 + t * 2.6 - m.s * 0.16 + f * 9, 0); im.setMatrixAt(i, M4.compose(V.set(p.x + Math.sin(p.th) * pl.v * f * 0.24, p.y + wip + f * 2.3, p.z - Math.cos(p.th) * pl.v * f * 0.24), Q.setFromEuler(E), S.setScalar(gr))); was[i] = m.weg ? 2 : 1; n++;
+        E.set(0, -p.th - Math.PI / 2 + t * 2.6 - m.s * 0.16 + f * 9, 0); im.setMatrixAt(i, M4.compose(V.set(p.x + Math.sin(p.th) * pl.v * f * 0.24, y + wip + f * 2.3, p.z - Math.cos(p.th) * pl.v * f * 0.24), Q.setFromEuler(E), S.setScalar(gr))); was[i] = m.weg ? 2 : 1; n++;
       }
       if (n) im.instanceMatrix.needsUpdate = true;
     },

@@ -1217,7 +1217,7 @@ export function buildWorld(id = 'flachau') {
     itemRows: (free || TR.arena || TR.massa || TR.baas ? items : items.slice().sort((a, b) => a - b).filter((_, i) => i % 2 === 0)).map((s) => ({ path: 0, s })).concat(SC.item != null ? [{ path: 1, s: SC.item }] : []),   // de laatste ligt midden in de shortcut
     sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish, id: TRACKS[id] ? id : 'flachau', basis: TR.decor || TR.beeld || id, name: TR.name, sub: TR.sub, goud: !!TR.goud,
   };
-  if (WR.goud) WR.munten = legMunten(WR);   // de gouden versie van een piste (goud.js): zestig munten op de baan
+  if (WR.goud) WR.munten = legMunten(WR);   // de gouden versie van een piste (goud.js): honderd munten op de baan
   return WR;
 }
 
