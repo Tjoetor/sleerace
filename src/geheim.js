@@ -1,4 +1,4 @@
-// De geheime weg (22 dec, Andy: "Denk aan binnenwegen"): op elke piste staat ergens aan de rand een muur van ijs met een barst en een ster erin. Alleen met
+// De geheime weg (22 dec, Andy: "Denk aan binnenwegen"): op elke piste staat ergens aan de rand een muur van ijs met een barst en een gouden bliksem erop. Alleen met
 // een boost breek je erdoor (zonder boost is het een crash). Erachter begint een rail hoog over de rand, met een volle boost aan het eind.
 // De plek wordt berekend: kort na een boostplaat, op een gewoon stuk piste met genoeg ruimte. Zo heeft ook een nieuwe piste er meteen een,
 // en ze ligt op elk toestel op dezelfde plek. Wie ze vindt, onthoudt het spel (sleerace.geheim).

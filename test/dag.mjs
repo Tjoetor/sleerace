@@ -22,11 +22,11 @@ if (!process.argv[2]) {
   ok(JSON.stringify(D.opdrachten(20261224).map((x) => x.id)) === JSON.stringify(q.map((x) => x.id)), 'onafgewerkte opdrachten blijven staan');
   const te = D.createTeller(); let vriend = 0, langst = 0;
   for (let dag = 0; dag < 60; dag++) {
-    const l = D.opdrachten(20270101 + dag); if (l.some((x) => x.id === 'daag' || x.id === 'duel')) vriend++; let r = 0;
-    while (D.teHalen() < 3 && r < 60) { te.start(); for (const e of ['pad', 'pad', 'pad', 'pad', 'pad', 'ko', 'rakel', 'rakel2', 'rakel', 'geheim', 'rail', 'railtop', 'kortOk', 'item', 'item', 'boost', 'boost', 'veer', 'beuk', 'raak']) te.ev(e); te.einde({ finished: true, place: 1, of: 12, crashes: 0, topKmh: 175, jump: 95, record: true, dag: true, duel: true, berg: BERGEN[r % BERGEN.length].id }); te.los('daag'); r++; }
-    langst = Math.max(langst, r); const a = [0, 1, 2].map((k) => D.opdrHaal(k)); if (!a.every(Boolean) || a[0].kist || a[1].kist || a[2].kist !== 150) { ok(false, 'ophalen dag ' + dag + JSON.stringify(a)); break; }
+    const l = D.opdrachten(20270101 + dag), wil = l.reduce((n, q) => n + D.opdrPunten(q), 150); if (l.some((x) => x.id === 'daag' || x.id === 'duel')) vriend++; let r = 0, betaald = 0, kist = 0, klaar = 0; const loon = () => { const u = D.opdrBetaal(); if (u) { betaald += u.munten; kist += u.kist; klaar += u.rijen.length; } };
+    while (klaar < 3 && r < 60) { te.start(); for (const e of ['pad', 'pad', 'pad', 'pad', 'pad', 'ko', 'rakel', 'rakel2', 'rakel', 'geheim', 'rail', 'railtop', 'kortOk', 'item', 'item', 'boost', 'boost', 'veer', 'beuk', 'raak', 'doel']) te.ev(e); te.einde({ finished: true, place: 1, of: 12, crashes: 0, topKmh: 175, jump: 95, record: true, dag: true, duel: true, berg: BERGEN[r % BERGEN.length].id }); loon(); te.los('daag'); loon(); r++; }
+    langst = Math.max(langst, r); if (betaald !== wil || kist !== 150) { ok(false, `dag ${dag}: ${betaald} munten in plaats van ${wil}, kist ${kist}`); break; }
   }
-  ok(langst < 60, 'elke opdracht is haalbaar (hoogstens ' + langst + ' races in deze proef)'); ok(vriend > 20, 'op ' + vriend + ' van de 60 dagen is er een opdracht met een vriend');
+  ok(langst < 60, 'elke opdracht is haalbaar (hoogstens ' + langst + ' races in deze proef)'); ok(vriend > 20, 'op ' + vriend + ' van de 60 dagen is er een opdracht met een vriend'); ok(D.opdrBetaal() === null, 'elke opdracht betaalt één keer, meteen aan de finish, en 150 erbij voor de derde');
   const wie = {}; for (let d = 0; d < 365; d++) { const x = new Date(2027, 0, 1 + d), k = V.dagKeuze(V.dagVan(x)); wie[k.p + k.r.id] = 1; } ok(Object.keys(wie).length > 250, 'een jaar piste van de dag: ' + Object.keys(wie).length + ' verschillende combinaties');
 }
 const welke = (process.argv[2] || V.REGELS.map((r) => r.id).join()).split(',');

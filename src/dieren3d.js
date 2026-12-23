@@ -1,6 +1,8 @@
 // Het beeld van alles wat je op de piste tegenkomt (22 dec; gedrag en botsen: dieren.js). Elke soort is één samengevoegd model met vertexkleuren en wordt
 // als één geïnstantieerde mesh getekend: een kudde van zeven schapen kost dus één tekenopdracht. Een model kijkt naar +x (de kant waar het naartoe loopt),
 // de onderkant staat op y = 0, maten in meter.
+import { set as spulSet } from './spullen.js';
+import { kleurMuur } from './spulkleur.js';
 import { SOORTEN } from './dieren.js';
 import { SOORTEN8 } from './soorten8.js';
 import { stap4, VERSIES, PER_RIJ } from './dieren4.js';
@@ -67,10 +69,12 @@ export function modellen(THREE) {
     tractor: () => lijm([[doos(1.7, 0.75, 0.85, 0.75, 1.15, 0), 0xe5352b], [doos(0.12, 0.6, 0.7, 1.64, 1.15, 0), 0x2a2d34], ...[-1, 1].map((k) => [bol(0.12, 1.66, 1.4, k * 0.3, 0.5, 1, 1, 8), 0xfff2b0]), [doos(1.1, 0.2, 1.3, -0.75, 1.0, 0), 0xc42a22], [doos(0.95, 1.15, 1.15, -0.75, 1.95, 0), 0x2c4356], [doos(1.15, 0.12, 1.35, -0.75, 2.58, 0), 0xe5352b], [rol(0.06, 0.9, 1.0, 1.95, 0.28), 0x3a3d44], [bol(0.26, -0.7, 2.0, 0), 0xf0c29a], [rol(0.42, 0.06, -0.7, 2.2, 0), 0xe6c06a], ...[-1, 1].flatMap((k) => [...wiel(0.95, 0.5, -0.85, 0.95, k * 0.95), ...wiel(0.5, 0.36, 1.2, 0.5, k * 0.75)]),
       // de kar met hooi erachter
       [doos(2.6, 0.18, 1.9, -3.2, 0.85, 0), 0x8a5a34], [doos(0.9, 0.1, 0.12, -1.6, 0.7, 0), 0x3a3d44], ...[-1, 1].flatMap((k) => wiel(0.42, 0.25, -3.4, 0.42, k * 0.95)), ...[[-3.8, 1.35], [-2.7, 1.35], [-3.25, 2.15]].map(([x, y]) => [zet(new THREE.CylinderGeometry(0.52, 0.52, 1.7, 16), x, y, 0, Math.PI / 2), hooiKl])]),
-    // de muur voor de geheime weg: blokken ijs met een barst en een gouden ster
-    muur: () => { const st = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.2 : 0.46; st[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } st.closePath(); const g = new THREE.ExtrudeGeometry(st, { depth: 0.12, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.scale(9, 1, 1); g.translate(0.54, 1.25, 0);
-      const w = [[g, 0xffc928]]; for (let r = 0; r < 4; r++) for (let k = -1; k < 2; k++) { const z = k * 0.8 + (r % 2 ? 0.2 : -0.2); w.push([doos(0.72, 0.54, 0.76, (r * k) % 2 * 0.05, 0.3 + r * 0.58, z, 0, r * 0.05 * k, k * 0.03), [0xa9e2f8, 0x8fd2f2, 0xc6efff][(r + k + 4) % 3]]); }
+    // de muur voor de geheime weg: blokken ijs met een barst en een gouden bliksem: hier moet je met een boost doorheen
+    muur: () => { const w = []; for (let r = 0; r < 4; r++) for (let k = -1; k < 2; k++) { const z = k * 0.8 + (r % 2 ? 0.2 : -0.2); w.push([doos(0.72, 0.54, 0.76, (r * k) % 2 * 0.05, 0.3 + r * 0.58, z, 0, r * 0.05 * k, k * 0.03), [0xa9e2f8, 0x8fd2f2, 0xc6efff][(r + k + 4) % 3]]); }
       for (const [y, z, a] of [[1.9, 0.75, 0.5], [1.45, 0.62, -0.7], [0.75, -0.7, 0.6], [0.4, -0.55, -0.5]]) w.push([doos(0.86, 0.6, 0.07, 0, y, z, a), 0x2a6f9a]); return lijm(w); },
+    // de bliksem licht zelf op (eigen materiaal): ook in de schaduw en van ver zie je waar je door kan
+    muurflits: () => { const flits = (m, d) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape([[0.34, 1.02], [-0.58, -0.12], [-0.06, -0.12], [-0.34, -1.02], [0.58, 0.2], [0.07, 0.2]].map(([a, b]) => new THREE.Vector2(a * m, b * m))), { depth: 0.1, bevelEnabled: m > 0.9, bevelSize: 0.1, bevelThickness: 0.001, bevelSegments: 1 }); g.translate(0, 0, -0.05); g.rotateY(-Math.PI / 2); g.scale(d, 1, 1); return g.translate(0, 1.22, 0); };
+      return lijm([[flits(1.0, 9.2), 0x7a2c00], [flits(0.88, 10.4), 0xffd21c], [flits(0.42, 11.2), 0xfff6c0]]); },
     // ---------- Woestijn ----------
     kameel: () => lijm(viervoeter({ r: 0.55, L: 1.0, h: 1.05, poot: 0.12, kr: 0.3, kx: 1.55, ky: 2.25, nek: 0.2, romp: vlekken(0xd9a25c, 0xc98f48, 3, 0.8), huid: 0xd9a25c, hoef: 0x6a4a2a, snuit: 0xe8bd80, oor: 0.6, extra: [
       [bol(0.42, 0.32, 2.05, 0, 0.9, 1.15, 0.85), 0xcf9750], [bol(0.42, -0.42, 2.02, 0, 0.9, 1.1, 0.85), 0xcf9750], [doos(0.5, 0.1, 1.05, -0.05, 1.98, 0), 0xe5352b], [doos(0.62, 0.62, 0.06, -0.05, 1.62, 0.56), 0xe5352b], [doos(0.62, 0.62, 0.06, -0.05, 1.62, -0.56), 0xe5352b],
@@ -122,12 +126,14 @@ const KLEUREN = { botsauto: 4, ...VERSIES, ...VERSIES5, ...VERSIES6, ...VERSIES7
 const VLIEGT = new Set(['vleer', 'ptero', 'papegaai']);
 const WIEBEL = new Set(['pinguin', 'zeehond']);   // staat nooit helemaal stil
 export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
+  const SPUL = spulSet(W);
   const per = {}, M = modellen(THREE);
   for (const o of W.obstacles) if (o.dier) (per[o.dier.soort] = per[o.dier.soort] || []).push(o);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), NUL = new THREE.Matrix4().makeScale(0, 0, 0), KL = new THREE.Color(), sets = [], ruimte = W.mood === 'ruimte' || W.mood === 'wormgat', acht = Object.keys(per).some((k) => SOORTEN8[k]), negen = Object.keys(per).some((k) => SOORTEN9[k]), extra = { ...erbij5(THREE, M), ...(ruimte ? erbij6(THREE, M) : {}), ...(W.exp ? erbij7(THREE, M) : {}), ...(acht ? erbij8(THREE, M) : {}), ...(negen ? erbij9(THREE, M) : {}) }, eigen = { ...MAT5(THREE), ...(ruimte ? MAT6(THREE) : {}), ...(acht ? MAT8(THREE, W, per) : {}), ...(negen ? MAT9(THREE, W) : {}) };
   const erbij = (geo, m2, l, soort, schaduw = true, fase = null) => { const m = new THREE.InstancedMesh(geo, m2, l.length); m.castShadow = schaduw; m.receiveShadow = !schaduw; m.frustumCulled = false; m.userData.prop = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < l.length; i++) m.setMatrixAt(i, NUL); scene.add(m); sets.push({ m, l, soort, fase, kijk: l.map(() => 0) }); return m; };
   for (const soort in per) {
-    if (!M[soort]) continue; const l = per[soort], n = WISSEL[soort] ? 0 : Math.min(l.length, KLEUREN[soort] || 1);
+    if (!M[soort]) continue; if (soort === 'muur') { const g = M.muur(); if (SPUL) kleurMuur(THREE, g, SPUL.muur); erbij(g, mat, per[soort], soort); erbij(M.muurflits(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), per[soort], soort, false); continue; }   // geen ijs in een wereld zonder sneeuw: hooi, baksteen, bamboe, ...
+    const l = per[soort], n = WISSEL[soort] ? 0 : Math.min(l.length, KLEUREN[soort] || 1);
     if (WISSEL[soort]) for (let v = 0; v < KLEUREN[soort]; v++) erbij(M[soort](v), mat, l, soort, true, v);   // alle versies liggen klaar; er is er altijd één te zien
     for (let v = 0; v < n; v++) erbij(M[soort](v), eigen[soort] || mat, l.filter((o, i) => (PER_RIJ.has(soort) ? o.dier.i : i) % n === v), soort);   // botsauto's in vier kleuren, de locomotief voorop
     for (const [naam, geo, m2, schaduw] of extra[soort] || []) { const im = erbij(geo(), m2 ? m2() : mat, l, naam, !m2); if (m2 && naam !== 'krater') im.renderOrder = 1; if (naam === 'mik') for (let i = 0; i < l.length; i++) im.setColorAt(i, KL.setHex(0xffffff)); }   // dieren5.js

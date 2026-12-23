@@ -104,13 +104,8 @@ export function gear(s) {
 // De waarden van tune.js zoals ze voor deze slee gelden. Blijft meelopen met het tuning-paneel.
 export const gearTune = (T, mul) => (Object.keys(mul).length ? new Proxy(T, { get: (t, k) => (mul[k] ? t[k] * mul[k] : t[k]) }) : null);
 
-// Punten voor één uitgereden race. Meedoen loont (ook de laatste krijgt iets), winnen en kunstjes geven extra.
-// Tegen de computer en online telt even zwaar. tricks = geslaagde tricks op een schans, slides = powerslides die een boost gaven.
-const PLACE = [25, 18, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
-export function racePoints(place, tricks, slides, pushOff = 0) {
-  const rows = [[t('Uitgereden'), 20], [t('{0} plaats', ord(place)), PLACE[place - 1] || 1]];
-  if (tricks > 0) rows.push([t(tricks === 1 ? '{0} trick op de schans' : '{0} tricks op de schans', tricks), Math.min(tricks, 5) * 5]);
-  if (slides > 0) rows.push([t(slides === 1 ? '{0} voetslip' : '{0} voetslips', slides), Math.min(slides, 10) * 2]);
-  if (pushOff > 0) rows.push([t(pushOff === 1 ? '{0} keer van de berg geduwd' : '{0} keer van de berg geduwd', pushOff), Math.min(pushOff, 5) * 5]);   // Andy, 17 dec: duwen telt ook
-  return { rows, total: rows.reduce((a, r) => a + r[1], 0) };
-}
+// Munten voor een uitgereden race (23 dec, Andy: "In essentie moet je eerste worden. Daar krijg je punten voor. Ook je tijd geldt. Recordtijd? Extra rewards."): alleen je plaats
+// telt, van 50 voor de winnaar tot 5 voor de laatste. Een eigen record geeft er RECORD bij, sneller dan de baas de kroon uit ladder.js. Tegen de computer en online telt even zwaar.
+const PLACE = [50, 35, 25, 15, 14, 12, 11, 10, 8, 7, 6, 5];
+export const RECORD = 10;
+export const racePoints = (place) => { const n = PLACE[place - 1] || 5; return { rows: [[t('{0} plaats', ord(place)), n]], total: n }; };

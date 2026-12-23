@@ -2,6 +2,8 @@ import { DS, progress } from './track.js';
 import { feestWoord, koningZone, koningT, ringDs, KONING, kroonX, BOWL } from './feest.js';
 import { STAGE, SLIP } from './tune.js';
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
+import { spullen, vlokVan } from './spullen.js';
+import { vlokSvg } from './vlokken.js';
 const $ = (id) => document.getElementById(id);
 const CSSCOL = ['var(--blue)', 'var(--red)', 'var(--black)'];
 const NAME = [t('BLAUW'), t('ROOD'), t('ZWART')];
@@ -11,13 +13,13 @@ const ICON = {
   schild: '<svg viewBox="0 0 48 48"><circle cx="24" cy="31" r="13" fill="#fff"/><circle cx="24" cy="13" r="9" fill="#fff"/><circle cx="21" cy="11" r="1.6" fill="#16202e"/><circle cx="27" cy="11" r="1.6" fill="#16202e"/><path d="M24 14l7 2-7 2z" fill="#ff8a1f"/><circle cx="24" cy="27" r="1.6" fill="#16202e"/><circle cx="24" cy="34" r="1.6" fill="#16202e"/></svg>',
   thermos: '<svg viewBox="0 0 48 48"><rect x="16" y="12" width="16" height="30" rx="4" fill="#e5352b"/><rect x="18" y="5" width="12" height="9" rx="2" fill="#fff"/><path d="M27 20l-7 9h5l-3 8 8-10h-5z" fill="#ffc928"/></svg>',
   ijs: '<svg viewBox="0 0 48 48"><ellipse cx="24" cy="30" rx="20" ry="11" fill="#bfe9ff" stroke="#fff" stroke-width="2.5"/><path d="M12 30l8-5M22 34l10-7M30 26l6-3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  ster: '<svg viewBox="0 0 48 48"><path d="M24 4l5.9 12.6 13.6 1.7-10 9.5 2.6 13.6L24 34.7 11.9 41.4l2.6-13.6-10-9.5 13.6-1.7z" fill="#ffe45c" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>',
+  ster: '<svg viewBox="0 0 48 48"><g stroke="#fff" stroke-width="5" stroke-linejoin="round"><path d="M3 3C17 6 32 12 43 24L24 43C12 32 6 17 3 3z" fill="#fff"/></g><path d="M3 3C17 6 32 12 43 24L24 43C12 32 6 17 3 3z" fill="#8b4dff"/><path d="M8 8C19 11 31 16 40 25L25 40C16 31 11 19 8 8z" fill="#ff4a9e"/><path d="M14 14C22 17 31 21 37 27L27 37C21 31 17 22 14 14z" fill="#ffb21f"/><circle cx="32" cy="32" r="11.5" fill="#fff3a8" stroke="#fff" stroke-width="2.500"/><circle cx="32" cy="32" r="8" fill="#ffe04a"/><circle cx="29" cy="28.500" r="2.800" fill="#fff"/></svg>',   // de Komeet: het item heet binnenin nog 'ster' (online en oude toestellen)
   storm: '<svg viewBox="0 0 48 48"><path d="M13 27a8 8 0 0 1 1.5-15.800A11 11 0 0 1 35 13.5 7 7 0 0 1 35 27z" fill="#fff"/><g fill="#fff"><circle cx="14" cy="34" r="2.6"/><circle cx="24" cy="37" r="2.6"/><circle cx="34" cy="34" r="2.6"/><circle cx="19" cy="43" r="2.2"/><circle cx="30" cy="43" r="2.2"/></g></svg>',
   lawine: '<svg viewBox="0 0 48 48"><path d="M3 44L27 8l18 36z" fill="#5b6b7c"/><path d="M27 8l-7 10.5 5 3 4-3 5 3z" fill="#fff"/><circle cx="15" cy="34" r="9" fill="#fff"/><circle cx="28" cy="39" r="6" fill="#fff"/><circle cx="12" cy="31" r="2.5" fill="#e3eefb"/></svg>',
 };
 
 // korte naam boven het itemvak (de lange zinnen vielen rechtop uit het vak); hoe je het gebruikt, leert de coach
-const ITEMNAAM = { bal: t('Sneeuwbal'), bal3: t('Sneeuwbal'), schild: t('Schild'), thermos: t('Thermos'), ijs: t('IJsplek'), ster: t('Ster'), storm: t('Sneeuwstorm'), lawine: t('Lawine') };
+const ITEMNAAM = { bal: t('Sneeuwbal'), bal3: t('Sneeuwbal'), schild: t('Schild'), thermos: t('Thermos'), ijs: t('IJsplek'), ster: t('Komeet'), storm: t('Sneeuwstorm'), lawine: t('Lawine') };
 export function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; }
 
 let pill0 = null;
@@ -32,6 +34,8 @@ function begin(W) {
 }
 export function createHud(W, R) {
   begin(W); pill0 = pill0 || $('piste').parentElement;
+  const spul = spullen(W);   // een wereld zonder sneeuw heeft haar eigen spullen (spullen.js)
+  { const q = spul && spul.doek, s = $('storm'); s.className = 'storm hide' + (!q ? '' : ' ' + (typeof q === 'string' ? q : q.waai ? 'waai' : 'val')); s.style.backgroundImage = q && q.beeld ? q.beeld : ''; }
   // ---- kaartje van de afdaling: de echte vorm van de baan van boven, gedraaid zodat de start boven staat en de finish onder.
   // De baan is lang en smal; zijwaarts tekenen we ze 2,4 keer breder, anders is het een rechte streep (schematisch, zoals een circuitkaartje).
   const NS = 'http://www.w3.org/2000/svg', mk = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
@@ -104,7 +108,7 @@ export function createHud(W, R) {
   el.pos.classList.toggle('hide', STAGE < 3 || !!W.free); el.meters.classList.toggle('hide', STAGE < 2); el.hint.classList.toggle('hide', STAGE >= 2); el.item.classList.toggle('hide', STAGE < 4 || !!W.free);
   // free ride: geen plaats, geen pistekleur, geen itemvak; wel een sterrenteller
   const starEl = $('stars'), starN = $('starN');
-  if (starEl) starEl.classList.toggle('hide', !W.free);
+  if (starEl) { starEl.classList.toggle('hide', !W.free); if (W.free) starEl.firstElementChild.outerHTML = vlokSvg(vlokVan(W)); }
   
   // rustig beeld (gewone race): een voortgangsbalk in plaats van het kaartje, en de rem en de voetslip als ring rond de voeten
   const rustig = !W.arena && !W.free, pMe = $('progMe'), pSp = $('progSp'), ringL = $('ringL'), ringR = $('ringR'), kleinEl = $('klein'); let kleinT = 0, itemT = 0;
@@ -138,7 +142,25 @@ export function createHud(W, R) {
     if (aan !== eindAan) { eindAan = aan; stage.classList.toggle('eind', aan); if (aan) { eindSec = Math.floor(r.time); uit.op('eind'); } }
     if (aan && Math.floor(r.time) !== eindSec) { eindSec = Math.floor(r.time); uit.op('tik'); }
   }
+  // De binnenweg (23 dec): eerst een pijl die bleef kloppen tot aan de splitsing; Andy 17u50: "too obvious. Ik zou gewoon een flash geven:
+  // shortcut ahead. Dan weg." Dus 260 m ervoor één keer BINNENWEG IN ZICHT, 1,8 s lang, en dan niets meer.
+  const kortJa = !W.arena && !W.free && W.sA < W.sFinish && !(W.airs || []).some((a) => a.path === 1), kortEl = $('kortWijs'); let kortT = 0, kortGezien = false;
+  if (kortEl) { kortEl.querySelector('span').textContent = t('BINNENWEG IN ZICHT'); kortEl.classList.add('hide'); }
+  function kortWijs(r, dt) {
+    if (!kortEl) return; const ver = W.sA - r.s;
+    if (!kortGezien && kortJa && r.path === 0 && !r.noShort && r.mode !== 'grid' && ver > 60 && ver < 260) { kortGezien = true; kortT = 1.8; kortEl.classList.remove('hide'); }
+    if (kortT > 0 && ((kortT -= dt) <= 0 || r.path !== 0 || r.finished)) { kortT = 0; kortEl.classList.add('hide'); }
+  }
+  // Een rail komt eraan (23 dec, Andy: "altijd aangeven"): vanaf 260 m ervoor RAIL met een pijl naar waar hij begint (◀ ▶ of ▲ als je goed zit),
+  // geel de laatste 70 m. Niet voor de geheime rail achter de ijsmuur en niet voor een rail die boven je hangt.
+  const railEl = $('railWijs'), railL = (W.rails || []).filter((q) => !q.geheim && !q.hang && q.soort !== 'liaan' && q.pts && q.pts.length); if (railEl) { railEl.classList.add('hide'); railEl.querySelector('span').textContent = t('RAIL'); }
+  function railWijs(r) {
+    if (!railEl) return; let q = null; if (!r.rail && !r.finished && r.mode !== 'grid') for (const x of railL) if (x.path === r.path && x.s0 > r.s - 1 && x.s0 - r.s < 260) { q = x; break; }
+    const ver = q ? q.s0 - r.s : 0, dd = q ? q.pts[0][0] - r.d : 0, pijl = !q ? '' : dd < -1.2 ? '◀' : dd > 1.2 ? '▶' : '▲', st = q ? pijl + (ver < 70 ? 2 : 1) : '';
+    if (last.rw !== st) { last.rw = st; railEl.classList.toggle('hide', !q); if (q) { railEl.classList.toggle('dicht', ver < 70); railEl.querySelector('b').textContent = pijl; } }
+  }
   function rustigHud(R, r, dt) {
+    kortWijs(r, dt); railWijs(r);
     set('kt', $('kTime'), fmtTime(r.time)); plaats(R, r, dt); eindspurt(R, r);
     if ((mapT -= dt) <= 0) {
       mapT = 0.1; const pos = (o) => Math.round(Math.min(1, Math.max(0, (o.prog - W.sStart) / (W.total - W.sStart))) * 1000) / 10;
@@ -196,7 +218,7 @@ export function createHud(W, R) {
     }
     if (last.lead !== lead) { last.lead = lead; el.gain.classList.toggle('hide', !lead); el.gain.classList.toggle('down', rood); el.gain.textContent = lead; }
   }
-  let vT = 0, vWas = '';
+  let vT = 0, vWas = '', avNaam = '', avT = 0;
   const uit = {
     feest, op: () => {},   // op(naam): main.js hangt hier geluid en letters aan
     // het verschil met je spookrit (of met wie je uitdaagde), onder de klok; vijf keer per seconde is genoeg
@@ -211,8 +233,9 @@ export function createHud(W, R) {
       if (W.free && starN && set('stars', starN, String(R.starN || 0))) { starEl.classList.remove('tik'); void starEl.offsetWidth; starEl.classList.add('tik'); }
       set('time', el.time, fmtTime(r.time));
       { const on = r.av != null; if (last.av !== on) { last.av = on; document.getElementById('av').classList.toggle('hide', !on); } if (on) set('avM', document.getElementById('avM'), String(Math.max(0, Math.round(r.s - r.av)))); }
+      if (avT > 0 && (avT -= dt) <= 0) uit.achter(avNaam);
       // lawine dichtbij: het beeld sneeuwt dicht van onder en van opzij, en de meter wordt rood onder 12 m
-      { const gap = r.av != null ? r.s - r.av : 99, fog = r.av != null ? Math.round(Math.min(1, Math.max(0, 1 - gap / 30)) * 0.85 * 20) / 20 : 0; if (last.fog !== fog) { last.fog = fog; const f = document.getElementById('avfog'); if (f) f.style.opacity = String(fog); } const close = gap < 12; if (last.avClose !== close) { last.avClose = close; document.getElementById('av').classList.toggle('close', close); } }
+      { const gap = r.av != null ? r.s - r.av : 99, fog = r.av != null ? Math.round(Math.min(1, Math.max(0, 1 - gap / 20)) * 0.8 * 20) / 20 : 0; if (last.fog !== fog) { last.fog = fog; const f = document.getElementById('avfog'); if (f) { f.classList.toggle('jager', !!W.jager); f.style.opacity = String(fog); } } const close = gap < 12; if (last.avClose !== close) { last.avClose = close; document.getElementById('av').classList.toggle('close', close); } }
       if (W.arena) feestHud(R, r);
       else if (W.free) {   // free ride (trickrun): de score groot bovenaan, de combo eronder, en boven je duimen wat ze in de lucht doen
         if (set('dist', el.dist, big(r.trickPts || 0)) && r.trickPts) { el.dist.classList.remove('tik'); void el.dist.offsetWidth; el.dist.classList.add('tik'); }
@@ -248,11 +271,11 @@ export function createHud(W, R) {
       const itemKey = r.item ? r.item + r.itemN : '';
       if (STAGE >= 4 && last.item !== itemKey) {
         last.item = itemKey; el.item.classList.toggle('empty', !r.item);
-        el.item.firstElementChild.innerHTML = r.item ? ICON[r.item] : '';
-        el.itemLbl.textContent = r.item ? ITEMNAAM[r.item] + (r.item === 'bal3' ? ' x' + r.itemN : '') : '';
+        el.item.firstElementChild.innerHTML = r.item ? (spul && spul.icoon[r.item]) || ICON[r.item] : '';
+        el.itemLbl.textContent = r.item ? ((spul && spul.naam[r.item]) || ITEMNAAM[r.item]) + (r.item === 'bal3' ? ' x' + r.itemN : '') : '';
       }
       // sneeuwstorm: sneeuw over het scherm, het midden blijft half zichtbaar; de laatste halve seconde trekt hij weg
-      { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); const st = W.wereld && (W.wereld.storm || (W.wereld.warm && 'zand')); s.classList.toggle('zand', st === 'zand'); s.classList.toggle('blad', st === 'blad'); s.classList.toggle('confetti', W.mood === 'kermis'); } } }
+      { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); } } }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) el.banner.classList.remove('show'); }
       if (splitT > 0) { splitT -= dt; if (splitT <= 0 && spk) spk.classList.remove('on'); }
     },
@@ -261,7 +284,10 @@ export function createHud(W, R) {
       // past de tekst niet op het scherm, dan wordt ze kleiner (rechtop vielen lange banners van het beeld)
       el.banner.style.fontSize = ''; const max = $('stage').clientWidth * 0.92, w = el.banner.offsetWidth; if (w > max) el.banner.style.fontSize = Math.floor(parseFloat(getComputedStyle(el.banner).fontSize) * max / w) + 'px'; },
     // klein regeltje onder de voortgangsbalk: nieuws dat geen grote letters verdient
-    klein(text, secs = 1, cls = '') { if (!kleinEl) return; kleinEl.textContent = text; kleinEl.className = 'on ' + cls; kleinT = Math.max(1, secs); },
+    // het bordje van wie achter je aan zit: 'LAWINE 24 m'. Komt ze met een stoot, dan staat er even 'ZE KOMT!' (één bordje, geen twee teksten door elkaar)
+    achter(naam) { avNaam = naam; avT = 0; $('av').firstChild.nodeValue = naam + ' '; $('av').classList.remove('stoot'); },
+    achterRoep(text, secs, rood) { avT = secs; $('av').firstChild.nodeValue = text + ' '; $('av').classList.toggle('stoot', !!rood); },
+    klein(text, secs = 1, cls = '', ico = '') { if (!kleinEl) return; kleinEl.textContent = text; if (ico) kleinEl.insertAdjacentHTML('afterbegin', ico); kleinEl.className = 'on ' + cls; kleinT = Math.max(1, secs); },
     // tussentijd tegen je spookrijder: een pilletje naast de klok, groen = jij bent sneller, rood = trager. Alleen de tekst en de klasse wisselen.
     split(text, snel, secs = 3) { if (!spk) return; spk.textContent = text; spk.className = 'on' + (snel ? '' : ' traag'); splitT = secs; },
     splitOff() { splitT = 0; if (spk) spk.classList.remove('on'); },

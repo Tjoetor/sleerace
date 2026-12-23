@@ -7,6 +7,8 @@ import { laatstInit, laatstStap, laatstTempo } from './laatst.js';
 import { zweefIn, zweefHoogte, ZWEEF, ufoKleur, ufoRit, ufoLos, zuigOp, ZUIG_DRUK, raakRuimte } from './ruimte.js';
 import { raakAcht, RAAK8, portaalStap } from './kick8.js';
 import { SPAN, spanStap, arendRit, arendLos, BAND_V } from './kick9.js';
+import { zwaarte, duikIn } from './vlucht.js';
+import { lawStart, lawStap, meerollen, sleur } from './lawine.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
 import { baasInit, baasStap, baasItem } from './baas.js';
@@ -60,7 +62,7 @@ function startCrash(r, cause, dir) {
   r.shove = 0; r.spin = 0; r.trick = false; r.trickArm = false; r.draft = 0; r.sw = null;
   r.jumpS = null; r.tk = null; r.grab = false; if (r.combo) r.combo = 0;   // free ride: een crash kost de combo, niet je trickpunten
   if (cause === 'afgrond' || cause === 'ravijn') { r.item = null; r.itemN = 0; r.itemT = 0; }   // van de piste gevallen: je item is weg (Andy, 17 dec)
-  if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else if (cause === 'ravijn') { r.falls++; r.ev.push('ravine'); } else if (cause === 'lawine') r.ev.push('buried'); else r.ev.push('crash');
+  if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else if (cause === 'ravijn') { r.falls++; r.ev.push('ravine'); } else if (cause === 'lawine' || cause === 'rol') r.ev.push('buried'); else r.ev.push('crash');
 }
 
 // langste sprong (eindscherm): gemeten langs de piste, van de schans of de rand tot de landing
@@ -90,35 +92,9 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
   if (r.tune) T = r.tune;   // onderdelen uit de winkel: eigen waarden voor deze slee (zie shop.js)
   r.ev.length = 0; if (r.mode === 'greep' || r.mode === 'weg') return;   // Laatste Slee: in de klauw rijd je niet meer (laatst.js)
   if (!inp.auto) launch(r, inp, dt, T);
-  // Lawine: komt een speler de lawinezone binnen, dan vertrekt er een sneeuwmuur achter hem (r.av = waar ze is). Wie ingehaald wordt, is bedolven.
-  // Elke slee heeft zijn eigen lawine: zo beslist online elk toestel over zijn eigen slee. Computer-sleeën doen niet mee.
-  if (r.av != null) {
-    const z = (W.avalanches || [])[r.avI || 0];   // avI: de hoeveelste achtervolging van deze piste (TR.jachten)
-    // Ze blijft je op de hielen: verder dan T.avGap raak je niet weg, hoe hard je ook rijdt. Wie remt, wiebelt of treuzelt, ziet ze dichterbij komen.
-    r.av = Math.max(r.av + ((z && z.v) || T.avSpeed) / 3.6 * dt, r.s - T.avGap);
-    if (z && z.all && r.mode === 'crash') r.av = Math.min(r.av, r.s - T.avLead);   // Lawinevlucht: tijdens een crash wacht ze op avLead achter je, anders is elke crash ook bedolven
-    const rocks = r.rocks || (r.rocks = []);
-    if (!z || r.path !== z.path || r.s > z.s1) { r.av = null; rocks.length = 0; r.ev.push('avEnd'); }
-    else if (r.av >= r.s - 1) { r.av = null; rocks.length = 0; if (r.mode === 'race') { startCrash(r, 'lawine', 0); return; } }
-    else if (r.mode === 'race') {
-      // Sneeuwbrokken: de lawine gooit brokken voor je uit. Je ziet de schaduw waar er een neerkomt (T.avRockFall s vooraf); daarna rolt hij trager
-      // dan jij en moet je eromheen. Raak = wiebelen en snelheid kwijt, en dus de lawine dichterbij. De helft mikt op jouw spoor.
-      const P = W.paths[r.path];
-      if (T.avRockEvery > 0 && !W.jager && (r.rockT -= dt) <= 0 && rocks.length < 5) {
-        r.rockT = T.avRockEvery * (0.7 + Math.random() * 0.6);
-        const s = r.s + r.v * T.avRockFall + 20 + Math.random() * 8;
-        if (s < z.s1 - 6) { P.at(s, FB); const d = Math.random() < 0.5 ? clamp(r.d + (Math.random() - 0.5) * 1.6, FB.wl + 1.3, FB.wr - 1.3) : FB.wl + 1.3 + Math.random() * (FB.wr - FB.wl - 2.6); rocks.push({ s, d, t: T.avRockFall, v: 10 }); }
-      }
-      for (let i = rocks.length - 1; i >= 0; i--) {
-        const k = rocks[i];
-        if (k.t > 0) k.t -= dt; else k.s += k.v * dt;
-        if (k.t <= 0 && Math.abs(r.s - k.s) < 1.5 && Math.abs(r.d - k.d) < 1.35 && r.h < 1.2 && r.inv <= 0) {
-          if (r.shield) { r.shield = false; r.ev.push('block'); } else { r.wob = T.wobbleTime; r.v *= 0.72; r.boost = 0; r.ev.push('rock'); }
-          rocks.splice(i, 1);
-        } else if (r.s > k.s + 10 || k.s > z.s1 + 10) rocks.splice(i, 1);
-      }
-    }
-  }
+  // Lawine of een ander die achter je aan zit (lawine.js): komt een speler de zone binnen, dan vertrekt ze achter hem (r.av = waar ze is). Elke slee heeft haar eigen
+  // lawine: zo beslist online elk toestel over zijn eigen slee. Computer-sleeën doen enkel mee waar ze de hele piste achter iedereen aan zit (z.all).
+  if (r.av != null && lawStap(r, dt, W, T)) { startCrash(r, 'lawine', 0); return; }
   if (r.mode === 'grid') return;
   if (r.mode === 'wait') { r.delay -= dt; if (r.delay <= 0) r.mode = 'race'; return; }
   const P = W.paths[r.path];
@@ -153,6 +129,12 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (lo.t >= T.buikFrom && lo.gap < 1.5 && Math.abs(r.d - lo.x) < T.buikReach) {
       r.lost = null; r.mode = 'race'; r.inv = T.invTime * 0.6; r.vd = 0; r.crashShort = false; r.ev.push('gepakt');
     } else if (lo.t >= T.crashTime + T.buikExtra) { r.lost = null; r.vd = 0; r.crashT = 99; }   // gemist: de gewone afloop hieronder (slee teruggebracht, in de shortcut opnieuw kiezen)
+    }
+  } else if (r.mode === 'crash' && meerollen(r, W)) {
+    r.crashT += dt; r.time += dt;
+    if (sleur(r, dt, F, adv)) {
+      for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 - 12 && r.s < g.s1 + 3) r.s = g.s1 + 4;
+      r.mode = 'race'; r.crashShort = false; r.inv = T.invTime; r.v = Math.max(r.v, 20); r.boost = 0.7; r.boostK = 1; r.air = true; r.h = 0.3; r.vh = 6; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.ev.push('uitgespuwd');
     }
   } else if (r.mode === 'crash') {
     r.crashT += dt; r.time += dt;
@@ -372,11 +354,11 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.d += r.vd * dt;
     adv();
 
-    if (W.avalanches) for (let i = 0; i < W.avalanches.length; i++) { const z = W.avalanches[i]; if ((!r.ai || z.all) && (!r.avDone || i > (r.avI || 0)) && r.av == null && z.path === r.path && s0 < z.s0 && r.s >= z.s0) { r.av = z.s0 - T.avLead; r.avDone = true; r.avI = i; r.ev.push('avalanche'); } }
+    if (W.avalanches) for (let i = 0; i < W.avalanches.length; i++) { const z = W.avalanches[i]; if ((!r.ai || z.all) && (!r.avDone || i > (r.avI || 0)) && r.av == null && z.path === r.path && s0 < z.s0 && r.s >= z.s0) lawStart(r, z.s0, i, T); }
     if (W.portalen && W.portalen.length && !r.ai && r.path === 0) portaalStap(r, W, s0);
     // Lawinevlucht: wie bedolven was, krijgt de lawine opnieuw achter zich zodra hij weer rijdt (in de shortcut niet: de bosweg ontsnapt er even aan)
     // eerst 4 s rust, anders word je na het opstaan meteen weer bedolven (gemeten: 5 keer per slee per race)
-    if (W.avalanches) for (let i = 0; i < W.avalanches.length; i++) { const z = W.avalanches[i]; if (z.all && r.avDone && r.av == null && r.mode === 'race' && (i === 0 && W.avalanches.length === 1 || (r.s > z.s0 && r.s < z.s1))) { r.avCool = (r.avCool || 0) + dt; if (r.avCool > 4 && r.path === z.path && r.s < z.s1 - 20) { r.avCool = 0; r.avI = i; r.av = r.s - T.avLead; r.ev.push('avalanche'); } } }
+    if (W.avalanches) for (let i = 0; i < W.avalanches.length; i++) { const z = W.avalanches[i]; if (z.all && r.avDone && r.av == null && r.mode === 'race' && (i === 0 && W.avalanches.length === 1 || (r.s > z.s0 && r.s < z.s1))) { r.avCool = (r.avCool || 0) + dt; if (r.avCool > 4 && r.path === z.path && r.s < z.s1 - 20) lawStart(r, r.s, i, T); } }
     // lianen: over de hele breedte, ook als je er in de lucht aankomt. Anders is er niets dan de kloof
     if (W.grijp && r.path === 0) for (const q of W.grijp) if (s0 < q.s0 && r.s >= q.s0) { r.rail = q; r.bk = 4; r.sliding = false; r.lading = 0; r.slipN = 0; r.vd = 0; r.lia = null; r.arI = null; r.prog = progress(W, 0, r.s); return; }
     // sprong
@@ -387,7 +369,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       P.at(r.s, FJ);
       if (r.vuur > 0 && r.vk === 3) { r.wy = FJ.y + r.h + (3.2 + Math.sin(r.time * 3.1) * 0.3 - r.h) * (1 - Math.exp(-3.2 * dt)); r.wvy = -FJ.sl * r.v; }   // vleugels: je zweeft op een vaste hoogte boven de piste
       else if (los) { r.wy = FJ.y + zweefHoogte(r, dt); r.wvy = -FJ.sl * r.v; }
-      else r.wy += r.wvy * dt; r.wvy -= T.grav * (W.grav || 1) * (r.zweef ? T.veerGrav : 1) * dt;
+      else r.wy += r.wvy * dt; r.wvy -= zwaarte(W, r, T) * dt; duikIn(W, r, FJ);
       if (duin) { if (r.ai) r.wvy -= T.grav * dt; else if (inp.auto ? r.airT > 0.2 && FJ.sl > 0.4 : L && R) { r.wvy -= DUIN.duik * dt; if (!r.duik) { r.duik = 1; r.ev.push('duik'); } } }
       const h = r.wy - FJ.y; r.vh = (h - r.h) / dt; r.h = h;   // h en vh blijven "boven de piste": zo tekenen de tekenlagen en de andere toestellen de slee
       // Trick: tik met een voet op de schans of net na het vertrek. De slee draait een rondje in de lucht en je krijgt een boost bij de landing.
@@ -600,13 +582,16 @@ function railRit(r, inp, dt, W, T, P, adv) {
   }
   if (q.soort === 'arend') { if (arendRit(r, inp, dt, q, adv, railAt, RA)) { P.at(r.s, FJ); arendLos(r, FJ.y); r.wvy = r.vh - FJ.sl * r.v; } return; }   // aan de klauwen van een arend
   if (q.soort === 'ufo') { if (ufoRit(r, inp, dt, q, adv, railAt, RA)) { P.at(r.s, FJ); ufoLos(r, FJ.y); r.wvy = r.vh - FJ.sl * r.v; } return; }   // in de lichtstraal van een ufo
-  if (r.railN == null) { r.railN = 0; r.railI = 0; r.leun = 0; }
+  if (r.railN == null) { r.railN = 0; r.railI = 0; r.leun = 0; r.railArm = -1; }
   let kant = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); const st = q.sterren || [];
   if (inp.auto) { const n = st[r.railI]; kant = r.ai || !n || n.s - r.s > 16 ? 0 : (r.railI * 7 + Math.round(q.s0)) % 5 ? n.kant : 0; }   // de stuurautomaat pakt er vier op de vijf; computer-sleeën leunen niet
   r.leun += clamp(kant - r.leun, -dt * 7, dt * 7);
   const vT = (q.v || (q.top ? clamp(66 + (q.top - r.h) * 3.4, 66, 205) : T.railV) + Math.min(8, r.railN) * T.railSter) / 3.6 * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * (q.v ? 6 : 2), q.v ? -60 : q.top ? -14 : -6, q.top ? 34 : 16) * dt;   // q.top: een echte achtbaan, traag omhoog en dan loodrecht naar beneden if (r.v > r.topV) r.topV = r.v;
   const h0 = r.h; adv(); railAt(q, r.s, RA); r.d += (RA.d - r.d) * (1 - Math.exp(-14 * dt)); r.h = RA.h; r.rol = RA.rol - r.leun * 0.075; r.vd = 0; r.vh = (r.h - h0) / dt;
-  while (r.railI < st.length && r.s >= st[r.railI].s) { const n = st[r.railI++]; if (r.leun * n.kant > 0.35) { r.railN++; r.v += 1.2; r.railPak = n; r.ev.push('railster'); } }
+  // (23 dec, Andy: "Als je op een rail glijdt kan je de sterren niet pakken") vroeger moest je precies op het moment dat je de ster voorbijschoot
+  // al genoeg overhellen. Nu telt elke tik of duw aan de goede kant zodra de ster binnen 24 m is: hem zien komen en tikken is genoeg.
+  { const nx = st[r.railI]; if (nx && kant === nx.kant && nx.s - r.s < 24) r.railArm = r.railI; }
+  while (r.railI < st.length && r.s >= st[r.railI].s) { const i = r.railI++, n = st[i]; if (r.leun * n.kant > 0.35 || r.railArm === i) { r.railN++; r.v += 1.2; r.railPak = n; r.ev.push('railster'); } }
   r.footL = !!inp.l; r.footR = !!inp.r; r.braking = false; r.boosting = true; r.wob = 0; r.shove = 0; r.ice = 0;
   if (r.karRaak && r.s > q.s0 + (q.s1 - q.s0) * KAR - 2) { r.karRaak = false; r.v *= 0.5; r.railMis = true; r.ev.push('kar'); }   // op het verkeerde spoor: tegen het karretje
   if (r.s < q.s1) return;
@@ -1030,6 +1015,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       if (live && Math.abs(r.prog - lo) < 90) r.spdMul *= r.prog < lo ? VELD.achter : VELD.voor;
       // De rivaal blijft de hele race bij je in de buurt, net voor je of op je hielen, en rijdt het laatste stuk voluit: die moet je zelf verslaan.
       if (r === R.rivaal && live) { const eind = lo > W.sFinish * RIVAAL.eind; r.spdMul = lv.spd * (eind ? RIVAAL.slot : 1 - 0.35 * clamp((r.prog - lo - (r.prog > lo ? RIVAAL.voor : -RIVAAL.voor)) / 60, -0.6, 1)); }
+      if (R.mild) r.spdMul *= R.mild;   // de eerste sterren gaan vlot, en wie op een piste blijft hangen, krijgt stilletjes hulp (pad.js, main.js)
       // uitwijken voor wie er vlak voor je rijdt, in plaats van erop te botsen
       let w = 0; for (const o of R.racers) if (o !== r && o.path === r.path && o.mode === 'race') { const ds = o.s - r.s, dd = r.d - o.d; if (ds > -1 && ds < 9 && Math.abs(dd) < 2.2) { w = dd >= 0 ? 2.4 : -2.4; break; } }
       r.ai.wijk = w;
@@ -1147,7 +1133,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     const blocked = hit && (hit.shield || miss);
     if (hit) R.out.push(['h', b, blocked ? 1 : 0]);
     if (blocked) { if (!miss) { hit.shield = false; hit.ev.push('block'); } if (b.owner === pl.id) pl.ev.push('geblokt'); }
-    else if (hit && b.kind === 2) { startCrash(hit, 'lawine', 0); if (b.owner === pl.id) pl.ev.push('raak'); }
+    else if (hit && b.kind === 2) { startCrash(hit, 'rol', 0); if (b.owner === pl.id) pl.ev.push('raak'); }
     else if (hit && b.kind === 1) { hit.ice = T.iceTime; hit.v *= 0.85; hit.boost = 0; hit.ev.push('slip'); if (b.owner === pl.id) pl.ev.push('raak'); }
     else if (hit) { hit.wob = T.wobbleTime; hit.v *= 0.75; hit.boost = 0; hit.ev.push('hit'); if (b.owner === pl.id) pl.ev.push('raak'); }
     if (hit && !blocked && W.spel === 'koning') kickOut(hit);

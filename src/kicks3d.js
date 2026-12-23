@@ -1,6 +1,8 @@
-// Het beeld van de kicks (22 dec): sterren langs de rail die je pakt door te leunen, en een rode ring om de slee die jou van de berg duwde (wraak).
+// Het beeld van de kicks (22 dec): sneeuwvlokjes langs de rail die je pakt door te leunen (in een wereld zonder sneeuw iets van die wereld, vlokken.js), en een rode ring om de slee die jou van de berg duwde (wraak).
 // De regels staan in sim.js (railRit en ko).
 import { railAt, bankY } from './track.js';
+import { vlokVorm } from './vlokken.js';
+import { vlokVan } from './spullen.js';
 
 export function kicksBeeld({ THREE, W, scene, F }) {
   const st = [], A = {}, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), NUL = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -11,9 +13,7 @@ export function kicksBeeld({ THREE, W, scene, F }) {
   });
   let mesh = null;
   if (st.length) {
-    const sh = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.27 : 0.62; sh[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } sh.closePath();
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 1, curveSegments: 1 }); g.translate(0, 0, -0.07);
-    mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffd23a, emissive: 0xffa010, emissiveIntensity: 1.1, roughness: 0.25, metalness: 0.5 }), st.length);
+    mesh = new THREE.InstancedMesh(vlokVorm(THREE, vlokVan(W), 0.68, 0.17), new THREE.MeshBasicMaterial({ vertexColors: true }), st.length);
     mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < st.length; i++) mesh.setMatrixAt(i, NUL); scene.add(mesh);
   }
   // wraak: een rode ring met vier pijlen naar binnen, plat rond de slee, en een pijl erboven
@@ -28,7 +28,8 @@ export function kicksBeeld({ THREE, W, scene, F }) {
         const ver = n.s - pl.s; if (pl.path !== n.q.path || ver > 260 || ver < -25) { n.weg = 0; mesh.setMatrixAt(i, NUL); return; } zicht = true;
         if (pl.railPak && pl.rail === n.q && pl.railPak.s === n.s) n.weg = Math.max(n.weg, 0.001); if (n.weg > 0) n.weg += dt * 5;
         const k = n.weg > 0 ? Math.max(0, (1 + n.weg) * (1 - n.weg)) : 1; if (!k) { mesh.setMatrixAt(i, NUL); return; }
-        E.set(0, -n.th + t * 2.4 + i * 0.5, 0); Q.setFromEuler(E); mesh.setMatrixAt(i, M4.compose(P3.set(n.x, n.y + n.weg * 0.8, n.z), Q, S3.setScalar(k)));
+        E.set(0, -n.th + Math.sin(t * 2.6 + i * 0.9) * 0.8, Math.sin(t * 3.3 + i * 1.7) * 0.14); Q.setFromEuler(E);   // ze wiegen: een platte vorm die ronddraait, zie je de helft van de tijd niet
+        mesh.setMatrixAt(i, M4.compose(P3.set(n.x, n.y + n.weg * 0.8, n.z), Q, S3.setScalar(k)));
       });
       mesh.visible = zicht; mesh.instanceMatrix.needsUpdate = true;
     }

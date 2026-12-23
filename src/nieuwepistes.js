@@ -112,7 +112,7 @@ export const nieuwePistes = () => {
     },
     // -------------------------------------------------------------------------------------------
     wolken: {
-      railKl: [0xff5a8a, 0xff2a6a, 0.6, 0xfff27a], vBlauw: 105, super: 'vleugels', mood: 'wolken', licht: 'ochtend', grav: 0.8,
+      railKl: [0xff5a8a, 0xff2a6a, 0.6, 0xfff27a], vBlauw: 105, super: 'vleugels', mood: 'wolken', licht: 'ochtend', grav: 0.8, hoog: 1.4,
       name: t('Wolkenrijk'), btn: t('Wolken'), sub: t('van wolk naar wolk, boven alles'), hook: t('niet naast de wolk'),
       course: [
         start(),
@@ -238,7 +238,7 @@ export const nieuwePistes = () => {
     },
     // =========================================================================================== Zwarte Berg
     schans: {
-      railKl: [0xffffff, 0x5fa8ff, 0.4, 0xe5352b], vBlauw: 115, super: 'vleugels', mood: 'zwart', licht: 'dag',
+      railKl: [0xffffff, 0x5fa8ff, 0.4, 0xe5352b], vBlauw: 115, super: 'vleugels', mood: 'zwart', licht: 'dag', hoog: 2,
       name: t('Reuzenschans'), btn: t('Schans'), sub: t('vier schansen, de laatste over een heel dal'), hook: t('vlieg een heel dal over'),
       course: [
         start(),

@@ -20,6 +20,7 @@ for (const b of BERGEN) { wil(b.naam, 'beker'); wil(b.name, 'beker'); }
 for (const r of [...REGELS, ...Object.values(PRIJS)]) for (const k of ['naam', 'een', 'zin', 'zin1']) wil(r[k], 'dag');
 for (const o of POOL) wil(o[1], 'opdracht'); for (const [, n] of Object.values(DIEREN).flat()) wil(n, 'sticker'); for (const j of Object.values(JAGERS)) { wil(j[0], 'jager'); wil(j[1], 'jager'); wil(j[2], 'jager'); }
 for (const x of Object.values(TRUC)) wil(x.roep, 'baas');
+const { PRIJZEN } = await import('../src/prijzen.js'); for (const q of PRIJZEN) { wil(q[1], 'prijs'); wil(q[2], 'prijs'); }
 // de expedities (expeditie.js) en de opdrachten op het lint (exphud.js)
 const { EXPEDITIES } = await import('../src/expeditie.js');
 for (const X of Object.values(EXPEDITIES)) { wil(X.naam, 'expeditie'); for (const q of X.ritten) for (const k of ['naam', 'zeg', 'uit']) wil(q[k], 'expeditie ' + X.id); }

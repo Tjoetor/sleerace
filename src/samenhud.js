@@ -1,16 +1,17 @@
-// Wat je ziet van het samen-doel (samen.js): het tellertje tijdens de race, de strook met de kist op het eindscherm, en de kisten van je ploegen bij SAMEN.
+// Wat je ziet van het samen-doel (samen.js): het tellertje tijdens de race en de kisten van je ploegen bij SAMEN (sinds 23 dec niet meer op het eindscherm).
 // Het openen zelf is een eigen scherm (kistscherm.js). main.js geeft hier alles mee wat van buiten komt: de lijst met ploegen, het adres van het bord, delen en een naam vragen.
 import { t } from './i18n.js';
+import { IK } from './iconen.js';
 import * as S from './samen.js';
 
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-const ERBIJ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M12 4.500v15M4.500 12h15"/></svg>';
+const ERBIJ = IK.erbij;   // 23 dec: icoon in logostijl
 const hop = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k); };
 
 // h: { $, basis, snd, hap, ico (deel-knop), api, dev, naam(), net() (mag er verkeer zijn?), favs(), setFavs(l), vraag(kop, hint, klaar), deel(tekst, link), meld(tekst, goed), wortel(), naar() (naar SAMEN), open(uitslag, code) }
 export function createSamenHud(h) {
   const { $, snd, hap } = h, vak = $('shKist'), strook = $('eKist'), tel = $('sPak');
-  let ding = '', n = 0, koN = 0, dicht = 0, rij = 0, haalT = 0, vorigT = 0, klok = 0;
+  let ding = '', n = 0, koN = 0, dicht = 0, rij = 0, haalT = 0, vorigT = 0;
   const beeld = (x) => `${h.basis}${x}.webp`, ploegen = () => h.favs().slice(0, S.MAX_PLOEG), stand = (code, w) => S.stand(code, h.dev, h.naam(), w), dingNu = () => S.weekVan().ding;
 
   // ---- het bord: je stand naar elke ploeg, en terug krijg je die van de anderen
@@ -67,21 +68,12 @@ export function createSamenHud(h) {
   }
   function duw() { if (!ding || koN >= S.KO_MAX) return; koN++; pak(1); }
 
-  // ---- op het eindscherm: wat je opraapte, gaat in de kist (mee = je reed zelf, niet de automaat)
+  // ---- na de race: wat je opraapte, gaat in de kist (mee = je reed zelf, niet de automaat).
+  // 23 dec (Andy: "Kisten alleen bij samen: ok"): het eindscherm toont de kist niet meer; je ziet ze bij SAMEN, met het getal op de knop als er een kist klaarstaat.
   function eind(mee) {
-    tel.className = 'hide'; strook.className = 'hide'; if (!ding || !mee) return; const eerst = ploegen(), voor = eerst.map((p) => stand(p.code)), extra = n; n = 0;
-    if (extra) { S.erbij(extra); stuur().then(() => { if (!strook.classList.contains('hide')) toon(false); teken(); }); }
-    // de ploeg die het dichtst bij haar volgende kist zit
-    const l = eerst.map((p, i) => ({ p, was: voor[i], s: stand(p.code) })).sort((a, b) => b.s.klaar - a.s.klaar || nog(a.s) - nog(b.s)), q = l[0] || { p: null, was: stand(''), s: stand('') }; if (!extra && !q.s.klaar) return;
-    const toon = (anim) => {
-      const s = q.p ? stand(q.p.code) : stand(''), k = Math.min(S.KIST.length, (s.klaar ? s.vol : s.vol + 1)), doel = S.KIST[k - 1].n, van = k > 1 ? S.KIST[k - 2].n : 0, pct = (x) => Math.max(0, Math.min(100, (x - van) / (doel - van) * 100));
-      strook.className = s.klaar ? 'klaar' : ''; strook.innerHTML = `<img class="ekK" src="${beeld('kist/' + k)}" alt="">${s.klaar ? `<b>${t('OPEN!')}</b>` : `<u><s style="width:${pct(anim ? s.tot - extra : s.tot).toFixed(1)}%"></s><em>${Math.min(s.tot, doel)}/${doel}</em></u>`}${extra ? `<i><img src="${beeld('exp/' + ding)}" alt="">+${extra}</i>` : ''}`;
-      if (anim) { clearTimeout(klok); klok = setTimeout(() => { const i = strook.querySelector('s'); if (i) i.style.width = pct(s.tot) + '%'; if (extra) { snd.ev('munt'); hop(strook, 'plof'); } if (s.klaar) snd.ev('starline'); }, 700); }
-    };
-    toon(true);
-    strook.onclick = () => { const s = q.p && stand(q.p.code); if (s && s.klaar) { openen(q.p.code, s.w, q.p.naam); toon(false); } else h.naar(); };
+    tel.className = 'hide'; strook.className = 'hide'; if (!ding || !mee) return; const extra = n; n = 0;
+    if (extra) { S.erbij(extra); stuur().then(() => teken()); }
   }
-  const nog = (s) => (s.op >= S.KIST.length ? 1e6 : s.volgende.n - s.tot);
 
   return { start, pak, duw, eind, teken, kijk, erin, aantal, maak, get n() { return n; }, stand };
 }

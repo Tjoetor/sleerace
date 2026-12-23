@@ -198,7 +198,7 @@ if (W.id === 'flachau') {
 }
 
 // Items (30 nov): ijsplek, ster, sneeuwstorm en lawine-item naast thermos, sneeuwbal, sneeuwbal x3 en schild.
-if (!['maan', 'snoep', 'station'].includes(W.id)) {   // op vaste meters gemeten, en daar liggen op die drie pistes een vlucht, een trampoline en een gewichtloos stuk; de regels zijn overal gelijk
+if (!['maan', 'snoep', 'station', 'vrij'].includes(W.id)) {   // op vaste meters gemeten, en daar liggen op die drie pistes een vlucht, een trampoline en een gewichtloos stuk (en in de kom van VRIJ zijn er geen items); de regels zijn overal gelijk
   const bad = [], out = [], none = { l: false, r: false };
   // een kleine race op het rechte stuk voor en op de tweede kam: de speler en twee computer-sleeën, geen itemblokken
   const mk = (pos, v = 18) => { S.ai = 1; const R = createRace(W, 2); gridRace(R); goRace(R); R.racers.forEach((r, i) => { Object.assign(r, { mode: 'race', delay: 0, path: 0, s: pos[i], d: 0, v, item: null, shield: false }); r.prog = r.s; }); for (const b of R.boxes) b.cd = 999; return R; };
@@ -237,7 +237,7 @@ if (!['maan', 'snoep', 'station'].includes(W.id)) {   // op vaste meters gemeten
   // lawine: rolt naar de koploper en bedelft hem; een schild houdt ze tegen
   { const R = mk([1880, 1960, 1900]), [p, kop] = R.racers; use(R, p, 'lawine'); const b = R.balls.find((q) => q.kind === 2); let t = 0;
     const ev = run(R, 8, (Rr) => { t += 1 / 120; return kop.mode === 'crash'; }).get(kop);
-    if (!(b && b.tg === kop.id && kop.mode === 'crash' && kop.crashCause === 'lawine' && !R.balls.some((q) => q.kind === 2))) bad.push(`lawine: doel ${b && b.tg}, ${kop.mode} ${kop.crashCause}, ${ev.join(',')}`);
+    if (!(b && b.tg === kop.id && kop.mode === 'crash' && kop.crashCause === 'rol' && !R.balls.some((q) => q.kind === 2))) bad.push(`lawine: doel ${b && b.tg}, ${kop.mode} ${kop.crashCause}, ${ev.join(',')}`);
     const R2 = mk([1880, 1960, 1900]), [p2, kop2] = R2.racers; kop2.shield = true; use(R2, p2, 'lawine'); const ev2 = run(R2, 8, () => !R2.balls.some((q) => q.kind === 2)).get(kop2);
     if (!(ev2.includes('block') && kop2.mode === 'race')) bad.push(`lawine op een schild: ${ev2.join(',')} ${kop2.mode}`);
     out.push(`lawine: bedelft de koploper (80 m verder) na ${t.toFixed(1)} s, een schild houdt ze tegen`); }

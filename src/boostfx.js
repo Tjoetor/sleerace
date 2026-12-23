@@ -2,7 +2,8 @@
 //   stralen   twee straalvlammen achter de slee, kleur = welke boost
 //   linten    twee lichtsporen die de glijders in de sneeuw trekken
 //   ringen    een schokgolf: plat op de sneeuw bij een nieuw niveau van de voetslip, rechtop bij het vertrek van een boost (je schiet eruit)
-//   schild    een komeet van vuur, ijs, bliksem of plasma rond de slee: alleen bij de grote boost van de moeilijke route
+//   schild    een komeet van vuur, ijs, bliksem of plasma rond de slee: bij de grote boost van de moeilijke route
+//   Komeet    het item (r.star, vroeger de Ster): hetzelfde schild in alle kleuren, met een regenboog als staart. Zo zie je van ver wie onkwetsbaar is
 //   korrels   één wolk deeltjes: vonkstrepen die langs hun vaart liggen, vlammen en gekleurde poedersneeuw
 // Alles bestaat van bij het begin (warm() in view3d.js tekent het één keer), zodat er midden in de race geen shader bij komt.
 
@@ -27,7 +28,9 @@ const RUIS = `float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 4
   float ruis(vec2 p, float per){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float x0 = mod(i.x, per), x1 = mod(i.x + 1.0, per), y = mod(i.y, 64.0), y1 = mod(i.y + 1.0, 64.0);
     return mix(mix(h2(vec2(x0, y)), h2(vec2(x1, y)), f.x), mix(h2(vec2(x0, y1)), h2(vec2(x1, y1)), f.x), f.y); }`;
 
-export function maakBoostFx(THREE, scene, camera) {
+const REGENBOOG = `vec3 regen(float t){ vec3 c = clamp(abs(mod(t * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); return c * c; }`;
+
+export function maakBoostFx(THREE, scene, camera, los = [0xe4f1ff, 0xf4f9ff]) {   // los = de kleuren van wat de slee opgooit (sneeuw, zand, stro ...)
   const rnd = (a) => (Math.random() * 2 - 1) * a, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), kleur = (h) => new THREE.Color(h);
   const KL = BOOSTKL.map((q) => q.map(kleur)), SK = SUPERKL.map((q) => q.map(kleur));
 
@@ -81,14 +84,14 @@ export function maakBoostFx(THREE, scene, camera) {
     fragmentShader: VLAM_FRAG });
 
   // ---------- komeet: het schild van de grote boost ----------
-  const komeetMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uK: { value: 1 }, uIJs: { value: 0 }, uA: { value: kleur(0xffffff) }, uB: { value: kleur(0xffffff) }, uC: { value: kleur(0xffffff) } },
+  const komeetMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uK: { value: 1 }, uIJs: { value: 0 }, uReg: { value: 0 }, uA: { value: kleur(0xffffff) }, uB: { value: kleur(0xffffff) }, uC: { value: kleur(0xffffff) } },
     vertexShader: `uniform float uT, uK; varying float vZ, vF; varying vec2 vQ;
       void main(){ float t = position.y, an = position.x * 6.28318, r = 0.92 * pow(min(1.0, t * 3.4), 0.5) * (1.0 + 0.10 * t) * (0.6 + 0.4 * uK); vec3 p = vec3(cos(an) * r, 0.62 + sin(an) * r * 0.96, -1.45 + t * 3.3);
         vec4 mv = modelViewMatrix * vec4(p, 1.0); vec3 nn = normalize(normalMatrix * vec3(cos(an), sin(an), -0.9 * (1.0 - smoothstep(0.0, 0.3, t)) + 0.12)); vF = abs(dot(nn, normalize(-mv.xyz))); vZ = t; vQ = vec2(position.x, t); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uT, uK, uIJs; uniform vec3 uA, uB, uC; varying float vZ, vF; varying vec2 vQ; ${RUIS}
+    fragmentShader: `uniform float uT, uK, uIJs, uReg; uniform vec3 uA, uB, uC; varying float vZ, vF; varying vec2 vQ; ${RUIS} ${REGENBOOG}
       void main(){ float n = ruis(vec2(vQ.x * 14.0, vQ.y * 3.4 - uT * 5.5), 14.0) * 0.62 + ruis(vec2(vQ.x * 30.0, vQ.y * 7.0 - uT * 9.0), 30.0) * 0.38; n = mix(n, floor(n * 5.0) / 5.0 + 0.08, uIJs);
         float rand = 1.0 - vF, k = n * 1.35 + rand * 0.5 - vZ * 1.45 - 0.22 + (1.0 - smoothstep(0.0, 0.12, vZ)) * 0.25; float a = smoothstep(0.0, 0.16, k) * uK;
-        vec3 c = mix(uC, uB, smoothstep(0.05, 0.4, k)); c = mix(c, uA, smoothstep(0.5, 0.95, k)); a *= mix(0.62, 0.95, rand); if (a < 0.01) discard; gl_FragColor = vec4(c, a);
+        vec3 c = mix(uC, uB, smoothstep(0.05, 0.4, k)); c = mix(c, uA, smoothstep(0.5, 0.95, k)); if (uReg > 0.5) c = mix(regen(vQ.x * 2.0 + vQ.y * 0.5 - uT * 0.9), vec3(1.0), smoothstep(0.55, 1.1, k) * 0.75); a *= mix(uReg > 0.5 ? 0.34 : 0.62, 0.95, rand); if (a < 0.01) discard; gl_FragColor = vec4(c, a);
         #include <colorspace_fragment>
       }` });
 
@@ -117,6 +120,21 @@ export function maakBoostFx(THREE, scene, camera) {
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uB: { value: kleur(0xffffff) }, uC: { value: kleur(0xffffff) }, uK: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 uB, uC; uniform float uK; varying vec2 vUv; void main(){ float x = abs(vUv.x), l = 1.0 - vUv.y; float a = smoothstep(1.0, 0.55, x) * uK * l * 0.92; vec3 c = mix(vec3(1.0), mix(uB, uC, vUv.y), smoothstep(0.05, 0.6, x + vUv.y * 0.5)); if (a < 0.01) discard; gl_FragColor = vec4(c, a);
+        #include <colorspace_fragment>
+      }` }));
+    m.frustumCulled = false; m.renderOrder = 3; m.visible = false; scene.add(m); return { m, punt: [], k: 0 };
+  }
+
+  // ---------- de staart van de Komeet ----------
+  // een regenboog van zes banen die achter de slee blijft hangen: over de sneeuw, langs een rail en als een boog door de lucht bij een sprong
+  const SN = 30, SSTAP = 0.8, staartIdx = [], staartUv = []; for (let i = 0; i < SN; i++) { staartUv.push(-1, i / (SN - 1), 1, i / (SN - 1)); if (i < SN - 1) { const a = i * 2; staartIdx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+  function maakStaart() {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SN * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.Float32BufferAttribute(staartUv, 2)); g.setIndex(staartIdx);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uK: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uT, uK; varying vec2 vUv; const vec3 BAAN[6] = vec3[6](vec3(0.9, 0.02, 0.03), vec3(1.0, 0.3, 0.01), vec3(1.0, 0.8, 0.03), vec3(0.06, 0.68, 0.09), vec3(0.03, 0.33, 0.98), vec3(0.38, 0.07, 0.86));
+        void main(){ float x = vUv.x * 0.5 + 0.5, b = min(5.0, floor(x * 6.0)) / 6.0, u = vUv.y; vec3 c = mix(BAAN[int(b * 6.0 + 0.5)], vec3(1.0), 0.06 + 0.5 * smoothstep(0.86, 1.0, sin(u * 46.0 + uT * 26.0 + b * 9.0)) + 0.5 * smoothstep(0.12, 0.0, u));
+        float a = smoothstep(1.0, 0.94, abs(vUv.x)) * (1.0 - smoothstep(0.25, 1.0, u)) * uK * 0.94; if (a < 0.01) discard; gl_FragColor = vec4(c, a);
         #include <colorspace_fragment>
       }` }));
     m.frustumCulled = false; m.renderOrder = 3; m.visible = false; scene.add(m); return { m, punt: [], k: 0 };
@@ -158,10 +176,26 @@ export function maakBoostFx(THREE, scene, camera) {
     const g = new THREE.Group(), q = { g, stralen: [], lint: maakLint(), bliksem: maakBliksem(), vleugels: [], was: false, wasS: 0, slip: 0, kl: 0 };
     for (const sd of [-1, 1]) { const m = new THREE.Mesh(straalGeo, straalMat()); m.position.set(sd * 0.3, 0.2, 0.62); m.renderOrder = 4; m.frustumCulled = false; m.visible = false; g.add(m); q.stralen.push(m); }
     q.komeet = new THREE.Mesh(straalGeo, komeetMat()); q.komeet.frustumCulled = false; q.komeet.renderOrder = 5; q.komeet.visible = false; g.add(q.komeet); g.add(q.bliksem.m);
+    q.staart = maakStaart();
     for (const sd of [-1, 1]) { const m = new THREE.Mesh(vleugelGeo, vleugelMat); m.scale.x = sd; m.position.set(sd * 0.12, 0.75, 0.15); m.renderOrder = 5; m.frustumCulled = false; m.visible = false; g.add(m); q.vleugels.push(m); }
     g.traverse((m) => { m.userData.fx = true; m.castShadow = false; }); o.sled.add(g); o.bfx = q;
   }
-  function weg(o) { if (o.bfx) { scene.remove(o.bfx.lint.m); o.bfx.lint.m.geometry.dispose(); o.bfx.lint.m.material.dispose(); } }
+  function weg(o) { if (o.bfx) for (const { m } of [o.bfx.lint, o.bfx.staart]) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }
+
+  // het item Komeet: een schild in alle kleuren, een regenboog als staart en vonken; in de laatste seconde flakkert alles: dan is het zo voorbij
+  const TINT = (h, l) => _t.setHSL(((h % 1) + 1) % 1, 1, l), _t = new THREE.Color();
+  function komeetItem(o, r, q, aan, x, y, z, bx, bz, t, dt, me) {
+    const S = q.staart; S.k = aan ? Math.min(1, S.k + dt * 7) : Math.max(0, S.k - dt * 2.2); if (!S.k) { S.m.visible = false; S.punt.length = 0; return; }
+    const k = S.k * (aan && r.star < 1 ? 0.6 + 0.4 * Math.sin(t * 34) : 1), e = o.sled.matrixWorld.elements, n = Math.hypot(e[0], e[1], e[2]) || 1, nu = [x, y + 0.16, z, e[0] / n, e[1] / n, e[2] / n];
+    // elke 80 cm een punt; het eerste punt hangt aan de slee en schuift mee
+    if (aan) { if (!S.punt.length) S.punt.push(nu, nu); const [, p] = S.punt; S.punt[0] = nu; if (Math.hypot(nu[0] - p[0], nu[1] - p[1], nu[2] - p[2]) > SSTAP) { S.punt.unshift(nu); if (S.punt.length > SN) S.punt.pop(); } }
+    const a = S.m.geometry.attributes.position.array, L = S.punt.length; let j = 0;
+    for (let i = 0; i < SN; i++) { const p = S.punt[Math.min(i, L - 1)], w = 0.62 * Math.min(1, 0.55 + i * 0.12) * (1 + 0.25 * Math.sin(i * 0.9 - t * 13) * Math.min(1, i / 9)); for (const sd of [-w, w]) { a[j++] = p[0] + p[3] * sd; a[j++] = p[1] + p[4] * sd; a[j++] = p[2] + p[5] * sd; } }
+    S.m.geometry.attributes.position.needsUpdate = true; S.m.material.uniforms.uT.value = t; S.m.material.uniforms.uK.value = k; S.m.visible = L > 1;
+    if (!aan) return;
+    const u = q.komeet.material.uniforms; u.uT.value = t; u.uK.value = k; u.uIJs.value = 0; u.uReg.value = 1;
+    for (let i = Math.floor(dt * 50 * me + Math.random()); i > 0; i--) { const an = Math.random() * 6.283, rr = 0.5 + Math.random() * 0.5, f = r.v * (0.66 + Math.random() * 0.18), ach = 0.4 + Math.random() * 1.2, zij = Math.cos(an) * rr; korrel(x - bx * ach - bz * zij, y + 0.65 + Math.sin(an) * rr * 0.8, z - bz * ach + bx * zij, bx * f - bz * zij * 3, Math.sin(an) * 2.4, bz * f + bx * zij * 3, 0.3 + Math.random() * 0.25, 0.085, 0.02, TINT(Math.random(), 0.56), 1, 1, 3, 0.07); }
+  }
 
   // F = de baan onder de slee (th, sl); x y z = de slee in de wereld
   function slee(o, r, F, x, y, z, dt, near) {
@@ -188,7 +222,8 @@ export function maakBoostFx(THREE, scene, camera) {
     }
     // de grote boost
     const uit = sup ? Math.min(1, r.vuur / 0.45) : 0; q.ks = (q.ks || 0) + (uit - (q.ks || 0)) * (1 - Math.exp(-14 * dt));
-    q.komeet.visible = sup && vk !== 3; if (q.komeet.visible) { const u = q.komeet.material.uniforms; u.uT.value = t; u.uK.value = q.ks * (vk === 2 ? 0.55 : 1); u.uIJs.value = vk === 1 ? 1 : 0; u.uA.value.copy(kl[0]); u.uB.value.copy(kl[1]); u.uC.value.copy(kl[2]); }
+    const ster = near && r.star > 0 && r.mode !== 'done' && r.mode !== 'grid'; komeetItem(o, r, q, ster, x, y, z, bx, bz, t, dt, me);
+    q.komeet.visible = (sup && vk !== 3) || ster; if (q.komeet.visible && !ster) { const u = q.komeet.material.uniforms; u.uT.value = t; u.uK.value = q.ks * (vk === 2 ? 0.55 : 1); u.uIJs.value = vk === 1 ? 1 : 0; u.uReg.value = 0; u.uA.value.copy(kl[0]); u.uB.value.copy(kl[1]); u.uC.value.copy(kl[2]); }
     q.bliksem.m.visible = near && ((sup && vk === 2) || r.zap > 0); if (q.bliksem.m.visible && (q.bliksem.t -= dt) <= 0) { q.bliksem.t = 0.045 + Math.random() * 0.03; slaBliksem(q.bliksem); }
     q.vleugels.forEach((m, i) => { m.visible = sup && vk === 3; const f = Math.sin(t * 7) * 0.32 + 0.05; m.rotation.set(0.35, 0, (i ? 1 : -1) * f); m.scale.set((i ? 1 : -1) * (0.3 + 0.7 * q.ks), 0.3 + 0.7 * q.ks, 1); });
     if (sup) {
@@ -201,11 +236,11 @@ export function maakBoostFx(THREE, scene, camera) {
     if (rijdt && r.rail && Math.random() < dt * 80) for (const sd of [-1, 1]) korrel(x + cx * sd * 0.34 - bx * 0.4, y + 0.05, z + cz * sd * 0.34 - bz * 0.4, bx * r.v * 0.66 + rnd(2.5) + cx * sd * 1.5, 0.6 + Math.random() * 2.6, bz * r.v * 0.66 + rnd(2.5) + cz * sd * 1.5, 0.32, 0.075, 0.02, 0xffb21a, 1, 1, 9, 0.06);   // vonken van de rail
     // voetslip: een golf sneeuw die van de buitenste glijder wegspat, met de kleur van je niveau; bij een nieuw niveau een schokgolf op de sneeuw
     if (rijdt && r.sliding && !r.air) {
-      const niv = r.boost < 0.3 ? 0 : r.boost < 0.6 ? 1 : r.boost < 0.95 ? 2 : 3, c = niv ? KL[niv][1] : 0xe4f1ff, uitw = -r.slideDir || 1;
+      const niv = r.boost < 0.3 ? 0 : r.boost < 0.6 ? 1 : r.boost < 0.95 ? 2 : 3, c = niv ? KL[niv][1] : los[0], uitw = -r.slideDir || 1;
       if (niv > q.slip) { ring(x, y + 0.08, z, F.th, F.sl, r.v, KL[niv][1], true, 0.7, 2.9 + niv * 0.5, 0.4, 0.95); for (let i = 0; i < (o.isPlayer ? 10 + niv * 4 : 5); i++) { const a = Math.random() * 6.283; korrel(x - bx * 0.3, y + 0.2, z - bz * 0.3, bx * r.v * 0.9 + Math.cos(a) * 4.5, 1.2 + Math.random() * 2.4, bz * r.v * 0.9 + Math.sin(a) * 4.5, 0.3, 0.08, 0.02, c, 1, 1, 6, 0.06); } }
       q.slip = niv;
       const n = Math.floor(dt * (70 + niv * 22) * me + Math.random());
-      for (let i = 0; i < n; i++) { const ac = 0.5 - Math.random() * 1.3, kr = Math.random(), h = 1.0 + kr * 2.1 + niv * 0.25, f = r.v * (0.8 + Math.random() * 0.1); korrel(x + bx * ac + cx * uitw * 0.42, y + 0.05, z + bz * ac + cz * uitw * 0.42, bx * f + cx * uitw * (1.6 + kr * 2.6), h, bz * f + cz * uitw * (1.6 + kr * 2.6), 0.36 + Math.random() * 0.16, 0.3, 0.95 + niv * 0.12, i % 4 ? c : 0xf4f9ff, 1, 4, 6); }
+      for (let i = 0; i < n; i++) { const ac = 0.5 - Math.random() * 1.3, kr = Math.random(), h = 1.0 + kr * 2.1 + niv * 0.25, f = r.v * (0.8 + Math.random() * 0.1); korrel(x + bx * ac + cx * uitw * 0.42, y + 0.05, z + bz * ac + cz * uitw * 0.42, bx * f + cx * uitw * (1.6 + kr * 2.6), h, bz * f + cz * uitw * (1.6 + kr * 2.6), 0.36 + Math.random() * 0.16, 0.3, 0.95 + niv * 0.12, i % 4 ? c : los[1], 1, 4, 6); }
       if (niv) for (let i = Math.floor(dt * 34 * niv * me + Math.random()); i > 0; i--) { const sd = Math.random() < 0.7 ? uitw : -uitw; korrel(x - bx * 0.45 + cx * sd * 0.36, y + 0.06, z - bz * 0.45 + cz * sd * 0.36, bx * r.v * 0.7 + cx * uitw * (1 + Math.random() * 3.5), 0.5 + Math.random() * 2.2, bz * r.v * 0.7 + cz * uitw * (1 + Math.random() * 3.5), 0.2 + Math.random() * 0.12, 0.06 + niv * 0.012, 0.02, KL[niv][1 + (i % 2)], 1, 1, 7, 0.05); }
     } else q.slip = 0;
   }

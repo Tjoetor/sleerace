@@ -45,6 +45,7 @@ const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, bu
 import { createMusic } from './music.js';
 import { toeters } from './toeters.js';
 import { baasStemmen } from './baasstem.js';
+import { GELUID } from './geluidlijst.js';
 
 const KEY = 'sleerace.geluid';
 
@@ -239,6 +240,9 @@ export function buildSounds(ctx, out) {
     incoming: (t) => { for (let i = 0; i < 3; i++) tone(t + i * 0.22, 'square', 740, 520, 0.16, 0.1); },
     avalanche: (t) => { burst(t, 'lowpass', 200, 800, 1.2, 0.5, 0.6, 0.4); for (let i = 0; i < 2; i++) tone(t + i * 0.25, 'square', 620, 440, 0.18, 0.09); },
     avEnd: (t) => notes(t, 'triangle', [G5, C6, E6], 0.08, 0.22, 0.14),
+    avStoot: (t) => { burst(t, 'lowpass', 120, 700, 1.1, 0.5, 0.6, 0.35); tone(t, 'sine', 42, 78, 1.0, 0.34, 0.3); tone(t + 0.05, 'sawtooth', 92, 138, 0.7, 0.07, 0.2); },   // ze komt: een dreun die aanzwelt
+    drukgolf: (t) => { burst(t, 'bandpass', 260, 2600, 0.6, 0.4, 0.9, 0.05); tone(t, 'sine', 90, 260, 0.4, 0.2, 0.04); },
+    uitgespuwd: (t) => { burst(t, 'bandpass', 1800, 420, 0.22, 0.5, 0.8); tone(t, 'sine', 160, 620, 0.18, 0.34); notes(t + 0.12, 'triangle', [G5, C6, E6], 0.05, 0.12, 0.12); },   // plop!
     shield: (t) => SHOTS['use:schild'](t),
     block: (t) => { tone(t, 'triangle', 1400, 1400, 0.25, 0.16); tone(t, 'triangle', 2100, 2100, 0.2, 0.1); burst(t, 'highpass', 3000, 3000, 0.1, 0.12); },
     geblokt: (t) => notes(t, 'square', [330, 262], 0.1, 0.14, 0.12),
@@ -332,10 +336,10 @@ export function createSound() {
       master.connect(comp).connect(ctx.destination);
       music.attach(ctx, comp);
       S = buildSounds(ctx, master);
-      loadVoices();
+      loadVoices(); loadSfx();
       // doorlopende lagen: elk een ruisbron door een filter, met een eigen volume dat frame() bijstelt
-      const layer = (kind, f, q) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = S.noiseBuf; s.loop = true; fl.type = kind; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(master); s.start(0, Math.random()); return { f: fl, g }; };
-      loops = { wind: layer('bandpass', 500, 0.6), glide: layer('lowpass', 500, 0.5), slide: layer('highpass', 2600, 0.7), roar: layer('bandpass', 260, 1.4), rumble: layer('lowpass', 110, 0.7) };
+      const layer = (kind, f, q, file) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = S.noiseBuf; s.loop = true; fl.type = kind; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(master); s.start(0, Math.random()); return { f: fl, g, s, file }; };
+      loops = { wind: layer('bandpass', 500, 0.6, 'loop-wind'), glide: layer('lowpass', 500, 0.5, 'loop-glijden'), slide: layer('highpass', 2600, 0.7), roar: layer('bandpass', 260, 1.4, 'loop-boost'), rumble: layer('lowpass', 110, 0.7, 'loop-lawine') };
     }
     if (asleep) { if (typeof document !== 'undefined' && document.hidden) return; wake(); }
     if (ctx.state !== 'running') ctx.resume().catch(() => {});   // ook 'interrupted' (iOS na een oproep of het slot)
@@ -374,7 +378,7 @@ export function createSound() {
     if (!ctx || !on || asleep || ctx.state !== 'running') return;
     const fn = S.SHOTS[name]; if (!fn && !(santa && KERST_OF[name])) return;
     const t = ctx.currentTime; if (lastEv[name] != null && t - lastEv[name] < 0.06) return;
-    lastEv[name] = t; if (fn) fn(t + 0.005);
+    lastEv[name] = t; const sx = SFX[SFX_ALIAS[name] || name]; if (sx) playSfx(SFX_ALIAS[name] || name, sx, t + 0.005); else if (fn) fn(t + 0.005);
     if (BIG[name]) music.duck(0.45, 0.7);   // de muziek even zachter bij een klap
     voice(name, t);
   }
@@ -420,12 +424,36 @@ export function createSound() {
     }
   }
 
+  // Echte geluiden (ElevenLabs, 23 dec): docs/assets/geluid/<naam>.mp3, volume uit geluidlijst.js. Ze laden na de eerste aanraking;
+  // tot een bestand er is (of als het niet laadt) klinkt het oude Web Audio-geluid. Elke keer een tikje andere toonhoogte, zodat het niet verveelt.
+  const SFX = {}, SFX_ALIAS = { 'use:thermos': 'boost', 'use:bal3': 'use:bal', storm: 'use:storm' };
+  let sfxAsked = false;
+  function loadSfx() {
+    if (sfxAsked || typeof fetch === 'undefined' || typeof location === 'undefined') return; sfxAsked = true;
+    const base = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/geluid/';
+    for (const name of Object.keys(GELUID)) {
+      fetch(base + name.replace(/:/g, '-') + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((ab) => new Promise((ok, no) => { const pr = ctx.decodeAudioData(ab, ok, no); if (pr && pr.catch) pr.catch(no); })).then((buf) => {
+        if (!name.startsWith('loop-')) { SFX[name] = buf; return; }
+        // doorlopende laag: de ruis eruit, het echte geluid erin; het filter wordt doorzichtig (peaking zonder versterking)
+        const l = loops && Object.values(loops).find((x) => x.file === name); if (!l) return;
+        const src = ctx.createBufferSource(), gg = ctx.createGain(); src.buffer = buf; src.loop = true; gg.gain.value = GELUID[name];
+        l.f.type = 'peaking'; l.f.gain.value = 0; src.connect(gg).connect(l.f); src.start(0, Math.random() * buf.duration);
+        try { l.s.stop(); l.s.disconnect(); } catch (e) { /* al gestopt */ } l.s = src; l.echt = true;
+      }).catch(() => {});
+    }
+  }
+  function playSfx(name, buf, t) {
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    g.gain.value = GELUID[name] || 0.4; src.connect(g).connect(master); src.start(t);
+  }
+
   // elk beeld: de doorlopende lagen volgen de slee van de speler
   function frame(p, racing) {
     if (!ctx || !loops) return;
     const t = ctx.currentTime, set = (param, v) => param.setTargetAtTime(v, t, 0.08);
     const live = on && racing && p.mode === 'race', v = live ? Math.min(1.3, p.v / 30) : 0, ground = live && !p.air ? 1 : 0;
     set(loops.wind.g.gain, v * v * 0.13); set(loops.wind.f.frequency, 350 + v * 1300);
+    for (const l of [loops.wind, loops.glide]) if (l.echt) set(l.s.playbackRate, 0.85 + 0.25 * Math.min(1, v));   // sneller = hoger
     set(loops.glide.g.gain, ground * v * 0.16); set(loops.glide.f.frequency, 300 + v * 900);
     set(loops.slide.g.gain, live && p.sliding ? 0.05 + 0.07 * (p.boost || 0) : live && p.braking ? 0.07 : 0);
     set(loops.roar.g.gain, live && (p.boosting || p.star > 0 || p.vuur > 0) ? 0.2 : 0); set(loops.roar.f.frequency, 220 + v * 260);
@@ -443,5 +471,5 @@ export function createSound() {
   }
   const names = () => { const off = new OfflineAudioContext(1, 4410, 44100); return Object.keys(buildSounds(off, off.destination).SHOTS); };
   const levels = () => (loops ? Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])) : null);
-  return { music, voices: () => Object.keys(SAMPLES), setSanta: (on, win) => { santa = !!on; if (win) winning = win; }, isSanta: () => santa, unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
+  return { music, voices: () => Object.keys(SAMPLES), echt: () => Object.keys(SFX).length + Object.values(loops || {}).filter((l) => l.echt).length, setSanta: (on, win) => { santa = !!on; if (win) winning = win; }, isSanta: () => santa, unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
 }

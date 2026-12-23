@@ -2,6 +2,7 @@
 // tegen snellere sleeën, en met honderd munten op de baan. Een gouden piste is een virtuele piste ('goud' + piste, virtueel.js): ze heeft dus vanzelf haar eigen tijd,
 // sterren, spook, ranking en link om een vriend uit te dagen. Bewaard: sleerace.gereden en sleerace.doelen onder het gouden id.
 import { T } from './tune.js';
+import { vluchtLijn, hoogOp } from './vlucht.js';
 export const isGoud = (id) => typeof id === 'string' && /^goud[a-z]{2,8}$/.test(id);
 export const goudId = (piste) => 'goud' + piste, gewoon = (id) => (isGoud(id) ? id.slice(4) : id);
 export const MUNTEN = 100, MUNT_DOEL = 60;   // zoveel liggen er, en zoveel heb je er nodig voor de tweede ster
@@ -50,9 +51,8 @@ const VER = 260;
 function muntVlucht(W, p, dt) {
   W.muntT -= dt; const nu = W.muntT <= 0; if (nu) W.muntT = 0.1;
   if (nu) {
-    const P = W.paths[p.path], zweeft = p.air && ((p.vuur > 0 && p.vk === 3) || Math.abs(p.h - W.muntH) < 0.02), g = T.grav * (W.grav || 1) * (p.zweef ? T.veerGrav : 1) / 2, F = W.muntF || (W.muntF = {}), hoog = (s) => { P.at(s, F); const x = (s - p.s) / Math.max(8, p.v); return p.wy + p.wvy * x - g * x * x - F.y; };
-    let land = p.s; if (p.air && !zweeft) while (land < Math.min(P.len - 2, p.s + VER) && hoog(land + 4) > 0.4) land += 4;
-    for (const m of W.munten) if (!m.weg) m.naar = !p.air || m.path !== p.path || m.s < p.s ? m.h0 : zweeft ? (m.s < p.s + 60 ? Math.max(m.h0, p.h) : m.h0) : m.s < land ? Math.max(0, hoog(m.s)) : m.h0;
+    const zweeft = p.air && ((p.vuur > 0 && p.vk === 3) || Math.abs(p.h - W.muntH) < 0.02), lijn = p.air && !zweeft ? vluchtLijn(W, p, T, VER) : null, land = lijn ? lijn[lijn.length - 1][0] - 4 : p.s;
+    for (const m of W.munten) if (!m.weg) m.naar = !p.air || m.path !== p.path || m.s < p.s ? m.h0 : zweeft ? (m.s < p.s + 60 ? Math.max(m.h0, p.h) : m.h0) : m.s < land ? Math.max(0, hoogOp(lijn, m.s)) : m.h0;
     W.muntH = p.h;
   }
   const k = 1 - Math.exp(-(p.air ? 11 : 4) * dt); for (const m of W.munten) if (!m.weg && m.h !== m.naar) m.h = Math.abs(m.naar - m.h) < 0.02 ? m.naar : m.h + (m.naar - m.h) * k;
