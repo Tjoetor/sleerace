@@ -188,7 +188,7 @@ export const ronde2 = () => {
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({}, { a: { hoop: [[24, 12, 0, 2.6]] }, c: { dier: [['tuimel', 22, { phase: 0.6 }]] } }),
         // 3. En dan zet de trein zich in gang: jij zit op zijn spoor
-        bang(rood({ len: 110, turn: -30, slope: 0.32, hw: 7.5, dier: [['drasine', 20, { len: 84 }]], pads: [[30, -3.6], [84, 3.6]], items: [98], warn: [[2, 0, t('JE ZIT OP HET SPOOR!')]] })),
+        bang(rood({ len: 110, turn: -30, slope: 0.32, hw: 7.5, dier: [['drasine', 20, { len: 84 }]], pads: [[30, -3.6], [84, 3.6]], items: [98], warn: [[2, 0, t('RACE TEGEN DE TREIN!')]] })),
         bang(rand()), bang(val(110, 1.02)),
         bang(rood({ len: 130, turn: 30, slope: 0.3, hw: 5.2, bridge: true, vlot: [], zee: 'dal', rug: 'brug', dier: [['ton', 40, { d: -2 }], ['ton', 78, { d: 2 }], ['ton', 104, { d: 0 }]], pads: [[24, 0], [90, -2.6]], items: [62], warn: [[2, 0, t('DE HOGE BRUG!')]] })),
         bang(rood({ len: 30, slope: 0.32, pads: [[14, 0]] })),

@@ -1873,7 +1873,7 @@ function tick(dt) {
       else if (ev === 'kolk') hud.klein(t('DRAAIKOLK!'), 0.9, 'crash');
       else if (ev === 'stroom') hud.klein(t('STROOMVERSNELLING!'), 0.8, 'go');
       else if (ev === 'bres') { hud.klein(t('NIEUWE WEG!'), 1, 'go'); snd.ev('dier:bres'); }
-      else if (ev === 'nek') hud.klein(t(W.rugS === 'dek' ? 'VAN DE BOEG!' : 'VAN ZIJN KOP!'), 0.9, 'go');
+      else if (ev === 'nek') hud.klein(t({ dek: 'VAN DE BOEG!', trein: 'VAN DE LOCOMOTIEF!' }[W.rugS] || 'VAN ZIJN KOP!'), 0.9, 'go');
       // de Ruimte
       else if (ev === 'zweef') groot(t('GEWICHTLOOS!'), 1.2, 'go');
       else if (ev === 'ufo') { groot(t('OPGESTRAALD!'), 1.1, 'go'); view.kick && view.kick(); }
