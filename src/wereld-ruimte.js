@@ -208,9 +208,9 @@ function sterpoort(D, M, { rand, rand2, romp, romp2 }) {
   poorten(D, gl, (b) => lijm([...[-1, 1].flatMap((k) => [[doos(0.3, 7.2, 1.6, k * (b / 2 - 0.05), 4.3, 0, 0, 0, k * 0.08), rand], [bol(0.42, k * (b / 2 + 0.12), 9.9, 0, 1, 1, 1, 9), rand2]]), [doos(b - 1.6, 0.3, 1.5, 0, 8.4, 0), rand], ...Array.from({ length: 5 }, (_, i) => [doos(0.7, 0.34, 1.42, (i - 2) * b * 0.14, 8.95, 0), i % 2 ? rand : rand2]), [bol(1.15, 0, 11.3, 0, 1, 1, 1, 14), rand2], [ringen(1.95, 0.13, 11.3), rand]]));
 }
 // aliens op zweefschijven die staan te juichen, in kleine groepjes naast de baan
-function toeschouwers(D, M, vk, { stap = 34, uit = 5.5, hoog = 1.4 } = {}) {
+function toeschouwers(D, M, vk, { stap = 34, uit = 5.5, hoog = 1.4, van = 12, tot } = {}) {
   const { THREE, scene, tikken } = D, KL = [[0x7be04a, 0x4fae34], [0xff8ad0, 0xc24a98], [0x5ad8ff, 0x2a90c8], [0xffb83a, 0xd07a1a]], l = [[], [], [], []], r = toeval(77); let n = 0;
-  for (const [x, y, z, ry, k] of langs(D, stap, uit, { van: 12, om: true })) { const m = 1 + (r() * 3 | 0); for (let i = 0; i < m; i++) { const a = -ry + (k > 0 ? PI : 0) + PI / 2, e = (i - (m - 1) / 2) * 2.1; l[n++ % 4].push([x + Math.cos(a) * e, y + hoog + r() * 0.8, z + Math.sin(a) * e, ry + (r() - 0.5) * 0.7, 1.15 + r() * 0.3]); } }
+  for (const [x, y, z, ry, k] of langs(D, stap, uit, { van, tot, om: true })) { const m = 1 + (r() * 3 | 0); for (let i = 0; i < m; i++) { const a = -ry + (k > 0 ? PI : 0) + PI / 2, e = (i - (m - 1) / 2) * 2.1; l[n++ % 4].push([x + Math.cos(a) * e, y + hoog + r() * 0.8, z + Math.sin(a) * e, ry + (r() - 0.5) * 0.7, 1.15 + r() * 0.3]); } }
   l.forEach((q, i) => { if (!q.length) return; const a = zetten(THREE, scene, M.alien(...KL[i]), vk, q, false), b = zetten(THREE, scene, M.zweefschijf([0x5af0ff, 0xff5ab0, 0xffd23a, 0x8dff5a][i]), vk, q, false); tikken.push((t) => { a.position.y = b.position.y = Math.sin(t * 2.1 + i * 1.6) * 0.35; a.position.y += Math.abs(Math.sin(t * 5.4 + i)) * 0.3; }); });
 }
 // ufo's die rondvliegen: elk een eigen rondje, met een lichtbundel eronder als er land onder ligt
@@ -373,4 +373,4 @@ function gangwand(g, w, h) {
   for (const kant of [0, 1]) { const X = (u) => (kant ? w * (1 - u) : w * u); g.fillStyle = '#ff8a2a'; g.fillRect(X(0.075) - 5, 0, 10, h); g.fillStyle = '#5a6a90'; g.fillRect(X(0.11) - 4, 0, 8, h); g.fillStyle = '#16204a'; g.beginPath(); g.ellipse(X(0.205), h * 0.5, w * 0.042, h * 0.3, 0, 0, 6.3); g.fill(); g.strokeStyle = '#e8eefc'; g.lineWidth = 7; g.stroke(); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(255,255,255,${0.4 + r() * 0.6})`; const a = r() * 6.3, d = Math.sqrt(r()) * 0.85; g.fillRect(X(0.205) + Math.cos(a) * d * w * 0.042, h * 0.5 + Math.sin(a) * d * h * 0.3, 2, 2); } g.fillStyle = '#2ff0d8'; g.fillRect(X(0.3) - 6, 0, 12, h); }
   g.fillStyle = '#7f8cab'; g.fillRect(w * 0.42, 0, w * 0.16, h); g.fillStyle = '#d8fff8'; for (const y of [0.1, 0.6]) g.fillRect(w * 0.485, h * y, w * 0.03, h * 0.3); g.fillStyle = 'rgba(47,240,216,0.6)'; for (const x of [0.43, 0.56]) g.fillRect(w * x, 0, w * 0.01, h);
 }
-export { STIJL, HEMEL, DEK, nevel, planeet, aardkaart, rgb, meng, rond, achter, stip, volg, sterren, schijf, bolkap, damprand, baanpunten, strooi, bogen, sterrenregen, sterrenstof, kristalboom, toeschouwers };
+export { STIJL, HEMEL, DEK, nevel, planeet, aardkaart, rgb, meng, rond, achter, stip, volg, sterren, schijf, bolkap, damprand, baanpunten, strooi, bogen, sterrenregen, sterrenstof, kristalboom, toeschouwers, sterpoort, lachzon };

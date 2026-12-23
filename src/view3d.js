@@ -15,6 +15,7 @@ import { kicksBeeld } from './kicks3d.js';
 import { stuntsBeeld } from './stunts3d.js';
 import { kickBeeld, huidVan } from './kick3d.js';
 import { ruimteBeeld } from './ruimte3d.js';
+import { portaalBeeld, knipBaan } from './portaal3d.js';
 import { jagerBeeld } from './jagers3d.js';
 import { LIAAN, liaanOp } from './stunts.js';
 import { baasBeeld } from './baas3d.js';
@@ -348,13 +349,14 @@ export function* bouwView(canvas, W, bezig = {}) {
   };
   const C = (hex) => new THREE.Color(hex);
   const COL = { snow: C(0xf6faff), snowLo: C(0xdbe7f6), under: C(0xc4d3e6), rock: C(0x5d6677), rock2: C(0x7b7f88), forest: C(0x2c4a40), forestFar: C(0x22423d), piste: C(0xffffff), field: C(0xeef4fb) };
-  toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : [COL.snow, COL.snowLo]; if (W.wereld && W.wereld.kl.piste) pisteMat.color.copy(COL.piste); if (BAAN) wegdek(pisteMat, BAAN);   // losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen
-    // de Toverberg: maanstof of suikerglazuur in plaats van sneeuw
+  toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : [COL.snow, COL.snowLo]; if (W.wereld && W.wereld.kl.piste) pisteMat.color.copy(COL.piste); if (BAAN) wegdek(pisteMat, BAAN);   // LOS = losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen; op de Toverberg maanstof of suikerglazuur
+  // een baan die onderweg van wegdek verandert (Wormgat): dekken = de andere wegdekken, dekVan(s, baan) = welk er ligt (0 = het gewone)
+  const DEKKEN = BAAN && BAAN.dekken ? [pisteMat, ...BAAN.dekken.map((b) => { const m = pisteMat.clone(); wegdek(m, { ...BAAN, ...b }); return m; })] : null;
   const tmpC = new THREE.Color(), _rk = new THREE.Color();
   // een eigen wegdek in plaats van sneeuw: map en gloei tekenen één tegel van `breed` (16) bij `tegel` (16) meter, met het midden van de piste op de naad (gloei = wat licht geeft)
   function wegdek(m, b) {
-    const tx = (f, k) => { const t = canvasTex(b.maat || 1024, b.maat || 1024, f, { k: k && 'dek' + k }); t.repeat.set(16 / (b.breed || 16), 32 / (b.tegel || 16)); return t; };
-    m.color.setHex(b.kleur ?? 0xffffff); m.normalMap = null; m.map = tx(b.map, b.naam); m.roughness = b.ruw ?? 0.55; m.metalness = b.metaal ?? 0; if (b.gloei) { m.emissive.setHex(0xffffff); m.emissiveMap = tx(b.gloei, b.naam && b.naam + 'g'); m.emissiveIntensity = b.sterk ?? 1; } m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => 'wegdek'; m.needsUpdate = true;
+    const tx = (f, k, n = b.maat || 1024) => { const t = canvasTex(n, n, f, { k: k && 'dek' + k }); t.repeat.set(16 / (b.breed || 16), 32 / (b.tegel || 16)); return t; };
+    m.color.setHex(b.kleur ?? 0xffffff); m.normalMap = null; m.map = tx(b.map, b.naam); m.roughness = b.ruw ?? 0.55; m.metalness = b.metaal ?? 0; if (b.gloei) { m.emissive.setHex(0xffffff); m.emissiveMap = tx(b.gloei, b.naam && b.naam + 'g', b.maatG); m.emissiveIntensity = b.sterk ?? 1; } m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => 'wegdek'; m.needsUpdate = true;
   }
 
   function gridMesh(nx, nz, fn, mat) { // fn(ix, iz) -> [x, y, z, r, g, b]
@@ -494,7 +496,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     // piste, met aan elke rand een gekleurde band in de pistekleur (geel = open afgrond), zoals in de grijze versie
     {
       const rel = W.rel && pi === 0, NI = rel ? 41 : 1;   // ballonnenberg: dicht raster over de breedte, voor de halfpipe in de rechterbaan
-      const pos = [], col = [], uv = [], idx = [], IN = [0, 0.1, 0.2, 0.72, 0.84], KP = IN.length * 2 + NI;
+      const perDek = [], pos = [], col = [], uv = [], idx = [], IN = [0, 0.1, 0.2, 0.72, 0.84], KP = IN.length * 2 + NI;
       rings.forEach(([i, wl, wr]) => {
         const f = clamp((wr - wl) / 10, 0.25, 1), cols = [];
         IN.forEach((e, k) => cols.push([wl + e * f, k === 2 || k === 3 ? (P.eL[i] === 1 ? WARN : BAND[P.col[i]]) : -1]));
@@ -507,9 +509,10 @@ export function* bouwView(canvas, W, bezig = {}) {
           else if (hex < 0) col.push(sh, sh, sh); else { bandC.setHex(hex); const k = !GOUD ? 1 : hex === WARN ? 0.6 : 0; col.push(lerp(sh, bandC.r, k), lerp(sh, bandC.g, k), lerp(sh, bandC.b, k)); }   // gouden-uur-look: de kleurband is een zweem in de sneeuw, geen geverfde streep
         }
       });
-      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { if (leegAt(pi, rings[r][0]) || zeeAt(pi, rings[r][0])) continue; const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); }
+      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { if (leegAt(pi, rings[r][0]) || zeeAt(pi, rings[r][0])) continue; const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); if (DEKKEN) { const q = BAAN.dekVan(rings[r][0] * DS, pi); (perDek[q] = perDek[q] || []).push(a, b, c, b, d, c); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, pisteMat); m.receiveShadow = true; splitMesh(m, (x, z) => bandOf(z), 'piste');
+      const m = new THREE.Mesh(g, pisteMat); m.receiveShadow = true;
+      if (DEKKEN) DEKKEN.forEach((dek, k) => { if (!perDek[k]) return; m.material = dek; g.setIndex(perDek[k]); splitMesh(m, (x, z) => bandOf(z), 'piste'); }); else splitMesh(m, (x, z) => bandOf(z), 'piste');
     }
     // randen links en rechts
     for (const side of ZWEEFT ? [] : [0, 1]) {
@@ -1215,7 +1218,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     };
     return new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xe8e4ff });
   })() : null;
-  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY }), jagerTik = jagerBeeld({ THREE, W, scene, F, bankY, surface, glow: (...a) => glow(...a) });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
+  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY }), poortTik = portaalBeeld({ THREE, W, scene, F, bankY }), jagerTik = jagerBeeld({ THREE, W, scene, F, bankY, surface, glow: (...a) => glow(...a) });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
   for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan' && z.soort !== 'ufo')) {   // een reuzenrad heeft geen rail (stunts3d.js)
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1925,7 +1928,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const P = W.paths[r.path]; P.at(r.s, F);
     const cx = Math.cos(F.th), sx = Math.sin(F.th);
     const x = F.x + cx * r.d, z = F.z + sx * r.d, yb = F.y + bankY(F, r.d), rel = W.rel && r.path === 0 ? reliefH(W, r.s, r.d) : 0, y = yb + rel;   // y = de sneeuw onder de slee (free ride: met de deining)
-    if (far) { o.root.visible = o.shadow.visible = false; if (o.tag) o.tag.visible = false; return { x, y, z, th: F.th, sl: F.sl }; }
+    if (far || (W.poort && W.poort.weg(r))) { o.root.visible = o.shadow.visible = false; if (o.tag) o.tag.visible = false; return { x, y, z, th: F.th, sl: F.sl }; }
     const k = 1 - Math.exp(-10 * dt);
     const yawT = clamp(Math.atan2(r.vd, Math.max(r.v, 4)) * 1.6 + (r.sliding ? r.slideDir * 0.5 : 0), -0.95, 0.95);
     o.yaw += (yawT - o.yaw) * k;
@@ -2581,7 +2584,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   function render(R, dt, stil) {
     { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken
-    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (jagerTik) jagerTik(R, W.t || 0, dt);
+    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (poortTik) poortTik(R, W.t || 0, dt, camera); if (jagerTik) jagerTik(R, W.t || 0, dt);
     if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
@@ -2723,6 +2726,6 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
 
   af();
-  if (W.goud) goudVer({ THREE, scene });   // nevels, planeten en het land in de verte kleuren mee
+  if (W.poort) knipBaan({ scene, W, blijf: GL.blijf }); if (W.goud) goudVer({ THREE, scene });   // nevels, planeten en het land in de verte kleuren mee
   return { weg, baas: baasV, exp: expV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, figuur, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }
