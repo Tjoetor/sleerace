@@ -547,7 +547,7 @@ function start() {
     put(player, ids.indexOf(net.id)); bots.forEach((b, k) => { if (!b.remote) put(b, ids.length + k); });
   }
   feestLeft = W.arena ? FEEST_DUR : 0; feestTel = 0; dubbelGezegd = false;
-  $('konf').textContent = ''; view.resetCamera(); usedShort = false; raceT = 0; nTricks = 0; nSlides = 0;
+  $('konf').textContent = ''; view.resetCamera(); usedShort = false; raceT = 0; nTricks = 0; nSlides = 0; steenN = 0; steenT = -9; if (W.kast) W.kast.n = 0;
   state = 'count'; countT = 3; hap.reset(); hapN = 0; verseMunten(W); goudN = goudRij = 0; goudT = -9; goudUi(); samen.start(W);
   view.warm();   // tijdens het aftellen alle shaders klaarzetten: wat tijdens de race voor het eerst in beeld komt, hapert dan niet meer
   R.easy = !ONLINE && !W.arena && !W.laatst && !W.exp && coach.first();   // de allereerste solorace: tegenstanders op traag, alleen die ene keer
@@ -629,7 +629,7 @@ function pil(html) { const e = $('resPrijs'); if (e.classList.contains('hide')) 
 const dagTel = DAG.createTeller(); let raket = false, startItem = '', dagNieuw = [];
 function dagEv(ev) {
   const klaar = dagTel.ev(ev); if (klaar) { hud.klein(t('OPDRACHT KLAAR!'), 1.6, 'go'); snd.ev('starline'); }
-  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'onder' || ev === 'vang' || ev === 'hoos' || ev === 'til' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : '';
+  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'bumper' || ev === 'flip' || ev === 'kruis' || ev === 'goal' || ev === 'blij' || ev === 'onder' || ev === 'vang' || ev === 'hoos' || ev === 'til' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : ev === 'portaal' ? 'wormgat' : '';
   if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
 }
 function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.radKlaar() ? miniRad(DAG.radStand().rad.id) + `<b>${t('DRAAI!')}</b>` : $('sDag').querySelector('svg').outerHTML + `<b>${t('KLAAR!')}</b>`; }
@@ -1329,8 +1329,15 @@ const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken:
   cactus: 'AU!', tuimel: 'RITSEL!', mummie: 'BOEHOE!', schorp: 'PRIK!', gier: 'KRAAA!', kokos: 'TOK!', clown: 'TOET!', spiegel: 'RINKEL!', blik: 'KLETTER!',
   skier: 'PARDON!', pion: 'TOK!', stuitbal: 'BOING!', robot: 'BIEP BIEP!', speeltrein: 'TUUT TUUT!', blok: 'BONK!', donder: 'KRAAAK!', pinguin: 'KWAAK!', zeehond: 'ARF ARF!', orka: 'SPLASH!', poot: 'STAMP!', pegel: 'TING!', kist: 'KRAK!', vleer: 'FLADDER!', dynamiet: 'KABOEM!', duif: 'ROEKOE!', metro: 'TRING TRING!', bijl: 'ZWIEP!', ton: 'BONK!', yak: 'MOEEE!',
   tricera: 'HRMPF!', baby: 'PIEP!', raptor: 'KRIIII!', ptero: 'SKRAAA!', papegaai: 'KOPPIE KRAUW!', dpoot: 'STAMP!', happer: 'HAP!', boomval: 'KRAAK!', zuil: 'BONK!', totem: 'ZWIEP!', totemarm: 'ZWIEP!', piranha: 'HAP!', inslag: 'BOEM!', bres: 'BONK!',
-  satelliet: 'PIEP PIEP!', zwerf: 'KLONK!', puin: 'KLETTER!', schuif: 'BONK!', ijsblok: 'KNAL!', ufolicht: 'WIEWIEWIE!' };
-const PLUKTXT = { dinoei: 'EI GEPAKT!', astro: 'ASTRONAUT GERED!', zuurstof: 'ZUURSTOF!' };
+  satelliet: 'PIEP PIEP!', zwerf: 'KLONK!', puin: 'KLETTER!', schuif: 'BONK!', ijsblok: 'KNAL!', ufolicht: 'WIEWIEWIE!',
+  curl: 'KLOK!', hockey: 'BODYCHECK!', schaatser: 'ZOEF!', kaasdrager: 'OEPS, KAAS!', kaasje: 'PLOF!', muis: 'PIEP!', muizenval: 'KLAP!', wormpje: 'HAP!', badkuip: 'SPETTER!', doelwit: 'TING!', zebra: 'HIIIH!', struisvogel: 'POK POK!', flamingo: 'FLADDER!', bot: 'KRAK!', schedel: 'KLONK!', raptorbot: 'RAMMEL!', fossiel: 'KRAK!' };
+const BOTSTXT = { zweefkoe: 'MOEOEOE!', keeper: 'REDDING!', boei: 'DING DONG!', kogel: 'KLONK!', tand: 'AU, EEN TAND!' };   // wat er staat als je ervan terugkaatst
+const PLUKTXT = { dinoei: 'EI GEPAKT!', astro: 'ASTRONAUT GERED!', zuurstof: 'ZUURSTOF!', valster: 'STER GEVANGEN!', potgoud: 'EEN POT GOUD!' };
+const WERELDTXT = ['NAAR HUIS!', 'SNOEPLAND!', 'ONDER WATER!', 'DE DINOTIJD!', 'ONDERSTEBOVEN!', 'DE KERMIS!'];   // Wormgat: achter elke poort een andere wereld
+// de Flipperkast telt mee op het scorebord langs de baan (W.kast, wereld-flipper.js); veel curlingstenen kort na elkaar is een strike
+const kast = (n) => { if (!W.kast) return false; W.kast.n += n; hud.klein('+' + big(n), 0.7, 'go'); return true; };
+let steenN = 0, steenT = -9;
+function steen() { if (raceT - steenT > 2.4) steenN = 0; steenT = raceT; steenN++; if (steenN === 5 || steenN === 9) { groot(t(steenN === 5 ? 'STRIKE!' : 'ALLES OMVER!'), 1.1, 'go'); snd.ev('goal'); view.kick && view.kick(); } else hud.klein(steenN > 1 ? 'x' + steenN : t('KLOK!'), 0.7, 'go'); }
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
 const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
 const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
@@ -1708,7 +1715,7 @@ function tick(dt) {
       else if (ev === 'rakel') hud.klein(t('RAKELINGS!'), 0.8, 'go');
       else if (ev === 'rakel2') hud.banner(t('RAKELINGS!'), 0.8, 'go', t('je boost laadt op'));
       else if ((ev === 'dier' || ev === 'beuk') && R.exp && R.exp.taak === 'tel' && player.dierS === W.exp.ding) continue;   // dat hoort zo: exphud.js meldt het
-      else if (ev === 'dier' || ev === 'beuk') { snd.ev('dier:' + player.dierS); if (ev === 'beuk') hud.klein(t('ERDOOR!'), 0.8, 'go'); else hud.klein(t(DIERTXT[player.dierS] || 'BOTS!'), 0.9, 'crash'); }
+      else if (ev === 'dier' || ev === 'beuk') { snd.ev('dier:' + player.dierS); if (player.dierS === 'curl') steen(); else if (player.dierS === 'doelwit' && kast(500)) continue; else if (ev === 'beuk') hud.klein(t('ERDOOR!'), 0.8, 'go'); else hud.klein(t(DIERTXT[player.dierS] || 'BOTS!'), 0.9, 'crash'); }
       // de eigen kicks van de Woestijn en de Kermis (stunts.js)
       else if (ev === 'surf') { hud.banner(player.surfN > 1 ? t('SURF x{0}!', player.surfN) : t('SURF!'), 0.8, 'go'); if (player.surfN > 2 && view.kick) view.kick(); }
       else if (ev === 'plof') hud.klein(t('PLOF!'), 0.8, 'crash');
@@ -1718,7 +1725,14 @@ function tick(dt) {
       else if (ev === 'vlot') hud.klein(t('HOP!'), 0.6, 'go');
       else if (ev === 'onder') { hud.banner(t('ERONDERDOOR!'), 1.1, 'go', t('je boost laadt op')); view.kick && view.kick(); }
       else if (ev === 'kar') { hud.banner(t(W.basis === 'kabel' ? 'BOEM! EEN GONDEL' : 'BOEM! EEN KARRETJE'), 1.1, 'crash'); view.kick && view.kick(); }
-      else if (ev === 'stuiter') { const koe = player.dierS === 'zweefkoe'; hud.klein(t(koe ? 'MOEOEOE!' : 'BOTS!'), 0.7, 'crash'); if (koe) snd.ev('dier:zweefkoe'); }
+      else if (ev === 'stuiter') { const q = BOTSTXT[player.dierS]; if (q) snd.ev('dier:' + player.dierS); if (player.dierS !== 'kogel' || !kast(50)) hud.klein(t(q || 'BOTS!'), 0.7, 'crash'); }
+      // ronde 1 van de honderd pistes (kick8.js)
+      else if (ev === 'bumper') { if (!kast(100)) hud.klein(t('BOING!'), 0.6, 'go'); }
+      else if (ev === 'flip') { kast(250) || hud.klein(t('FLIP!'), 0.6, 'go'); view.kick && view.kick(); }
+      else if (ev === 'kruis') kast(500);
+      else if (ev === 'goal') { groot(t('GOAL!'), 1.3, 'go'); view.kick && view.kick(); }
+      else if (ev === 'blij') { hud.klein(t('HIHIHI!'), 0.7, 'go'); snd.ev('dier:' + player.dierS); }
+      else if (ev === 'portaal') { groot(t(WERELDTXT[player.portaal] || 'WERELDEN!'), 1.1, 'go'); view.kick && view.kick(); }
       else if (ev === 'nat') hud.klein(t('NAT!'), 0.9, 'crash');
       else if (ev === 'pluk') { hud.klein(t(PLUKTXT[player.dierS] || 'BALLONNEN!'), 0.8, 'go'); if (PLUKTXT[player.dierS]) snd.ev('dier:' + player.dierS); }
       // de Dinojungle
@@ -1731,7 +1745,7 @@ function tick(dt) {
       else if (ev === 'kolk') hud.klein(t('DRAAIKOLK!'), 0.9, 'crash');
       else if (ev === 'stroom') hud.klein(t('STROOMVERSNELLING!'), 0.8, 'go');
       else if (ev === 'bres') { hud.klein(t('NIEUWE WEG!'), 1, 'go'); snd.ev('dier:bres'); }
-      else if (ev === 'nek') hud.klein(t('VAN ZIJN KOP!'), 0.9, 'go');
+      else if (ev === 'nek') hud.klein(t(W.rugS === 'dek' ? 'VAN DE BOEG!' : 'VAN ZIJN KOP!'), 0.9, 'go');
       // de Ruimte
       else if (ev === 'zweef') groot(t('GEWICHTLOOS!'), 1.2, 'go');
       else if (ev === 'ufo') { groot(t('OPGESTRAALD!'), 1.1, 'go'); view.kick && view.kick(); }

@@ -7,16 +7,16 @@ import { BAZEN } from './baas.js';
 const KEY = 'sleerace.stickers', PRIJS = 'sleerace.boekprijs';
 export const BLAD_PRIJS = 500;   // punten voor een volle bladzijde
 export const DIEREN = {
-  sneeuw: [['skier', 'Kleine skiër'], ['pion', 'Kegel'], ['blazer', 'Sneeuwkanon']],
-  tover: [['stuitbal', 'Stuiterbal'], ['robot', 'Robot'], ['speeltrein', 'Speelgoedtrein'], ['blok', 'Letterblok'], ['donder', 'Onweerswolk'], ['wolk', 'Springwolk']],
-  ijs: [['pinguin', 'Pinguïn'], ['zeehond', 'Zeehond'], ['orka', 'Orka'], ['mammoet', 'Mammoet'], ['pegel', 'IJspegel']],
-  zwart: [['kist', 'Kist'], ['vleer', 'Vleermuis'], ['dynamiet', 'Dynamiet']],
-  wereld: [['taxi', 'Taxi'], ['metro', 'Metro'], ['duif', 'Duif'], ['drakar', 'Drakenschip'], ['bijl', 'Vikingbijl'], ['ton', 'Ton'], ['yak', 'Yak']],
-  boer: [['koe', 'Koe'], ['schaap', 'Schaap'], ['varken', 'Varken'], ['kip', 'Kip'], ['gans', 'Gans'], ['pop', 'Vogelverschrikker'], ['tractor', 'Tractor'], ['stier', 'Stier']],
-  woestijn: [['kameel', 'Kameel'], ['cactus', 'Cactus'], ['tuimel', 'Tuimelkruid'], ['koets', 'Postkoets'], ['mummie', 'Mummie'], ['schorp', 'Schorpioen'], ['gier', 'Gier'], ['kroko', 'Krokodil'], ['kokos', 'Kokosnoot'], ['steen', 'Reuzensteen']],
-  kermis: [['botsauto', 'Botsauto'], ['ballon', 'Ballonnen'], ['clown', 'Clown'], ['spiegel', 'Lachspiegel'], ['stam', 'Boomstam'], ['straal', 'Waterkanon'], ['schip', 'Piratenschip'], ['blik', 'Blikken']],
-  dino: [['trex', 'T-rex'], ['tricera', 'Triceratops'], ['baby', 'Babydino'], ['raptor', 'Raptor'], ['ptero', 'Vliegende dino'], ['brachio', 'Langnek'], ['dinoei', 'Dino-ei'], ['aap', 'Aap'], ['papegaai', 'Papegaai'], ['piranha', 'Piranha']],
-  ruimte: [['hoos', 'Stofhoos'], ['rover', 'Marswagen'], ['ijsblok', 'Ruimte-ijs'], ['satelliet', 'Satelliet'], ['astro', 'Astronaut'], ['zuurstof', 'Zuurstoffles'], ['zwerf', 'Ruimtekist'], ['ufolicht', 'Ufo'], ['zweefkoe', 'Zweefkoe']],
+  sneeuw: [['skier', 'Kleine skiër'], ['pion', 'Kegel'], ['blazer', 'Sneeuwkanon'], ['curl', 'Curlingsteen'], ['hockey', 'Hockeyspeler'], ['schaatser', 'Schaatser']],
+  tover: [['stuitbal', 'Stuiterbal'], ['robot', 'Robot'], ['speeltrein', 'Speelgoedtrein'], ['blok', 'Letterblok'], ['donder', 'Onweerswolk'], ['wolk', 'Springwolk'], ['valster', 'Vallende ster'], ['eenhoorn', 'Eenhoorn'], ['potgoud', 'Pot goud']],
+  ijs: [['pinguin', 'Pinguïn'], ['zeehond', 'Zeehond'], ['orka', 'Orka'], ['mammoet', 'Mammoet'], ['pegel', 'IJspegel'], ['breker', 'IJsbreker'], ['boei', 'Boei']],
+  zwart: [['kist', 'Kist'], ['vleer', 'Vleermuis'], ['dynamiet', 'Dynamiet'], ['badkuip', 'Badkuip'], ['lek', 'Lek']],
+  wereld: [['taxi', 'Taxi'], ['metro', 'Metro'], ['duif', 'Duif'], ['drakar', 'Drakenschip'], ['bijl', 'Vikingbijl'], ['ton', 'Ton'], ['yak', 'Yak'], ['giraf', 'Giraf'], ['zebra', 'Zebra'], ['neushoorn', 'Neushoorn'], ['leeuw', 'Leeuw'], ['struisvogel', 'Struisvogel'], ['flamingo', 'Flamingo'], ['olifant', 'Olifant']],
+  boer: [['koe', 'Koe'], ['schaap', 'Schaap'], ['varken', 'Varken'], ['kip', 'Kip'], ['gans', 'Gans'], ['pop', 'Vogelverschrikker'], ['tractor', 'Tractor'], ['stier', 'Stier'], ['kaas', 'Reuzenkaas'], ['kaasdrager', 'Kaasdragers'], ['muis', 'Muis'], ['muizenval', 'Muizenval']],
+  woestijn: [['kameel', 'Kameel'], ['cactus', 'Cactus'], ['tuimel', 'Tuimelkruid'], ['koets', 'Postkoets'], ['mummie', 'Mummie'], ['schorp', 'Schorpioen'], ['gier', 'Gier'], ['kroko', 'Krokodil'], ['kokos', 'Kokosnoot'], ['steen', 'Reuzensteen'], ['worm', 'Zandworm'], ['wormpje', 'Zandwormpje']],
+  kermis: [['botsauto', 'Botsauto'], ['ballon', 'Ballonnen'], ['clown', 'Clown'], ['spiegel', 'Lachspiegel'], ['stam', 'Boomstam'], ['straal', 'Waterkanon'], ['schip', 'Piratenschip'], ['blik', 'Blikken'], ['bumper', 'Bumper'], ['doelwit', 'Doelwit'], ['kogel', 'Flipperbal']],
+  dino: [['trex', 'T-rex'], ['tricera', 'Triceratops'], ['baby', 'Babydino'], ['raptor', 'Raptor'], ['ptero', 'Vliegende dino'], ['brachio', 'Langnek'], ['dinoei', 'Dino-ei'], ['aap', 'Aap'], ['papegaai', 'Papegaai'], ['piranha', 'Piranha'], ['bot', 'Bot'], ['schedel', 'Schedel'], ['raptorbot', 'Skeletraptor'], ['botrex', 'Skelet-rex']],
+  ruimte: [['hoos', 'Stofhoos'], ['rover', 'Marswagen'], ['ijsblok', 'Ruimte-ijs'], ['satelliet', 'Satelliet'], ['astro', 'Astronaut'], ['zuurstof', 'Zuurstoffles'], ['zwerf', 'Ruimtekist'], ['ufolicht', 'Ufo'], ['zweefkoe', 'Zweefkoe'], ['wormgat', 'Wormgat']],
 };
 for (const b in BAZEN) if (DIEREN[b]) DIEREN[b].push([BAZEN[b].piste, BAZEN[b].naam]);   // de baas zelf: alleen te krijgen door hem te verslaan (beeld: tools3d/bazen.mjs)
 const VAN_BAAS = new Set(Object.values(BAZEN).map((q) => q.piste));

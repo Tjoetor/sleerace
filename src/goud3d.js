@@ -2,11 +2,12 @@
 // Alle bomen zijn van goud (de sneeuw erop blijft wit), net als de paaltjes en de startpoort. En op de baan liggen de munten.
 import { baasSpul } from './bazen3d.js';
 import { modellen } from './dieren3d.js';
+import { zweeft } from './zweefbaan.js';
 
 export const PAAL = 0xffb81a, POORT = '#d98a00';
 // het licht: hier staan volle waarden, want de wereld van deze piste heeft haar eigen lucht al gezet. Komt dus na alle andere luchten.
 export function goudLicht({ THREE, W, scene, sky, HAZE, sun, hemi }) {
-  const u = sky.material.uniforms, ruimte = W.wereld && W.mood === 'ruimte';
+  const u = sky.material.uniforms, ruimte = zweeft(W);   // de ruimte, de regenboog en het wormgat hebben hun eigen hemel
   HAZE.setHex(0xffc58c); scene.fog.color.copy(HAZE); if (!ruimte) scene.fog.density = Math.max(0.0003, Math.min(scene.fog.density, 0.0012));
   u.cHor.value = new THREE.Color(0xffbe55); u.cMid.value.setHex(0xff8f5e); u.cZen.value.setHex(0x6b35ad); u.uWarm.value = 1; u.uCloud.value = ruimte ? 0 : 1; u.uPanoTint.value.setRGB(1.3, 0.86, 0.6);
   u.cVer.value.setHex(0xe08a5a); u.cDicht.value.setHex(0xa8553c); u.cBerg.value.setHex(0xc86a3a); u.cTop.value.setHex(0xffe9b0);

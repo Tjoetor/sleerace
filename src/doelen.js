@@ -16,6 +16,7 @@ export const GOALS = {
   school: ['rakel', 4], blazer: ['blaas', 4], speel: ['jager', 1], wolken: ['wolk', 4], pinguin: ['kegel', 8], schots: ['schots', 5], mammoet: ['onder', 2], schans: ['trick', 3], kabel: ['wissel', 3], mijn: ['jager', 1], stad: ['taxi', 3], viking: ['schip', 4], himal: ['rakel', 3],   // 23 dec: elke berg zes pistes
   trex: ['jager', 1], apen: ['vang', 4], liaan: ['los', 6], langnek: ['nek', 4], piranha: ['stroom', 5], meteoor: ['bres', 2],   // 23 dec: de Dinojungle
   mars: ['hoos', 3], saturn: ['beuk', 4], station: ['sluis', 2], regen: ['jager', 1], ontvoer: ['ufo', 1], gat: ['boost', 4],   // 23 dec: de Ruimte
+  spelen: ['curl', 8], kaas: ['jager', 1], regenb: ['ster', 5], breker: ['schots', 6], zandworm: ['jager', 1], stuwdam: ['golf', 1], flipper: ['bumper', 8], safari: ['jager', 1], botten: ['bot', 8], wormgat: ['wereld', 5],   // 23 dec: van 60 naar 100, ronde 1
   kerst: ['item', 5], maan: ['trick', 3], snoep: ['veer', 3], spook: ['boost', 4],   // 22 dec: de Toverberg
 };
 const doelVan = (id) => GOALS[id] || (isGoud(id) ? ['munt', MUNT_DOEL] : null);   // een gouden piste: raap genoeg munten op
@@ -29,9 +30,11 @@ const TXT = {
   blaas: ['Laat je {0} keer de lucht in blazen', 'KANONNEN', '{0}x geblazen'], wolk: ['Spring op {0} wolken', 'WOLKEN', '{0} wolken'], kegel: ['Ram {0} pinguïns omver', 'PINGUÏNS', '{0} pinguïns'], schots: ['Land op {0} ijsschotsen', 'SCHOTSEN', '{0} schotsen'], onder: ['Rij {0} keer onder een mammoet door', 'MAMMOETEN', '{0} mammoeten'], taxi: ["Spring op {0} taxi's", "TAXI'S", "{0} taxi's"], schip: ['Land op {0} drakenschepen', 'SCHEPEN', '{0} schepen'],
   vang: ['Vang {0} bananen', 'BANANEN', '{0} bananen'], los: ['Laat {0} keer los in de ring', 'IN DE RING', '{0}x in de ring'], nek: ['Rij {0} keer over of onder een langnek', 'LANGNEKKEN', '{0} langnekken'], stroom: ['Pak {0} keer de stroomversnelling', 'STROOM', '{0}x stroom'], bres: ['Rij door {0} muren die openspringen', 'NIEUWE WEGEN', '{0} nieuwe wegen'],
   hoos: ['Vlieg {0} keer mee met een stofhoos', 'STOFHOZEN', '{0} stofhozen'], sluis: ['Rij {0} keer net onder een luik door', 'LUIKEN', '{0} luiken'], ufo: ['Kies de groene straal', 'GROENE STRAAL', 'Groene straal'],
+  curl: ['Kegel {0} curlingstenen weg', 'STENEN', '{0} stenen'], ster: ['Vang {0} sterren', 'STERREN', '{0} sterren'], golf: ['Blijf het water de hele weg voor', 'BLIJF HET WATER VOOR', 'Water voor'], bumper: ['Raak {0} bumpers of flippers', 'BUMPERS', '{0} bumpers'], bot: ['Rij {0} botten omver', 'BOTTEN', '{0} botten'], wereld: ['Rij in {0} werelden over een boostplaat', 'WERELDEN', '{0} werelden'],
   veer: ['Spring op {0} trampolines', 'TRAMPOLINES', '{0} trampolines'], trick: ['Doe {0} tricks', 'TRICKS', '{0} tricks'], jager: ['Blijf hem de hele weg voor', 'BLIJF HEM VOOR', 'Hem voor'], rakel: ['Scheer {0} keer rakelings langs iets', 'RAKELINGS', '{0}x rakelings'], beuk: ['Beuk {0} dingen omver', 'BEUKEN', '{0}x beuken'], push: ['Duw {0} keer een slee opzij', 'DUWEN', '{0}x duwen'],
 };
-const EV = { munt: 'goudmunt', pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push', veer: 'veer', rakel: ['rakel', 'rakel2'], beuk: ['beuk', 'dier'], surf: 'surf', brug: 'brug', wissel: 'wissel', stuiter: 'stuiter', pluk: 'pluk', blaas: 'veer', wolk: ['veer', 'vlot'], kegel: ['beuk', 'dier'], schots: 'vlot', onder: 'onder', taxi: 'veer', schip: 'vlot', vang: 'vang', los: ['los1', 'los2'], nek: ['nek', 'onder'], stroom: 'stroom', bres: 'bres', hoos: 'hoos', sluis: 'sluis', ufo: 'ufo' };
+const EV = { munt: 'goudmunt', pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push', veer: 'veer', rakel: ['rakel', 'rakel2'], beuk: ['beuk', 'dier'], surf: 'surf', brug: 'brug', wissel: 'wissel', stuiter: 'stuiter', pluk: 'pluk', blaas: 'veer', wolk: ['veer', 'vlot'], kegel: ['beuk', 'dier'], schots: 'vlot', onder: 'onder', taxi: 'veer', schip: 'vlot', vang: 'vang', los: ['los1', 'los2'], nek: ['nek', 'onder'], stroom: 'stroom', bres: 'bres', hoos: 'hoos', sluis: 'sluis', ufo: 'ufo', curl: ['beuk', 'dier'], ster: 'pluk', bumper: ['bumper', 'flip'], bot: ['beuk', 'dier'] };
+const VOOR = ['lawine', 'jager', 'golf'];   // blijf je achtervolger voor: beslist aan de finish
 const KEY = 'sleerace.doelen';
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
 export const MAX = Object.keys(GOALS).length * 3;
@@ -48,7 +51,7 @@ export const STAR = (on) => `<svg class="ster${on ? ' on' : ''}" viewBox="0 0 48
 
 // Eén race volgen. el = het vakje met de teller (alleen te zien zolang je het pistedoel nog niet hebt); snd = geluid.
 export function createGoals({ piste, el, snd }) {
-  const g = doelVan(piste); let on = false, n = 0, had = false, lost = false, inShort = false, fresh = [], hideAt = 0, shown = '';
+  const g = doelVan(piste); let on = false, n = 0, had = false, lost = false, inShort = false, fresh = [], hideAt = 0, shown = '', nu = 0; const was = new Set();   // nu, was: in welke wereld je bent, en waar je al een boost pakte (Wormgat)
   const paint = () => {
     const vis = on && !lost && (!had || hideAt > 0), txt = !vis ? '' : had ? '★ ✓' : '★ ' + t(TXT[g[0]][1]) + (g[1] > 1 ? ' ' + n + '/' + g[1] : '');
     if (txt === shown) return; shown = txt;
@@ -58,24 +61,25 @@ export function createGoals({ piste, el, snd }) {
   return {
     has: !!g,
     // active = een echte race van de speler zelf (niet de stuurautomaat, niet free ride)
-    start(active) { on = !!g && !!active; n = 0; lost = false; inShort = false; fresh = []; hideAt = 0; had = on && starsOf(piste)[1]; shown = '?'; paint(); },
+    start(active) { on = !!g && !!active; n = 0; nu = 0; was.clear(); lost = false; inShort = false; fresh = []; hideAt = 0; had = on && starsOf(piste)[1]; shown = '?'; paint(); },
     stop() { on = false; hideAt = 0; shown = '?'; paint(); },
     ev(e) {
       if (!on || had) return;
       const k = g[0];
       if ([].concat(EV[k] || []).includes(e)) { n++; hit(); }
+      else if (k === 'wereld') { if (e === 'pad' && !was.has(nu)) { was.add(nu); n = was.size; hit(); } }
       else if (k === 'short') { if (e === 'shortcut') inShort = true; else if (e === 'back') inShort = false; }
-      else if ((k === 'lawine' || k === 'jager') && e === 'buried') { lost = true; paint(); }   // bedolven: deze race niet meer (het vakje verdwijnt)
+      else if (VOOR.includes(k) && e === 'buried') { lost = true; paint(); }   // bedolven: deze race niet meer (het vakje verdwijnt)
     },
     frame(p) {
-      if (!on) return;
+      if (!on) return; nu = p.portaal || 0;
       if (hideAt && performance.now() > hideAt) { hideAt = 0; paint(); }
       if (!had && g[0] === 'short' && inShort && p.path === 0 && p.mode === 'race') { n = 1; hit(); }   // terug op de hoofdbaan: de shortcut is gehaald
     },
     // aan de finish: plaats in het veld (alleen wie echt binnen is). Geeft terug wat je nu hebt en wat nieuw is in deze race.
     finish(place, finished) {
       if (on && finished) {
-        if (!had && (g[0] === 'lawine' || g[0] === 'jager') && !lost) { n = 1; hit(); }
+        if (!had && VOOR.includes(g[0]) && !lost) { n = 1; hit(); }
         if (place <= 3 && give(piste, 0)) fresh.push(0);
         if (place === 1 && give(piste, 2)) fresh.push(2);
       }

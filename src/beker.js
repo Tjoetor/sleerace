@@ -9,19 +9,19 @@ import { BAZEN } from './baas.js';
 import { isGoud, gewoon, goudId } from './goud.js';
 import { isLaatst } from './laatst.js';
 export const CUPS = [
-  { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp', 'school', 'blazer'] },
-  { id: 'boer', naam: t('Boerenberg'), sub: t('koeien, varkens en een boze stier'), kleur: '#7ac943', pistes: ['alm', 'varken', 'schuur', 'mais', 'tractor', 'stier'], open: true },
+  { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp', 'school', 'blazer', 'spelen'] },
+  { id: 'boer', naam: t('Boerenberg'), sub: t('koeien, varkens en een boze stier'), kleur: '#7ac943', pistes: ['alm', 'varken', 'schuur', 'mais', 'tractor', 'stier', 'kaas'], open: true },
   // de Toverberg (22 dec): voor iedereen meteen helemaal open, ook wie de andere bergen nog niet haalde.
   // Ze staat naast de Sneeuwberg zodat je haar vindt, maar telt niet mee in de keten van bergen die elkaar openen
-  { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook', 'speel', 'wolken'], open: true },
-  { id: 'ijs', naam: t('IJsberg'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'nacht', 'vlieg', 'pinguin', 'schots', 'mammoet'] },
-  { id: 'woestijn', naam: t('Woestijn'), sub: t('duinen, mummies en een reuzensteen'), kleur: '#ffb02a', pistes: ['duin', 'cactus', 'piramide', 'canyon', 'oase', 'fata'], open: true },
-  { id: 'zwart', naam: t('Zwarte Berg'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'lawine', 'muur', 'schans', 'kabel', 'mijn'] },
-  { id: 'kermis', naam: t('Kermis'), sub: t('achtbanen, spiegels en een kanon'), kleur: '#ff5a9e', pistes: ['achtbaan', 'botsen', 'rad', 'water', 'paleis', 'kanon'], open: true },
+  { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook', 'speel', 'wolken', 'regenb'], open: true },
+  { id: 'ijs', naam: t('IJsberg'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'nacht', 'vlieg', 'pinguin', 'schots', 'mammoet', 'breker'] },
+  { id: 'woestijn', naam: t('Woestijn'), sub: t('duinen, mummies en een reuzensteen'), kleur: '#ffb02a', pistes: ['duin', 'cactus', 'piramide', 'canyon', 'oase', 'fata', 'zandworm'], open: true },
+  { id: 'zwart', naam: t('Zwarte Berg'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'lawine', 'muur', 'schans', 'kabel', 'mijn', 'stuwdam'] },
+  { id: 'kermis', naam: t('Kermis'), sub: t('achtbanen, spiegels en een kanon'), kleur: '#ff5a9e', pistes: ['achtbaan', 'botsen', 'rad', 'water', 'paleis', 'kanon', 'flipper'], open: true },
   // de vierde beker (21 dec): de drie werelden uit Sleddor (Lapland, Japan, de vulkaan)
-  { id: 'wereld', naam: t('Wereldberg'), sub: t('de hele wereld rond'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan', 'stad', 'viking', 'himal'] },
-  { id: 'dino', naam: t('Dinojungle'), sub: t('een T-rex, lianen en een waterval'), kleur: '#27b573', pistes: ['trex', 'apen', 'liaan', 'langnek', 'piranha', 'meteoor'], open: true },
-  { id: 'ruimte', naam: t('Ruimte'), sub: t("ufo's, Saturnus en een zwart gat"), kleur: '#8a6bff', pistes: ['mars', 'saturn', 'station', 'regen', 'ontvoer', 'gat'], open: true },
+  { id: 'wereld', naam: t('Wereldberg'), sub: t('de hele wereld rond'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan', 'stad', 'viking', 'himal', 'safari'] },
+  { id: 'dino', naam: t('Dinojungle'), sub: t('een T-rex, lianen en een waterval'), kleur: '#27b573', pistes: ['trex', 'apen', 'liaan', 'langnek', 'piranha', 'meteoor', 'botten'], open: true },
+  { id: 'ruimte', naam: t('Ruimte'), sub: t("ufo's, Saturnus en een zwart gat"), kleur: '#8a6bff', pistes: ['mars', 'saturn', 'station', 'regen', 'ontvoer', 'gat', 'wormgat'], open: true },
   // de geheime vierde beker (17 dec): gaat open met sterren (doelen.js), de vier zwaarste pistes tegen de snelste computer-sleeën
   { id: 'ster', naam: t('Sterrenbeker'), sub: t('tegen de snelste sleeën'), kleur: '#ffc928', pistes: ['flachau', 'duwgraat', 'lawine', 'muur'], snel: true, sterren: 24 },
 ];
@@ -34,7 +34,9 @@ const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (
 const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* geen opslag */ } };
 
 export const cup = (id) => CUPS.find((c) => c.id === id) || null;
-export const lengte = (id) => { const c = cup(id); return c ? c.pistes.length : 0; };   // zoveel races telt dit kampioenschap
+// Van 60 naar 100 pistes (23 dec): elke berg groeit tot tien. Een kampioenschap blijft zes races, de eerste zes; wat erbij komt, is los te rijden zodra de berg open is.
+export const VAST = 6;
+export const lengte = (id) => { const c = cup(id); return c ? Math.min(VAST, c.pistes.length) : 0; };   // zoveel races telt dit kampioenschap
 
 // ---- pistes vrijspelen
 export const BERGEN = CUPS.filter((c) => !c.sterren), PISTES = BERGEN.flatMap((c) => c.pistes);
@@ -49,7 +51,7 @@ export function pisteOpen(piste) {
   if (isGoud(piste)) return goudOpen(piste);
   if (isLaatst(piste)) { const c = bergVan(piste); return !!c && (!!c.open || isOpen(c.id)); }   // Laatste Slee: open zodra de berg open is
   const c = bergVan(piste); if (c && !c.pistes.includes(piste)) return baasOpen(c); if (!c || c.open || gereden(piste)) return true;
-  const k = c.pistes.indexOf(piste); return isOpen(c.id) && (k === 0 || gereden(c.pistes[k - 1]));
+  const k = c.pistes.indexOf(piste); return isOpen(c.id) && (k === 0 || k >= VAST || gereden(c.pistes[k - 1]));
 }
 // ---- de baas van elke berg (23 dec, baas.js). Hij daagt je uit zodra je vier pistes van zijn berg uitreed, of er een podium haalde. Versla je hem,
 // dan is zijn slee van jou en gaat de volgende berg open. sleerace.bazen = { berg: hoe vaak verslagen }; sleerace.baasv = { berg: hoe vaak na elkaar verloren }
