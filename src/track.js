@@ -12,6 +12,7 @@ import { woestijnPistes } from './woestijnpistes.js';
 import { nieuwePistes } from './nieuwepistes.js';
 import { schijnbrug, vlotten } from './stunts.js';
 import { kermisPistes } from './kermispistes.js';
+import { baasPistes } from './baaspistes.js';
 
 export const DS = 2;          // afstand tussen samples (m)
 export const HW = 7;          // halve pistebreedte (m)
@@ -1049,8 +1050,8 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
 });
-Object.assign(TRACKS, boerPistes(), woestijnPistes(), kermisPistes(), nieuwePistes());   // de werelden van 22 dec: elk in een eigen bestand
-export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !TRACKS[k].uit);   // een arena in aanbouw (bouw) of vervangen (uit) staat niet in het menu (wel met ?p=)
+Object.assign(TRACKS, boerPistes(), woestijnPistes(), kermisPistes(), nieuwePistes(), baasPistes());   // de werelden van 22 dec: elk in een eigen bestand; de baaspistes staan in geen enkele lijst (baas.js)
+export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !TRACKS[k].uit && !TRACKS[k].baas);   // een arena in aanbouw (bouw) of vervangen (uit) staat niet in het menu (wel met ?p=)
 
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
@@ -1110,7 +1111,7 @@ export function buildWorld(id = 'flachau') {
   for (const o of dieren) obstacles.push(o);   // koeien, schapen, tractoren, ... (dieren.js)
   for (const [s, d] of SC.trees) obstacles.push({ path: 1, s, d, r: 0.7 });
   // de geheime weg achter een muur van ijs (geheim.js): op elke gewone racepiste één
-  const geheim = TR.free || TR.arena || TR.massa ? null : geheimeWeg(main, { pads, gaps, jumps, zones, vallen, chutes, caves, rails, dieren, dorp, lifts, airs, sA, sB, van: 260, tot: marks.finish - 60, hw: (s) => { main.at(s, A); return A.wr; } });
+  const geheim = TR.free || TR.arena || TR.massa || TR.baas ? null : geheimeWeg(main, { pads, gaps, jumps, zones, vallen, chutes, caves, rails, dieren, dorp, lifts, airs, sA, sB, van: 260, tot: marks.finish - 60, hw: (s) => { main.at(s, A); return A.wr; } });
   if (geheim) { obstacles.push(geheim.muur); rails.push(geheim.rail); rails.sort((a, b) => a.s0 - b.s0); }
   const mouth = {}; sh.at(8, mouth);
   // free ride: de kom vullen met sparren, sneeuwlippen, sterren en een paar boostplaten. Vast patroon (zelfde wereld voor iedereen, ook online).
@@ -1191,7 +1192,7 @@ export function buildWorld(id = 'flachau') {
     stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big })),
     chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)
     avalanches: [TR.overal ? { path: 0, s0: 260, s1: marks.finish - 60, all: true, v: 75 } : avZone(zones, TR.lawine || TR.jager)].filter(Boolean),
-    regel: TR.regel || null, spiegel: !!TR.spiegel, schaal: TR.schaal || 1, alleen: TR.alleen || null, beeld: TR.beeld || id,
+    regel: TR.regel || null, spiegel: !!TR.spiegel, schaal: TR.schaal || 1, alleen: TR.alleen || null, beeld: TR.beeld || id, baas: TR.baas || null,   // baas: het gevecht met de baas van deze berg (baas.js)
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: c.hw, s1: c.s1 })),
     pins, reus: reus[0] || null,   // sneeuwpoppen-bowling: de vaste plekken van de sneeuwpoppen en de reuzensneeuwpop op het dorpsplein
     lanes: zones.filter((z) => z.kind === 'bos').map((z) => ({ s0: z.s0, s1: z.s1, div: z.div })),   // bosgangen: rijen bomen die de wand in gangen delen   // s1: een kanon dat je tot over een klim schiet (Sneeuwballenberg): de sim rekent de boog uit
@@ -1206,8 +1207,8 @@ export function buildWorld(id = 'flachau') {
     // waarschuwingsbord vóór een blinde rand met een hindernis erachter
     signs: signs.map((g) => ({ path: 0, s: g.s, d: g.d, text: g.text })),
     // 22 dec: de helft van de rijen in een gewone race (van ±14 naar ±7 items): minder toeval. De eerste rij blijft, daarna om de andere.
-    itemRows: (free || TR.arena || TR.massa ? items : items.slice().sort((a, b) => a - b).filter((_, i) => i % 2 === 0)).map((s) => ({ path: 0, s })).concat(SC.item != null ? [{ path: 1, s: SC.item }] : []),   // de laatste ligt midden in de shortcut
-    sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish, id: TRACKS[id] ? id : 'flachau', basis: TR.beeld || id, name: TR.name, sub: TR.sub,
+    itemRows: (free || TR.arena || TR.massa || TR.baas ? items : items.slice().sort((a, b) => a - b).filter((_, i) => i % 2 === 0)).map((s) => ({ path: 0, s })).concat(SC.item != null ? [{ path: 1, s: SC.item }] : []),   // de laatste ligt midden in de shortcut
+    sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish, id: TRACKS[id] ? id : 'flachau', basis: TR.decor || TR.beeld || id, name: TR.name, sub: TR.sub,
   };
 }
 

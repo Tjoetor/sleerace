@@ -5,6 +5,7 @@ import { zetDier } from './dieren.js';
 import { BRUG, DUIN, KAR, opStuk, duinLanding, wissel, hangBallonnen, windOp } from './stunts.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
+import { baasInit, baasStap, baasItem } from './baas.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
 import { FEEST, feestItem, feestOrder, feestPilot, ringDs, wrapS, aimTarget, aimStep, KONING, inZone, koningT, JACHT, jachtPlek, jachtInit, BALLON, bergV, ballonX, ballonStart, KROON, kroonX, kroonStart, kroonRol, BOWL } from './feest.js';
 const VRIJ_V = [96, 110, 124];    // free ride: topsnelheid per kleur (km/u), sneller dan een piste (17 dec: "enkel leuk als het snel gaat")
@@ -46,6 +47,7 @@ export function resetRacer(r, W, d = 0, s = W.sStart) {
 }
 
 function startCrash(r, cause, dir) {
+  if (r.baas) return;   // een baas valt alleen als jij hem raakt (baas.js)
   r.mode = 'crash'; r.crashT = 0; r.crashCause = cause; r.crashDir = dir; r.crashes++;
   // Slee kwijt (20 dec, uit Sleddor): bij een botsing of een slechte landing schiet de slee door en glij je op je buik erachteraan (zie stepRacer).
   r.hitch = null; r.lost = null; r.lostNew = cause === 'wand' || cause === 'boom' || cause === 'landing';
@@ -420,7 +422,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
           r.boost = Math.max(r.boost, T.padBoost); r.boostK = Math.max(r.boostK, 1 + (r.ketN - 1) * T.kettingV); r.ev.push(r.ketN > 1 ? 'pad' + r.ketN : 'pad'); if (r.ketN > 1) r.ev.push('pad');
         }
       }
-      for (const q of W.rails) if (!r.air && !q.hang && q.path === r.path && s0 < q.s0 && r.s >= q.s0 && Math.abs(r.d - q.pts[0][0]) < (q.greep || T.railGreep)) { r.rail = q; r.bk = 4; r.sliding = false; r.lading = 0; r.slipN = 0; r.vd = 0; r.ev.push(q.geheim ? 'geheim' : 'rail'); break; }
+      for (const q of W.rails) if (!r.air && !r.baas && !q.hang && q.path === r.path && s0 < q.s0 && r.s >= q.s0 && Math.abs(r.d - q.pts[0][0]) < (q.greep || T.railGreep)) { r.rail = q; r.bk = 4; r.sliding = false; r.lading = 0; r.slipN = 0; r.vd = 0; r.ev.push(q.geheim ? 'geheim' : 'rail'); break; }
       for (const q of W.gates || []) {
         if (q.path !== r.path || !(s0 < q.s && r.s >= q.s)) continue;
         const dd = r.d - q.d, pole = Math.abs(Math.abs(dd) - q.hw) < 0.45 && r.h < 2.3;   // de stokken van het poortje zijn echt: erop botsen kost snelheid (geen crash)
@@ -790,7 +792,7 @@ export function createRace(W, nAI = 11) {
   R.player = createRacer(0, true); R.player.look = [0xd8322a, 0xffc928];
   R.racers.push(R.player);
   if (STAGE >= 3) {
-    for (let i = 0; i < nAI; i++) R.racers.push(makeBot(i, i + 1));
+    for (let i = 0; i < (W.baas ? 1 : nAI); i++) R.racers.push(makeBot(i, i + 1));
   }
   // itemrijen: vijf blokken naast elkaar waar de piste breed is (12 m of meer), anders drie
   R.stars = (W.stars || []).map((q, i) => ({ ...q, i, got: false })); R.starN = 0; R.bigN = 0; R.lineN = {};
@@ -862,6 +864,7 @@ export function gridRace(R) {
   if (R.thrown) R.thrown.clear();
   R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) { b.cd = 0; b.bcd = 0; }
   for (const q of R.stars) q.got = false; R.starN = 0; R.bigN = 0; R.lineN = {}; R.player.stars = 0;
+  if (W.baas) baasInit(R); else R.baas = null;
   rank(R, true); R.lastRank = R.player.rank; R.gain = 0; R.gainT = 0;
 }
 // ---- online: een sneeuwbal die op een ander toestel gegooid is (door die speler of door een computer-slee van de starter).
@@ -972,6 +975,7 @@ export function stepRace(R, inp, dt, T, S, t) {
   const los = !W.massa && !W.arena && !R.net;   // 22 dec: alleen in een gewone solorace rijdt elke slee haar eigen tempo
   for (const r of R.racers) {
     if (!r.ai || r.remote) continue;
+    if (r.baas && R.baas) { baasStap(R, r, dt, T, (o) => stepRacer(r, autopilot(r, W, T, o), dt, W, T, S)); if (r.ev.includes('finish')) r.finishT = t; continue; }
     // Elastiek: elke tegenstander heeft een eigen plek t.o.v. de speler (van 60 m erachter tot 140 m ervoor).
     // Wie verder vooruit raakt, vertraagt; wie verder achterop raakt, versnelt. Zo blijft het veld rond de speler,
     // wat met 100 sleeën vanzelf zo is. Inhalen moet je nog altijd zelf doen.
@@ -1009,7 +1013,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     }
     if (!r.isPlayer || r.lost.t < 0.5) continue;
     for (const f of R.racers) {
-      if (f === r || f.mode !== 'race' || f.air || f.path !== r.path || f.finished) continue;
+      if (f === r || f.baas || f.mode !== 'race' || f.air || f.path !== r.path || f.finished) continue;
       const ds = f.s - r.s; if (ds > 0.2 && ds < 2.6 && Math.abs(f.d - r.d) < 1.0) { r.hitch = { id: f.id, t: 0 }; r.ev.push('achterop'); break; }
     }
   }
@@ -1018,7 +1022,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     for (const r of R.racers) r.zapN = 0;
     for (let i = 0; i < R.racers.length; i++) for (let j = i + 1; j < R.racers.length; j++) {
       const a = R.racers[i], b = R.racers[j];
-      if (a.path !== b.path || a.mode !== 'race' || b.mode !== 'race') continue;
+      if (a.path !== b.path || a.mode !== 'race' || b.mode !== 'race' || a.baas || b.baas) continue;
       const dd = a.d - b.d, ds = W.arena ? ringDs(W.arena.L, b.s, a.s) : a.s - b.s;
       if (a.rail || b.rail) continue;   // op de rail rijd je over iedereen heen
       for (const [x, vi, voor] of [[a, b, -ds], [b, a, ds]]) {   // ijs en bliksem reiken verder dan een botsing
@@ -1067,13 +1071,13 @@ export function stepRace(R, inp, dt, T, S, t) {
     if (b.cd > 0) b.cd -= dt;
     if (b.bcd > 0) b.bcd -= dt;
     for (const r of R.racers) {
-      if (r.remote || r.mode !== 'race' || r.item || r.path !== b.path) continue;
+      if (r.remote || r.baas || r.mode !== 'race' || r.item || r.path !== b.path) continue;
       const own = r === pl;
       if ((own ? b.cd : b.bcd) > 0) continue;
       if (Math.abs(r.s - b.s) < 1.8 && Math.abs(r.d - b.d) < 1.6 && r.h < 1.5) {
         if (W.massa && !own && ((String(r.id).replace(/\D/g, '') | 0) * 7 + Math.floor((R.t || 0) / 4)) % 2) { b.bcd = T.boxTime; continue; }   // massastart: computer-sleeën nemen maar de helft van de keren een item (anders een sneeuwballenregen)
         // achteraan vaker een boost, vooraan vaker een sneeuwbal en een schild (wie voorop rijdt, krijgt de ballen)
-        r.item = W.alleen ? W.alleen[Math.floor(Math.random() * W.alleen.length)] : W.arena ? feestItem(r.rank, R.racers.length) : pickItem(own && R.net ? kidRank(R, r) : r.rank, R.racers.length);   // sneeuwbalfeest: alleen gooi-items, wie achteraan staat in punten krijgt vaker x3 en de ster
+        r.item = R.baas ? baasItem(R) : W.alleen ? W.alleen[Math.floor(Math.random() * W.alleen.length)] : W.arena ? feestItem(r.rank, R.racers.length) : pickItem(own && R.net ? kidRank(R, r) : r.rank, R.racers.length);   // sneeuwbalfeest: alleen gooi-items, wie achteraan staat in punten krijgt vaker x3 en de ster
         if (r.item === 'lawine' && r.rank <= R.racers.length * 2 / 3) r.item = 'thermos';   // de lawine blijft voor wie echt achteraan in het veld rijdt
         r.itemN = r.item === 'bal3' ? 3 : 0; r.itemT = 0; r.ev.push('item');
         if (own) b.cd = T.boxTime; else b.bcd = T.boxTime;
