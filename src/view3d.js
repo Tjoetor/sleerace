@@ -17,6 +17,7 @@ import { kickBeeld, huidVan } from './kick3d.js';
 import { ruimteBeeld } from './ruimte3d.js';
 import { portaalBeeld, knipBaan } from './portaal3d.js';
 import { jagerBeeld } from './jagers3d.js';
+import { lawineBeeld, rolt, ROLHOOG, rolhoek, hopje } from './lawine3d.js';
 import { LIAAN, liaanOp } from './stunts.js';
 import { baasBeeld } from './baas3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
@@ -1218,7 +1219,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     };
     return new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xe8e4ff });
   })() : null;
-  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY }), poortTik = portaalBeeld({ THREE, W, scene, F, bankY }), jagerTik = jagerBeeld({ THREE, W, scene, F, bankY, surface, glow: (...a) => glow(...a) });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
+  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY }), poortTik = portaalBeeld({ THREE, W, scene, F, bankY }), jagerTik = jagerBeeld({ THREE, W, scene, F, bankY, surface, glow: (...a) => glow(...a) }), lawTik = lawineBeeld({ THREE, W, scene, F, bankY, surface });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
   for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan' && z.soort !== 'ufo')) {   // een reuzenrad heeft geen rail (stunts3d.js)
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1992,7 +1993,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       let want = lq && o.pose.H ? 'H' : (down[0] && down[1]) || r.braking ? 'B' : down[0] ? 'L' : down[1] ? 'R' : 'S';
       if (r.mode === 'crash') {
         const u = r.crashT / (r.crashDur || 2), fall = r.crashCause === 'afgrond' || r.crashCause === 'ravijn';
-        if (r.hitch) want = 'S'; else if (r.lost && o.pose.X) want = r.lost.t < 0.4 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : LIEPOSE[Math.floor(r.crashT / 0.19) % 4]; else
+        if (r.hitch) want = 'S'; else if (rolt(r, W)) want = o.pose.X ? CRASH[Math.floor(r.crashT / 0.13) % 4] : 'S'; else if (r.lost && o.pose.X) want = r.lost.t < 0.4 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : LIEPOSE[Math.floor(r.crashT / 0.19) % 4]; else
         want = !o.pose.X ? 'S' : fall || u < 0.5 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : u < 0.84 ? LIEPOSE[Math.floor(r.crashT / 0.19) % 4] : 'S';
       }
       if (gr) { const u = o.gu; want = !o.pose.X ? 'S' : r === pbMe && u > 2.6 ? (o.pose.H ? 'H' : 'S') : CRASH[Math.floor(u / (u < 1.6 ? 0.12 : 0.22)) % 4]; }
@@ -2064,6 +2065,9 @@ export function* bouwView(canvas, W, bezig = {}) {
       o.sled.position.x = (lo.x - r.d) / RS; o.sled.position.z = -lo.gap / RS;
       o.sled.rotation.y = Math.sin(r.crashT * 7) * 0.35 * (0.4 + 0.6 * (1 - q));
       o.ragBack = 1; o.ragP.set(0, LIE, 0); o.ragZ = 0;
+    } else if (rolt(r, W)) {   // door de lawine gepakt: het kind rolt mee in een sneeuwbal (lawine3d.js), met zijn slee nog onder zich
+      const a = rolhoek(r.crashT), h = -0.95; o.root.position.set(x - fwx * -h * Math.sin(a), y + ROLHOOG + hopje(r.crashT) + h * Math.cos(a), z - fwz * -h * Math.sin(a)); o.root.rotation.x = -a; o.root.rotation.z = 0;
+      f.position.set(o.seat ? o.seat.x : 0, 0.06 + (o.seat ? o.seat.y : 0), o.seat ? o.seat.z : 0); f.rotation.set(0, 0, 0); o.ragBack = 1;
     } else if (r.mode === 'crash' && (r.crashCause === 'afgrond' || r.crashCause === 'ravijn')) {
       o.root.position.y -= Math.min(70, r.crashT * r.crashT * 10); o.root.rotation.x += r.crashT * 2.2; o.root.rotation.z += r.crashDir * -r.crashT * 1.5;
       if (o.pose && o.pose.X) {   // het kind komt los van de slee en spartelt
@@ -2107,7 +2111,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       f.position.set(0, 0.06, 0); f.rotation.set(r.braking ? 0.09 : 0, 0, 0); o.sled.rotation.y = 0;
     }
     const pbc = pbStep(r, o, dt, near, pbMe);   // de pistebeheerder na een val: neemt de slee over zolang hij hem naar boven trekt
-    o.root.visible = o.baas || !(r.inv > 0 && !(r.star > 0) && !(r.vuur > 0) && Math.floor(r.inv * 12) % 2 === 0);   // knipperen na een crash, niet met een ster
+    o.root.visible = o.baas || !(r.inv > 0 && !(r.star > 0) && !(r.vuur > 0) && !(r.crashCause === 'lawine' && !W.jager) && Math.floor(r.inv * 12) % 2 === 0);   // knipperen na een crash, niet met een ster
     if (o.isPlayer || (r.remote && !r.bot)) trailStep(o, r, x, y, z, fwx, fwz);
     if (pbc && pbc.b > 0) {   // de camera schuift tijdens de val al naar de plek waar je weer verder rijdt: geen knip in het beeld
       const b = pbc.b, E = pbc.E; let dth = E.th - F.th; dth -= Math.round(dth / (Math.PI * 2)) * Math.PI * 2;
@@ -2310,6 +2314,9 @@ export function* bouwView(canvas, W, bezig = {}) {
       const k = ss(0, 1, cam.gb), ry = at.y + Math.max(0, r.h);
       camera.position.set(lerp(camera.position.x, at.x - fx * 9.5, k), lerp(camera.position.y, ry + 3.4, k), lerp(camera.position.z, at.z - fz * 9.5, k)); look.set(lerp(look.x, at.x + fx * 34, k), lerp(look.y, ry - 11, k), lerp(look.z, at.z + fz * 34, k));
     }
+    // door de lawine gepakt: de camera gaat wat achteruit en omhoog, zodat je de sneeuwbal met het kind erin ziet rollen
+    cam.sb = clamp((cam.sb || 0) + (rolt(r, W) ? dt * 4 : -dt * 2.2), 0, 1);
+    if (cam.sb > 0) { const k = ss(0, 1, cam.sb); camera.position.set(lerp(camera.position.x, at.x - fx * 8, k), camera.position.y + 1.5 * k, lerp(camera.position.z, at.z - fz * 8, k)); look.y -= 1.6 * k; }
     cam.rail = clamp((cam.rail || 0) + (r.rail ? dt * 3 : -dt * 2), 0, 1);   // op de rail: hoog genoeg om niet door de buizen te kijken
     if (r.rail) { railAt(r.rail, ringS(r.s - back), RL); cam.railUp = Math.max(0, G.y + bankY(G, RL.d) + RL.h + 1.9 - camera.position.y) + 0.9; }
     if (cam.rail > 0) camera.position.y += (cam.railUp || 0) * cam.rail;
@@ -2590,7 +2597,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   function render(R, dt, stil) {
     { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken
-    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (poortTik) poortTik(R, W.t || 0, dt, camera); if (jagerTik) jagerTik(R, W.t || 0, dt);
+    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (poortTik) poortTik(R, W.t || 0, dt, camera); if (lawTik) lawTik(R, W.t || 0, dt); if (jagerTik) jagerTik(R, W.t || 0, dt);
     if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');

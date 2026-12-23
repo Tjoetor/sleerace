@@ -37,8 +37,9 @@
   @keyframes zandWaai { from { background-position:0 0, 0 0, 0 0; } to { background-position:-22em 0, -34em 0, 0 0; } }
   @keyframes stormFall { from { background-position:0 0, 0 0, 0 0; } to { background-position:-22em 22em, 13em 26em, 0 0; } }
   /* lawine op de hielen: stuifsneeuw die van onder en van opzij het beeld in kruipt, sterker naarmate ze dichter komt */
-  .avfog { position:absolute; inset:0; pointer-events:none; opacity:0; background:linear-gradient(to top, rgba(255,255,255,.95), rgba(255,255,255,0) 46%), radial-gradient(ellipse at 50% 34%, rgba(255,255,255,0) 0 34%, rgba(255,255,255,.95) 100%); }
-  .av.close { background:#e5352b; color:#fff; animation:avPulse .35s ease-in-out infinite alternate; }
+  .avfog { position:absolute; inset:0; pointer-events:none; opacity:0; background:linear-gradient(to top, rgba(255,255,255,.9), rgba(255,255,255,0) 20%), radial-gradient(ellipse 74% 62% at 50% 46%, rgba(255,255,255,0) 0 62%, rgba(255,255,255,.95) 100%); }
+  .avfog.jager { background:radial-gradient(ellipse 78% 66% at 50% 46%, rgba(214,32,20,0) 0 60%, rgba(214,32,20,.85) 100%); }   /* een stier of een T-rex: geen sneeuw maar rood */
+  .av.close, .av.stoot { background:#e5352b; color:#fff; animation:avPulse .35s ease-in-out infinite alternate; }
   @keyframes avPulse { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.12); } }
   .av { position:absolute; left:50%; top:7.6em; transform:translateX(-50%); font-size:1.5em; font-weight:900; padding:.3em 1em; border-radius:2em; background:#1c2a40; color:#fff; border:.14em solid #fff; white-space:nowrap; }
   .fin b { font-size:3em; font-variant-numeric:tabular-nums; } .fin small { display:block; font-size:1.2em; font-weight:800; margin-top:.35em; }
@@ -364,7 +365,7 @@
   .staand .item { right:1.8em; bottom:14em; width:7.2em; height:7.2em; } .staand .item span { max-width:16em; white-space:normal; text-align:right; }
   .staand .tip { font-size:1.35em; bottom:13em; white-space:normal; width:max-content; max-width:26em; text-align:center; } .staand .hint { bottom:9.4em; }
   .staand .pauseBtn { left:auto; right:1.4em; top:8.6em; }
-  .staand .av { top:9em; font-size:1.3em; }
+  .staand .av { top:9em; font-size:1.3em; } .rustig .av:not(.hide) ~ #klein { top:12.4em !important; } .staand.rustig .av:not(.hide) ~ #klein { top:12.9em !important; }   /* wie achter je zit heeft de vaste plek onder je plaats; de korte berichten gaan eronder */
   .staand .vk { top:9.6em; width:38em; } .staand .vk span { font-size:.95em; }
   /* vensters */
   .staand #settings { display:block; }
@@ -409,7 +410,7 @@
   .rustig .item.empty { opacity:0; } .item { transition:opacity .15s; } .item span { bottom:auto; top:-1.6em; right:0; left:auto; text-align:right; font-size:1.15em; text-shadow:0 .1em .35em rgba(10,20,40,.8); }
   .foot .ring { position:absolute; inset:-.75em; border-radius:50%; opacity:0; transition:opacity .15s; -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - .62em), #000 calc(100% - .56em)); mask:radial-gradient(farthest-side, transparent calc(100% - .62em), #000 calc(100% - .56em)); }
   #klein { position:absolute; left:50%; top:4.6em; transform:translateX(-50%); max-width:90%; padding:.35em 1em; border-radius:2em; background:rgba(18,28,44,.72); color:#fff; font-size:1.35em; font-weight:900; white-space:nowrap; opacity:0; transition:opacity .2s; } #klein.on { opacity:1; } #klein.crash { background:rgba(200,45,38,.88); } #klein:not(.on) { visibility:hidden; }
-  #stage:not(.staand) .prog { width:22em; left:44%; } #stage:not(.staand) .banner.show ~ #klein { opacity:0; }   /* liggend: vrij van de pauzeknop en van de grote letters */
+  #stage:not(.staand) .prog { width:22em; left:44%; } #stage:not(.staand) .banner.show ~ #klein { opacity:0; } #stage:not(.staand):has(.banner.show) .av { opacity:0; }   /* liggend: vrij van de pauzeknop en van de grote letters */
   .staand .prog { top:2.7em; width:16.5em; left:44%; } .staand #klein { top:4.4em; font-size:1.35em; } .staand.rustig .fin { top:8.4em; } .staand .item span { max-width:none; white-space:nowrap; } .staand.rustig .pauseBtn { top:5.4em; }
   .staand:not(.rustig) .banner { top:33%; }
   #valTxt { display:none; position:absolute; left:0; right:0; top:14%; text-align:center; font-weight:900; } #valTxt b { display:block; font-size:4em; color:var(--yellow); -webkit-text-stroke:.05em #16202e; paint-order:stroke fill; } #valTxt small { display:inline-block; margin-top:.4em; padding:.25em .9em; border-radius:2em; background:rgba(18,28,44,.6); font-size:1.4em; }

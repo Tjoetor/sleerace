@@ -214,7 +214,7 @@ export function createHud(W, R) {
     }
     if (last.lead !== lead) { last.lead = lead; el.gain.classList.toggle('hide', !lead); el.gain.classList.toggle('down', rood); el.gain.textContent = lead; }
   }
-  let vT = 0, vWas = '';
+  let vT = 0, vWas = '', avNaam = '', avT = 0;
   const uit = {
     feest, op: () => {},   // op(naam): main.js hangt hier geluid en letters aan
     // het verschil met je spookrit (of met wie je uitdaagde), onder de klok; vijf keer per seconde is genoeg
@@ -229,8 +229,9 @@ export function createHud(W, R) {
       if (W.free && starN && set('stars', starN, String(R.starN || 0))) { starEl.classList.remove('tik'); void starEl.offsetWidth; starEl.classList.add('tik'); }
       set('time', el.time, fmtTime(r.time));
       { const on = r.av != null; if (last.av !== on) { last.av = on; document.getElementById('av').classList.toggle('hide', !on); } if (on) set('avM', document.getElementById('avM'), String(Math.max(0, Math.round(r.s - r.av)))); }
+      if (avT > 0 && (avT -= dt) <= 0) uit.achter(avNaam);
       // lawine dichtbij: het beeld sneeuwt dicht van onder en van opzij, en de meter wordt rood onder 12 m
-      { const gap = r.av != null ? r.s - r.av : 99, fog = r.av != null ? Math.round(Math.min(1, Math.max(0, 1 - gap / 30)) * 0.85 * 20) / 20 : 0; if (last.fog !== fog) { last.fog = fog; const f = document.getElementById('avfog'); if (f) f.style.opacity = String(fog); } const close = gap < 12; if (last.avClose !== close) { last.avClose = close; document.getElementById('av').classList.toggle('close', close); } }
+      { const gap = r.av != null ? r.s - r.av : 99, fog = r.av != null ? Math.round(Math.min(1, Math.max(0, 1 - gap / 20)) * 0.8 * 20) / 20 : 0; if (last.fog !== fog) { last.fog = fog; const f = document.getElementById('avfog'); if (f) { f.classList.toggle('jager', !!W.jager); f.style.opacity = String(fog); } } const close = gap < 12; if (last.avClose !== close) { last.avClose = close; document.getElementById('av').classList.toggle('close', close); } }
       if (W.arena) feestHud(R, r);
       else if (W.free) {   // free ride (trickrun): de score groot bovenaan, de combo eronder, en boven je duimen wat ze in de lucht doen
         if (set('dist', el.dist, big(r.trickPts || 0)) && r.trickPts) { el.dist.classList.remove('tik'); void el.dist.offsetWidth; el.dist.classList.add('tik'); }
@@ -279,6 +280,9 @@ export function createHud(W, R) {
       // past de tekst niet op het scherm, dan wordt ze kleiner (rechtop vielen lange banners van het beeld)
       el.banner.style.fontSize = ''; const max = $('stage').clientWidth * 0.92, w = el.banner.offsetWidth; if (w > max) el.banner.style.fontSize = Math.floor(parseFloat(getComputedStyle(el.banner).fontSize) * max / w) + 'px'; },
     // klein regeltje onder de voortgangsbalk: nieuws dat geen grote letters verdient
+    // het bordje van wie achter je aan zit: 'LAWINE 24 m'. Komt ze met een stoot, dan staat er even 'ZE KOMT!' (één bordje, geen twee teksten door elkaar)
+    achter(naam) { avNaam = naam; avT = 0; $('av').firstChild.nodeValue = naam + ' '; $('av').classList.remove('stoot'); },
+    achterRoep(text, secs, rood) { avT = secs; $('av').firstChild.nodeValue = text + ' '; $('av').classList.toggle('stoot', !!rood); },
     klein(text, secs = 1, cls = '') { if (!kleinEl) return; kleinEl.textContent = text; kleinEl.className = 'on ' + cls; kleinT = Math.max(1, secs); },
     // tussentijd tegen je spookrijder: een pilletje naast de klok, groen = jij bent sneller, rood = trager. Alleen de tekst en de klasse wisselen.
     split(text, snel, secs = 3) { if (!spk) return; spk.textContent = text; spk.className = 'on' + (snel ? '' : ' traag'); splitT = secs; },

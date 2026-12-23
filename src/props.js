@@ -4,6 +4,7 @@
 // buildProps(THREE, scene, W, mat) -> { update(R, dt) }   mat(hex) geeft een materiaal van de tekenlaag terug.
 import { bankY, mogulH, MOG } from './track.js';
 import { spookGeo, spookMat } from './toverdecor.js';
+import { LAW } from './lawine.js';
 
 // Boostvlam: twee straalmotoren achter de slee, één boven elke glijder. Van achter gezien (zo kijkt de camera) zie je per motor een blauwe ring
 // met een geelwitte kern en een oranje mantel; de staarten wijzen schuin omhoog en naar buiten en flakkeren, met vonken die wegspatten.
@@ -373,13 +374,6 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.userData.prop = true; } }); g.userData.prop = true; scene.add(g);
   }
 
-  // ---- lawine: een rollende muur van sneeuwbrokken achter de speler
-  const av = new THREE.Group(), lumps = [];
-  {
-    const geo = new THREE.IcosahedronGeometry(1, 1), white = near(mat(0xf7fbff)), grey = near(mat(0xdbe6f2));
-    for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(geo, i % 3 ? white : grey); m.userData.prop = true; av.add(m); lumps.push({ m, u: (i * 0.618) % 1, r: 1.6 + (i * 37 % 10) / 10 * 2.6, ph: i * 1.7, back: (i * 53 % 10) / 10 * 7 }); }
-    av.visible = false; av.userData.prop = true; scene.add(av);
-  }
   // sneeuwbrokken die de lawine voor de speler uit gooit (r.rocks): een rode ring en een schaduw waar er een neerkomt, dan de brok zelf
   const rockPool = [];
   {
@@ -402,10 +396,10 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64;
     { const c = cv.getContext('2d'), gr = c.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); }
-    const pm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0.75, depthWrite: false });
+    const pm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0.6, depthWrite: false });
     for (let i = 0; i < 20; i++) { const m = new THREE.Sprite(pm); m.userData.prop = true; m.visible = false; scene.add(m); puffs.push({ m, u: (i * 0.618) % 1, ph: (i * 0.377) % 1, h: 0.3 + (i * 29 % 10) / 10 * 2.2, r: 1.1 + (i * 13 % 10) / 10 * 1.6 }); }
   }
-  let avT = 0, tailS = null, tailT = 0;
+  let avT = 0;
 
   // ---- items: ijsplek (platte lichtblauwe schijf met een witte rand), lawine-item (grote rollende sneeuwbal met brokken), ster (gouden gloed om de slee)
   const icePool = [], lawPool = [], starPool = [];
@@ -471,25 +465,14 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
         o.rock.visible = true; o.rock.position.set(x, y + 1.0 + fall * fall * 22, z); o.rock.rotation.set(avT * 4 + i, i, avT * 3);
         if (fall > 0) { for (const m of [o.ring, o.sh]) { m.visible = true; m.position.set(x, y + 0.09, z); m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); } o.sh.scale.setScalar(1 - fall * 0.6); o.ring.scale.setScalar(1 + (Math.sin(avT * 16) + 1) * 0.08); }
       });
-      const gap = pl.av != null ? pl.s - pl.av : 99, near = pl.av != null && !W.jager ? Math.min(1, Math.max(0.3, 1 - (gap - 6) / 28)) : 0, n = Math.round(puffs.length * near);
+      const gap = pl.av != null ? pl.s - pl.av : 99, near = pl.av != null && !W.jager ? Math.min(1, Math.max(0, 1 - (gap - 5) / (LAW.druk - 2))) : 0, n = Math.round(puffs.length * near);   // de drukgolf: hoe dichter ze zit, hoe meer er langs je heen jaagt
       puffs.forEach((q, i) => {
         q.m.visible = i < n; if (i >= n) return;
-        const f = (avT * 0.9 + q.ph) % 1, s = pl.s + 1 + f * 40; P.at(Math.max(0, s), F);
-        let d = F.wl + 0.5 + q.u * (F.wr - F.wl - 1); if (Math.abs(d - pl.d) < 2.2) d = pl.d + (d < pl.d ? -2.2 : 2.2);   // niet in het spoor van de speler: daar moeten de brokken te zien zijn
+        const f = (avT * 1.5 + q.ph) % 1, s = pl.s + 1 + f * 44; P.at(Math.max(0, s), F);
+        let d = F.wl + 0.5 + q.u * (F.wr - F.wl - 1); if (Math.abs(d - pl.d) < 3) d = pl.d + (d < pl.d ? -3 : 3);   // niet in het spoor van de speler: daar moeten de brokken te zien zijn
         const sc = q.r * Math.min(1, f * 6) * (1.4 - f);
         q.m.position.set(F.x + Math.cos(F.th) * d, F.y + q.h + Math.sin(avT * 3 + i) * 0.4 + bankY(F, d), F.z + Math.sin(F.th) * d); q.m.scale.setScalar(sc);
       });
-    }
-    // na het bedelven rolt de lawine nog even door, over de speler heen
-    if (pl.mode === 'crash' && pl.crashCause === 'lawine') { if (tailS == null) { tailS = pl.s - 2; tailT = 0; } tailT += dt; tailS += 24 * dt; } else if (pl.av == null) tailS = null;
-    const s = pl.av != null ? pl.av : tailS != null && tailT < 2.2 ? tailS : null;
-    av.visible = s != null && !W.jager;
-    if (av.visible) {
-      const P = W.paths[pl.path];
-      for (const l of lumps) {
-        P.at(Math.max(0, s - l.back), F); const d = F.wl + l.u * (F.wr - F.wl), hop = Math.abs(Math.sin(avT * 5 + l.ph)) * 1.6;
-        l.m.position.set(F.x + Math.cos(F.th) * d, F.y + l.r * 0.7 + hop, F.z + Math.sin(F.th) * d); l.m.scale.setScalar(l.r); l.m.rotation.set(avT * 3 + l.ph, l.ph, avT * 2);
-      }
     }
   }
   return { update };

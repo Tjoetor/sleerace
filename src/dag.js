@@ -86,7 +86,7 @@ export const POOL = [
   ['races', 'Rij {0} races uit', 5, 50, null, () => 1],
   ['schoon', 'Rij een race uit zonder te vallen', 1, 60, null, (c) => (c.crashes ? 0 : 1)],
   ['snel', 'Haal 170 km/u', 1, 50, null, (c) => (c.topKmh >= 170 ? 1 : 0)],
-  ['ver', 'Spring 90 meter ver', 1, 50, null, (c) => (c.jump >= 90 ? 1 : 0)],
+  ['ver', 'Spring 80 meter ver', 1, 50, null, (c) => (c.jump >= 80 ? 1 : 0)],
   ['record', 'Verbeter je eigen tijd', 1, 70, null, (c) => (c.record ? 1 : 0)],
   ['dagp', 'Rij de piste van de dag', 1, 60, null, (c) => (c.dag ? 1 : 0)],
   ['berg', 'Rij {0} races op de {1}', 2, 60, null, (c, q) => (c.berg === q.w ? 1 : 0)],

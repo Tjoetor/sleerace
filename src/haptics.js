@@ -21,7 +21,7 @@ const EV = {
   item: 'tik', push: 'tik', pushed: 'tik', bump: 'tik',
   alarm: 'bonk', nipt: 'goed', gegrepen: 'boem', laatst: 'goed',   // Laatste Slee: de tellen als jij de laatste bent
   rocket: 'goed', finish: 'goed', starline: 'goed',  // raketstart, over de streep, een hele sliert sterren
-  fall: 'boem', ravine: 'boem', buried: 'boem',      // de afgrond in, bedolven: één dreun
+  fall: 'boem', ravine: 'boem', buried: 'boem', avStoot: 'bonk', drukgolf: 'tik', uitgespuwd: 'goed',      // de afgrond in, bedolven: één dreun
 };
 
 // Wat in een drukke race aan de lopende band gebeurt, trilt hoogstens één keer per zoveel seconden (per groep). Gemeten (17 dec):
@@ -29,11 +29,11 @@ const EV = {
 const COOL = { bump: ['wand', 0.5], push: ['duw', 2.5], pushed: ['duw', 2.5], rock: ['brok', 1.5] };
 
 // De landing: hoe langer je vloog, hoe harder. Een bobbel van een buckelpiste ('hop') en een hupje voel je niet.
-// Gemeten (17 dec, alle pistes): gewone schansen 1,0 tot 1,5 s, grote 2 tot 3 s, de Grote Muur en de schans van het dorp 3,4 tot 5 s.
+// Gemeten (23 dec, alle pistes, sinds je mee de val in duikt: vlucht.js): een gewone sprong 1,5 tot 2 s, een grote 2 tot 2,5 s, enkel op de maan en Mars langer.
 export function landKind(fly, air) {
   if (fly === 'kanon') return 'boem';
   if (fly !== 'sprong' || air < 0.4) return null;
-  return air >= 3.2 ? 'boem' : air >= 1.5 ? 'bonk' : 'tik';
+  return air >= 2.2 ? 'boem' : air >= 1.5 ? 'bonk' : 'tik';
 }
 
 // Waarmee dit toestel kan trillen: { soort: 'app' | 'web', fire(soort) } of null.

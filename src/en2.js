@@ -26,7 +26,7 @@ export const EN2 = {
   "STERRENDAG!": "STAR DAY!", "in elk blok zit een ster of een turbo": "a star or a turbo in every box", "STICKER": "STICKER", "voor je stickerboek": "for your sticker book", "RAKETSTART": "ROCKET START",
   "voor je spoor": "for your trail", "Ram {0} sleeën van de berg": "Ram {0} sleds off the mountain", "Neem een geheime weg": "Take a secret road", "Rij {0} rails": "Ride {0} rails", "Rij een rail perfect": "Ride a rail perfectly",
   "Haal {0} keer de binnenweg": "Take the shortcut {0} times", "Spring op {0} springveren": "Bounce on {0} springs", "Raak {0} sleeën met een sneeuwbal": "Hit {0} sleds with a snowball", "Win {0} races": "Win {0} races", "Haal {0} keer het podium": "Reach the podium {0} times", "Rij {0} races uit": "Finish {0} races",
-  "Rij een race uit zonder te vallen": "Finish a race without falling", "Haal 170 km/u": "Reach 170 km/h", "Spring 90 meter ver": "Jump 90 metres", "Verbeter je eigen tijd": "Beat your own time", "Rij de piste van de dag": "Ride the run of the day", "Rij {0} races op de {1}": "Ride {0} races on {1}",
+  "Rij een race uit zonder te vallen": "Finish a race without falling", "Haal 170 km/u": "Reach 170 km/h", "Spring 80 meter ver": "Jump 80 metres", "Verbeter je eigen tijd": "Beat your own time", "Rij de piste van de dag": "Ride the run of the day", "Rij {0} races op de {1}": "Ride {0} races on {1}",
   "Daag een vriend uit": "Challenge a friend", "Rij tegen de rit van een vriend": "Race a friend's run", "Koe": "Cow", "Schaap": "Sheep", "Varken": "Pig", "Kip": "Chicken",
   "Gans": "Goose", "Vogelverschrikker": "Scarecrow", "KAART": "MAP", "Kaart": "Map", "PRIJZEN": "PRIZES", "STICKERS": "STICKERS",
   // het dagelijkse rad (rad.js)

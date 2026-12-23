@@ -351,6 +351,7 @@ const VLIEG = [
 // Wie bedolven wordt, staat even later weer op en heeft ze meteen weer op de hielen. Brede zwarte en rode stukken,
 // bomen, twee smalle doorgangen tussen rotsen waar iedereen tegelijk door wil, kammen om over te vliegen.
 // ---------------------------------------------------------------------------
+// Drie golven (23 dec): de eerste bij de start, de tweede vanaf de springveer tot voorbij de splitsing, de derde en grootste vanaf de rail. Daartussen kan je even ademen.
 const LAWINE = [
   { len: 60, c: 'blue', mark: 'start', hoop: [[40, 12, 0, 2.6]], pads: [[45, -4.6], [45, 4.6]] },   // de sneeuw van de vorige lawine ligt er nog
   { len: 60, c: 'red', zone: 'lawine', warn: [[4, 0, t('LAWINE! RIJDEN!')]], hoop: [[14, 12, 2.4, 3], [42, 12, -2.4, 3]], pads: [[20, -3.8], [48, 3.8]] },
@@ -361,17 +362,17 @@ const LAWINE = [
   { len: 50, c: 'red', zone: 'lawine', items: [30] },
   { len: 36, c: 'red', slope: 0, zone: 'lawine', jump: 30 },
   val(90, 1.05, { zone: 'lawine' }),                         // kam: vliegen, de lawine komt er gewoon achteraan
-  { len: 100, turn: 65, c: 'black', hw: 9, zone: 'lawine', items: [40], trees: [[64, -1]], bank: 0.4, pads: [[52, 5]] },
-  { len: 90, turn: -70, c: 'red', cliff: 'R', zone: 'lawine', bank: 0.25, pads: [[48, -4]] },
+  { len: 100, turn: 65, c: 'black', hw: 9, items: [40], trees: [[64, -1]], bank: 0.4, pads: [[52, 5]] },
+  { len: 90, turn: -70, c: 'red', cliff: 'R', bank: 0.25, pads: [[48, -4]] },
   // de springveer: over de brokken heen
   { len: 50, c: 'red', slope: 0.05, zone: 'lawine', items: [14], pads: [[38, 0, 2.6, 'veer']], warn: [[2, -3, t('SPRINGVEER!')]] },
   val(100, 0.8, { zone: 'lawine' }),
   { len: 50, turn: 25, c: 'red', zone: 'lawine' },
   // splitsing: veilige lus of een smalle bosweg met de raket
   ...splits({ zone: 'lawine' }),
-  { len: 90, turn: 40, c: 'black', hw: 9, zone: 'lawine', trees: [[36, -3], [66, 0]], pads: [[52, 5]] },
-  { len: 50, c: 'red', hw: 4.5, zone: 'lawine', warn: [[2, 0, t('SMALLE DOORGANG')]], pads: [[34, 0]] },
-  { len: 80, turn: -40, c: 'black', zone: 'lawine', items: [40], pads: [[60, -4]] },
+  { len: 90, turn: 40, c: 'black', hw: 9, trees: [[36, -3], [66, 0]], pads: [[52, 5]] },
+  { len: 50, c: 'red', hw: 4.5, warn: [[2, 0, t('SMALLE DOORGANG')]], pads: [[34, 0]] },
+  { len: 80, turn: -40, c: 'black', items: [40], pads: [[60, -4]] },
   // de rail over de lawinegalerij
   { len: 34, c: 'red', slope: 0.15, zone: 'lawine', warn: [[4, 3.5, t('PAK DE RAIL!')]] },
   { len: 150, turn: 40, c: 'red', slope: 0.45, bank: 0.2, hw: 9, zone: 'lawine', items: [70], trees: [[84, 5]], rail: [2, 140, [[-3, 0, 0], [-4, 4, 0], [-1, 7, 0], [3, 7, 0.5], [0, 8, 1], [-3, 4, 1], [0, 2.5, 1]]] },
@@ -826,7 +827,7 @@ const BASIS = {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 2.8, trees: [], snow: [], item: 150, cave: true },   // smalle zijgang, ook onder het ijs
   },
   vlieg: {
-    railKl: [0xfff4d0, 0xffb000, 0.45, 0x4aa8ff], vBlauw: 100, super: 'vleugels',
+    railKl: [0xfff4d0, 0xffb000, 0.45, 0x4aa8ff], vBlauw: 100, super: 'vleugels', hoog: 1.8,
     name: t('Vliegpiste'), btn: t('Vliegpiste'), sub: t('reuzenschansen, vliegen over het dal'), hook: t('seconden lang vliegen'),
     course: VLIEG,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
@@ -891,7 +892,7 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   maan: {
-    railKl: [0xe9edf5, 0x5fa8ff, 0.5, 0xffb020], vBlauw: 100, super: 'raket', grav: 0.5,
+    railKl: [0xe9edf5, 0x5fa8ff, 0.5, 0xffb020], vBlauw: 100, super: 'raket', grav: 0.5, hoog: 2.2,
     name: t('Maanpiste'), btn: t('Maan'), sub: t('halve zwaartekracht, dubbele sprongen'), hook: t('je weegt bijna niets'), mood: 'maan',
     course: MAAN,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
@@ -1184,7 +1185,7 @@ export function buildWorld(id = 'flachau') {
     vallen: vallen.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), rails: railsW, trek: dieren.filter((o) => o.dier.soort === 'tractor'), hopen: hopen.map((z) => ({ path: 0, ...z })), vBlauw: TR.vBlauw || 0, railKl: TR.railKl || null,
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
-    geheim: geheim ? geheim.muur : null, mood: TR.mood || null, wereld: wereldVan(TR.mood, TR.decor || TR.beeld || id), licht: TR.licht || 'dag', jager: TR.jager || null, jagerMaat: TR.jagerMaat || 0, mais: zones.filter((z) => z.kind === 'mais'), grav: TR.grav || 1,   // grav: op de maan weeg je de helft
+    geheim: geheim ? geheim.muur : null, mood: TR.mood || null, wereld: wereldVan(TR.mood, TR.decor || TR.beeld || id), licht: TR.licht || 'dag', jager: TR.jager || null, jagerMaat: TR.jagerMaat || 0, mais: zones.filter((z) => z.kind === 'mais'), grav: TR.grav || 1, hoog: TR.hoog || 1,   // grav: op de maan weeg je de helft; hoog: zoveel hoger en verder mag je hier vliegen (vlucht.js)
     torii: zones.filter((z) => z.kind === 'torii').map((z) => z.s0), lava: zones.filter((z) => z.kind === 'lava').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),
     aurora: !!TR.aurora, ijs: zones.filter((z) => z.kind === 'ijs').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),   // bevroren meren: weinig grip
     // eigen kicks (stunts.js): duinvelden en water als aaneengesloten stukken, schijnbruggen, een houten brug die achter je instort, en een zandstorm
@@ -1201,7 +1202,7 @@ export function buildWorld(id = 'flachau') {
     })() : (() => { const L = FEEST[0].len, R = L / (2 * Math.PI), A = {}; main.at(0, A); return { L, R, hw: FEEST[0].hw, x: A.x + Math.cos(A.th) * R, z: A.z + Math.sin(A.th) * R }; })()) : null,
     stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big })),
     chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)
-    avalanches: !TR.overal && TR.jachten ? avZones(zones) : [TR.overal ? { path: 0, s0: 260, s1: marks.finish - 60, all: true, v: 75 } : avZone(zones, TR.lawine || TR.jager)].filter(Boolean),
+    avalanches: !TR.overal && TR.lawine ? avZones(zones).map((z, i, l) => ({ ...z, k: [1.05, 1.2, 1.5][i] || 1, groot: [1, 1.1, 1.35][i] || 1, nr: i, slot: i === l.length - 1 })) : !TR.overal && TR.jachten ? avZones(zones) : [TR.overal ? { path: 0, s0: 260, s1: marks.finish - 60, all: true, v: 75 } : avZone(zones, TR.jager)].filter(Boolean),
     regel: TR.regel || null, spiegel: !!TR.spiegel, schaal: TR.schaal || 1, alleen: TR.alleen || null, beeld: TR.beeld || id, baas: TR.baas || null,   // baas: het gevecht met de baas van deze berg (baas.js)
     cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: c.hw, s1: c.s1 })),
     pins, reus: reus[0] || null,   // sneeuwpoppen-bowling: de vaste plekken van de sneeuwpoppen en de reuzensneeuwpop op het dorpsplein
@@ -1227,10 +1228,10 @@ export function buildWorld(id = 'flachau') {
 // stukken met dezelfde zone die op elkaar aansluiten, worden één stuk. zone kan ook een lijst zijn: zone: 'lawine duin'
 function aaneen(zones, kind) { const uit = []; for (const z of zones) if (z.kind === kind) { const l = uit[uit.length - 1]; if (l && z.s0 - l.s1 < 14) l.s1 = z.s1 + 2; else uit.push({ s0: z.s0 - 2, s1: z.s1 + 2 }); } return uit; }
 // De lawine loopt over alle aaneengesloten stukken met zone 'lawine'
-// lawine: van de eerste tot de laatste lawinezone. Lawinevlucht (all): ook de computer-sleeën worden achtervolgd, en wie bedolven is, krijgt ze opnieuw achter zich
-function avZone(zones, all) { const a = zones.filter((z) => z.kind === 'lawine'); return a.length ? { path: 0, s0: a[0].s0 + 6, s1: a[a.length - 1].s1 - 6, all: !!all, v: all ? 75 : 0 } : null; }   // Lawinevlucht: duidelijk trager dan rood (100), anders haalt ze je bij elk foutje in
+// lawine: van de eerste tot de laatste lawinezone. Met een jager (all): ook de computer-sleeën worden achtervolgd, en wie gepakt is, krijgt hem opnieuw achter zich
+function avZone(zones, all) { const a = zones.filter((z) => z.kind === 'lawine'); return a.length ? { path: 0, s0: a[0].s0 + 6, s1: a[a.length - 1].s1 - 6, all: !!all, v: all ? 75 : 0 } : null; }   // v: hoe fel de stoten zijn (lawine.js), 100 = gewoon
 
-// jachten: meer dan één achtervolging op dezelfde piste. Zones die op elkaar aansluiten zijn samen één jacht; daartussen heb je rust (IJsbreker, Zandworm)
+// jachten: meer dan één achtervolging op dezelfde piste. Zones die op elkaar aansluiten zijn samen één jacht; daartussen heb je rust (IJsbreker, Zandworm, Lawinevlucht)
 function avZones(zones) { const uit = []; for (const z of zones) if (z.kind === 'lawine') { const l = uit[uit.length - 1]; if (l && z.s0 - l.s1 < 40) l.s1 = z.s1; else uit.push({ path: 0, s0: z.s0, s1: z.s1, all: true, v: 75 }); } return uit.map((z) => ({ ...z, s0: z.s0 + 6, s1: z.s1 - 6 })); }
 
 // Buckelpiste: rijen zachte bobbels (om en om verschoven). Eén vorm voor de slee en de tekening: de slee rijdt erover, en wie snel

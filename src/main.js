@@ -16,7 +16,7 @@ import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js
 import { createView, bouwView } from './view.js';
 import { motor } from './view3d.js';
 import { createInput } from './input.js';
-import { createHud, fmtTime } from './hud.js';
+import { createHud, fmtTime } from './hud.js'; import { bedolven } from './lawine.js';
 import { createCoach } from './coach.js';
 import { createMenu } from './menu.js';
 import { createSpook, trackKey, bewaard, ritOk } from './spook.js';
@@ -1340,6 +1340,7 @@ const kast = (n) => { if (!W.kast) return false; W.kast.n += n; hud.klein('+' + 
 let steenN = 0, steenT = -9;
 function steen() { if (raceT - steenT > 2.4) steenN = 0; steenT = raceT; steenN++; if (steenN === 5 || steenN === 9) { groot(t(steenN === 5 ? 'STRIKE!' : 'ALLES OMVER!'), 1.1, 'go'); snd.ev('goal'); view.kick && view.kick(); } else hud.klein(steenN > 1 ? 'x' + steenN : t('KLOK!'), 0.7, 'go'); }
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
+const LAWTXT = ['LAWINE!', 'NOG EEN LAWINE!', 'DE GROOTSTE LAWINE!'];   // Lawinevlucht: drie golven
 const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
 const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
 let stormWas = false, incWas = false;
@@ -1703,9 +1704,12 @@ function tick(dt) {
       else if (ev === 'bigstar' && VRIJP) krisPak();
       else if (ev === 'bigstar') hud.banner(t('GROTE STER!'), 0.9, 'go');
       else if (ev === 'cannon') hud.banner(t('KANON!'), 1.0, 'go');
-      else if (ev === 'avalanche') { $('av').firstChild.nodeValue = t(W.jager ? JAGERS[W.jager][0] : 'LAWINE') + ' '; hud.banner(t(W.jager ? JAGERS[W.jager][1] : 'LAWINE!'), 1.4, 'crash'); if (W.jager) snd.ev('dier:' + W.jager); }
-      else if (ev === 'avEnd') hud.banner(t('ONTSNAPT!'), 1.0, 'go');
-      else if (ev === 'buried') hud.banner(t(W.jager ? JAGERS[W.jager][2] : 'BEDOLVEN!'), 1.4, 'crash');
+      else if (ev === 'avalanche') { hud.achter(t(W.jager ? JAGERS[W.jager][0] : 'LAWINE')); hud.banner(t(W.jager ? JAGERS[W.jager][1] : (LAWTXT[(W.avalanches[player.avI || 0] || {}).nr] || 'LAWINE!')), 1.4, 'crash'); if (W.jager) snd.ev('dier:' + W.jager); }
+      else if (ev === 'avStoot') hud.achterRoep(t(W.jager ? 'ACHTER JE!' : 'ZE KOMT!'), 2.2, true);
+      else if (ev === 'drukgolf') hud.achterRoep(t(W.jager ? 'SPRINT!' : 'DRUKGOLF!'), 1.3, false);
+      else if (ev === 'avEnd') { const n = W.jager ? 0 : bedolven(R, player); hud.banner(t('ONTSNAPT!'), 1.2, 'go', n ? t(n > 1 ? '{0} sleeën bedolven' : '1 slee bedolven', n) : t('op {0} meter', Math.max(1, Math.round(player.avMin || 1)))); }
+      else if (ev === 'uitgespuwd') hud.banner(t('UITGESPUWD!'), 1.1, 'go');
+      else if (ev === 'buried') { hud.banner(t(W.jager ? JAGERS[W.jager][2] : 'JE ROLT MEE!'), 1.3, 'crash'); view.kick && view.kick(); }
       else if (ev === 'rock') hud.banner(t('SNEEUWBROK!'), 0.9, 'crash');
       else if (ev === 'ravine') hud.banner(t(zweeft(W) ? 'DE RUIMTE IN!' : 'IN HET RAVIJN!'), 1.6, 'crash');
       else if (ev === 'cave') hud.banner(t('DE GROT IN!'), 1.1, 'go');
