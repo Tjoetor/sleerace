@@ -348,8 +348,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }, { srgb: false, k: 'dapple' });
   dapple.repeat.set(17 / 320, 17 / 320);
   const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map: dapple });
-  const VLEK = W.wereld && W.wereld.vlek ? `vec3(${W.wereld.vlek.map((v) => v.toFixed(3)).join(', ')})` : WARM ? 'vec3(0.72, 0.42, 0.2)' : 'vec3(0.93, 0.96, 1.0)';   // wat er tussen de verre bomen doorschijnt: zand, gras of sneeuw
-  farMat.customProgramCacheKey = () => 'ver' + VLEK;   // zand en sneeuw krijgen elk hun eigen shader, ook als je van wereld wisselt
+  farMat.customProgramCacheKey = () => 'ver' + VLEK;   // zand, gras en sneeuw krijgen elk hun eigen shader, ook als je van wereld wisselt (VLEK staat bij de kleuren)
   farMat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `#include <color_fragment>
       { vec4 dp = texture2D(map, vMapUv); float fo = 1.0 - smoothstep(0.3, 0.8, diffuseColor.r);
@@ -359,6 +358,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const C = (hex) => new THREE.Color(hex);
   const COL = { snow: C(0xf6faff), snowLo: C(0xdbe7f6), under: C(0xc4d3e6), rock: C(0x5d6677), rock2: C(0x7b7f88), forest: C(0x2c4a40), forestFar: C(0x22423d), piste: C(0xffffff), field: C(0xeef4fb) };
   toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : SPUL && SPUL.hoop ? SPUL.hoop.map(C) : [COL.snow, COL.snowLo]; if (W.wereld && W.wereld.kl.piste) pisteMat.color.copy(COL.piste); else if (SPUL && SPUL.piste && !W.goud) pisteMat.color.set(SPUL.piste); if (BAAN) wegdek(pisteMat, BAAN);   // LOS = losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen; op de Toverberg maanstof of suikerglazuur
+  const VLEK = W.wereld && W.wereld.vlek ? `vec3(${W.wereld.vlek.map((v) => v.toFixed(3)).join(', ')})` : WARM ? 'vec3(0.72, 0.42, 0.2)' : THEMA ? `vec3(${[COL.field.r, COL.field.g, COL.field.b].map((v) => v.toFixed(3)).join(', ')})` : 'vec3(0.93, 0.96, 1.0)';   // wat er tussen de verre bomen doorschijnt: zand, gras (de kleur van het veld) of sneeuw
   // een baan die onderweg van wegdek verandert (Wormgat): dekken = de andere wegdekken, dekVan(s, baan) = welk er ligt (0 = het gewone)
   const DEKKEN = BAAN && BAAN.dekken ? [pisteMat, ...BAAN.dekken.map((b) => { const m = pisteMat.clone(); wegdek(m, { ...BAAN, ...b }); return m; })] : null;
   const tmpC = new THREE.Color(), _rk = new THREE.Color();
@@ -598,7 +598,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       }
       for (let k = 0; k < rim.length - 1; k++) { const a = k * 2, b = a + 1, c = a + 2, d = a + 3; si.push(a, b, c, b, d, c); }
       if (si.length) addMesh(sp, sc, si, snowM2);
-      if (!WARM) for (let k = 0; k < NC; k++) if (ir() < 0.55) { const [x, y, z, nx, nz] = pts[k]; icicles.push([x + nx * (0.5 + ir() * 0.3), y - 0.3, z + nz * (0.5 + ir() * 0.3), 0.5 + ir() * ir() * 2.4]); }
+      if (!WARM && !THEMA) for (let k = 0; k < NC; k++) if (ir() < 0.55) { const [x, y, z, nx, nz] = pts[k]; icicles.push([x + nx * (0.5 + ir() * 0.3), y - 0.3, z + nz * (0.5 + ir() * 0.3), 0.5 + ir() * ir() * 2.4]); }
     };
     for (const g of (W.gaps || [])) {
       const P = W.paths[g.path], i0 = Math.round(g.s0 / DS), i1 = Math.round(g.s1 / DS), SNOW = 10;

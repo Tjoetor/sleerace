@@ -3,8 +3,8 @@
 // schiet je over de muur; Westerntrein = over het dak van een trein, en daarna komt diezelfde trein achter je aan.
 // De regels van het nieuwe staan in kick9.js, wie er loopt in soorten9.js, het decor in wereld-vuurwerk.js en wereld-ronde2.js.
 import { t } from './i18n.js';
-import { val, kuip, ketting, splits, start, bocht, rand, grote, veer, einde, kort, railstuk, rij, recht, kanonschot, spring } from './bouwstenen.js';
-import { rood, bang, ijs, pijp, driehoek, dwars } from './ronde1.js';
+import { val, kuip, ketting, splits, start, bocht, rand, grote, veer, einde, kort, railstuk, recht, kanonschot, spring } from './bouwstenen.js';
+import { rood, bang, ijs, pijp } from './ronde1.js';
 
 // het dak van een trein: elke wagon is een stuk van 44 m met een schansje op het einde, zo spring je van wagon naar wagon. x = wat er op elke wagon staat
 const wagon = (x = {}) => ({ len: 44, c: 'red', slope: 0.1, hw: 4.7, jump: 36, bridge: true, vlot: [], zee: 'dal', rug: 'lijf', ...x });
@@ -149,8 +149,8 @@ export const ronde2 = () => {
         bocht(-56, 100),
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({}, { a: { hoop: [[24, 12, 0, 2.6]] }, c: { dier: [['wacht', 24, { d: -2 }], ['wacht', 24, { d: 2 }]] } }),
-        // 4. Rond de toren
-        ...railstuk('toren', -1, 0, t('ROND DE TOREN!')),
+        // 4. Tussen de torens
+        ...railstuk('toren', -1, 0, t('TUSSEN DE TORENS!')),
         // 5. De ridderzaal: harnassen op een rij, en eentje komt tot leven
         rood({ len: 30, slope: 0.3, pads: [[14, 0]], warn: [[2, 0, t('DE RIDDERZAAL!')]] }),
         pijp({ len: 150, turn: 56, dier: [['harnas', 26, { d: -2.4 }], ['harnas', 26, { d: 2.4 }], ['harnas', 58, { d: 0 }], ['harnas', 88, { d: -2.4 }], ['harnas', 88, { d: 2.4 }], ['harnas', 116, { d: 0 }]], pads: [[40, 2.4], [102, 2.4]], items: [138] }),
@@ -209,4 +209,3 @@ export const ronde2 = () => {
   for (const id in P) P[id].course = recht(P[id].course);
   return P;
 };
-void driehoek; void dwars; void rij;
