@@ -12,13 +12,14 @@ export function spullen3d(THREE) {
   const stekel = (r, h, [x, y, z], R) => { const g = new THREE.ConeGeometry(r, h, 5); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z))); g.translate(x * R, y * R, z * R); return g; };
   // een hoekige brok: een bol met deuken
   const brok = (R, deuk = 0.16, n = 1, z = 0) => { const g = new THREE.IcosahedronGeometry(R, n), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), q = p.getZ(i), k = 1 + deuk * (Math.sin(x * 3.1 / R + z) * Math.cos(y * 2.7 / R + z * 2) + Math.sin(q * 3.7 / R + y * 1.9 / R)); p.setXYZ(i, x * k, y * k, q * k); } g.computeVertexNormals(); return g; };
-  const taartpunt = (n, kl, y0 = 9) => (x, y, z) => (Math.abs(y) > y0 ? kl[0] : kl[((Math.floor((Math.atan2(z, x) / (2 * PI) + 1) * n) % n) + n) % n]);
-  const krul = (n, a, b, w) => (x, y, z) => (Math.sin(Math.atan2(z, x) * n + y * w) > 0 ? a : b);
-  const chroom = (R) => (x, y) => { const u = y / R; return u > 0.55 ? 0xffffff : u > 0.12 ? 0xcfdcec : u > -0.12 ? 0x4a566e : u > -0.55 ? 0x8a97ad : 0xc6d2e2; };
+  const chroom = (R) => (x, y) => { const u = y / R; return u > 0.55 ? 0xffffff : u > 0.18 ? 0xcfdcec : u > -0.18 ? 0x4a566e : u > -0.55 ? 0x8a97ad : 0xc6d2e2; };
+  // een bol met `n` partjes in de lengte (en zo'n hoogte dat de grenzen op de randen van de driehoekjes vallen), eventueel gedraaid als een toverbal, met de polen op de x-as
+  const partjes = (R, n, kl, draai = 0, xas = false) => { const g = new THREE.SphereGeometry(R, n * 4, 18), p = g.attributes.position; if (draai) for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = y / R * draai; p.setXYZ(i, x * Math.cos(a) - z * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a)); } if (xas) g.rotateZ(PI / 2); g.computeVertexNormals();
+    return [g, (x, y, z) => { const [u, v, h] = xas ? [y, z, -x] : [x, z, y], a = Math.atan2(v, u) - (xas ? -1 : 1) * h / R * draai; return kl(((Math.floor((a / (2 * PI) + 2) * n)) % n + n) % n, Math.abs(h) / R); }]; };
   const fijn = (R) => new THREE.SphereGeometry(R, 24, 16);
   const pompoen = (R) => [...Array.from({ length: 9 }, (_, i) => { const a = i / 9 * 2 * PI; return [zet(new THREE.SphereGeometry(R * 0.55, 10, 8), Math.cos(a) * R * 0.5, 0, Math.sin(a) * R * 0.5, 0, 0, 0, 0.95, 1.42, 0.95), i % 2 ? 0xff9430 : 0xf57c14]; }), [rol(R * 0.13, R * 0.4, 0, R * 0.92, 0, 0.2, 0, 0.2, R * 0.09), 0x4a8a2e],
     ...[-1, 1].flatMap((k) => [[kegel(R * 0.2, R * 0.08, R * 0.98 * Math.cos(k * 0.42), R * 0.22, R * 0.98 * Math.sin(k * 0.42), 0, 0, -PI / 2, 3), 0x2a1206]]), ...[-2, -1, 0, 1, 2].map((k) => [doos(0.1 * R, R * (k % 2 ? 0.2 : 0.28), R * 0.17, R * 1.0 * Math.cos(k * 0.17), -R * 0.3 + Math.abs(k) * R * 0.05, R * 1.0 * Math.sin(k * 0.17)), 0x2a1206])];
-  const snoep = (R) => [[fijn(R), krul(3, 0xff4f9e, 0xffffff, 5 / R)]];
+  const snoep = (R) => [partjes(R, 8, (i) => (i % 2 ? 0xffffff : 0xff4f9e), 1.5)];
   const verf = (R) => [[fijn(R), (x, y, z) => { const u = Math.sin(x * 4 / R + 1) + Math.cos(y * 3.4 / R + z * 2 / R); return u > 0.9 ? 0xff4f9e : u > 0.1 ? 0x8a5cff : u > -0.8 ? 0xffc928 : 0x35d0c0; }], ...rond(9).map((q, i) => [bol(R * (0.13 + 0.1 * gok(i)), q[0] * R * 0.95, q[1] * R * 0.95, q[2] * R * 0.95, 1, 1, 1, 7), [0x45d86a, 0xff8a2a, 0x4ab8ff][i % 3]])];
   const lava = (R) => [[brok(R, 0.14, 2, 1), (x, y, z) => { const u = Math.abs(Math.sin(x * 4.2 / R + y * 2.1 / R) + Math.cos(z * 4.6 / R - y * 1.7 / R)); return u < 0.2 ? 0xffd23a : u < 0.42 ? 0xff6a1a : 0x35211f; }]];
   const steen = (R, a, b, c) => [[brok(R, 0.17, 1, 2), (x, y, z) => (Math.sin(x * 2.4 / R + z * 3 / R) > 0.45 ? b : y > R * 0.35 ? c : a)]];
@@ -45,14 +46,14 @@ export function spullen3d(THREE) {
   const ROL = {
     hooi: () => [[rol(1.85, 2.7, 0, 0, 0, 0, 0, PI / 2, 1.85, 28), (x, y, z) => (Math.abs(x) > 1.3 ? (Math.sin(Math.hypot(y, z) * 9 + Math.atan2(z, y)) > 0 ? 0xf6d670 : 0xc9962c) : Math.sin(Math.atan2(z, y) * 14 + x * 2) > 0.2 ? 0xf2c850 : 0xdcaa38)], ...[-0.8, 0.8].map((x) => [ring(1.88, 0.05, x, 0, 0, 0, PI / 2, 0, 28), 0x9a6a1c]), ...Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, x = -1.2 + 2.4 * gok(i); return [zet(new THREE.BoxGeometry(0.05, 0.55, 0.05), x, Math.cos(a) * 1.95, Math.sin(a) * 1.95, a + 0.7, 0, 0.4), 0xffe28a]; })],
     rots: () => [...steen(1.85, 0x8d8274, 0x746a5e, 0xb0a594), ...rond(6).map((q, i) => [zet(brok(0.6, 0.2, 0, i), q[0] * 1.55, q[1] * 1.55, q[2] * 1.55), i % 2 ? 0x9c9182 : 0x7c7265])],
-    circus: () => [[new THREE.SphereGeometry(1.9, 30, 18), (x, y, z) => { const a = Math.floor((Math.atan2(z, y) / (2 * PI) + 1) * 8) % 8; return Math.abs(x) > 1.72 ? 0xffd23a : Math.abs(x) < 0.42 ? 0x2f6bff : a % 2 ? 0xe5352b : 0xffffff; }], ...Array.from({ length: 6 }, (_, i) => { const a = i * PI / 3, g = plaat(ster(0.34), 0.06); g.rotateX(-PI / 2); g.translate(0, 1.88, 0); g.rotateX(a); return [g, 0xffd23a]; })],
+    circus: () => [partjes(1.9, 8, (i, h) => (h > 0.93 ? 0xffd23a : h < 0.2 ? 0x2f6bff : i % 2 ? 0xe5352b : 0xffffff), 0, true), ...Array.from({ length: 6 }, (_, i) => { const a = i * PI / 3, g = plaat(ster(0.34), 0.06); g.rotateX(-PI / 2); g.translate(0, 1.88, 0); g.rotateX(a); return [g, 0xffd23a]; })],
     flipper: () => [[new THREE.SphereGeometry(1.9, 30, 20), chroom(1.9)]],
     ei: () => [[zet(new THREE.SphereGeometry(1.7, 28, 18), 0, 0, 0, 0, 0, 0, 1.28, 1, 1), 0xfff3da], ...rond(15).map((q, i) => { const r = 0.34 + 0.3 * gok(i); return [zet(new THREE.CylinderGeometry(r, r, 0.12, 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(q[0] / 1.28, q[1], q[2]).normalize())), q[0] * 1.7 * 1.26, q[1] * 1.68, q[2] * 1.68), i % 3 ? 0x54b06a : 0x2f8a56]; })],
     meteoor: () => [...lava(1.75), ...rond(7).map((q, i) => [zet(brok(0.5, 0.2, 0, i), q[0] * 1.5, q[1] * 1.5, q[2] * 1.5), 0x4a3436])],
     tover: () => snoep(1.85), pompoen: () => pompoen(1.75), verf: () => verf(1.8), lava: () => [...lava(1.8), ...rond(6).map((q, i) => [zet(brok(0.55, 0.2, 0, i), q[0] * 1.5, q[1] * 1.5, q[2] * 1.5), 0x35211f])],
     skippy: () => [[new THREE.SphereGeometry(1.8, 28, 18), (x, y) => (Math.sin(y * 5) > 0.92 ? 0xe06a08 : 0xff8a1f)], ...[-1, 1].flatMap((k) => [[rol(0.26, 0.9, k * 0.6, 1.95, 0, 0, 0, -k * 0.35, 0.2, 10), 0xff8a1f], [bol(0.28, k * 0.76, 2.35, 0, 1, 1, 1, 9), 0xe06a08], [bol(0.3, k * 0.62, 0.55, 1.62, 1, 1.2, 0.5, 9), 0x2a1206]]), ...Array.from({ length: 9 }, (_, i) => { const a = -0.8 + i * 0.2; return [bol(0.13, Math.sin(a) * 0.95, -0.15 - Math.cos(a) * 0.55, Math.sqrt(1.83 ** 2 - (Math.sin(a) * 0.95) ** 2 - (0.15 + Math.cos(a) * 0.55) ** 2), 1, 1, 1, 6), 0x2a1206]; })],
     wolk: () => [...rond(15).map((q, i) => [bol(0.75 + 0.35 * gok(i), q[0] * 1.15, q[1] * 1.0, q[2] * 1.15, 1, 1, 1, 10), i % 3 ? 0x7a86a8 : 0x5a6488]), ...[0, 1, 2].map((i) => { const g = plaat([[0.15, 0.9], [-0.5, -0.1], [-0.05, -0.1], [-0.3, -0.95], [0.5, 0.2], [0.05, 0.2], [0.45, 0.9]], 0.12); g.translate(0, 0, 1.75); g.rotateX(i * 2.1); return [g, 0xffd23a]; })],
-    strand: () => [[new THREE.SphereGeometry(1.85, 30, 18), (x, y, z) => (Math.abs(x) > 1.72 ? 0xffffff : [0xff4a4a, 0xffffff, 0xffd23a, 0xffffff, 0x2f8cff, 0xffffff][Math.floor((Math.atan2(z, y) / (2 * PI) + 1) * 6) % 6])]],
+    strand: () => [partjes(1.85, 6, (i, h) => (h > 0.93 ? 0xffffff : [0xff4a4a, 0xffffff, 0xffd23a, 0xffffff, 0x2f8cff, 0xffffff][i]), 0, true)],
   };
 
   // ---------- de gladde plek: een plas met een grillige rand, vlak op de baan ----------
@@ -71,7 +72,11 @@ export function spullen3d(THREE) {
     lava: () => [[vlek(1.95, 0.04, 9), 0x2a1a18], [vlek(1.7, 0.07, 9), 0xff5a10], [vlek(1.15, 0.085, 10), 0xffa21f], [vlek(0.6, 0.1, 11), 0xffec9a], ...bobbel([[-1.0, 0.7, 0.26, 0x35211f], [1.0, -0.6, 0.3, 0x35211f]])],
     sop: () => [[vlek(1.95, 0.04, 12), 0xffffff], [vlek(1.74, 0.07, 12), 0x7fdcff], ...Array.from({ length: 12 }, (_, i) => { const a = i * 2.4, r = 1.5 * Math.sqrt((i + 0.5) / 12); return [bol(0.22 + 0.14 * gok(i), Math.cos(a) * r, 0.16, Math.sin(a) * r, 1, 0.9, 1, 9), i % 3 ? 0xffffff : 0xd6f4ff]; })],
   };
-  return { bal: (k) => lijm(BAL[k]()), draait: (k) => !DRAAIT.has(k), rol: (k) => lijm(ROL[k]()), plas: (k) => lijm(PLAS[k]()) };
+  // rotsen langs de baan in plaats van die met een sneeuwkap: [steen, steen, wat erop ligt]
+  const rots = (i, [a, b, top]) => { const g = brok(1, 0.24, 2, 3 + i * 2); g.scale(1.1, 0.85 + 0.15 * i, 1); g.computeVertexNormals(); const u = g.toNonIndexed(); u.computeVertexNormals(); const p = u.attributes.position, n = u.attributes.normal, kl = []; for (let k = 0; k < p.count; k += 3) { const c = (n.getY(k) > 0.72 ? top : gok(k, i) > 0.5 ? a : b), l = 0.86 + 0.2 * gok(k, i + 5); for (let q = 0; q < 3; q++) kl.push(c.r * l, c.g * l, c.b * l); } u.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3)); return u; };
+  // een geel uitroepteken boven de gladde plek, zodat je ze van ver ziet liggen
+  const letop = () => lijm([[zet(new THREE.CylinderGeometry(0.17, 0.09, 0.62, 10), 0, 0.42, 0), 0xffd23a], [bol(0.12, 0, -0.08, 0, 1, 1, 1, 9), 0xffd23a]]);
+  return { rots, letop, bal: (k) => lijm(BAL[k]()), draait: (k) => !DRAAIT.has(k), rol: (k) => lijm(ROL[k]()), plas: (k) => lijm(PLAS[k]()) };
 }
 
 // ---------- het itemblok: overal een blok met een gouden rand en een wit teken, maar het spul en het teken horen bij de wereld ----------

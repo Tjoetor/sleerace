@@ -50,8 +50,8 @@ export const WERELDEN = {
   sneeuw: SNEEUW, speel: SPEEL, wolken: WOLKEN, poolzee: POOLZEE, zwart: ZWART, mijn: MIJN, stad: STAD, viking: VIKING, himal: HIMAL,   // stap 4: de nieuwe pistes op de vijf oude bergen
   // ------------------------------------------------------------------------------------------- Boerenberg
   boer: {
-    kl: { snow: 0x93c95c, snowLo: 0x6fae45, under: 0x5b8f3c, rock: 0x7a7468, rock2: 0x948d7e, forest: 0x3f7a35, forestFar: 0x4b8a3e, field: 0xa5d468 },
-    los: [0xf6faff, 0xdbe7f6],
+    kl: { snow: 0x93c95c, snowLo: 0x6fae45, under: 0x5b8f3c, rock: 0x7a7468, rock2: 0x948d7e, forest: 0x3f7a35, forestFar: 0x4b8a3e, field: 0xa5d468, piste: 0xf2d98e },   // piste: een gemaaid korenveld (23 dec, Andy: geen sneeuw in een wereld zonder sneeuw)
+    los: [0xefcf6a, 0xc9992f], stof: [[1.04, 0.9, 0.6], [0.74, 0.55, 0.28]],
     koker: { vorm: 'schuur', buiten: 0xb8322a, binnen: 0xffffff, rand: 0xfff6ea, licht: 0x4a2a14, teken: planken },
     lucht: {
       dag: { haze: 0xcfe6f5, hor: 0xd9f0ff, mid: 0x6db8f2, zen: 0x2470d0, warm: 0.45, pano: [0.98, 1.06, 1.02], zon: 0xfff2d6, zonK: 1.05, hemi: 0xcfe6ff, grond: 0x9cc46a, wolk: 1 },

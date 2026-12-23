@@ -164,7 +164,7 @@ export const woestijnPistes = () => {
     },
     // -------------------------------------------------------------------------------------------
     oase: {
-      railKl: [0x2ab8e8, 0x0a78c0, 0.5, 0x7a5230], vBlauw: 105, super: 'ijs', mood: 'woestijn', licht: 'ochtend',
+      railKl: [0x2ab8e8, 0x0a78c0, 0.5, 0x7a5230], vBlauw: 105, super: 'vuur', mood: 'woestijn', licht: 'ochtend',
       name: t('Oase'), btn: t('Oase'), sub: t('een waterglijbaan tussen de palmen'), hook: t('over de rug van een krokodil'),
       course: [
         start(),

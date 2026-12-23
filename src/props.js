@@ -104,7 +104,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   };
   const floorY = (R, d) => R.y + bankY(R, Math.min(R.wr, Math.max(R.wl, d)));
   // Elke wereld haar eigen koker (22 dec): ijs, een houten schuur met een puntdak, een gang van steen, ... De kleuren en de vorm staan in werelden.js.
-  const AU = W.goud, KOKER = W.wereld && W.wereld.koker, HUID = (typeof KOKER === 'function' ? KOKER(W) : KOKER) || {};
+  const AU = W.goud, SPL = spulSet(W), KOKER = (W.wereld && W.wereld.koker) || (SPL && SPL.koker), HUID = (typeof KOKER === 'function' ? KOKER(W) : KOKER) || {}, GOOT = !AU && SPL && SPL.goot;
   const VORMEN = { schuur: [[-1, 0], [-1, 0.62], [-0.55, 0.9], [0, 1.12], [0.55, 0.9], [1, 0.62], [1, 0]], blok: [[-1, 0], [-1, 0.72], [-0.92, 0.8], [0, 0.8], [0.92, 0.8], [1, 0.72], [1, 0]] };
   const profiel = (R, f, off) => { const l = VORMEN[HUID.vorm], n = l.length - 1, i = Math.min(n - 1, Math.floor(f * n)), u = f * n - i, a = l[i], b = l[i + 1], H = Math.max(7.4, R.rad * 0.82); return [R.mid + (a[0] + (b[0] - a[0]) * u) * (R.rad - off), (a[1] + (b[1] - a[1]) * u) * (H - off)]; };
   // punt k op de boog van ring R, 'off' meter naar binnen; k = -1 en SEG + 1 zijn de voeten (diep de kloof in aan een open rand)
@@ -127,8 +127,8 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   };
   // bobsleegoot: aan elke rand een ijswand die als een kwartpijp omhoog buigt (straal = de marge van de ring, op de wal tussen twee goten kleiner),
   // met een vlakke rand bovenop. De slee botst onderaan tegen de wand (sim.js), dus ze rijdt er nooit doorheen.
-  const iceWall = new THREE.MeshStandardMaterial({ color: AU ? 0xffd05a : 0xbfe2f6, roughness: 0.18, metalness: 0.05, side: THREE.DoubleSide });
-  const lipMat = mat(AU ? 0xd98a00 : 0x2f7de1); lipMat.side = THREE.DoubleSide;
+  const iceWall = new THREE.MeshStandardMaterial({ color: AU ? 0xffd05a : GOOT ? GOOT[0] : 0xbfe2f6, roughness: GOOT ? 0.55 : 0.18, metalness: 0.05, side: THREE.DoubleSide });   // ijs, of het spul van de wereld
+  const lipMat = mat(AU ? 0xd98a00 : GOOT ? GOOT[1] : 0x2f7de1); lipMat.side = THREE.DoubleSide;
   function chuteWalls(rs) {
     const K = 6;
     for (const sd of [-1, 1]) {
@@ -150,7 +150,8 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     }
   }
   const RS = new Map();
-  const iceOut = mat(AU ? 0xffd98a : 0xcfe6f4); iceOut.side = THREE.DoubleSide;
+  const GROT = !AU && SPL && SPL.muur.map((c) => new THREE.Color(c)), GK = new THREE.Color();   // een grot zonder ijs: de steen van de wereld
+  const iceOut = mat(AU ? 0xffd98a : GROT ? SPL.muur[1] : 0xcfe6f4); iceOut.side = THREE.DoubleSide;
   const caveIn = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   for (const pc of pieces) {
     const { t } = pc, P = W.paths[t.path], rs = rings(pc); RS.set(pc, rs);
@@ -168,7 +169,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     else {
       // grot: binnenkant van gloeiend ijs, lichter onderaan, dieper blauw bovenaan (kleur per hoekpunt, geen licht nodig)
       const g = tubeGeo(rs, t, 0.25), cols = [], pa = g.getAttribute('position');
-      for (let i = 0; i < pa.count; i++) { const kk = (i % RING) - 1, k = Math.min(SEG, Math.max(0, kk)), up = kk < 0 || kk > SEG ? 0.9 : Math.sin(Math.PI * k / SEG), n = Math.sin(i * 12.9898) * 0.5 + 0.5; AU ? cols.push(1.0 - up * 0.2, 0.7 - up * 0.42 + n * 0.12, 0.2 - up * 0.16 + n * 0.05) : cols.push(0.35 - up * 0.25 + n * 0.1, 0.75 - up * 0.35 + n * 0.1, 0.98 - up * 0.2); }   // op een gouden piste is de grot van goud
+      for (let i = 0; i < pa.count; i++) { const kk = (i % RING) - 1, k = Math.min(SEG, Math.max(0, kk)), up = kk < 0 || kk > SEG ? 0.9 : Math.sin(Math.PI * k / SEG), n = Math.sin(i * 12.9898) * 0.5 + 0.5; if (GROT) { GK.copy(GROT[0]).lerp(GROT[1], 0.75 - up * 0.5 + n * 0.3); cols.push(GK.r, GK.g, GK.b); } else AU ? cols.push(1.0 - up * 0.2, 0.7 - up * 0.42 + n * 0.12, 0.2 - up * 0.16 + n * 0.05) : cols.push(0.35 - up * 0.25 + n * 0.1, 0.75 - up * 0.35 + n * 0.1, 0.98 - up * 0.2); }   // op een gouden piste is de grot van goud
       g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
       add(new THREE.Mesh(g, caveIn), false);
       // ijspegels aan het plafond en kristallen langs de wand. Een pegel hangt nooit lager dan 4,3 m boven de sneeuw
@@ -195,7 +196,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
           dm.position.set(R.x + R.cx * d, floorY(R, d) + 0.3, R.z + R.sx * d); dm.rotation.set(tilt, rot, -sd * lean); dm.scale.set(k, k, k); dm.updateMatrix(); kris.push(dm.matrix.clone());
         }
       }
-      for (const [geo, list, m] of [[peg, pegs, new THREE.MeshBasicMaterial({ color: AU ? 0xffedb0 : 0xd9f6ff })], [kri, kris, new THREE.MeshBasicMaterial({ color: AU ? 0xffc21a : 0x7fe3ff })]]) {
+      for (const [geo, list, m] of [[peg, pegs, new THREE.MeshBasicMaterial({ color: AU ? 0xffedb0 : GROT ? SPL.muur[1] : 0xd9f6ff })], [kri, kris, new THREE.MeshBasicMaterial({ color: AU ? 0xffc21a : GROT ? SPL.goot[1] : 0x7fe3ff })]]) {
         if (!list.length) continue;
         const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false);
       }
@@ -234,7 +235,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
       const tri = THREE.ShapeUtils.triangulateShape(flat, []), pos = [];
       for (const [a, b, c] of tri) pos.push(...P3[a], ...P3[b], ...P3[c]);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x5f9fd0, side: THREE.DoubleSide })), false);
+      add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: GROT ? SPL.muur[0] : 0x5f9fd0, side: THREE.DoubleSide })), false);
     };
     if (main.length === 3 && sc) {
       const [a, m, b] = main.map((pc) => RS.get(pc)), s = RS.get(sc);
@@ -405,10 +406,10 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
 
   // ---- items: ijsplek (platte lichtblauwe schijf met een witte rand), lawine-item (grote rollende sneeuwbal met brokken), ster (gouden gloed om de slee)
   // In een wereld zonder sneeuw is dat modder, knikkers, een hooibaal, ... (spullen3d.js)
-  const icePool = [], lawPool = [], starPool = [], SP = spulSet(W), V3 = SP && spullen3d(THREE), plasG = SP && V3.plas(SP.plas), rolG = SP && V3.rol(SP.rol), eigenM = SP && new THREE.MeshLambertMaterial({ vertexColors: true }), rolM = SP && near(new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const icePool = [], lawPool = [], starPool = [], SP = SPL, V3 = SP && spullen3d(THREE), plasG = SP && V3.plas(SP.plas), rolG = SP && V3.rol(SP.rol), eigenM = SP && new THREE.MeshLambertMaterial({ vertexColors: true }), rolM = SP && near(new THREE.MeshLambertMaterial({ vertexColors: true })), letopG = SP && V3.letop(), letopM = SP && new THREE.MeshBasicMaterial({ vertexColors: true });
   for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
-    if (SP) { const m = new THREE.Mesh(plasG, eigenM); m.userData.prop = true; m.receiveShadow = true; g.add(m); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g); continue; }
+    if (SP) { const m = new THREE.Mesh(plasG, eigenM), tw = new THREE.Mesh(letopG, letopM); m.userData.prop = tw.userData.prop = true; m.receiveShadow = true; tw.position.y = 1.0; g.userData.tw = tw; g.add(m, tw); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g); continue; }
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.05, 22), new THREE.MeshBasicMaterial({ color: 0xffffff })), ice = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 0.08, 22), new THREE.MeshBasicMaterial({ color: 0x7fd4ff }));
     rim.userData.prop = ice.userData.prop = true; g.add(rim, ice); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g);
   }
@@ -429,7 +430,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     }
   }
   // ijsplek: een fonkeling erboven, zodat je ze van ver ziet liggen
-  for (const g of icePool) { const tw = new THREE.Group(); for (const r of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xffffff })); b.rotation.z = r; b.userData.prop = true; tw.add(b); } tw.position.y = 1.0; tw.userData.prop = true; g.add(tw); g.userData.tw = tw; }
+  if (!SP) for (const g of icePool) { const tw = new THREE.Group(); for (const r of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xffffff })); b.rotation.z = r; b.userData.prop = true; tw.add(b); } tw.position.y = 1.0; tw.userData.prop = true; g.add(tw); g.userData.tw = tw; }
 
   function update(R, dt) {
     for (const b of bullies) {

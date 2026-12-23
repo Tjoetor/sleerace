@@ -8,7 +8,7 @@ const LAMP = [0xff3b3b, 0xffc928, 0x3bff6a, 0x3aa0ff, 0xff6ad5];   // kerstlampj
 
 // sneeuwkleuren van deze wereld (vóór het landschap gebouwd wordt)
 export function toverKleuren(W, COL) {
-  const z = W.wereld ? { ...W.wereld.kl, ...(W.wereld.klId || {})[W.basis], ...(W.wereld.klLicht || {})[W.licht] } : { maan: { snow: 0x9da2ae, snowLo: 0x777d8b, under: 0x535864, rock: 0x4a4e59, rock2: 0x686c77, forest: 0x7c818d, forestFar: 0x7c818d, piste: 0xa4a9b6, field: 0x8c919c },
+  const z = W.wereld ? { ...W.wereld.kl, ...(W.wereld.klId || {})[W.basis], ...(W.wereld.klLicht || {})[W.licht] } : { maan: { snow: 0x8f9098, snowLo: 0x6a6b74, under: 0x535864, rock: 0x4a4e59, rock2: 0x686c77, forest: 0x7c818d, forestFar: 0x7c818d, piste: 0xa4a9b6, field: 0x8c919c },
     snoep: { snow: 0xffe3f1, snowLo: 0xffc6e0, under: 0xf7a8cf, rock: 0x8a5436, rock2: 0xa9704a, forest: 0x8fd8c4, forestFar: 0x9fe0cf, piste: 0xfff4fb, field: 0xffdcec } }[W.mood];
   if (z) for (const k in z) COL[k].setHex(z[k]);
 }

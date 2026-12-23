@@ -23,7 +23,24 @@ const SET = {
   vulkaan: { bal: 'lava', plas: 'lava', storm: 'as', rol: 'lava', los: 'AS!', muur: [0x241a1c, 0x74584e] },
   water: { bal: 'water', plas: 'sop', storm: 'confetti', rol: 'strand', los: 'POPCORN!', muur: [0x0f7f9a, 0x8ae8f0] },
 };
-SET.wormgat = SET.ruimte;
+// Kleuren die erbij horen, voor zover de wereld (werelden.js) ze niet zelf heeft: stof achter de slee [licht, schaduw], een plek of hoop los spul [licht, donker], de piste,
+// de wand en de rand van een goot, de daken van het dorp in het dal, en een eigen koker (de vorm en de velden staan in werelden.js)
+const KL = {
+  boer: { goot: [0xc98a4a, 0x8a4a1c], dak: 0xb8482e }, woestijn: { goot: [0xe0a860, 0xa8622a], dak: 0xe2b272 }, savanne: { goot: [0xc97a48, 0x8a4a22], dak: 0xb0763c }, mijn: { goot: [0x8a6444, 0x4a2f1a] },
+  kermis: { goot: [0xffd9e8, 0xe5352b], dak: 0xe5352b, stof: [[1.1, 0.98, 0.72], [0.82, 0.58, 0.4]] }, water: { goot: [0x8ae8f0, 0xff8a2a], dak: 0x1cc0c4, stof: [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] },
+  flipper: { glinster: 1, goot: [0xb4a0ff, 0xff3ab0] }, jungle: { goot: [0xa89a6c, 0x5a4a34], dak: 0x8a6a34 }, botten: { glinster: 1, goot: [0xd8cdb8, 0x6a5a9a] },
+  ruimte: { glinster: 1, goot: [0xaab4cc, 0xffb42a], koker: { vorm: 'blok', keer: 1, buiten: 0x8f9ab4, binnen: 0xffffff, rand: 0xffb42a, licht: 0x35f0d8, teken: (g, w, h) => plaatwand(g, w, h, '#5c6884', '#8a97b8', '#35f0d8') } },
+  maan: { goot: [0x9aa2b6, 0xffb42a], glinster: 0.12, stof: [[0.74, 0.73, 0.76], [0.36, 0.36, 0.42]], hoop: [0x9c9da4, 0x66686f], piste: 0x86868c, koker: { vorm: 'blok', keer: 1, buiten: 0x8f9ab4, binnen: 0xffffff, rand: 0xffb42a, licht: 0x7ae8ff, teken: (g, w, h) => plaatwand(g, w, h, '#5a6274', '#8a92a6', '#7ae8ff') } },
+  snoep: { glinster: 1, goot: [0xff9ccc, 0xffffff], dak: 0xff7ab8, stof: [[1.12, 0.9, 1.0], [0.88, 0.5, 0.7]], hoop: [0xffeef7, 0xffb0d6], piste: 0xffd2e6, koker: { buiten: 0xff8ac4, binnen: 0xffffff, rand: 0xffffff, licht: 0xfff0b8, teken: (g, w, h) => schuin(g, w, h, ['#ff6fae', '#fff4fa']) } },
+  spook: { goot: [0x6f5f8e, 0xff8a1f], dak: 0x4a3a5e, stof: [[0.86, 0.78, 1.02], [0.42, 0.34, 0.62]], hoop: [0xd8d0e6, 0x8f82aa], piste: 0xb39a80, koker: { vorm: 'blok', buiten: 0x4c4260, binnen: 0xffffff, rand: 0xff8a1f, licht: 0xffa63a, teken: (g, w, h) => keien(g, w, h) } },
+  speel: { goot: [0xffc24a, 0xe5352b], dak: 0xe5352b, stof: [[1.05, 0.94, 0.76], [0.76, 0.56, 0.4]] }, wolken: { goot: [0xffe4f2, 0xffb42a], dak: 0xffb0d8 },
+  regenboog: { glinster: 1, goot: [0xfff2fb, 0xff5fa8], koker: { keer: 1, buiten: 0xfff4ff, binnen: 0xffffff, rand: 0xffd65a, licht: 0xffffff, teken: (g, w, h) => ['#ff4a5a', '#ff9a2a', '#ffd83a', '#4ad868', '#3aa8ff', '#9a5cff'].forEach((k, i) => { g.fillStyle = k; g.fillRect(i * w / 6, 0, w / 6 + 1, h); }) } },
+  vulkaan: { goot: [0x5c4a48, 0xff6a1a], dak: 0x4a3432, stof: [[0.66, 0.6, 0.6], [0.3, 0.25, 0.27]], hoop: [0x9a8c88, 0x5e524f], piste: 0xa08c84 },
+};
+function plaatwand(g, w, h, a, b, l) { g.fillStyle = a; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) { const x = i * w / 8, y = k * h / 2; g.fillStyle = b; g.fillRect(x + 4, y + 4, w / 8 - 8, h / 2 - 8); g.fillStyle = a; for (const [p, q] of [[10, 10], [w / 8 - 14, 10], [10, h / 2 - 14], [w / 8 - 14, h / 2 - 14]]) g.fillRect(x + p, y + q, 4, 4); if ((i + k) % 3 === 0) { g.fillStyle = l; g.fillRect(x + w / 16 - 14, y + h / 4 - 3, 28, 6); } } }
+function schuin(g, w, h, kl) { g.fillStyle = kl[1]; g.fillRect(0, 0, w, h); g.fillStyle = kl[0]; for (let i = -4; i < 8; i++) { g.beginPath(); const x = i * w / 4; g.moveTo(x, 0); g.lineTo(x + w / 8, 0); g.lineTo(x + w / 8 + w / 4, h); g.lineTo(x + w / 4, h); g.fill(); } }
+function keien(g, w, h) { g.fillStyle = '#2a2238'; g.fillRect(0, 0, w, h); for (let r = 0; r < 6; r++) for (let i = -1; i < 9; i++) { const u = 0.8 + 0.4 * gok(i * 3 + r, r), x = (i + (r % 2) * 0.5) * w / 8; g.fillStyle = `rgb(${92 * u | 0},${80 * u | 0},${116 * u | 0})`; g.fillRect(x + 3, r * h / 6 + 3, w / 8 - 6, h / 6 - 6); } g.strokeStyle = 'rgba(230,224,245,.5)'; g.lineWidth = 2; for (const [x, y] of [[0, 0], [w, 0], [w / 2, h]]) for (let k = 1; k < 6; k++) { g.beginPath(); g.arc(x, y, k * 16, 0, 6.3); g.stroke(); } }
+for (const k in KL) Object.assign(SET[k], KL[k]); SET.wormgat = { ...SET.ruimte, goot: [0xc4b0ff, 0x5affe0] };
 const PISTE = { water: 'water' };   // deze piste wijkt af van haar wereld: in het waterpark liggen waterdingen
 export const thema = (W) => { const k = PISTE[W.basis] || W.mood; return !W.arena && Object.hasOwn(SET, k) ? k : null; };
 export const zonderSneeuw = (W) => !!thema(W);
@@ -108,12 +125,12 @@ export function spullen(W) {
 }
 
 // ---------- de storm over het beeld: twee lagen deeltjes die voorbijwaaien, en een waas langs de randen ----------
-const gok = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+function gok(i, k) { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
 const laag = (n, k, deel) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">${Array.from({ length: n }, (_, i) => deel(12 + gok(i, k) * 216, 12 + gok(i, k + 1) * 216, gok(i, k + 2), i)).join('')}</svg>`)}")`;
 const waas = (k, uit) => `radial-gradient(ellipse at 50% 46%, rgba(${k},.1) 0 22%, rgba(${k},${uit}) 84%)`;
 const streep = (kl, w, l) => (x, y, r, i) => `<path d="M${x.toFixed(0)} ${y.toFixed(0)}l${(l * (0.6 + r * 0.6)).toFixed(0)} ${(-l * 0.2).toFixed(0)}" stroke="${kl[i % kl.length]}" stroke-width="${w}" stroke-linecap="round"/>`, bolletje = (kl, m) => (x, y, r, i) => `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(m * (0.6 + r * 0.8)).toFixed(1)}" fill="${kl[i % kl.length]}"/>`;
-const STORMDOEK = {   // [lagen, 'waai' = opzij of 'val' = schuin naar beneden]; null = de klasse in de opmaak (zand, confetti, blad)
-  zand: 'zand', confetti: 'confetti', blad: 'blad',
+const STORMDOEK = {   // [lagen, 'waai' = opzij of 'val' = schuin naar beneden]; een woord = de klasse in de opmaak (zand, confetti, bladeren)
+  zand: 'zand', confetti: 'confetti', blad: 'bladeren',
   get stro() { return { beeld: [laag(30, 1, streep(['#ffe08a', '#e8b93c', '#c9921e'], 3, 26)), laag(24, 5, streep(['#fff0b8', '#f2c23c'], 2, 18)), waas('214,164,60', 0.8)].join(','), waai: true }; },
   get stof() { return { beeld: [laag(30, 1, streep(['#d8c8b4', '#a08a72'], 2.4, 34)), laag(26, 5, bolletje(['#c9b8a4', '#8a7862'], 2.4)), waas('110,90,72', 0.86)].join(','), waai: true }; },
   get ster() { return { beeld: [laag(16, 1, (x, y, r) => `<g fill="#ffe45c">${vijf(x, y, 5 + r * 7)}</g>`), laag(18, 5, (x, y, r) => `<g fill="#ffffff">${vijf(x, y, 3 + r * 4)}</g>`), waas('66,44,150', 0.84)].join(','), waai: false }; },

@@ -293,14 +293,16 @@ export function* bouwView(canvas, W, bezig = {}) {
   // het licht op als de zon er precies naar de camera in weerkaatst, dus het flonkert vanzelf terwijl je rijdt. Alleen rekenwerk in de pixel, geen extra tekenopdracht.
   // 's Nachts weerkaatst het de koplamp (die zit bij de camera).
   const sunDir = new THREE.Vector3();   // richting naar de zon (of 's nachts de maan); wordt bij het licht ingesteld
-  const GLINT = { sun: { value: sunDir }, head: { value: W.night ? 1 : 0 }, k: { value: 1 } };
+  // een wereld zonder sneeuw: eigen blokken, eigen dingen om te gooien, eigen stof, stenen en daken (spullen.js)
+  const THEMA = thema(W), SPUL = spulSet(W), V3 = SPUL && spullen3d(THREE);
+  const GLINT = { sun: { value: sunDir }, head: { value: W.night ? 1 : 0 }, k: { value: SPUL && !W.goud ? SPUL.glinster ?? 0.25 : 1 } };   // sneeuw fonkelt, stro en maanstof bijna niet
   // Detail (16 dec, Andy: "texturen, details"): de sneeuw krijgt een echte korrel. De normaalkaart (assets/art/sneeuw_n.webp of ribbel_n.webp,
   // gemaakt met tools3d/sneeuw.py) wordt op twee schalen gelezen: fijn (korrel, klontjes) en zeven keer groter (bobbels), zodat je de herhaling niet ziet.
   // In het alfakanaal zitten de holtes: die worden iets donkerder en blauwer, zoals schaduw tussen sneeuwklontjes.
   const DETAIL = THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `vec4 dA = texture2D( normalMap, vNormalMapUv ), dB = DETAIL_MACRO > 0.0 ? texture2D( normalMap, vNormalMapUv * 0.143 + 0.37 ) : vec4(0.5, 0.5, 1.0, 1.0);
       vec3 mapN = vec3((dA.xy * 2.0 - 1.0) + (dB.xy * 2.0 - 1.0) * DETAIL_MACRO, 1.0);
       { float cav = mix(1.0, dA.a, DETAIL_CAV) * mix(1.0, dB.a, DETAIL_CAV * 0.6 * step(0.001, DETAIL_MACRO)); diffuseColor.rgb *= mix(HOLTE, vec3(1.0), cav); }`);
-  const WARM = !!(W.wereld && W.wereld.warm), HOLTE = WARM ? 'vec3(0.86, 0.68, 0.5)' : 'vec3(0.66, 0.76, 1.0)', KOM = WARM ? 'vec3(0.93, 0.8, 0.66)' : 'vec3(0.8, 0.87, 1.0)';   // zand: de schaduw in een kuiltje is bruin, niet blauw
+  const WARM = !!(W.wereld && W.wereld.warm), HOLTE = WARM || THEMA === 'boer' ? 'vec3(0.86, 0.68, 0.5)' : THEMA ? 'vec3(0.74, 0.72, 0.76)' : 'vec3(0.66, 0.76, 1.0)', KOM = WARM ? 'vec3(0.93, 0.8, 0.66)' : THEMA ? 'vec3(0.88, 0.87, 0.89)' : 'vec3(0.8, 0.87, 1.0)';   // zand: de schaduw in een kuiltje is bruin, niet blauw
   if (DETAIL === THREE.ShaderChunk.normal_fragment_maps) console.warn('detail: normaalkaart-stuk niet gevonden');
   // Diepsneeuw (16 dec, Andy: "die diepsneeuw van de still"): de poederkom krijgt windgevormde duinen. Een aparte kaart (assets/art/duin_n.webp, tools3d/duin.py)
   // wordt in wereldmaten gelezen op twee schalen (23 m en 57 m per tegel, de tweede gedraaid), bovenop de echte golving van de kom. De korrel blijft fijn en zwak:
@@ -332,7 +334,7 @@ export function* bouwView(canvas, W, bezig = {}) {
         } }
       #include <opaque_fragment>`);
     };
-    mat.customProgramCacheKey = () => (WARM ? 'zand' : '') + 'glinster' + amount + (det ? 'd' + det.macro + '_' + det.cav + (det.dune ? 'duin' + det.dune : '') : '');
+    mat.customProgramCacheKey = () => (WARM || THEMA === 'boer' ? 'zand' : THEMA ? 'kaal' : '') + 'glinster' + amount + (det ? 'd' + det.macro + '_' + det.cav + (det.dune ? 'duin' + det.dune : '') : '');
   }
   // verre hellingen: bos als vlekjes bomen in de sneeuw, in plaats van een egaal donker vlak
   const dapple = canvasTex(256, 256, (g, w, h) => {
@@ -352,7 +354,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   };
   const C = (hex) => new THREE.Color(hex);
   const COL = { snow: C(0xf6faff), snowLo: C(0xdbe7f6), under: C(0xc4d3e6), rock: C(0x5d6677), rock2: C(0x7b7f88), forest: C(0x2c4a40), forestFar: C(0x22423d), piste: C(0xffffff), field: C(0xeef4fb) };
-  toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : [COL.snow, COL.snowLo]; if (W.wereld && W.wereld.kl.piste) pisteMat.color.copy(COL.piste); if (BAAN) wegdek(pisteMat, BAAN);   // LOS = losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen; op de Toverberg maanstof of suikerglazuur
+  toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : SPUL && SPUL.hoop ? SPUL.hoop.map(C) : [COL.snow, COL.snowLo]; if (W.wereld && W.wereld.kl.piste) pisteMat.color.copy(COL.piste); else if (SPUL && SPUL.piste && !W.goud) pisteMat.color.set(SPUL.piste); if (BAAN) wegdek(pisteMat, BAAN);   // LOS = losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen; op de Toverberg maanstof of suikerglazuur
   // een baan die onderweg van wegdek verandert (Wormgat): dekken = de andere wegdekken, dekVan(s, baan) = welk er ligt (0 = het gewone)
   const DEKKEN = BAAN && BAAN.dekken ? [pisteMat, ...BAAN.dekken.map((b) => { const m = pisteMat.clone(); wegdek(m, { ...BAAN, ...b }); return m; })] : null;
   const tmpC = new THREE.Color(), _rk = new THREE.Color();
@@ -869,7 +871,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const inLake = (x, z) => W.free && ((x - LAKE.x) / (LAKE.rx + 60)) ** 2 + ((z - LAKE.z) / (LAKE.rz + 60)) ** 2 < 1;
     for (const [cx, cz, n, rad] of [[ex + 140, ez - 430, 190, 560], [-950, ez - 560, 80, 380], [-2100, ez - 470, 60, 330], [-3400, ez - 640, 70, 420], [1500, ez - 520, 60, 350], [-1500, ez - 1250, 40, 300]])
       for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.pow(r(), 0.7) * rad, x = cx + Math.cos(a) * d * 1.5, z = cz + Math.sin(a) * d * 0.7; if (Math.abs(z - riverZ(x)) < 40 || inLake(x, z)) continue; H.push([x, z, 13 + r() * 12, 8 + r() * 6, r() * 3.14, Math.floor(r() * 5), 0.8 + r() * 0.6]); }
-    const walls = new THREE.InstancedMesh(wallG, new THREE.MeshStandardMaterial({ roughness: 0.9 }), H.length), roofs = new THREE.InstancedMesh(roofG, new THREE.MeshStandardMaterial({ color: 0xf7fbff, roughness: 0.9 }), H.length);
+    const walls = new THREE.InstancedMesh(wallG, new THREE.MeshStandardMaterial({ roughness: 0.9 }), H.length), roofs = new THREE.InstancedMesh(roofG, new THREE.MeshStandardMaterial({ color: THEMA ? SPUL.dak || 0xb9553a : 0xf7fbff, roughness: 0.9 }), H.length);
     const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     H.forEach(([x, z, w, h, rot, ci, dp], i) => { Qn.setFromAxisAngle(YA, rot); Sc.set(w, h, w * dp); M.compose(V.set(x, macro(x, z) - 1, z), Qn, Sc); walls.setMatrixAt(i, M); roofs.setMatrixAt(i, M); walls.setColorAt(i, c.setHex([0xe9dcc3, 0x8a5c3c, 0xd9c7a8, 0x6f4a34, 0xf0e6d2][ci])); });
     walls.frustumCulled = roofs.frustumCulled = false; scene.add(walls, roofs);
@@ -1222,7 +1224,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     return new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xe8e4ff });
   })() : null;
   const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY }), poortTik = portaalBeeld({ THREE, W, scene, F, bankY }), jagerTik = jagerBeeld({ THREE, W, scene, F, bankY, surface, glow: (...a) => glow(...a) }), lawTik = lawineBeeld({ THREE, W, scene, F, bankY, surface }),
-    rolTik = rolBeeld({ THREE, W, scene, F, bankY, los: W.goud ? [0xfff1c4, 0xffb52e] : W.wereld && W.wereld.los || W.mood === 'maan' || W.mood === 'snoep' ? [LOS[0].getHex(), LOS[1].getHex()] : [0xffffff, W.night ? 0x3a4a78 : 0x6f8db8] });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
+    rolTik = rolBeeld({ THREE, W, scene, F, bankY, los: W.goud ? [0xfff1c4, 0xffb52e] : W.wereld && W.wereld.los || THEMA ? [LOS[0].getHex(), LOS[1].getHex()] : [0xffffff, W.night ? 0x3a4a78 : 0x6f8db8] });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
   for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan' && z.soort !== 'ufo')) {   // een reuzenrad heeft geen rail (stunts3d.js)
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1259,8 +1261,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     const P = W.paths[zn.path];
     for (let s = zn.s0; s < zn.s1; s += 4) {
       P.at(s + 2, F); const mid = (F.wl + F.wr) / 2, w = F.wr - F.wl - 0.3;
-      strip(P, s + 2, mid, w, 4.2, 0.22, W.wereld ? LOS[1].getHex() : 0xe3ecf7);
-      for (let k = 0; k < 4; k++) { const lump = strip(P, s + 0.6 + k, mid + ((k * 37 + s * 13) % 100 / 100 - 0.5) * (w - 1.2), 0.9 + (k % 2) * 0.5, 1.1, 0.5 + (k % 3) * 0.12, W.wereld ? LOS[0].getHex() : 0xf7fbff); lump.rotation.y += k * 0.7; }
+      strip(P, s + 2, mid, w, 4.2, 0.22, W.wereld || THEMA ? LOS[1].getHex() : 0xe3ecf7);
+      for (let k = 0; k < 4; k++) { const lump = strip(P, s + 0.6 + k, mid + ((k * 37 + s * 13) % 100 / 100 - 0.5) * (w - 1.2), 0.9 + (k % 2) * 0.5, 1.1, 0.5 + (k % 3) * 0.12, W.wereld || THEMA ? LOS[0].getHex() : 0xf7fbff); lump.rotation.y += k * 0.7; }
     }
   }
   // sneeuwhopen (22 dec): zachte bergen losse sneeuw, en in een kuip de losse sneeuw hoog tegen de buitenwand. Eén geometrie voor de hele piste.
@@ -1298,7 +1300,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 2.2, 0.4), [woodD, woodD, woodD, woodD, label(text, bg), label(text, bg)]);
     b.position.y = 6.4; b.castShadow = true; g.add(b);
     if (bw < w) { const q = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, 0.35), woodD); q.position.y = 7.2; g.add(q); }
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.35, 0.9), lam(W.wereld ? LOS[0].getHex() : 0xf7fbff)); cap.position.y = 7.65; g.add(cap);   // sneeuw op de balk
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.35, 0.9), lam(W.wereld || THEMA ? LOS[0].getHex() : 0xf7fbff)); cap.position.y = 7.65; g.add(cap);   // sneeuw op de balk
     g.position.set(F.x + Math.cos(F.th) * (F.wl + F.wr) / 2, F.y, F.z + Math.sin(F.th) * (F.wl + F.wr) / 2); g.rotation.y = -F.th; scene.add(g);
   };
   if (!W.arena) { gate(W.sGate, t('START'), W.goud ? POORT : '#2f7de1'); gate(W.sFinish, 'FINISH', '#16181d'); }
@@ -1672,11 +1674,13 @@ export function* bouwView(canvas, W, bezig = {}) {
     const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V4 = new THREE.Vector3(), S4 = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0);
     const fill = (im, t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.set(t[3], t[3] * (0.85 + (i % 5) * 0.06), t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); };
     const first = (g) => { let m = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !m) m = o; }); const geo = m.geometry.clone().applyMatrix4(m.matrixWorld); if (m.material.map) m.material.map.anisotropy = MAXA; return [geo, m.material.clone()]; };
-    Promise.all(['rots1.glb', 'rots2.glb', 'rots3.glb'].map(load)).then((gs) => gs.forEach((g, i) => { if (dood || !spots[i].length) return; const [geo, mat] = first(g); mat.roughness = 0.9; nearCut(mat); instancedBands(geo, mat, spots[i], (t) => t[2], fill, true, 'rotsen'); for (const im of scene.children) if (im.userData.tag === 'rotsen') im.receiveShadow = true; })).catch((e) => console.warn('rotsen niet geladen:', e && e.message));
+    // zonder sneeuw: kale rotsen in de kleur van de wereld, en geen chalets met een wit dak (elke wereld heeft haar eigen decor)
+    if (THEMA) spots.forEach((l, i) => { if (!l.length) return; const kl = (c, k = 1) => c.clone().multiplyScalar(k); instancedBands(V3.rots(i, [COL.rock, COL.rock2, kl(LOS[1], 0.9)]), nearCut(new THREE.MeshLambertMaterial({ vertexColors: true })), l, (t) => t[2], fill, true, 'rotsen'); });
+    else Promise.all(['rots1.glb', 'rots2.glb', 'rots3.glb'].map(load)).then((gs) => gs.forEach((g, i) => { if (dood || !spots[i].length) return; const [geo, mat] = first(g); mat.roughness = 0.9; nearCut(mat); instancedBands(geo, mat, spots[i], (t) => t[2], fill, true, 'rotsen'); for (const im of scene.children) if (im.userData.tag === 'rotsen') im.receiveShadow = true; })).catch((e) => console.warn('rotsen niet geladen:', e && e.message));
     // chalets: bij de finish (free ride: het doel aan het meer) en hier en daar naast de baan
     const ch = [];
     const putChalet = (sAt, side, off, size) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = side < 0 ? F0.wl - off : F0.wr + off, x = F0.x + Math.cos(F0.th) * d, z = F0.z + Math.sin(F0.th) * d; surface(x, z, s); if (s.cliff > 0.02 || inRavine(x, z, 14)) return; ch.push([x, s.h + size * 0.9, z, size, -F0.th + (side < 0 ? -Math.PI / 2 : Math.PI / 2)]); };
-    if (!W.arena) { putChalet(W.sFinish + 22, 1, 17, 5.4); putChalet(W.sFinish - 60, -1, 19, 4.6); }
+    if (!W.arena && !THEMA) { putChalet(W.sFinish + 22, 1, 17, 5.4); putChalet(W.sFinish - 60, -1, 19, 4.6); }
     if (W.free) { for (const c of W.chalets) if (!c.vast) putChalet(c.s, c.side, c.off, c.size); putChalet(W.sFinish + 70, -1, 24, 5); }
     if (W.spel === 'bowling' && W.reus) { const r0 = W.reus.s; for (const [sAt, side, size] of [[r0 - 30, -1, 5.2], [r0 - 8, -1, 4.6], [r0 + 16, -1, 5.4], [r0 - 22, 1, 4.8], [r0 + 4, 1, 5.2], [r0 + 26, 1, 4.6], [r0 + 70, -1, 5], [r0 + 100, -1, 4.8]]) putChalet(sAt, side, 8, size); }   // Sneeuwpoppenwand: een dorp rond het plein
     if (W.spel === 'ballon') { const b = W.lifts[0].s0 - W.arena.topLen; for (const [sAt, side, size] of [[b + 25, -1, 5.2], [b + 60, -1, 4.6], [b + 92, -1, 5], [W.sB + 14, 1, 4.8]]) putChalet(sAt, side, 10, size); }   // Sneeuwballenberg: een dorpje rond het dalplein, een hut op het plein halverwege
@@ -1845,8 +1849,10 @@ export function* bouwView(canvas, W, bezig = {}) {
       }`,
   }));
   pMesh.frustumCulled = false; pMesh.renderOrder = 2; scene.add(pMesh);
-  if (W.night) { puffU.uLit.value.setRGB(0.62, 0.68, 0.85); puffU.uShade.value.setRGB(0.22, 0.27, 0.42); }   // 's nachts: alleen wat de koplamp raakt is licht
-  if (W.wereld && W.wereld.stof && !W.night) { puffU.uLit.value.setRGB(...W.wereld.stof[0]); puffU.uShade.value.setRGB(...W.wereld.stof[1]); }   // stofwolken in plaats van poedersneeuw
+  // poedersneeuw, of stof in de kleur van de wereld (zand, stro, as, ...). 's Nachts is alleen wat de koplamp raakt licht; op het water spat het.
+  const STOF = (W.wereld && W.wereld.stof) || (SPUL && SPUL.stof) || null, NACHT = [0.62, 0.7, 0.9];
+  const stof = (nat = false, k = 1) => { const q = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : STOF ? (W.night ? STOF.map((l) => l.map((x, i) => x * NACHT[i])) : STOF) : W.night ? [[0.62, 0.68, 0.85], [0.22, 0.27, 0.42]] : [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...q[0]).multiplyScalar(k); puffU.uShade.value.setRGB(...q[1]); };
+  stof();
   let pi = 0, puffMul = 1, wasNat = false;
   // kind: 0 = brokjes (klein, vallen terug), 1 = poederwolk (groeit, blijft hangen)
   // kind 2 = een handvol brokjes (diepsneeuw): vliegt uiteen en valt terug; al = dekking
@@ -2336,7 +2342,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     // in de grot: blauwe mist, minder zon; buiten weer de gewone lucht
     let caveIn = 0; for (const z of W.tunnels || []) if (z.cave && z.path === r.path && r.s > z.s0 + 2 && r.s < z.s1 - 8) caveIn = 1;
     caveK = cam.snapCave ? caveIn : caveK + (caveIn - caveK) * (1 - Math.exp(-3 * dt)); cam.snapCave = false;
-    if (caveK > 0.002 || caveWas) { scene.fog.color.copy(HAZE).lerp(CAVE_FOG, caveK); scene.fog.density = MIST + caveK * 0.0045; sun.intensity = SUN_I * (1 - caveK * 0.5); if (!W.night) { hemi.color.copy(HEMI_C).lerp(CAVE_HEMI, caveK); hemi.intensity = HEMI_I * (1 + caveK * 0.3); puffU.uLit.value.setRGB(1, 0.97, 0.92).multiplyScalar(1 - caveK * 0.35); } caveWas = caveK > 0.002; }
+    if (caveK > 0.002 || caveWas) { scene.fog.color.copy(HAZE).lerp(CAVE_FOG, caveK); scene.fog.density = MIST + caveK * 0.0045; sun.intensity = SUN_I * (1 - caveK * 0.5); if (!W.night) { hemi.color.copy(HEMI_C).lerp(CAVE_HEMI, caveK); hemi.intensity = HEMI_I * (1 + caveK * 0.3); stof(wasNat, 1 - caveK * 0.35); } caveWas = caveK > 0.002; }
     if (Math.abs(fov - camera.fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
     aimSun(at.x + fx * 30, at.y - 8, at.z + fz * 30);
   }
@@ -2372,7 +2378,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const hub = new THREE.CylinderGeometry(0.25, 0.25, Tk * 1.15, 6); hub.rotateX(Math.PI / 2); parts2.push(hub);
     return mergeGeometries(parts2);
   }
-  const THEMA = thema(W), GLOED = THEMA ? blokGloed(THEMA) : 'rgba(130,212,255,';   // een wereld zonder sneeuw: eigen blokken en eigen dingen om te gooien (spullen.js)
+  const GLOED = THEMA ? blokGloed(THEMA) : 'rgba(130,212,255,';
   const glowTex = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, GLOED + '0.85)'); gr.addColorStop(0.35, GLOED + '0.3)'); gr.addColorStop(1, GLOED + '0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
   const glowMat = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   // itemblok (16 dec, naar still 2): een blok blauw ijs met een gouden rand en op elke kant een sneeuwvlok; het gloeit van binnenuit.
@@ -2461,7 +2467,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     });
     a.aPos.needsUpdate = true; a.aK.needsUpdate = true; starMesh.instanceMatrix.needsUpdate = true; starGlow.material.uniforms.uT.value = spin;
   }
-  const SPUL = spulSet(W), V3 = SPUL && spullen3d(THREE), DRAAIT = !SPUL || V3.draait(SPUL.bal), ballGeo = SPUL ? V3.bal(SPUL.bal) : new THREE.IcosahedronGeometry(0.46, 2);
+  const DRAAIT = !SPUL || V3.draait(SPUL.bal), ballGeo = SPUL ? V3.bal(SPUL.bal) : new THREE.IcosahedronGeometry(0.46, 2);
   const ballMat = SPUL ? new THREE.MeshLambertMaterial({ vertexColors: true }) : lam(0xf4f8ff), ballPool = [];
   for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(ballGeo, ballMat); m.rotation.order = 'YXZ'; m.visible = false; m.castShadow = true; scene.add(m); ballPool.push(m); }
 
@@ -2605,7 +2611,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   function render(R, dt, stil) {
     { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken
     props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (poortTik) poortTik(R, W.t || 0, dt, camera); if (lawTik) lawTik(R, W.t || 0, dt); rolTik(R); if (jagerTik) jagerTik(R, W.t || 0, dt);
-    if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
+    if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; stof(nat); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
       if (tag) tag.textContent = ''; if (sub) sub.textContent = sub.textContent.replace(/ · grijs prototype.*$/i, ''); if (tips) tips.innerHTML = tips.innerHTML.replace('pak een gele blok', 'pak een sneeuwvlok');
