@@ -35,7 +35,7 @@ ok(Math.abs(za.ander - zd.ik) < 30 && Math.abs(zd.ander - za.ik) < 30, 'op dezel
 // de verbinding van Viktor valt weg: hij komt vanzelf terug en rijdt gewoon verder mee
 const n = await d.evaluate(() => { const n = window.__ws.length; window.__ws.at(-1).close(); window.__ws.at(-1).onclose?.({}); return n; });
 ok(await wacht(d, (n) => window.__ws.length > n && window.__ws.at(-1).readyState === 1, n), 'verbinding weg: Viktor verbindt vanzelf opnieuw');
-const s0 = (await zie(a)).ander; ok(await wacht(a, (s0) => [...window.__game.remotes.values()][0]?.s > s0 + 40, s0, 30000), 'Andy ziet hem weer verder rijden');
+await wacht(a, () => window.__game.remotes.size); const s0 = (await zie(a)).ander; ok(await wacht(a, (s0) => [...window.__game.remotes.values()][0]?.s > s0 + 40, s0, 30000), 'Andy ziet hem weer verder rijden');
 // dood zonder dat iemand het zegt (tunnel, vliegtuigstand): er komt niets meer binnen
 const m = await d.evaluate(() => { const w = window.__ws.at(-1); w.onmessage = null; w.send = () => {}; return window.__ws.length; });
 await d.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); ok(await wacht(d, (m) => window.__ws.length > m && window.__ws.at(-1).readyState === 1, m, 12000), 'dode verbinding na terugkeer uit de achtergrond: binnen enkele tellen opnieuw');
