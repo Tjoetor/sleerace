@@ -33,11 +33,12 @@ export function createPreview(canvas) {
     const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()); box.getCenter(center); center.y += size.y * 0.04; R = size.length() * 1.3; cNow.copy(center); rNow = R;
     apply();
   }).catch(() => { /* geen model: dan geen voorbeeld */ });
+  const metVorm = () => foc === 'alles' || foc === 'vorm';   // bij de boots, de muts of de slee zelf zou een gekke slee alleen maar in de weg zitten
   function apply() {
     if (!kid) return;
     const g = G ? gear : NO_GEAR, santa = wearsSanta(g) && !!K && !!bare, lk = santa ? kerstLook(look) : look;
     const k = lookKey(lk); let m = cache.get(k); if (!m) { m = lookMaterial2(kidBase, lk, mask, REF); cache.set(k, m); } kid.material = m;
-    const vorm = gek(gear.vorm);
+    const vorm = metVorm() ? gek(gear.vorm) : null;
     for (const [o, b] of sled) { o.visible = !vorm && SLED_KEEP[g.slee].test(b.name); o.material = look.slee === DEFAULT.slee || !/wood/i.test(b.name) ? b : sledMaterial(b, look.slee, /dark/i.test(b.name)); }
     for (const p of parts) p.parent.remove(p); parts = [];
     kid.geometry = (wearsHelmet(g) || santa) && bare ? bare : B.geo.S;
@@ -57,7 +58,7 @@ export function createPreview(canvas) {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     if (canvas.width !== Math.round(w * r.getPixelRatio())) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     const dt = Math.min(0.05, (t - last) / 1000); if (!drag) ang += dt * 0.5; last = t; if (blij > 0) { blij = Math.max(0, blij - dt * 0.85); ang += dt * 13 * blij * blij; root.position.y = Math.abs(Math.sin(blij * 9)) * 0.22 * blij; } KERST_TIME.value = (KERST_TIME.value + dt * 0.5) % 1000;   // baard en muts bewegen zacht mee
-    const f = FOC[foc] || FOC.alles, e = 1 - Math.exp(-dt * 5);
+    const f = FOC[foc === 'alles' && gear.vorm && gear.vorm !== 'vorm0' ? 'vorm' : foc] || FOC.alles, e = 1 - Math.exp(-dt * 5);   // een gekke slee is groter dan een gewone
     cNow.x += (center.x + f[0] - cNow.x) * e; cNow.y += (center.y + f[1] - cNow.y) * e; cNow.z += (center.z + f[2] - cNow.z) * e; rNow += (R * f[3] - rNow) * e;
     const Rk = rNow * Math.max(1, 1.22 / cam.aspect);   // smal venster: verder weg, zodat de hele slee erop staat
     cam.position.set(cNow.x + Math.sin(ang) * Rk, cNow.y + Rk * 0.3, cNow.z + Math.cos(ang) * Rk); cam.lookAt(cNow); r.render(scene, cam);
@@ -69,7 +70,7 @@ export function createPreview(canvas) {
     ready,
     set(l) { look = l; apply(); },
     setGear(g) { gear = cleanGear(g); apply(); },
-    focus(what, turn) { foc = FOC[what] ? what : 'alles'; if (turn) ang = what === 'hoofd' || what === 'pak' ? Math.PI * 1.13 : what === 'boots' ? Math.PI * 1.02 : ang; },
+    focus(what, turn) { const v = metVorm(); foc = FOC[what] ? what : 'alles'; if (metVorm() !== v) apply(); if (turn) ang = what === 'hoofd' || what === 'pak' ? Math.PI * 1.13 : what === 'boots' ? Math.PI * 1.02 : ang; },
     juich() { blij = 1; },   // net gekocht: een rondje draaien en springen
     start() {
       mk();

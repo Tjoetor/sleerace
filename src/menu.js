@@ -8,6 +8,13 @@
 //   kies(modus, k) = de speler koos dit; vast() = true: vegen kan nu niet (een ander kiest de piste)
 import { t } from './i18n.js';
 const SLOT = '<svg viewBox="0 0 24 24" class="slot" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
+// een naam staat op één of twee regels, zo groot als past; drie regels zouden op de knoppen links en rechts vallen. -> [letterhoogte in em, html]
+export function titel(naam) {
+  const w = naam.replace(/([^\s-]{3,}-)(?=\S)/g, '$1 ').split(/\s+/).filter(Boolean), plak = (l) => l.join(' ').replace(/- /g, '-'), langst = (r) => Math.max(...r.map((x) => x.length)), maat = (r) => Math.min(6.4, 49.5 / langst(r));
+  let best = [plak(w)];
+  for (let i = 1; i < w.length; i++) { const r = [plak(w.slice(0, i)), plak(w.slice(i))]; if (best.length > 1 ? langst(r) < langst(best) : maat(r) > maat(best) * 1.15) best = r; }
+  return [maat(best).toFixed(2), best.join(' <br>')];
+}
 // beeld(id) -> { p: de piste waarvan het beeld is, sp: gespiegeld, nacht } (een virtuele piste heeft geen eigen beelden)
 export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wereld, beeld: van = (id) => ({ p: id }) }) {
   const el = $('startScr'), kop = $('mKop'), doos = $('beeld'), cv = $('c'), dock = $('mModi'), rij = $('mStrook');
@@ -33,8 +40,8 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
   function toonWereld() { if (nu === null) return; nu = null; zetX(cv, 0); const e = lagen[0]; e.style.transition = 'opacity .45s'; e.style.opacity = 0; lagen[1].style.opacity = 0; }
 
   function kopTeken(q, ri) {
-    const woord = Math.max(...q.naam.split(/[\s-]+/).map((w) => w.length)), regels = q.naam.length > 11 ? 2 : 1;
-    kop.innerHTML = `${q.doek ? `<span class="doek" style="--k:${q.kleur || '#2f8dff'}">${q.doek}</span>` : ''}<h1 style="--g:${Math.min(6.4, (regels > 1 ? 34 : 36) / (woord * 0.7)).toFixed(2)}em">${q.naam.replace('-', '-\u200b')}</h1>${q.rij ? `<div class="mRij">${q.rij}</div>` : ''}${q.zin ? `<p>${q.zin}</p>` : ''}`;
+    const [g, naam] = titel(q.naam);
+    kop.innerHTML = `${q.doek ? `<span class="doek" style="--k:${q.kleur || '#2f8dff'}">${q.doek}</span>` : ''}<h1 style="--g:${g}em">${naam}</h1>${q.rij ? `<div class="mRij">${q.rij}</div>` : ''}${q.zin ? `<p>${q.zin}</p>` : ''}`;
     kop.style.animation = 'none'; if (ri != null) { kop.getBoundingClientRect(); kop.style.setProperty('--van', ri * 3 + 'em'); kop.style.animation = ''; }
   }
   const knop = (e, q) => { e.classList.toggle('hide', !q); if (q) { e.innerHTML = q[0]; e.onclick = q[1]; e.setAttribute('aria-label', q[2] || ''); } };
