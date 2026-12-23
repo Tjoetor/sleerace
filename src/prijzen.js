@@ -15,7 +15,7 @@ export const PRIJZEN = [
   ['raket', 'Raket', 'Haal 150 km/u.'],
   ['vlieger', 'Vliegenier', 'Spring 90 meter ver.'],
   ['duwer', 'Bergbewaker', 'Duw 10 sleeën van de berg.', 'duw', 10],
-  ['werper', 'Scherpschutter', 'Raak 10 sleeën met een sneeuwbal.', 'raak', 10],
+  ['werper', 'Scherpschutter', 'Raak 10 sleeën met een bal.', 'raak', 10],
   ['vanger', 'Sleevanger', 'Pak 5 keer je weggeschoten slee terug.', 'gepakt', 5],
   ['lifter', 'Liftje', 'Lift 3 keer mee achterop een andere slee.', 'achterop', 3],
   ['durfal', 'Durfal', 'Neem 10 keer de shortcut.', 'short', 10],

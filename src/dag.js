@@ -80,7 +80,7 @@ export const POOL = [
   ['boost', 'Maak {0} voetslip-boosts', 10, 50, ['boost']],
   ['veer', 'Spring op {0} springveren', 6, 50, ['veer']],
   ['beuk', 'Beuk {0} dingen omver', 5, 50, ['beuk', 'dier']],
-  ['raak', 'Raak {0} sleeën met een sneeuwbal', 3, 60, ['raak']],
+  ['raak', 'Raak {0} sleeën met een bal', 3, 60, ['raak']],
   ['winst', 'Win {0} races', 2, 80, null, (c) => (c.place === 1 && c.of > 1 ? 1 : 0)],
   ['podium', 'Haal {0} keer het podium', 3, 60, null, (c) => (c.place <= 3 && c.of > 3 ? 1 : 0)],
   ['races', 'Rij {0} races uit', 5, 50, null, () => 1],

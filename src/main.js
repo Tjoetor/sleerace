@@ -1,6 +1,7 @@
 import { buildWorld, TRACKS, TRACK_IDS } from './track.js';
 import { zweeft } from './zweefbaan.js';
 import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, rank, useItem, packState, applyRemote, addBall, dropBall, stormAhead, scorePoint, popTaken, koningStart, ballonGot, ballonScore, ballonLose, kroonPak, kroonDrop, KEYS } from './sim.js';
+import { spullen } from './spullen.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
@@ -1343,8 +1344,9 @@ const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'tric
 const LAWTXT = ['LAWINE!', 'NOG EEN LAWINE!', 'DE GROOTSTE LAWINE!'];   // Lawinevlucht: drie golven
 const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
 const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
-let stormWas = false, incWas = false;
-function fire() { if (state === 'race' && player.item && player.mode === 'race') { if (!RUSTIG) hud.banner(ITEM_USE[player.item], 0.7, 'go'); snd.ev('use:' + player.item); useItem(R, player, T); coach.ev('use'); } }
+let stormWas = false, incWas = false, spulW = null, spulC = null;
+const spul = () => { if (spulW !== W) { spulW = W; spulC = spullen(W); } return spulC; };   // een wereld zonder sneeuw heeft haar eigen spullen (spullen.js); null = gewoon sneeuw
+function fire() { if (state === 'race' && player.item && player.mode === 'race') { if (!RUSTIG) hud.banner((spul() && spul().gebruikt[player.item]) || ITEM_USE[player.item], 0.7, 'go'); snd.ev('use:' + player.item); useItem(R, player, T); coach.ev('use'); } }
 $('item').addEventListener('pointerdown', (e) => { e.preventDefault(); fire(); });
 // Veeg omhoog of omlaag op het speelveld (input.js) = item gebruiken, zonder je duim naar het vakje te brengen. Alleen als je er een hebt:
 // anders blijft de duim een gewone voet. De stuurautomaat veegt niet.
@@ -1696,7 +1698,7 @@ function tick(dt) {
       else if (ev === 'early') hud.banner(t('TE VROEG!'), 0.9, 'crash');
       else if (ev === 'pad' || (ev === 'trickland' && !W.free)) { if (ev === 'trickland') nTricks++; hud.banner(t('BOOST!'), 0.7, 'go'); }
       else if (ev === 'gate') hud.banner(t('POORTJE!'), 0.5, 'go');
-      else if (ev === 'snow') hud.banner(t('DIEPE SNEEUW!'), 1.0, 'crash');
+      else if (ev === 'snow') hud.banner(spul() ? spul().losTekst : t('DIEPE SNEEUW!'), 1.0, 'crash');
       else if (ev === 'hoopOk') hud.banner(t('ERDOOR!'), 0.6, 'go');
       else if (ev === 'draft') hud.banner(t('SLIPSTREAM!'), 0.8, 'go');
       else if (ev === 'trick') hud.banner(t('TRICK!'), 0.7, 'go');
@@ -1714,7 +1716,7 @@ function tick(dt) {
       else if (ev === 'ravine') hud.banner(t(zweeft(W) ? 'DE RUIMTE IN!' : 'IN HET RAVIJN!'), 1.6, 'crash');
       else if (ev === 'cave') hud.banner(t('DE GROT IN!'), 1.1, 'go');
       else if (ev === 'caveOut') hud.banner(t('BUITEN!'), 1.0, 'go');
-      else if (ev === 'item') hud.banner(ITEM_GOT[player.item], 0.8, 'go');
+      else if (ev === 'item') hud.banner((spul() && spul().kreeg[player.item]) || ITEM_GOT[player.item], 0.8, 'go');
       else if (ev === 'block') hud.banner(t('GEBLOKT!'), 1.0, 'go');
       else if (ev === 'geblokt') hud.banner(t('AFGEKETST!'), 0.9, 'crash');
       // K.O. (22 dec): iemand van de berg geduwd. Een halve tel vertraagd beeld, en wraak of drie op rij krijgen hun eigen tekst
@@ -1827,9 +1829,9 @@ function tick(dt) {
   }
   R.out.length = 0;
   // Sneeuwstorm en een lawine die naar je toe rolt kunnen ook van een ander toestel komen, buiten de simulatiestap om: daarom op de toestand letten, niet op een event.
-  const stormOn = player.storm > 0, ZAND = !!(W.wereld && W.wereld.warm), inc = R.balls.some((b) => b.kind === 2 && b.tg === player.id);
-  if (state === 'race' && stormOn && !stormWas) { hud.banner(t(W.wereld && W.wereld.storm === 'blad' ? 'BLADERSTORM!' : W.wereld && W.wereld.storm === 'ster' ? 'STERRENSTORM!' : ZAND ? 'ZANDSTORM!' : W.mood === 'kermis' ? 'CONFETTI!' : 'SNEEUWSTORM!'), 1.2, 'crash'); snd.ev('storm'); }
-  if (state === 'race' && inc && !incWas) { hud.banner(t('LAWINE KOMT!'), 1.6, 'crash'); snd.ev('incoming'); }
+  const stormOn = player.storm > 0, inc = R.balls.some((b) => b.kind === 2 && b.tg === player.id);
+  if (state === 'race' && stormOn && !stormWas) { hud.banner(spul() ? spul().kreeg.storm : t('SNEEUWSTORM!'), 1.2, 'crash'); snd.ev('storm'); }
+  if (state === 'race' && inc && !incWas) { groot(spul() ? spul().komt : t('LAWINE KOMT!'), 1.6, 'crash'); snd.ev('incoming'); }
   stormWas = stormOn; incWas = inc;
 }
 

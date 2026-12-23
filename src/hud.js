@@ -2,6 +2,7 @@ import { DS, progress } from './track.js';
 import { feestWoord, koningZone, koningT, ringDs, KONING, kroonX, BOWL } from './feest.js';
 import { STAGE, SLIP } from './tune.js';
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
+import { spullen } from './spullen.js';
 const $ = (id) => document.getElementById(id);
 const CSSCOL = ['var(--blue)', 'var(--red)', 'var(--black)'];
 const NAME = [t('BLAUW'), t('ROOD'), t('ZWART')];
@@ -32,6 +33,8 @@ function begin(W) {
 }
 export function createHud(W, R) {
   begin(W); pill0 = pill0 || $('piste').parentElement;
+  const spul = spullen(W);   // een wereld zonder sneeuw heeft haar eigen spullen (spullen.js)
+  { const q = spul && spul.doek, s = $('storm'); s.className = 'storm hide' + (!q ? '' : ' ' + (typeof q === 'string' ? q : q.waai ? 'waai' : 'val')); s.style.backgroundImage = q && q.beeld ? q.beeld : ''; }
   // ---- kaartje van de afdaling: de echte vorm van de baan van boven, gedraaid zodat de start boven staat en de finish onder.
   // De baan is lang en smal; zijwaarts tekenen we ze 2,4 keer breder, anders is het een rechte streep (schematisch, zoals een circuitkaartje).
   const NS = 'http://www.w3.org/2000/svg', mk = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
@@ -267,11 +270,11 @@ export function createHud(W, R) {
       const itemKey = r.item ? r.item + r.itemN : '';
       if (STAGE >= 4 && last.item !== itemKey) {
         last.item = itemKey; el.item.classList.toggle('empty', !r.item);
-        el.item.firstElementChild.innerHTML = r.item ? ICON[r.item] : '';
-        el.itemLbl.textContent = r.item ? ITEMNAAM[r.item] + (r.item === 'bal3' ? ' x' + r.itemN : '') : '';
+        el.item.firstElementChild.innerHTML = r.item ? (spul && spul.icoon[r.item]) || ICON[r.item] : '';
+        el.itemLbl.textContent = r.item ? ((spul && spul.naam[r.item]) || ITEMNAAM[r.item]) + (r.item === 'bal3' ? ' x' + r.itemN : '') : '';
       }
       // sneeuwstorm: sneeuw over het scherm, het midden blijft half zichtbaar; de laatste halve seconde trekt hij weg
-      { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); const st = W.wereld && (W.wereld.storm || (W.wereld.warm && 'zand')); s.classList.toggle('zand', st === 'zand'); s.classList.toggle('blad', st === 'blad'); s.classList.toggle('confetti', W.mood === 'kermis'); } } }
+      { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); } } }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) el.banner.classList.remove('show'); }
       if (splitT > 0) { splitT -= dt; if (splitT <= 0 && spk) spk.classList.remove('on'); }
     },

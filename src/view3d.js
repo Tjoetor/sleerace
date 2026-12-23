@@ -23,6 +23,8 @@ import { baasBeeld } from './baas3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
+import { thema, set as spulSet } from './spullen.js';
+import { spullen3d, blokGrond, blokTeken, blokGloed } from './spullen3d.js';
 import { goudLicht, goudBoom, goudVer, muntBeeld, PAAL, POORT } from './goud3d.js';
 import { expBeeld, dingBeeld } from './exp3d.js';
 import { grijperBeeld } from './grijper3d.js';
@@ -2370,24 +2372,27 @@ export function* bouwView(canvas, W, bezig = {}) {
     const hub = new THREE.CylinderGeometry(0.25, 0.25, Tk * 1.15, 6); hub.rotateX(Math.PI / 2); parts2.push(hub);
     return mergeGeometries(parts2);
   }
-  const glowTex = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(150,225,255,0.85)'); gr.addColorStop(0.35, 'rgba(110,200,255,0.3)'); gr.addColorStop(1, 'rgba(110,200,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+  const THEMA = thema(W), GLOED = THEMA ? blokGloed(THEMA) : 'rgba(130,212,255,';   // een wereld zonder sneeuw: eigen blokken en eigen dingen om te gooien (spullen.js)
+  const glowTex = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, GLOED + '0.85)'); gr.addColorStop(0.35, GLOED + '0.3)'); gr.addColorStop(1, GLOED + '0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
   const glowMat = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  // itemblok (16 dec, naar still 2): een blok blauw ijs met een gouden rand en op elke kant een sneeuwvlok; het gloeit van binnenuit
+  // itemblok (16 dec, naar still 2): een blok blauw ijs met een gouden rand en op elke kant een sneeuwvlok; het gloeit van binnenuit.
+  // De gouden rand is overal dezelfde (zo herken je het blok); in een wereld zonder sneeuw zijn het spul en het teken van die wereld.
   function blokStof(nep) {
     const iceTex = canvasTex(256, 256, (g, w, h) => {
       if (W.mood === 'kerst') {   // Kerstnacht: een pakje met een gouden lint
         g.fillStyle = '#d3202f'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.85)'; for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) { g.beginPath(); g.arc(x * 48 + (y % 2) * 24, y * 48 + 8, 7, 0, 6.3); g.fill(); }
         g.fillStyle = '#ffd23a'; g.fillRect(w / 2 - 26, 0, 52, h); g.fillRect(0, h / 2 - 26, w, 52); g.fillStyle = '#fff0a8'; g.fillRect(w / 2 - 18, 0, 8, h); g.fillRect(0, h / 2 - 18, w, 8); return;
       }
+      if (THEMA) blokGrond(g, w, h, THEMA); else {
       const bg = g.createLinearGradient(0, h, w, 0); bg.addColorStop(0, '#1746c4'); bg.addColorStop(0.55, '#2b8cf2'); bg.addColorStop(1, '#63d2ff'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
       const mid = g.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, 150); mid.addColorStop(0, 'rgba(170,235,255,0.75)'); mid.addColorStop(1, 'rgba(170,235,255,0)'); g.fillStyle = mid; g.fillRect(0, 0, w, h);
       let sd = 41; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
-      for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(240,252,255,${0.2 + rnd() * 0.6})`; g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6); }
+      for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(240,252,255,${0.2 + rnd() * 0.6})`; g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6); } }
       g.save(); g.translate(w / 2, h / 2); g.strokeStyle = '#ffffff'; g.lineCap = 'round'; g.shadowColor = 'rgba(255,255,255,0.9)'; g.shadowBlur = 10;
       if (nep) {   // nepblok: in plaats van de sneeuwvlok een grijns met de tong eruit
         g.lineWidth = 12; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(k * 62, -52); g.lineTo(k * 26, -34); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(k * 38, -12, 13, 0, 6.3); g.fill(); }
         g.beginPath(); g.arc(0, 6, 58, 0.25, Math.PI - 0.25); g.closePath(); g.stroke(); g.fillStyle = '#ff5a7a'; g.beginPath(); g.ellipse(14, 60, 20, 26, 0, 0, 6.3); g.fill(); g.lineWidth = 6; g.stroke();
-      } else for (let a = 0; a < 6; a++) {
+      } else if (THEMA) { g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 9; g.shadowOffsetY = 3; blokTeken(g, THEMA); } else for (let a = 0; a < 6; a++) {
         g.save(); g.rotate(a * Math.PI / 3); g.lineWidth = 11; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -80); g.stroke();
         g.lineWidth = 8; for (const [r, l] of [[-36, 22], [-58, 16]]) { g.beginPath(); g.moveTo(0, r); g.lineTo(-l, r - l); g.moveTo(0, r); g.lineTo(l, r - l); g.stroke(); }
         g.restore();
@@ -2456,8 +2461,9 @@ export function* bouwView(canvas, W, bezig = {}) {
     });
     a.aPos.needsUpdate = true; a.aK.needsUpdate = true; starMesh.instanceMatrix.needsUpdate = true; starGlow.material.uniforms.uT.value = spin;
   }
-  const ballMat = lam(0xf4f8ff), ballPool = [];
-  for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 2), ballMat); m.visible = false; m.castShadow = true; scene.add(m); ballPool.push(m); }
+  const SPUL = spulSet(W), V3 = SPUL && spullen3d(THREE), DRAAIT = !SPUL || V3.draait(SPUL.bal), ballGeo = SPUL ? V3.bal(SPUL.bal) : new THREE.IcosahedronGeometry(0.46, 2);
+  const ballMat = SPUL ? new THREE.MeshLambertMaterial({ vertexColors: true }) : lam(0xf4f8ff), ballPool = [];
+  for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(ballGeo, ballMat); m.rotation.order = 'YXZ'; m.visible = false; m.castShadow = true; scene.add(m); ballPool.push(m); }
 
   yield;
   // ---------- lucht om je heen (sfeer, dec 2026) ----------
@@ -2492,7 +2498,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (let i = 0; i < N * 3; i++) pos[i] = rr() * B;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uB: { value: B }, uSun: { value: sunDir }, uNight: { value: WARM && !W.goud ? 0 : W.mood === 'mijn' || W.goud ? 3 : W.night ? 1 : W.mood === 'japan' ? 2 : W.mood === 'vulkaan' ? 3 : 0 }, uPx: { value: 1 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uT: { value: 0 }, uB: { value: B }, uSun: { value: sunDir }, uNight: { value: WARM && !W.goud ? 0 : W.mood === 'mijn' || W.goud ? 3 : W.night && !THEMA ? 1 : W.mood === 'japan' ? 2 : W.mood === 'vulkaan' ? 3 : 0 }, uPx: { value: 1 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `uniform float uT, uB, uNight, uPx, uK; uniform vec3 uSun; varying float vA; varying vec3 vC;
         void main(){ vec3 s = position / uB, drift = uNight > 2.5 ? vec3(sin(uT * 0.9 + s.x * 13.0) * 0.3, 0.9 + s.y * 0.7, 0.2) : uNight > 1.5 ? vec3(0.7 + sin(uT * 0.8 + s.z * 9.0) * 0.6, -0.55 - s.y * 0.3, 0.3 + cos(uT * 0.6 + s.x * 7.0) * 0.4) : uNight > 0.5 ? vec3(sin(uT * 0.7 + s.x * 9.0) * 0.4, -1.3 - s.y * 0.6, 0.3) : vec3(0.35 + sin(uT * 0.3 + s.z * 7.0) * 0.25, -0.12 + sin(uT * 0.5 + s.x * 11.0) * 0.12, 0.2);
           vec3 w = mod(position + drift * uT - cameraPosition + uB * 0.5, uB) + cameraPosition - uB * 0.5;
@@ -2697,6 +2703,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     ballPool.forEach((m, i) => {
       const b = snowballs[i]; m.visible = !!b; if (!b) return;
       W.paths[b.path].at(b.s, F); m.position.set(F.x + Math.cos(F.th) * b.d, F.y + bankY(F, b.d) + 0.95, F.z + Math.sin(F.th) * b.d);
+      if (SPUL && DRAAIT) m.rotation.set(-spin * 7 - i, -F.th - Math.PI / 2, 0); else m.rotation.set(0, -F.th, 0);
     });
     let live = 0;
     for (let i = 0; i < NP; i++) {

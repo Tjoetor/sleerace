@@ -5,6 +5,8 @@
 import { bankY, mogulH, MOG } from './track.js';
 import { spookGeo, spookMat } from './toverdecor.js';
 import { LAW } from './lawine.js';
+import { set as spulSet } from './spullen.js';
+import { spullen3d } from './spullen3d.js';
 
 // Boostvlam: twee straalmotoren achter de slee, één boven elke glijder. Van achter gezien (zo kijkt de camera) zie je per motor een blauwe ring
 // met een geelwitte kern en een oranje mantel; de staarten wijzen schuin omhoog en naar buiten en flakkeren, met vonken die wegspatten.
@@ -402,16 +404,19 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   let avT = 0;
 
   // ---- items: ijsplek (platte lichtblauwe schijf met een witte rand), lawine-item (grote rollende sneeuwbal met brokken), ster (gouden gloed om de slee)
-  const icePool = [], lawPool = [], starPool = [];
+  // In een wereld zonder sneeuw is dat modder, knikkers, een hooibaal, ... (spullen3d.js)
+  const icePool = [], lawPool = [], starPool = [], SP = spulSet(W), V3 = SP && spullen3d(THREE), plasG = SP && V3.plas(SP.plas), rolG = SP && V3.rol(SP.rol), eigenM = SP && new THREE.MeshLambertMaterial({ vertexColors: true }), rolM = SP && near(new THREE.MeshLambertMaterial({ vertexColors: true }));
   for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
+    if (SP) { const m = new THREE.Mesh(plasG, eigenM); m.userData.prop = true; m.receiveShadow = true; g.add(m); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g); continue; }
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.05, 22), new THREE.MeshBasicMaterial({ color: 0xffffff })), ice = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 0.08, 22), new THREE.MeshBasicMaterial({ color: 0x7fd4ff }));
     rim.userData.prop = ice.userData.prop = true; g.add(rim, ice); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g);
   }
   for (let i = 0; i < 3; i++) {
+    if (SP) { const g = new THREE.Group(), m = new THREE.Mesh(rolG, rolM); m.userData.prop = true; m.castShadow = true; g.add(m); g.visible = false; g.userData.prop = true; g.rotation.order = 'YXZ'; scene.add(g); lawPool.push(g); continue; }
     const g = new THREE.Group(), core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 1), near(mat(0xf4f8ff))); core.userData.prop = true; core.castShadow = true; g.add(core);
     for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 + (k % 3) * 0.2, 0), near(mat(k % 2 ? 0xffffff : 0xdfe9f4))); const a = k * 0.9; l.position.set(Math.cos(a) * 1.7, Math.sin(a * 1.7) * 1.2, Math.sin(a) * 1.7); l.userData.prop = true; g.add(l); }
-    g.visible = false; g.userData.prop = true; scene.add(g); lawPool.push(g);
+    g.visible = false; g.userData.prop = true; g.rotation.order = 'YXZ'; scene.add(g); lawPool.push(g);
   }
   {
     const shape = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + Math.PI / 2, rr = k % 2 ? 0.13 : 0.3; shape[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
@@ -444,7 +449,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
         g.userData.tw.rotation.y = avT * 3; g.userData.tw.scale.setScalar(0.8 + Math.abs(Math.sin(avT * 4 + ni)) * 0.7);
       } else if (b.kind === 2 && nl < lawPool.length) {
         const up = b.hang ? Math.min(1, b.hang / 0.5) : 0;   // boven haar doel springt ze op, zodat wie voorop rijdt ze ziet komen
-        const g = lawPool[nl++], p = at(W.paths[b.path], b.s + up * 3, b.d, 1.9 + up * 4.2); g.position.set(p[0], p[1] + Math.abs(Math.sin(avT * 9)) * 0.5 * (1 - up), p[2]); g.rotation.y = -F.th; g.rotation.z = -avT * 14; g.visible = true;
+        const g = lawPool[nl++], p = at(W.paths[b.path], b.s + up * 3, b.d, 1.9 + up * 4.2); g.position.set(p[0], p[1] + Math.abs(Math.sin(avT * 9)) * 0.5 * (1 - up), p[2]); g.rotation.y = -F.th; g.rotation.x = -avT * 9; g.visible = true;   // rolt naar voren, naar haar doel toe
       }
     }
     for (const r of R.racers) if (r.star > 0 && r.mode !== 'done' && ns < starPool.length) {

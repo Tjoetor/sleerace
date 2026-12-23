@@ -23,7 +23,7 @@ export const REGELS = [
   { id: 'reus', naam: 'REUZENDAG!', zin: 'iedereen is reusachtig', w: { schaal: 1.7 }, mul: { pushPower: 1.4 } },
   { id: 'platen', naam: 'PLATENDAG!', zin: 'dubbel zoveel boostplaten', baan: erbij((g) => (g.pads ? null : { ...g, pads: [[Math.round(g.len * 0.35), -3], [Math.round(g.len * 0.75), 3]] })), mul: { padBoost: 1.5 } },
   { id: 'nacht', naam: 'LICHT UIT!', zin: 'alleen je koplamp brandt', w: { night: true, licht: 'nacht' }, niet: ['nacht', 'noord', 'kerst', 'spook', 'stier', 'maan', 'blazer', 'stad', 'mijn', 'saturn', 'station', 'regen', 'ontvoer', 'gat', 'regenb', 'flipper', 'botten', 'wormgat'] },
-  { id: 'bal', naam: 'SNEEUWBALLENDAG!', zin: 'in elk blok zitten sneeuwballen', w: { alleen: ['bal3', 'bal3', 'bal'] } },
+  { id: 'bal', naam: 'BALLENDAG!', zin: 'in elk blok zitten ballen om te gooien', w: { alleen: ['bal3', 'bal3', 'bal'] } },
   { id: 'mini', naam: 'KLEINTJESDAG!', zin: 'iedereen is piepklein', w: { schaal: 0.55 } },
   { id: 'ram', naam: 'RAMDAG!', zin: 'duwen doet dubbel zo hard', mul: { pushPower: 1.8, pushTime: 1.4 } },
   { id: 'glad', naam: 'SPEKGLAD!', zin: 'de hele berg is van ijs', mul: { steerResp: 0.5, drift: 1.12, slideCharge: 1.5 }, niet: ['noord', 'duwgraat', 'muur', 'bob', 'schots', 'viking', 'wolken', 'gat', 'regenb'] },

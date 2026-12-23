@@ -1,6 +1,8 @@
 // Het beeld van alles wat je op de piste tegenkomt (22 dec; gedrag en botsen: dieren.js). Elke soort is één samengevoegd model met vertexkleuren en wordt
 // als één geïnstantieerde mesh getekend: een kudde van zeven schapen kost dus één tekenopdracht. Een model kijkt naar +x (de kant waar het naartoe loopt),
 // de onderkant staat op y = 0, maten in meter.
+import { set as spulSet } from './spullen.js';
+import { kleurMuur } from './spulkleur.js';
 import { SOORTEN } from './dieren.js';
 import { SOORTEN8 } from './soorten8.js';
 import { stap4, VERSIES, PER_RIJ } from './dieren4.js';
@@ -120,12 +122,14 @@ const KLEUREN = { botsauto: 4, ...VERSIES, ...VERSIES5, ...VERSIES6, ...VERSIES7
 const VLIEGT = new Set(['vleer', 'ptero', 'papegaai']);
 const WIEBEL = new Set(['pinguin', 'zeehond']);   // staat nooit helemaal stil
 export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
+  const SPUL = spulSet(W);
   const per = {}, M = modellen(THREE);
   for (const o of W.obstacles) if (o.dier) (per[o.dier.soort] = per[o.dier.soort] || []).push(o);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), NUL = new THREE.Matrix4().makeScale(0, 0, 0), KL = new THREE.Color(), sets = [], ruimte = W.mood === 'ruimte' || W.mood === 'wormgat', acht = Object.keys(per).some((k) => SOORTEN8[k]), extra = { ...erbij5(THREE, M), ...(ruimte ? erbij6(THREE, M) : {}), ...(W.exp ? erbij7(THREE, M) : {}), ...(acht ? erbij8(THREE, M) : {}) }, eigen = { ...MAT5(THREE), ...(ruimte ? MAT6(THREE) : {}), ...(acht ? MAT8(THREE, W, per) : {}) };
   const erbij = (geo, m2, l, soort, schaduw = true, fase = null) => { const m = new THREE.InstancedMesh(geo, m2, l.length); m.castShadow = schaduw; m.receiveShadow = !schaduw; m.frustumCulled = false; m.userData.prop = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < l.length; i++) m.setMatrixAt(i, NUL); scene.add(m); sets.push({ m, l, soort, fase, kijk: l.map(() => 0) }); return m; };
   for (const soort in per) {
-    if (!M[soort]) continue; const l = per[soort], n = WISSEL[soort] ? 0 : Math.min(l.length, KLEUREN[soort] || 1);
+    if (!M[soort]) continue; if (soort === 'muur' && SPUL) { const g = M.muur(); kleurMuur(THREE, g, SPUL.muur); erbij(g, mat, per[soort], soort); continue; }   // geen ijs in een wereld zonder sneeuw: hooi, baksteen, bamboe, ...
+    const l = per[soort], n = WISSEL[soort] ? 0 : Math.min(l.length, KLEUREN[soort] || 1);
     if (WISSEL[soort]) for (let v = 0; v < KLEUREN[soort]; v++) erbij(M[soort](v), mat, l, soort, true, v);   // alle versies liggen klaar; er is er altijd één te zien
     for (let v = 0; v < n; v++) erbij(M[soort](v), eigen[soort] || mat, l.filter((o, i) => (PER_RIJ.has(soort) ? o.dier.i : i) % n === v), soort);   // botsauto's in vier kleuren, de locomotief voorop
     for (const [naam, geo, m2, schaduw] of extra[soort] || []) { const im = erbij(geo(), m2 ? m2() : mat, l, naam, !m2); if (m2 && naam !== 'krater') im.renderOrder = 1; if (naam === 'mik') for (let i = 0; i < l.length; i++) im.setColorAt(i, KL.setHex(0xffffff)); }   // dieren5.js
