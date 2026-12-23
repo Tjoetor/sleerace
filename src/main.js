@@ -1709,7 +1709,7 @@ function tick(dt) {
       else if (ev === 'drukgolf') hud.achterRoep(t(W.jager ? 'SPRINT!' : 'DRUKGOLF!'), 1.3, false);
       else if (ev === 'avEnd') { const n = W.jager ? 0 : bedolven(R, player); hud.banner(t('ONTSNAPT!'), 1.2, 'go', n ? t(n > 1 ? '{0} sleeën bedolven' : '1 slee bedolven', n) : t('op {0} meter', Math.max(1, Math.round(player.avMin || 1)))); }
       else if (ev === 'uitgespuwd') hud.banner(t('UITGESPUWD!'), 1.1, 'go');
-      else if (ev === 'buried') { hud.banner(t(W.jager ? JAGERS[W.jager][2] : 'JE ROLT MEE!'), 1.3, 'crash'); view.kick && view.kick(); }
+      else if (ev === 'buried') { hud.banner(t(W.jager && player.crashCause !== 'rol' ? JAGERS[W.jager][2] : 'JE ROLT MEE!'), 1.3, 'crash'); view.kick && view.kick(); }
       else if (ev === 'rock') hud.banner(t('SNEEUWBROK!'), 0.9, 'crash');
       else if (ev === 'ravine') hud.banner(t(zweeft(W) ? 'DE RUIMTE IN!' : 'IN HET RAVIJN!'), 1.6, 'crash');
       else if (ev === 'cave') hud.banner(t('DE GROT IN!'), 1.1, 'go');

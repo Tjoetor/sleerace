@@ -237,7 +237,7 @@ if (!['maan', 'snoep', 'station'].includes(W.id)) {   // op vaste meters gemeten
   // lawine: rolt naar de koploper en bedelft hem; een schild houdt ze tegen
   { const R = mk([1880, 1960, 1900]), [p, kop] = R.racers; use(R, p, 'lawine'); const b = R.balls.find((q) => q.kind === 2); let t = 0;
     const ev = run(R, 8, (Rr) => { t += 1 / 120; return kop.mode === 'crash'; }).get(kop);
-    if (!(b && b.tg === kop.id && kop.mode === 'crash' && kop.crashCause === 'lawine' && !R.balls.some((q) => q.kind === 2))) bad.push(`lawine: doel ${b && b.tg}, ${kop.mode} ${kop.crashCause}, ${ev.join(',')}`);
+    if (!(b && b.tg === kop.id && kop.mode === 'crash' && kop.crashCause === 'rol' && !R.balls.some((q) => q.kind === 2))) bad.push(`lawine: doel ${b && b.tg}, ${kop.mode} ${kop.crashCause}, ${ev.join(',')}`);
     const R2 = mk([1880, 1960, 1900]), [p2, kop2] = R2.racers; kop2.shield = true; use(R2, p2, 'lawine'); const ev2 = run(R2, 8, () => !R2.balls.some((q) => q.kind === 2)).get(kop2);
     if (!(ev2.includes('block') && kop2.mode === 'race')) bad.push(`lawine op een schild: ${ev2.join(',')} ${kop2.mode}`);
     out.push(`lawine: bedelft de koploper (80 m verder) na ${t.toFixed(1)} s, een schild houdt ze tegen`); }

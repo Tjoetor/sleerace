@@ -7,7 +7,7 @@ import { laatstInit, laatstStap, laatstTempo } from './laatst.js';
 import { zweefIn, zweefHoogte, ZWEEF, ufoKleur, ufoRit, ufoLos, zuigOp, ZUIG_DRUK, raakRuimte } from './ruimte.js';
 import { raakAcht, RAAK8, portaalStap } from './kick8.js';
 import { zwaarte, duikIn } from './vlucht.js';
-import { lawStart, lawStap, isSneeuw, sleur } from './lawine.js';
+import { lawStart, lawStap, meerollen, sleur } from './lawine.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
 import { baasInit, baasStap, baasItem } from './baas.js';
@@ -61,7 +61,7 @@ function startCrash(r, cause, dir) {
   r.shove = 0; r.spin = 0; r.trick = false; r.trickArm = false; r.draft = 0; r.sw = null;
   r.jumpS = null; r.tk = null; r.grab = false; if (r.combo) r.combo = 0;   // free ride: een crash kost de combo, niet je trickpunten
   if (cause === 'afgrond' || cause === 'ravijn') { r.item = null; r.itemN = 0; r.itemT = 0; }   // van de piste gevallen: je item is weg (Andy, 17 dec)
-  if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else if (cause === 'ravijn') { r.falls++; r.ev.push('ravine'); } else if (cause === 'lawine') r.ev.push('buried'); else r.ev.push('crash');
+  if (cause === 'afgrond') { r.falls++; r.ev.push('fall'); } else if (cause === 'ravijn') { r.falls++; r.ev.push('ravine'); } else if (cause === 'lawine' || cause === 'rol') r.ev.push('buried'); else r.ev.push('crash');
 }
 
 // langste sprong (eindscherm): gemeten langs de piste, van de schans of de rand tot de landing
@@ -129,7 +129,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       r.lost = null; r.mode = 'race'; r.inv = T.invTime * 0.6; r.vd = 0; r.crashShort = false; r.ev.push('gepakt');
     } else if (lo.t >= T.crashTime + T.buikExtra) { r.lost = null; r.vd = 0; r.crashT = 99; }   // gemist: de gewone afloop hieronder (slee teruggebracht, in de shortcut opnieuw kiezen)
     }
-  } else if (r.mode === 'crash' && r.crashCause === 'lawine' && isSneeuw(W)) {
+  } else if (r.mode === 'crash' && meerollen(r, W)) {
     r.crashT += dt; r.time += dt;
     if (sleur(r, dt, F, adv)) {
       for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 - 12 && r.s < g.s1 + 3) r.s = g.s1 + 4;
@@ -1126,7 +1126,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     const blocked = hit && (hit.shield || miss);
     if (hit) R.out.push(['h', b, blocked ? 1 : 0]);
     if (blocked) { if (!miss) { hit.shield = false; hit.ev.push('block'); } if (b.owner === pl.id) pl.ev.push('geblokt'); }
-    else if (hit && b.kind === 2) { startCrash(hit, 'lawine', 0); if (b.owner === pl.id) pl.ev.push('raak'); }
+    else if (hit && b.kind === 2) { startCrash(hit, 'rol', 0); if (b.owner === pl.id) pl.ev.push('raak'); }
     else if (hit && b.kind === 1) { hit.ice = T.iceTime; hit.v *= 0.85; hit.boost = 0; hit.ev.push('slip'); if (b.owner === pl.id) pl.ev.push('raak'); }
     else if (hit) { hit.wob = T.wobbleTime; hit.v *= 0.75; hit.boost = 0; hit.ev.push('hit'); if (b.owner === pl.id) pl.ev.push('raak'); }
     if (hit && !blocked && W.spel === 'koning') kickOut(hit);

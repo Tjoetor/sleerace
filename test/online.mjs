@@ -156,7 +156,7 @@ await A.evaluate(() => { window.__game.player.storm = 0; });
 // 9. Lawine: Bas gooit ze, ze zoekt de koploper (Anna). Anna krijgt de waarschuwing en wordt bedolven op haar eigen toestel; Bas krijgt RAAK!
 await put(A, { s: 1895, d: 0 }); await put(B, { s: 1870, d: 3 }); await A.waitForTimeout(350);
 await B.evaluate(() => { const g = window.__game; g.player.item = 'lawine'; g.fire(); });
-const warned = await waitFor(A, () => window.__ban.includes('LAWINE KOMT!'), 4000), buried = await waitFor(A, () => window.__game.player.mode === 'crash' && window.__game.player.crashCause === 'lawine', 8000), lawOk = await waitFor(B, () => window.__ban.includes('RAAK!'), 5000);
+const warned = await waitFor(A, () => window.__ban.includes('LAWINE KOMT!'), 4000), buried = await waitFor(A, () => window.__game.player.mode === 'crash' && window.__game.player.crashCause === 'rol', 8000), lawOk = await waitFor(B, () => window.__ban.includes('RAAK!'), 5000);
 ok(warned && buried && lawOk, `lawine van Bas: Anna krijgt LAWINE KOMT! (${warned}), wordt bedolven op haar toestel (${buried}), Bas krijgt RAAK! (${lawOk})`);
 // De starter valt weg: zijn computer-sleeën verdwijnen bij Bas, en Bas rijdt gewoon verder.
 const sBefore = await B.evaluate(() => { const p = window.__game.player; if (p.mode !== 'race') { p.mode = 'race'; } return p.s; });

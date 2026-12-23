@@ -17,7 +17,7 @@ import { kickBeeld, huidVan } from './kick3d.js';
 import { ruimteBeeld } from './ruimte3d.js';
 import { portaalBeeld, knipBaan } from './portaal3d.js';
 import { jagerBeeld } from './jagers3d.js';
-import { lawineBeeld, rolt, ROLHOOG, rolhoek, hopje } from './lawine3d.js';
+import { lawineBeeld, rolBeeld, rolt, ROLHOOG, rolhoek, hopje } from './lawine3d.js'; import { meerollen } from './lawine.js';
 import { LIAAN, liaanOp } from './stunts.js';
 import { baasBeeld } from './baas3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
@@ -1219,7 +1219,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     };
     return new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xe8e4ff });
   })() : null;
-  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY }), poortTik = portaalBeeld({ THREE, W, scene, F, bankY }), jagerTik = jagerBeeld({ THREE, W, scene, F, bankY, surface, glow: (...a) => glow(...a) }), lawTik = lawineBeeld({ THREE, W, scene, F, bankY, surface });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
+  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY }), poortTik = portaalBeeld({ THREE, W, scene, F, bankY }), jagerTik = jagerBeeld({ THREE, W, scene, F, bankY, surface, glow: (...a) => glow(...a) }), lawTik = lawineBeeld({ THREE, W, scene, F, bankY, surface }),
+    rolTik = rolBeeld({ THREE, W, scene, F, bankY, los: W.goud ? [0xfff1c4, 0xffb52e] : W.wereld && W.wereld.los || W.mood === 'maan' || W.mood === 'snoep' ? [LOS[0].getHex(), LOS[1].getHex()] : [0xffffff, W.night ? 0x3a4a78 : 0x6f8db8] });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
   for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan' && z.soort !== 'ufo')) {   // een reuzenrad heeft geen rail (stunts3d.js)
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -2111,7 +2112,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       f.position.set(0, 0.06, 0); f.rotation.set(r.braking ? 0.09 : 0, 0, 0); o.sled.rotation.y = 0;
     }
     const pbc = pbStep(r, o, dt, near, pbMe);   // de pistebeheerder na een val: neemt de slee over zolang hij hem naar boven trekt
-    o.root.visible = o.baas || !(r.inv > 0 && !(r.star > 0) && !(r.vuur > 0) && !(r.crashCause === 'lawine' && !W.jager) && Math.floor(r.inv * 12) % 2 === 0);   // knipperen na een crash, niet met een ster
+    o.root.visible = o.baas || !(r.inv > 0 && !(r.star > 0) && !(r.vuur > 0) && !meerollen(r, W) && Math.floor(r.inv * 12) % 2 === 0);   // knipperen na een crash, niet met een ster
     if (o.isPlayer || (r.remote && !r.bot)) trailStep(o, r, x, y, z, fwx, fwz);
     if (pbc && pbc.b > 0) {   // de camera schuift tijdens de val al naar de plek waar je weer verder rijdt: geen knip in het beeld
       const b = pbc.b, E = pbc.E; let dth = E.th - F.th; dth -= Math.round(dth / (Math.PI * 2)) * Math.PI * 2;
@@ -2597,7 +2598,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   function render(R, dt, stil) {
     { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken
-    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (poortTik) poortTik(R, W.t || 0, dt, camera); if (lawTik) lawTik(R, W.t || 0, dt); if (jagerTik) jagerTik(R, W.t || 0, dt);
+    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (poortTik) poortTik(R, W.t || 0, dt, camera); if (lawTik) lawTik(R, W.t || 0, dt); rolTik(R); if (jagerTik) jagerTik(R, W.t || 0, dt);
     if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');

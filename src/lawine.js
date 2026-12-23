@@ -13,6 +13,8 @@ export const LAW = {
   sleur: 1.5, sleurV: 17, // ingehaald door sneeuw: zo lang rol je mee (s), zo snel (m/s)
 };
 export const isSneeuw = (W) => !W.jager;
+// je rolt mee als een bal: ingehaald door de lawine, of geraakt door de grote rollende bal die een ander losliet (oorzaak 'rol')
+export const meerollen = (r, W) => r.crashCause === 'rol' || (r.crashCause === 'lawine' && isSneeuw(W));
 // hoeveel anderen in deze golf bedolven raakten (voor de tekst bij ONTSNAPT!)
 export const bedolven = (R, ik) => R.racers.filter((r) => r !== ik && r.avPak === (ik.avI || 0)).length;
 
