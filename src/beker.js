@@ -13,14 +13,14 @@ export const CUPS = [
   { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp', 'school', 'blazer', 'spelen', 'husky'] },
   { id: 'boer', naam: t('Boerenberg'), sub: t('koeien, varkens en een boze stier'), kleur: '#7ac943', pistes: ['alm', 'varken', 'schuur', 'mais', 'tractor', 'stier', 'kaas', 'bijen'] },
   { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook', 'speel', 'wolken', 'regenb', 'kasteel'] },
-  { id: 'ijs', naam: t('IJsberg'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'nacht', 'vlieg', 'pinguin', 'schots', 'mammoet', 'breker'] },
+  { id: 'ijs', naam: t('IJsberg'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'nacht', 'vlieg', 'pinguin', 'schots', 'mammoet', 'breker', 'walvis'] },
   { id: 'woestijn', naam: t('Woestijn'), sub: t('duinen, mummies en een reuzensteen'), kleur: '#ffb02a', pistes: ['duin', 'cactus', 'piramide', 'canyon', 'oase', 'fata', 'zandworm', 'trein'] },
-  { id: 'zwart', naam: t('Zwarte Berg'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'lawine', 'muur', 'schans', 'kabel', 'mijn', 'stuwdam'] },
+  { id: 'zwart', naam: t('Zwarte Berg'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'lawine', 'muur', 'schans', 'kabel', 'mijn', 'stuwdam', 'arend'] },
   { id: 'kermis', naam: t('Kermis'), sub: t('achtbanen, spiegels en een kanon'), kleur: '#ff5a9e', pistes: ['achtbaan', 'botsen', 'rad', 'water', 'paleis', 'kanon', 'flipper', 'vuurwerk'] },
   // de vierde beker (21 dec): de drie werelden uit Sleddor (Lapland, Japan, de vulkaan)
-  { id: 'wereld', naam: t('Wereldberg'), sub: t('de hele wereld rond'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan', 'stad', 'viking', 'himal', 'safari'] },
-  { id: 'dino', naam: t('Dinojungle'), sub: t('een T-rex, lianen en een waterval'), kleur: '#27b573', pistes: ['trex', 'apen', 'liaan', 'langnek', 'piranha', 'meteoor', 'botten'] },
-  { id: 'ruimte', naam: t('Ruimte'), sub: t("ufo's, Saturnus en een zwart gat"), kleur: '#8a6bff', pistes: ['mars', 'saturn', 'station', 'regen', 'ontvoer', 'gat', 'wormgat'] },
+  { id: 'wereld', naam: t('Wereldberg'), sub: t('de hele wereld rond'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan', 'stad', 'viking', 'himal', 'safari', 'nessie'] },
+  { id: 'dino', naam: t('Dinojungle'), sub: t('een T-rex, lianen en een waterval'), kleur: '#27b573', pistes: ['trex', 'apen', 'liaan', 'langnek', 'piranha', 'meteoor', 'botten', 'moeras'] },
+  { id: 'ruimte', naam: t('Ruimte'), sub: t("ufo's, Saturnus en een zwart gat"), kleur: '#8a6bff', pistes: ['mars', 'saturn', 'station', 'regen', 'ontvoer', 'gat', 'wormgat', 'fabriek'] },
   // de geheime beker (17 dec): het laatste stuk van het pad, de vier zwaarste pistes tegen de snelste computer-sleeën
   { id: 'ster', naam: t('Sterrenbeker'), sub: t('tegen de snelste sleeën'), kleur: '#ffc928', pistes: ['flachau', 'duwgraat', 'lawine', 'muur'], snel: true, sterren: true },
 ];

@@ -19,6 +19,7 @@ import { WORMGAT } from './wereld-wormgat.js';
 import { VUURWERK } from './wereld-vuurwerk.js';
 import { KASTEEL } from './wereld-kasteel.js';
 import { BIJEN } from './wereld-bijen.js';
+import { NESSIE } from './wereld-nessie.js';
 
 
 // ---------- lucht ----------
@@ -48,7 +49,7 @@ export const WERELDEN = {
   woestijn: WOESTIJN,
   kermis: KERMIS,
   jungle: JUNGLE,   // stap 5
-  savanne: SAVANNE, botten: BOTTEN, flipper: FLIPPER, regenboog: REGENBOOG, wormgat: WORMGAT, vuurwerk: VUURWERK, kasteel: KASTEEL, bijen: BIJEN,   // stap 8
+  savanne: SAVANNE, botten: BOTTEN, flipper: FLIPPER, regenboog: REGENBOOG, wormgat: WORMGAT, vuurwerk: VUURWERK, kasteel: KASTEEL, bijen: BIJEN, nessie: NESSIE,   // stap 8
   ruimte: { per: (basis) => (RUIMTE[basis] || RUIMTE.saturn)() },   // hier is elke piste een andere plek in het heelal
   sneeuw: SNEEUW, speel: SPEEL, wolken: WOLKEN, poolzee: POOLZEE, zwart: ZWART, mijn: MIJN, stad: STAD, viking: VIKING, himal: HIMAL,   // stap 4: de nieuwe pistes op de vijf oude bergen
   // ------------------------------------------------------------------------------------------- Boerenberg

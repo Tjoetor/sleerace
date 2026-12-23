@@ -18,11 +18,11 @@ export const REGELS = [
   { id: 'koe', naam: 'KOEIENDAG!', zin: 'overal koeien op de piste', baan: erbij((g, n) => ({ ...g, dier: [['koe', Math.round(g.len * 0.6), { phase: (n * 0.37) % 1, d0: ((n % 3) - 1) * 2.5 }]] })), niet: ['alm', 'stier', 'spook'] },
   { id: 'maan', naam: 'LICHT ALS EEN VEER!', zin: 'halve zwaartekracht', w: { grav: 0.5, hoog: 1.8 }, niet: ['maan', 'wolken', 'schans', 'mars', 'regenb', 'wormgat'] },
   { id: 'turbo', naam: 'TURBODAG!', zin: 'iedereen rijdt veel sneller', mul: { vBlue: 1.3, vRed: 1.22, vBlack: 1.15, accel: 1.4, accelMax: 1.3, steerSpeed: 1.12 } },
-  { id: 'stier', naam: 'DE STIER IS LOS!', zin: 'hij zit de hele weg achter je aan', w: { jager: 'stier', jagerMaat: 1.7, overal: true }, niet: ['stier', 'lawine', 'speel', 'mijn', 'regen', 'piramide', 'trex', 'kaas', 'breker', 'zandworm', 'stuwdam', 'safari', 'botten', 'vuurwerk', 'bijen', 'kasteel', 'trein'] },
+  { id: 'stier', naam: 'DE STIER IS LOS!', zin: 'hij zit de hele weg achter je aan', w: { jager: 'stier', jagerMaat: 1.7, overal: true }, niet: ['stier', 'lawine', 'speel', 'mijn', 'regen', 'piramide', 'trex', 'kaas', 'breker', 'zandworm', 'stuwdam', 'safari', 'botten', 'vuurwerk', 'bijen', 'kasteel', 'trein', 'nessie', 'moeras', 'fabriek'] },
   { id: 'spiegel', naam: 'SPIEGELPISTE!', zin: 'links is rechts en rechts is links', w: { spiegel: true } },
   { id: 'reus', naam: 'REUZENDAG!', zin: 'iedereen is reusachtig', w: { schaal: 1.7 }, mul: { pushPower: 1.4 } },
   { id: 'platen', naam: 'PLATENDAG!', zin: 'dubbel zoveel boostplaten', baan: erbij((g) => (g.pads ? null : { ...g, pads: [[Math.round(g.len * 0.35), -3], [Math.round(g.len * 0.75), 3]] })), mul: { padBoost: 1.5 } },
-  { id: 'nacht', naam: 'LICHT UIT!', zin: 'alleen je koplamp brandt', w: { night: true, licht: 'nacht' }, niet: ['nacht', 'noord', 'kerst', 'spook', 'stier', 'maan', 'blazer', 'stad', 'mijn', 'saturn', 'station', 'regen', 'ontvoer', 'gat', 'regenb', 'flipper', 'botten', 'wormgat', 'vuurwerk'] },
+  { id: 'nacht', naam: 'LICHT UIT!', zin: 'alleen je koplamp brandt', w: { night: true, licht: 'nacht' }, niet: ['nacht', 'noord', 'kerst', 'spook', 'stier', 'maan', 'blazer', 'stad', 'mijn', 'saturn', 'station', 'regen', 'ontvoer', 'gat', 'regenb', 'flipper', 'botten', 'wormgat', 'vuurwerk', 'fabriek'] },
   { id: 'bal', naam: 'BALLENDAG!', zin: 'in elk blok zitten ballen om te gooien', w: { alleen: ['bal3', 'bal3', 'bal'] } },
   { id: 'mini', naam: 'KLEINTJESDAG!', zin: 'iedereen is piepklein', w: { schaal: 0.55 } },
   { id: 'ram', naam: 'RAMDAG!', zin: 'duwen doet dubbel zo hard', mul: { pushPower: 1.8, pushTime: 1.4 } },
@@ -37,7 +37,7 @@ export const dagNr = (jjjjmmdd) => Math.round(Date.UTC(Math.floor(jjjjmmdd / 100
 const husselen = (s) => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return (h ^ h >>> 13) >>> 0; };
 // Pistes die er later bij kwamen doen pas mee vanaf de dag erna: zo heeft iedereen op één dag dezelfde piste, ook met een oudere versie van het spel
 const VANAF = Object.fromEntries(['school', 'blazer', 'speel', 'wolken', 'pinguin', 'schots', 'mammoet', 'schans', 'kabel', 'mijn', 'stad', 'viking', 'himal', 'trex', 'apen', 'liaan', 'langnek', 'piranha', 'meteoor', 'mars', 'saturn', 'station', 'regen', 'ontvoer', 'gat',
-  'spelen', 'kaas', 'regenb', 'breker', 'zandworm', 'stuwdam', 'flipper', 'safari', 'botten', 'wormgat'].map((p) => [p, 20261224]).concat([['vuurwerk', 20261225]], ['husky', 'bijen', 'kasteel', 'trein'].map((p) => [p, 20261227])));
+  'spelen', 'kaas', 'regenb', 'breker', 'zandworm', 'stuwdam', 'flipper', 'safari', 'botten', 'wormgat'].map((p) => [p, 20261224]).concat([['vuurwerk', 20261225]], ['husky', 'bijen', 'kasteel', 'trein'].map((p) => [p, 20261227]), ['walvis', 'arend', 'nessie', 'moeras', 'fabriek'].map((p) => [p, 20261228])));
 // op een feestdag ligt vast welke piste het is (maand en dag)
 const FEESTDAG = { 1224: 'kerst', 1225: 'kerst', 1231: 'vuurwerk', 101: 'vuurwerk' };
 export function dagKeuze(jjjjmmdd) {
