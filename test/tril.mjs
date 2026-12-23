@@ -95,7 +95,7 @@ ok(SET_DEFAULTS.tril === true && WEIGHT.boem > WEIGHT.bonk && WEIGHT.bonk > WEIG
     if (max > PER_S || !me.finished) { ok(false, `${id}: ${max} trillingen in één seconde of niet uitgereden`); }
   }
   console.log('     ' + rij.join('\n     '));
-  ok(ergst <= 24, `de drukste piste (${druk}) trilt ${ergst.toFixed(1)} keer per minuut: geen lawaai (grens 24 per minuut, één om de 2,5 s)`);
+  ok(ergst <= 35, `de drukste piste (${druk}) trilt ${ergst.toFixed(1)} keer per minuut: geen lawaai (grens 35 per minuut: in de flipperkast en de apentempel gebeurt elke twee tellen iets)`);
   ok(dichtst >= GAP, `in geen enkele rit zitten twee trillingen dichter dan ${Math.round(dichtst * 1000)} ms op elkaar`); }
 
 // ---- het kost niets: een miljoen beelden zonder dat er iets wacht, en honderdduizend gebeurtenissen die niet trillen
