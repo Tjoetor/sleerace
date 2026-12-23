@@ -17,6 +17,8 @@ import { dinoPistes } from './dinopistes.js';
 import { ruimtePistes } from './ruimtepistes.js';
 import { baasPistes } from './baaspistes.js';
 import { ronde1 } from './ronde1.js';
+import { ronde2 } from './ronde2.js';
+import { banden, arendRingen } from './kick9.js';
 
 export const DS = 2;          // afstand tussen samples (m)
 export const HW = 7;          // halve pistebreedte (m)
@@ -69,7 +71,7 @@ export class Path {
 // Bouwt een pad uit segmenten {len, turn (graden, + = rechts), c, hw?, mark?, jump?}
 function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
-  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [], vallen = [], rails = [], hopen = [], dieren = [], schijn = [], planken = [], vlot = [], zeeen = [], stroom = [], rug = [], zuig = [], portalen = [];
+  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [], vallen = [], rails = [], hopen = [], dieren = [], schijn = [], planken = [], vlot = [], zeeen = [], stroom = [], rug = [], zuig = [], portalen = [], span = [], ruk = [], band = [];
   const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [], stars = [], pins = [], reus = [];
   let s = 0; const ring = [];
   for (const g of segs) {
@@ -92,7 +94,7 @@ function build(segs, start) {
     // rail: [begin, lengte, [[zijwaarts, hoogte, toeren], ...], extra's]
     for (const [flag, list] of [[g.val, vallen], [g.cave, caves], [g.lift, lifts], [g.goot, chutes], [g.dorp, dorp], [g.air, airs], [g.zacht, softs], [g.planken, planken]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01 && last.v === (typeof flag === 'number' ? flag : null)) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS, v: typeof flag === 'number' ? flag : null }); }   // lift: true of een snelheid (km/u); air: daar vlieg je (kanon), geen piste; zacht: verse sneeuw die remt
     for (const zone of g.zone ? g.zone.split(' ') : []) zones.push({ kind: zone, s0: s + (zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (zone === 'tunnel' ? 6 : 2), lane: g.lane || null, div: g.div || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
-    if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1], hw: g.cannon[2] || 1.5, s1: g.air ? s + n * DS : null });   // een kanon voor een klim (air): het schiet je tot over de top
+    if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1], hw: g.cannon[2] || 1.5, s1: g.air ? s + n * DS : null, soort: g.schiet || null });   // een kanon voor een klim (air): het schiet je tot over de top
     if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
     // sneeuwhoop (22 dec, Andy: "in het begin kan je een tijdje gewoon loslaten"): een berg losse sneeuw op de baan [plek, lengte, zijwaarts, halve breedte].
     // Je botst er niet, maar je zakt erin en verliest vaart; met een boost knal je erdoor. In een kuip ligt de sneeuw vanzelf hoog tegen de buitenwand.
@@ -101,6 +103,9 @@ function build(segs, start) {
     for (const z of g.schijn || []) hopen.push(...schijnbrug(s, z, g.hw || HW, schijn));   // schijnbruggen over drijfzand (stunts.js)
     for (const [a, b, uit, golf, d, w] of g.stroom || []) stroom.push({ s0: s + a, s1: s + b, a: uit, g: golf || 60, d: d || 0, hw: w || 1.9 });   // stroomversnelling (stunts.js)
     if (g.portaal != null) portalen.push({ s: s + 2, k: g.portaal });   // een poort naar een andere wereld (kick8.js)
+    for (const [o, l] of g.span || []) span.push({ s0: s + o, s1: s + o + l });   // een span husky's trekt je voort, en soms opzij (kick9.js)
+    for (const [o, k] of g.ruk || []) ruk.push({ s: s + o, k });
+    if (g.band) banden(s, g.band, stroom, hopen, band);   // lopende banden in de Robotfabriek (kick9.js)
     if (g.zuig) zuig.push({ s0: s, s1: s + n * DS, v: g.zuig });   // het zwarte gat trekt je naar de binnenkant van de bocht (ruimte.js)
     if (g.rug) rug.push({ s0: s, s1: s + n * DS, deel: g.rug });   // over de rug van een langnek: 'staart', 'lijf' of 'nek'
     if (g.vlot) { hopen.push(...vlotten(s, g, g.hw || HW, vlot)); zeeen.push({ s0: s, s1: s + n * DS, soort: g.zee }); }   // ijsschotsen, drakenschepen, wolken
@@ -134,7 +139,7 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen, schijn, planken, vlot, zeeen, stroom, rug, zuig, portalen };
+  return { path: p, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen, schijn, planken, vlot, zeeen, stroom, rug, zuig, portalen, span, ruk, band };
 }
 
 
@@ -1058,12 +1063,13 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
 });
-Object.assign(TRACKS, boerPistes(), woestijnPistes(), kermisPistes(), nieuwePistes(), dinoPistes(), ruimtePistes(), ronde1(), baasPistes());   // de werelden van 22 dec: elk in een eigen bestand; de baaspistes staan in geen enkele lijst (baas.js)
+Object.assign(TRACKS, boerPistes(), woestijnPistes(), kermisPistes(), nieuwePistes(), dinoPistes(), ruimtePistes(), ronde1(), ronde2(), baasPistes());   // de werelden van 22 dec: elk in een eigen bestand; de baaspistes staan in geen enkele lijst (baas.js)
 export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !TRACKS[k].uit && !TRACKS[k].baas);   // een arena in aanbouw (bouw) of vervangen (uit) staat niet in het menu (wel met ?p=)
 
+const GRIJPT = new Set(['liaan', 'arend']);
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
-  const { path: main, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen, schijn, planken, vlot, zeeen, stroom, rug, zuig, portalen } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen, schijn, planken, vlot, zeeen, stroom, rug, zuig, portalen, span, ruk, band } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
   if (TR.berg) {   // de lus sluit op een paar decimeter na (alles ligt op een raster van 2 m): die rest verdwijnt over de uitloop (of het laatste plein)
     const ring = TR.course.filter((g) => g.ring), iL = ring.reduce((a, g) => a + Math.round(g.len / DS), 0), i0 = softs.length ? Math.round(softs[softs.length - 1].s0 / DS) : iL - Math.round(ring[ring.length - 1].len / DS);
@@ -1167,7 +1173,7 @@ export function buildWorld(id = 'flachau') {
     for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; if (lips.some((l) => near(l, o, [-10, 55], l.ld + 2)) || stars.some((q) => near(q, o, [-6, 6], 3.2)) || pads.some((q) => near(q, o, [-10, 16], 5.5))) obstacles.splice(i, 1); }
   }
 
-  const railsW = rails.map((z) => ({ path: 0, ...z, sterren: z.soort === 'liaan' || z.soort === 'ufo' ? [] : railSterren(z) }));
+  const railsW = rails.map((z) => ({ path: 0, ...z, sterren: z.soort === 'liaan' || z.soort === 'ufo' || z.soort === 'arend' ? [] : railSterren(z), ringen: z.soort === 'arend' ? arendRingen(z) : null }));
   const WR = {
     main, short: sh, paths: [main, sh],
     sA, sB, iA, iB, dB0, dSplit: -(SPLIT + RIDGE / 2),
@@ -1189,6 +1195,7 @@ export function buildWorld(id = 'flachau') {
     aurora: !!TR.aurora, ijs: zones.filter((z) => z.kind === 'ijs').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),   // bevroren meren: weinig grip
     // eigen kicks (stunts.js): duinvelden en water als aaneengesloten stukken, schijnbruggen, een houten brug die achter je instort, en een zandstorm
     duinen: aaneen(zones, 'duin'), water: aaneen(zones, 'water'), zand: aaneen(zones, 'zandstorm'), hal: aaneen(zones, 'hal'), schijn, planken, vlot, zeeen, wind: aaneen(zones, 'wind'), stroom, rug, rugS: TR.rug || null, zuig, portalen, zweef: aaneen(zones, 'zweef'), duister: aaneen(zones, 'duister'), ufos: railsW.some((q) => q.soort === 'ufo') ? railsW.filter((q) => q.soort === 'ufo') : null, lianen: railsW.some((q) => q.soort === 'liaan') ? railsW.filter((q) => q.soort === 'liaan') : null,
+    arenden: railsW.some((q) => q.soort === 'arend') ? railsW.filter((q) => q.soort === 'arend') : null, grijp: railsW.some((q) => GRIJPT.has(q.soort)) ? railsW.filter((q) => GRIJPT.has(q.soort)) : null, span, ruk, banden: band,   // grijp: wat je over de hele breedte vastgrijpt, ook in de lucht
     night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1, lane: z.lane })), rel: free || !!TR.berg,   // rel: de piste heeft eigen vormen (reliefH): free ride en de ballonnenberg
     massa: !!TR.massa, laatst: !!TR.laatst, exp: TR.exp || null,   // exp: een rit van een expeditie (expeditie.js)
    
@@ -1203,7 +1210,7 @@ export function buildWorld(id = 'flachau') {
     chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)
     avalanches: !TR.overal && TR.jachten ? avZones(zones) : [TR.overal ? { path: 0, s0: 260, s1: marks.finish - 60, all: true, v: 75 } : avZone(zones, TR.lawine || TR.jager)].filter(Boolean),
     regel: TR.regel || null, spiegel: !!TR.spiegel, schaal: TR.schaal || 1, alleen: TR.alleen || null, beeld: TR.beeld || id, baas: TR.baas || null,   // baas: het gevecht met de baas van deze berg (baas.js)
-    cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: c.hw, s1: c.s1 })),
+    cannons: cannons.map((c) => ({ path: 0, s: c.s, d: c.d, hw: c.hw, s1: c.s1, soort: c.soort })),
     pins, reus: reus[0] || null,   // sneeuwpoppen-bowling: de vaste plekken van de sneeuwpoppen en de reuzensneeuwpop op het dorpsplein
     lanes: zones.filter((z) => z.kind === 'bos').map((z) => ({ s0: z.s0, s1: z.s1, div: z.div })),   // bosgangen: rijen bomen die de wand in gangen delen   // s1: een kanon dat je tot over een klim schiet (Sneeuwballenberg): de sim rekent de boog uit
     obstacles,

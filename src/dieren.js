@@ -38,8 +38,9 @@
 import { sluisRicht, schuifRicht } from './ruimte.js';
 import { haasRicht } from './haas.js';
 import { SOORTEN8, JAGERS8, DUIK } from './soorten8.js';
+import { SOORTEN9, JAGERS9 } from './soorten9.js';
 export const SOORTEN = {
-  ...SOORTEN8,   // de pistes van stap 8
+  ...SOORTEN8, ...SOORTEN9,   // de pistes van stap 8, ronde 1 en 2
   koe: { r: 1.0, l: 0.75, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 13 },
   stier: { r: 0.9, l: 1.2, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 8 },
   schaap: { r: 0.6, l: 0.5, h: 1.0, raak: 'licht', gedrag: 'kudde', n: 7, v: 2.6, gat: 7.5, tussen: 1.9 },
@@ -220,6 +221,6 @@ export function richt(o, pl, t) {
   }
 }
 // wie er achter je aan zit (TR.jager): de naam in het vakje bovenaan, wat er staat als hij vertrekt, en als hij je heeft
-export const JAGERS = { ...JAGERS8, stier: ['STIER', 'DE STIER!', 'OP DE HOORNS!'], steen: ['STEEN', 'DE REUZENSTEEN!', 'PLAT!'], brug: ['BRUG', 'DE BRUG BREEKT!', 'MEEGESLEURD!'], koetsj: ['KOETS', 'OP HOL GESLAGEN!', 'OVERREDEN!'],
+export const JAGERS = { ...JAGERS8, ...JAGERS9, stier: ['STIER', 'DE STIER!', 'OP DE HOORNS!'], steen: ['STEEN', 'DE REUZENSTEEN!', 'PLAT!'], brug: ['BRUG', 'DE BRUG BREEKT!', 'MEEGESLEURD!'], koetsj: ['KOETS', 'OP HOL GESLAGEN!', 'OVERREDEN!'],
   domino: ['DOMINO', 'DE DOMINOSTENEN VALLEN!', 'ONDER DE STENEN!'], lont: ['LONT', 'DE LONT BRANDT!', 'BOEM!'],
   trex: ['T-REX', 'EEN T-REX!', 'OPGEGETEN!'], rover: ['MARSWAGEN', 'DE MARSWAGEN KOMT!', 'OVERREDEN!'], tegels: ['BAAN', 'DE BAAN VERDWIJNT!', 'WEG IS DE BAAN!'] };

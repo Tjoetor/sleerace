@@ -12,7 +12,7 @@ import { isLaatst, laatstBerg } from './laatst.js';
 import { isExp, expVan, ritVan, nrVan, wieVan } from './expeditie.js';
 
 // De gekke regels. mul = waarden uit tune.js maal zoveel (voor iedereen in het veld); w = velden op de piste zelf; baan(course) = de baan aanpassen; niet = past niet op deze pistes
-const vrij = (g) => g.len >= 50 && !['zee', 'vlot', 'jump', 'gap', 'val', 'goot', 'zone', 'rail', 'brug', 'bridge', 'lift', 'grot', 'cave', 'dorp', 'trap', 'cliff', 'dier', 'mark', 'ring', 'air', 'mogul', 'moguls', 'tunnel'].some((k) => g[k]) && (g.hw || 6) >= 5 && !(g.slope > 0.6);
+const vrij = (g) => g.len >= 50 && !['zee', 'vlot', 'jump', 'gap', 'val', 'goot', 'zone', 'rail', 'brug', 'bridge', 'lift', 'grot', 'cave', 'dorp', 'trap', 'cliff', 'dier', 'mark', 'ring', 'air', 'mogul', 'moguls', 'tunnel', 'span', 'ruk', 'band', 'rug'].some((k) => g[k]) && (g.hw || 6) >= 5 && !(g.slope > 0.6);
 const erbij = (maak) => (course) => { let s = 0, n = 0; return course.map((g) => { const van = s; s += g.len; if (van < 180 || !vrij(g)) return g; return maak(g, n++) || g; }); };
 export const REGELS = [
   { id: 'koe', naam: 'KOEIENDAG!', zin: 'overal koeien op de piste', baan: erbij((g, n) => ({ ...g, dier: [['koe', Math.round(g.len * 0.6), { phase: (n * 0.37) % 1, d0: ((n % 3) - 1) * 2.5 }]] })), niet: ['alm', 'stier'] },
