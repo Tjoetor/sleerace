@@ -37,7 +37,7 @@ export const dagNr = (jjjjmmdd) => Math.round(Date.UTC(Math.floor(jjjjmmdd / 100
 const husselen = (s) => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return (h ^ h >>> 13) >>> 0; };
 // Pistes die er later bij kwamen doen pas mee vanaf de dag erna: zo heeft iedereen op één dag dezelfde piste, ook met een oudere versie van het spel
 const VANAF = Object.fromEntries(['school', 'blazer', 'speel', 'wolken', 'pinguin', 'schots', 'mammoet', 'schans', 'kabel', 'mijn', 'stad', 'viking', 'himal', 'trex', 'apen', 'liaan', 'langnek', 'piranha', 'meteoor', 'mars', 'saturn', 'station', 'regen', 'ontvoer', 'gat',
-  'spelen', 'kaas', 'regenb', 'breker', 'zandworm', 'stuwdam', 'flipper', 'safari', 'botten', 'wormgat'].map((p) => [p, 20261224]).concat(['vuurwerk'].map((p) => [p, 20261225])));
+  'spelen', 'kaas', 'regenb', 'breker', 'zandworm', 'stuwdam', 'flipper', 'safari', 'botten', 'wormgat'].map((p) => [p, 20261224]).concat([['vuurwerk', 20261225]], ['husky', 'bijen', 'kasteel', 'trein'].map((p) => [p, 20261227])));
 // op een feestdag ligt vast welke piste het is (maand en dag)
 const FEESTDAG = { 1224: 'kerst', 1225: 'kerst', 1231: 'vuurwerk', 101: 'vuurwerk' };
 export function dagKeuze(jjjjmmdd) {

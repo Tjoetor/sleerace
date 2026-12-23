@@ -71,7 +71,7 @@ const spriet = (THREE, H, B, buig, k0, k1) => {
 
 const decor = (D) => {   // SP = -1 op een spiegelpiste: het hele beeld wordt omgedraaid, dus de letters op de pot tekenen we andersom
   const { THREE, W, F, scene, tikken, grond } = D, H = klaar(D), { M, l, vk, dub } = H, B = bloemwinkel(THREE, M), { V, bloem } = B, P = W.main, bh = baanhulp({ THREE, W, scene, F, bankY: D.bankY }), SP = W.spiegel ? -1 : 1, r = toeval(77);
-  horizon(D, bedden, { ...DIEPTE, orde: -7.1 }); horizon(D, tuin, { w: 2048, h: 512, laag: -0.05, hoog: 0.3, keer: 2, orde: -6.6 });
+  horizon(D, bedden, { ...DIEPTE, orde: -7.1, dim: 0x4a62a0 }); horizon(D, tuin, { w: 2048, h: 512, laag: -0.05, hoog: 0.3, keer: 2, orde: -6.6, dim: 0x4a62a0 });
   // vlinders in twee kleuren, en een vlucht bijen
   const vl = l([[M.bol(0.2, 0, 0, 0, 2.6, 0.8, 0.8, 7), 0x3a2430]]); zwermen(D, vl, 0xff9a2a, { n: 6, zw: 2, breed: 1.9, slag: 7, los: true, ver: 40, hoog: 12, gloed: 0x3a1c02, vlinder: true }); zwermen(D, vl, 0x5ab4ff, { n: 5, zw: 2, breed: 1.7, slag: 6, los: true, ver: 52, hoog: 16, gloed: 0x0c2a5a, vlinder: true });
   zwermen(D, l([[M.bol(0.4, 0, 0, 0, 1.5, 1, 1, 9), GEEL], [M.bol(0.41, -0.1, 0, 0, 0.35, 1, 1, 9), ZWART], [M.bol(0.36, -0.38, 0, 0, 0.35, 1, 1, 9), ZWART], [M.bol(0.26, 0.6, 0.05, 0, 1, 1, 1, 8), ZWART]]), 0xe8f6ff, { n: 8, zw: 2, breed: 0.9, slag: 30, los: true, ver: 70, hoog: 26 });

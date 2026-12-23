@@ -694,7 +694,7 @@ DAG.NAMEN.piste = (id) => (TRACKS[id] ? TRACKS[id].name : id);
 const dagTel = DAG.createTeller(); let raket = false, startItem = '', dagNieuw = [];
 function dagEv(ev) {
   const klaar = dagTel.ev(ev); if (klaar) { hud.klein(t('DAGOPDRACHT KLAAR!'), 1.6, 'go'); snd.ev('starline'); }
-  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'bumper' || ev === 'flip' || ev === 'kruis' || ev === 'goal' || ev === 'blij' || ev === 'onder' || ev === 'vang' || ev === 'hoos' || ev === 'til' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : ev === 'portaal' ? 'wormgat' : '';
+  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'bumper' || ev === 'flip' || ev === 'kruis' || ev === 'goal' || ev === 'blij' || ev === 'onder' || ev === 'vang' || ev === 'hoos' || ev === 'til' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : ev === 'portaal' ? 'wormgat' : ev === 'span' ? 'husky' : ev === 'ruk' ? 'haasje' : '';
   if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
 }
 // Een dagopdracht betaalt zichzelf meteen uit; op het eindscherm staat welke het was en wat ze opbracht (23 dec, Andy: "En wat is een quest?")

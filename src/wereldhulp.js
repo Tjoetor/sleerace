@@ -97,10 +97,10 @@ export function zwermen({ THREE, W, F, scene, tikken }, lijf, kleur, { n = 9, zw
 }
 // een beeld rond de hele horizon dat met de camera meereist (behang van een kamer, een skyline, een rotswand): binnenkant van een grote ton of bol.
 // teken(g, w, h) tekent één stuk; `keer` stukken rond; het midden van een stuk ligt in de rijrichting. laag en hoog = tangens van de hoek onder en boven de horizon
-export function horizon({ THREE, W, F, scene, doek }, teken, { w = 2048, h = 512, laag = -0.12, hoog = 0.5, keer = 1, bol = false, orde = -6, draai = 0, straal = 19000 } = {}) {
+export function horizon({ THREE, W, F, scene, doek }, teken, { w = 2048, h = 512, laag = -0.12, hoog = 0.5, keer = 1, bol = false, orde = -6, draai = 0, straal = 19000, dim = 0 } = {}) {
   const t = new THREE.CanvasTexture(doek(w, h, teken)), R = straal, P = W.main; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = keer; t.offset.x = keer % 2 ? 0 : 0.5; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; P.at(0, F); const x0 = F.x, z0 = F.z; P.at(W.sFinish, F);
   const g = bol ? new THREE.SphereGeometry(R, 48, 28) : new THREE.CylinderGeometry(R, R, (hoog - laag) * R, 60, 1, true); if (!bol) g.translate(0, (hoog + laag) / 2 * R, 0); else g.rotateY(-Math.PI / 2); g.scale(-1, 1, 1);
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false, toneMapped: false })); if (W.night && W.wereld && !W.wereld.lucht.nacht) m.material.color.setHex(0x3a4670); m.rotation.y = -Math.PI / 2 - Math.atan2(F.z - z0, F.x - x0) + draai; m.renderOrder = orde; m.frustumCulled = false; m.matrixAutoUpdate = true;
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false, toneMapped: false })); if (W.night && W.wereld && (dim || !W.wereld.lucht.nacht)) m.material.color.setHex(dim || 0x3a4670); m.rotation.y = -Math.PI / 2 - Math.atan2(F.z - z0, F.x - x0) + draai; m.renderOrder = orde; m.frustumCulled = false; m.matrixAutoUpdate = true;
   m.onBeforeRender = (r, s, cam) => { m.position.setFromMatrixPosition(cam.matrixWorld); m.updateMatrixWorld(true); }; scene.add(m); return m;
 }
 // een toren met ramen: blokken [breed, hoog, diep, x, y (onderkant), z, tint]. De uv telt in meters (één herhaling = `maat` m), zodat elk raam overal even groot is; daken krijgen de effen hoek

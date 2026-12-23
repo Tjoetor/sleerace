@@ -61,7 +61,7 @@ const dal = (g, w, h) => {
 const decor = (D) => {
   const { THREE, W, F, scene, zet, grond, tikken } = D, H = klaar(D), { M, l, vk, dub } = H, V = vormhulp(THREE, M), P = W.main;
   const steenM = new THREE.MeshLambertMaterial({ map: plaat(D, 512, 512, blokken, [1, 1]), vertexColors: true });
-  horizon(D, dal, { ...DIEPTE, orde: -7.1 }); horizon(D, heuvels, { w: 2048, h: 512, laag: -0.06, hoog: 0.2, keer: 2, orde: -6.6 });
+  horizon(D, dal, { ...DIEPTE, orde: -7.1, dim: 0x465a9c }); horizon(D, heuvels, { w: 2048, h: 512, laag: -0.06, hoog: 0.2, keer: 2, orde: -6.6, dim: 0x465a9c });
   zwermen(D, l([[M.bol(0.42, 0, 0, 0, 1.7, 0.8, 0.8, 8), 0x2a2140], [M.kegel(0.16, 0.5, 0.86, 0.05, 0, 0, 0, -PI / 2, 6), 0xffb42a]]), 0x3a2c54, { n: 8, zw: 3, maat: 1.0, slag: 5, los: true, hoog: 40 });
 
   // ---- metselen: muren en torens uit blokken, met de voegen overal even groot. delen = [vorm, tint] voor blokken, of [vorm, tint, omtrek in m, hoogte in m] voor iets ronds

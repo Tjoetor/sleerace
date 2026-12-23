@@ -130,7 +130,7 @@ export function jagerBeeld({ THREE, W, scene, F, bankY, surface, glow }) {
 }
 
 // de locomotief van de Westerntrein, met een gezicht op zijn ketel en een koevanger als gebit. Kijkt naar +x, y = 0 op de rails
-function locomotief(THREE, M, V) {
+export function locomotief(THREE, M, V) {
   const { rol, doos, bol, zet, kegel } = M, { slurf, kom, ring, twee } = V, KETEL = 0x2c3345, NACHT = 0x191e2b, GOUD = 0xffc02e, ROOD = 0xd8322a, GROEN = 0x24804e, WIT = 0xffffff, X = (r, L, x, y, k, n = 22) => [rol(r, L, x, y, 0, 0, 0, PI / 2, r, n), k];
   const lok = [[doos(13.2, 0.55, 2.7, 0, 1.6, 0), ROOD], [doos(0.5, 1.0, 3.7, 6.7, 1.55, 0), ROOD], X(1.55, 8.4, 1.4, 3.2, KETEL), ...[-2.2, 0.3, 2.8].map((x) => X(1.62, 0.24, x, 3.2, GOUD)), X(1.66, 1.9, 6.0, 3.2, NACHT), X(1.7, 0.28, 5.0, 3.2, GOUD), [rol(1.46, 0.3, 7.05, 3.2, 0, 0, 0, PI / 2, 1.46, 26), 0x4a5570], [ring(1.46, 0.13, 7.18, 3.2, 0, 0, PI / 2, 0, 26), GOUD],
     // het gezicht: boze ogen, dikke wenkbrauwen, de lamp als neus
