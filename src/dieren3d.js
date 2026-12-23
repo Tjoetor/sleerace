@@ -209,7 +209,8 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
         if (q.gedrag === 'slinger') rz = q.schuin;
         E.set(rx, ry, rz + (mee || q.gedrag === 'luik' ? -Math.atan(F.sl) * (mee ? 1 : -1) : 0)); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar(sc * (q.maat || 1))));
       });
-      m.visible = zicht; m.instanceMatrix.needsUpdate = true;
+      // wat nog ver weg is, staat achteraan in de rij met schaal 0: dat hoeft de videochip niet te tekenen
+      const a = m.instanceMatrix.array; let n = l.length; while (n > 1 && !a[n * 16 - 16] && !a[n * 16 - 15] && !a[n * 16 - 14]) n--; m.count = n; m.visible = zicht; m.instanceMatrix.needsUpdate = true;
     }
   };
 }

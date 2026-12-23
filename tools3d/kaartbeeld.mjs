@@ -19,6 +19,7 @@ const WAAR = { boost: ['rail', 0, 1.5], flachau: ['rail', 0, 1.3], bob: ['s', 33
   mars: ['s', 372, 0.6], saturn: ['s', 372, 0.35], station: ['s', 520, 0.6], regen: ['s', 640, 0.8], ontvoer: ['s', 366, 0.45], gat: ['s', 1700, 0.8], bruimte: ['s', 420, 0.4],   // een baas rijdt vlak voor je
   spelen: ['s', 366, 0.4], regenb: ['s', 800, 1], flipper: ['s', 326, 0.6], safari: ['s', 740, 0.7], botten: ['s', 356, 0.5], wormgat: ['s', 214, 0.2],
   vuurwerk: ['s', 790, 3.6, { ver: -9, op: -1.5, zij: -3, gat: 20, naar: 6, duur: 24, lucht: 1 }],
+  husky: ['s', 420, 0.5, { ver: 11, op: 2.3, zij: 3.2, gat: 0, naar: 1.6, duur: 30 }], bijen: ['s', 1010, 0.5, { ver: 7, op: 1.6, zij: 1.8, gat: 22, naar: 3.4, duur: 60 }], kasteel: ['s', 640, 2.6, { ver: -9, op: 4.4, zij: -3, gat: 20, naar: -4.5, duur: 24, lucht: 1 }], trein: ['s', 1588, 0.5, { ver: -7, op: 2.6, zij: -1.6, gat: 8, naar: 2.4, duur: 60 }],
   kaas: ['s', 700, 0.5, { ver: 7, op: 1.5, zij: 1.8, gat: 24, naar: 3.4, duur: 24 }], stuwdam: ['s', 480, 0.5, { ver: 7, op: 2.2, zij: 1.8, gat: 14, naar: 2.6, duur: 24 }],
   breker: ['s', 690, 0.5, { ver: -7, op: 2.8, zij: 1.2, gat: 11, naar: 2.2, duur: 66 }], zandworm: ['s', 610, 0.5, { ver: 9, op: 1.8, zij: 2.2, gat: 18, naar: 4.6, duur: 100 }] };
 const BAAS = { bsneeuw: 1, bboer: 1, btover: 1, bijs: 1, bwoestijn: 1, bzwart: 1, bkermis: 1, bwereld: 1, bdino: 1, bruimte: 1 };   // groot en dichtbij: het beeld iets hoger uitsnijden

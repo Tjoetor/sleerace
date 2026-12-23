@@ -119,7 +119,7 @@ export const ronde2 = () => {
         ...spring('bloem', [[-2.6], [2.6], [0, 2.4]], t('VAN BLOEM NAAR BLOEM!')), val(120, 0.8),
         bocht(-70, 110, { items: [84] }),
         // 6. Een beer wil ook honing
-        rood({ len: 140, turn: 30, slope: 0.33, hw: 8.5, dier: [['beer', 40, { phase: 0.1 }], ['lieveheer', 72, { phase: 0.4 }], ['beer', 104, { phase: 0.6 }]], hoop: [[58, 13, -4.4, 2, 'honing'], [118, 13, 4.4, 2, 'honing']], pads: [[22, 4.4], [86, -4.4]], items: [132], warn: [[2, 0, t('EEN BEER!')]] }),
+        rood({ len: 140, turn: 30, slope: 0.33, hw: 8.5, dier: [['beer', 40, { phase: 0.1 }], ['lieveheer', 72, { phase: 0.4 }], ['mier', 104, { phase: 0.6 }]], hoop: [[58, 13, -4.4, 2, 'honing'], [118, 13, 4.4, 2, 'honing']], pads: [[22, 4.4], [86, -4.4]], items: [132], warn: [[2, 0, t('EEN BEER!')]] }),
         kuip({ len: 130, turn: 76, slope: 0.3, pads: [[44, 5], [94, 5]] }),
         // 7. Aan een pluisje naar beneden
         rood({ len: 44, slope: 0.03, pads: [[30, 0, 2.6, 'veer', 'pluis']], warn: [[2, -3, t('PAK EEN PLUISJE!')]] }), val(130, 0.86, { dier: [['dauw', 70, { d: -3 }], ['dauw', 104, { d: 3 }]] }),
@@ -145,9 +145,9 @@ export const ronde2 = () => {
         // 2. De katapult, en je ziet het kasteel van boven
         ...kanonschot(t('IN DE KATAPULT!'), 184, [[0.24, 0], [0.4, -3], [0.56, 2.4], [0.72, 0], [0.88, -2]], { lift: 140, slope: 0.5, schiet: 'katapult' }),
         // 3. De binnenplaats: hekken die op en neer gaan
-        rood({ len: 130, turn: 44, slope: 0.31, hw: 7.5, dier: [['valhek', 40, { phase: 0.1 }], ['wacht', 62, { d: -3 }], ['wacht', 62, { d: 3 }], ['valhek', 96, { phase: 0.6 }]], pads: [[22, 0], [76, 0]], items: [118], warn: [[2, 0, t('ONDER HET HEK DOOR!')]] }),
-        bocht(-56, 100),
-        { len: 60, turn: 'recht', c: 'red' },
+        rood({ len: 130, turn: 44, slope: 0.31, hw: 7.5, dier: [['valhek', 40, { phase: 0.1 }], ['wacht', 62, { d: -3 }], ['wacht', 62, { d: 3 }], ['valhek', 96, { phase: 0.6 }]], pads: [[22, 0], [76, 0], [112, 0]], items: [124], warn: [[2, 0, t('ONDER HET HEK DOOR!')]] }),
+        bocht(-56, 100, { dier: [['wacht', 42, { d: -1.7 }], ['wacht', 45, { d: 0 }], ['wacht', 42, { d: 1.7 }]] }),
+        { len: 60, turn: 'recht', c: 'red', pads: [[24, 0]] },
         ...splits({}, { a: { hoop: [[24, 12, 0, 2.6]] }, c: { dier: [['wacht', 24, { d: -2 }], ['wacht', 24, { d: 2 }]] } }),
         // 4. Tussen de torens
         ...railstuk('toren', -1, 0, t('TUSSEN DE TORENS!')),
@@ -185,7 +185,7 @@ export const ronde2 = () => {
         ], {}),
         bocht(66, 110, { items: [84] }),
         rood({ len: 110, turn: -30, slope: 0.33, hw: 8, dier: [['bandiet', 30, { phase: 0.2 }], ['buit', 46, { d: 3.2 }], ['bandiet', 66, { phase: 0.7 }], ['buit', 84, { d: -3.2 }]], pads: [[56, 0]], warn: [[2, 0, t('BANDIETEN!')]] }),
-        { len: 60, turn: 'recht', c: 'red' },
+        { len: 60, turn: 'recht', c: 'red', pads: [[22, -2.4]], dier: [['buit', 42, { d: 2.2 }]] },
         ...splits({}, { a: { hoop: [[24, 12, 0, 2.6]] }, c: { dier: [['tuimel', 22, { phase: 0.6 }]] } }),
         // 3. En dan zet de trein zich in gang: jij zit op zijn spoor
         bang(rood({ len: 110, turn: -30, slope: 0.32, hw: 7.5, dier: [['drasine', 20, { len: 84 }]], pads: [[30, -3.6], [84, 3.6]], items: [98], warn: [[2, 0, t('RACE TEGEN DE TREIN!')]] })),
