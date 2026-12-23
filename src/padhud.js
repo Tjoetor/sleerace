@@ -10,21 +10,21 @@ import { starsOf, totalStars, sterTekst, kroonOp, STAR } from './doelen.js';
 import { nogTot, tijden } from './ladder.js';
 export const SLOT = '<svg viewBox="0 0 24 24" class="slot" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.500" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>';
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-const sec = (d) => dec(d.toFixed(1)) + ' s';
+const sec = (d) => dec(d) + ' s';
 
 //   h: { $, basis, snd, hap, ico, fmt, berg(id) -> { id, naam, kleur, pistes } of null, baas(piste) -> { id, naam }, feest(n), meld(tekst), kaart(), naar(id), vandaag() -> de dag van vandaag }
 export function createPadHud(h) {
   const { $, snd, hap } = h;
   // alles wat op het pad ligt: hoe het heet, hoe het eruitziet, en wat het is in één zin
   const MODI = {
-    beker: { naam: t('BEKER'), ico: h.ico.beker, kleur: '#ffb21f', zin: t('Rij de pistes van een berg na elkaar en win de beker.') },
+    beker: { naam: t('BEKER'), ico: h.ico.beker, kleur: '#ffb21f', grond: '#2a7de1', zin: t('Rij de pistes van een berg na elkaar en win de beker.') },
     vrij: { naam: t('VRIJ'), ico: h.ico.vrij, kleur: '#2fb8ff', zin: t('Rij zonder tegenstanders en zoek de kristallen.') },
     feest: { naam: t('FEEST'), ico: h.ico.feest, kleur: '#ff5a9e', zin: t('Sneeuwballen, ballonnen, bowling en Laatste Slee.') },
     week: { naam: t('DEZE WEEK'), ico: h.ico.week, kleur: '#8a6bff', zin: t('Elke week een expeditie en een competitie. Je vindt ze bij VANDAAG.') },
-    ster: { naam: t('Sterrenbeker'), ico: h.ico.beker, kleur: '#ffb21f', zin: t('De geheime beker, tegen de snelste sleeën.') },
+    ster: { naam: t('Sterrenbeker'), ico: h.ico.beker, kleur: '#ffb21f', grond: '#5b46c9', zin: t('De geheime beker, tegen de snelste sleeën.') },
     vandaag: { naam: t('VANDAAG'), ico: h.ico.week, kleur: '#e5352b', zin: t('Elke dag een rad, een nieuwe piste en drie opdrachten.') },
-    uitleg: { naam: t('JE EERSTE STER!'), ico: STAR(true), kleur: '#ffb21f', zin: t('Elke piste heeft er drie. Met sterren open je nieuwe bergen en spellen.'), knop: 'OK' },
-    oud: { naam: t('STERREN OPENEN HET PAD'), ico: STAR(true), kleur: '#ffb21f', zin: t('Elke piste heeft er drie: het podium, winnen en de gouden tijd. Alles wat je had, blijft open.'), knop: 'OK' },
+    uitleg: { naam: t('JE EERSTE STER!'), ico: STAR(true), kleur: '#2f8cf0', zin: t('Elke piste heeft er drie. Met sterren open je nieuwe bergen en spellen.'), knop: 'OK' },
+    oud: { naam: t('STERREN OPENEN HET PAD'), ico: STAR(true), kleur: '#2f8cf0', zin: t('Elke piste heeft er drie: het podium, winnen en de gouden tijd. Alles wat je had, blijft open.'), knop: 'OK' },
   };
   function wat(id) {
     if (MODI[id]) return { id, lid: MODI[id].naam, knop: t('PROBEREN!'), ...MODI[id] }; const b = h.berg(id), q = h.baas(b.pistes[0]);
@@ -68,7 +68,7 @@ export function createPadHud(h) {
   let rij = [], nu = '', klaar = null;
   function toon() {
     nu = rij.shift() || ''; if (!nu) { pop.classList.add('hide'); const k = klaar; klaar = null; teken(); if (k) k(); return; }
-    const q = wat(nu); PAD.zag(nu); pop.style.setProperty('--k', q.kleur);
+    const q = wat(nu); PAD.zag(nu); pop.style.setProperty('--k', q.kleur); pop.style.setProperty('--g', q.grond || q.kleur);
     pop.querySelector('.nI').innerHTML = `${nu === 'uitleg' || nu === 'oud' ? '' : `<span class="doek">${t('NIEUW')}</span>`}<div class="nB${q.beeld ? ' beeld' : ''}"${q.beeld ? ` style="background-image:url(${q.beeld})"` : ''}>${q.beeld ? '' : q.ico}<em>${SLOT}</em></div><h2>${esc(q.naam)}</h2><p>${esc(q.zin)}</p><button class="groot" data-n="ja">${q.knop}</button>${q.knop === 'OK' ? '' : `<button class="nL" data-n="nee">${t('Later')}</button>`}`;
     pop.classList.toggle('open', nu === 'uitleg' || nu === 'oud'); pop.classList.remove('hide'); pop.style.animation = 'none'; pop.getBoundingClientRect(); pop.style.animation = '';
     snd.ev('starline'); hap.ask('goed'); const wie = nu; setTimeout(() => { if (nu === wie && !pop.classList.contains('hide')) { snd.ev('radwin'); hap.ask('boem'); } }, 620);

@@ -209,7 +209,7 @@ async function duelShare(b, p, k, terug) {
   b.disabled = true; if (!rond) b.textContent = t('Even geduld…'); let id;
   try { const j = await ritId(p, o, e && e.hunId); id = j.id; DU.verstuurd(k, p, id, o.t, !!j.op); } catch (x) { zeg(t('NIET GELUKT')); return; }
   const root = location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://tjoetor.github.io/sleddor/sleerace/', text = duelTekst(e, p, o.t) + ' ' + root + '?p=' + p + '&duel=' + id + ' ';
-  const klaar = () => { DU.verstuurd(k, p, id, o.t, true); duelsUi(); dagTel.los('daag'); const q = opdrachtLoon(); if (q) meldMenu(t('Dagopdracht klaar: +{0}', q.munten), true); };
+  const klaar = () => { DU.verstuurd(k, p, id, o.t, true); duelsUi(); if (!dagMag()) return; dagTel.los('daag'); const q = opdrachtLoon(); if (q) meldMenu(t('Dagopdracht klaar: +{0}', q.munten), true); };
   if (!navigator.share) { try { await navigator.clipboard.writeText(text); klaar(); zeg(t('GEKOPIEERD!')); } catch (x) { zeg(t('NIET GELUKT')); } return; }
   try { await navigator.share({ title: 'Sleddor', text }); klaar(); b.disabled = false; terug(); }
   catch (x) { if (x && x.name === 'NotAllowedError') zeg(t('TIK OM TE DELEN'), 0); else { b.disabled = false; terug(); } }   // iPhone: duurde het maken van de link te lang, dan mag delen pas na een nieuwe tik (de link staat dan klaar)
@@ -602,7 +602,7 @@ const sterRit = () => !auto && !ONLINE && !CUP && !VRIJP && !W.baas && !W.exp &&
 // met deze sterren gingen er nieuwe kleuren open voor je sleeër
 function sterKleur(s) { const st = totalStars(); for (const [n, parts] of STAR_STEPS) if (st >= n && st - s.nieuw.length < n) pil(STAR(true) + t('Nieuwe kleuren: {0}!', parts.map((k) => LABEL[k]).join(' + '))); }
 // wat er opengaat, komt in beeld als de sterren er staan
-function padNieuw() { const nr = compNr; setTimeout(() => { if (nr === compNr && state === 'end' && !$('endScr').classList.contains('hide')) padH.nieuw(); }, 2300); }
+function padNieuw() { const nr = compNr; setTimeout(() => { if (nr === compNr && state === 'end' && !$('endScr').classList.contains('hide')) padH.nieuw(); }, 2900); }
 // free ride op het eindscherm: wat je in deze rit haalde (goud, met een vinkje) en daaronder de drie doelen voor de volgende keer
 function vrijEind(ve) {
   $('doel').classList.add('hide'); vpTot = 0; vrijKaart(false); spoorAan();
@@ -1222,7 +1222,7 @@ function lookLaad() {
 }
 // er kwam iets nieuws van je account (op een ander toestel of in de browser veranderd): meteen tonen, maar nooit midden in een race
 let versWacht = false;
-function vers() { if (state !== 'menu' || acMode) { versWacht = true; return; } versWacht = false; lookLaad(); menu.teken(); duelsUi(); dagKnop(); if (rad) rad.ververs(); }
+function vers() { if (state !== 'menu' || acMode) { versWacht = true; return; } versWacht = false; lookLaad(); menu.teken(); duelsUi(); dagKnop(); padH.teken(); vandaagK.teken(); if (rad) rad.ververs(); }
 function asGuest(naam) {
   guest = true; me = null; lsSet('sleerace.gast', '1'); lsSet('sleerace.naam', cleanName(naam));
   $('meChip').classList.remove('hide');
@@ -1499,7 +1499,7 @@ function hubSet(m) {
   if (DUEL) { DUEL = null; if (!bouwt) maakSpook(); duelPaint(); }
   if (m !== 'samen') kamerUit(); else if (!ONLINE) { duelsUi(); duelsKijk(); samen.teken(); samen.kijk().then((ja) => { if (ja) kistKlaar(); duelsUi(); }); }   // alleen racen, uitdagen en een kamer staan los van elkaar: je zit pas in een kamer als je er een kiest
   HUB = m; CUP = null; if (m === 'beker') { const c = BK.current(); if (c && c.cup === keuze.beker) CUP = c; else if (c) { keuze.beker = c.cup; CUP = c; } }
-  menu.mode = m; menu.teken(0); goudTeken();
+  menu.mode = m; menu.teken(0); goudTeken(); padH.teken(); vandaagK.teken();
 }
 function spoorOpen() {   // de sporen die je met kristallen verdiende: tikken kiest er een
   const n = KR.totaal(), nu = KR.gekozenSpoor(); $('spoorPop').classList.remove('hide');

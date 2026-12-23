@@ -1,13 +1,14 @@
 // Eén pad met sterren (23 dec 2026). Andy: "Duidelijke journey aangeven. Wat unlocked wanneer." en daarna zijn keuze "Eén pad met sterren".
 // De regel van het hele spel: STERREN OPENEN, MUNTEN KOPEN. Een ster haal je in een gewone race (doelen.js). Bij een vast aantal sterren gaat er één ding open:
-// een berg, of een manier van spelen. De getallen zijn gemeten met de kind-automaat (test/balans/pad.mjs), zodat ook een kind van 9 om de paar races iets nieuws krijgt.
+// een berg, of een manier van spelen. Makkelijk te onthouden: om de drie sterren iets nieuws, en elke zes sterren een nieuwe berg. De getallen zijn nagemeten met de
+// kind-automaat (test/balans/pad.mjs): een kind van 9 krijgt eerst om de 3 à 4 races iets nieuws en later om de 8 à 12, een kind van 6 doet er een kwart langer over.
 // Wie al speelde voor er een pad was, houdt alles wat toen open was (padoud.js).
 //   sleerace.pad = { v: 1, oud: 1 (speelde al voor het pad), berg: { berg: 1 stond open | 2 met al haar pistes }, ster: 1 (de Sterrenbeker stond open),
 //                    d1: de dag van je eerste race, zag: [wat je al als NIEUW zag], mis: { piste: zoveel races na elkaar zonder nieuwe ster } }
 // Dit bestand kent geen pistes en geen bekers (beker.js gebruikt het), alleen de volgorde en de getallen.
 export const PAD = [
-  { id: 'beker', n: 3, modus: true }, { id: 'boer', n: 6 }, { id: 'vrij', n: 9, modus: true }, { id: 'tover', n: 12 }, { id: 'feest', n: 16, modus: true }, { id: 'ijs', n: 19 }, { id: 'week', n: 22, modus: true },
-  { id: 'woestijn', n: 26 }, { id: 'zwart', n: 32 }, { id: 'kermis', n: 38 }, { id: 'wereld', n: 45 }, { id: 'dino', n: 52 }, { id: 'ruimte', n: 60 }, { id: 'ster', n: 80, modus: true },
+  { id: 'beker', n: 3, modus: true }, { id: 'boer', n: 6 }, { id: 'vrij', n: 9, modus: true }, { id: 'tover', n: 12 }, { id: 'feest', n: 15, modus: true }, { id: 'ijs', n: 18 }, { id: 'week', n: 21, modus: true },
+  { id: 'woestijn', n: 24 }, { id: 'zwart', n: 30 }, { id: 'kermis', n: 36 }, { id: 'wereld', n: 42 }, { id: 'dino', n: 48 }, { id: 'ruimte', n: 54 }, { id: 'ster', n: 72, modus: true },
 ];
 const KEY = 'sleerace.pad';
 let tekst = null, nu = null;   // de laatst gelezen stand: elke keer opnieuw ontleden is zonde

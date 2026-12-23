@@ -15,7 +15,7 @@ export const EN2 = {
   "Tractorrace": "Tractor Race", "Tractor": "Tractor", "in het zog van een tractor, bij zonsondergang": "in a tractor's slipstream, at sunset", "laat je meetrekken": "let it pull you along", "IN ZIJN ZOG!": "IN ITS SLIPSTREAM!", "GANZEN!": "GEESE!", "TRACTORRAIL!": "TRACTOR RAIL!", "DRIE TRACTOREN!": "THREE TRACTORS!", "BALENREGEN!": "RAINING BALES!", "OVER DE TRACTOR!": "OVER THE TRACTOR!",
   "Nacht van de Stier": "Night of the Bull", "Stier": "Bull", "de stier zit achter je aan": "the bull is after you", "ren voor je leven": "run for your life", "SST, ZE SLAPEN!": "SHH, THEY'RE ASLEEP!", "DE STIER IS LOS!": "THE BULL IS LOOSE!", "VUURRAIL!": "FIRE RAIL!", "DOOR DE SCHUUR!": "THROUGH THE BARN!", "OVER DE OMHEINING!": "OVER THE FENCE!",
   // de dagelijkse laag: rad, piste van de dag, opdrachten, kaart en stickers
-  "geheime weg": "secret road", "BINNENWEG": "SHORTCUT", "RAIL": "RAIL", "BINNENWEG!": "SHORTCUT!", "← BINNENWEG": "← SHORTCUT", "OPDRACHT KLAAR!": "QUEST DONE!", "KLAAR!": "DONE!", "NIEUWE STICKER: {0}": "NEW STICKER: {0}", "DRAAI AAN HET RAD": "SPIN THE WHEEL", "Bladzijde vol: {0}! +{1}": "Page complete: {0}! +{1}", "DUBBELE PUNTEN": "DOUBLE POINTS",
+  "geheime weg": "secret road", "BINNENWEG": "SHORTCUT", "RAIL": "RAIL", "BINNENWEG!": "SHORTCUT!", "← BINNENWEG": "← SHORTCUT", "KLAAR!": "DONE!", "NIEUWE STICKER: {0}": "NEW STICKER: {0}", "DRAAI AAN HET RAD": "SPIN THE WHEEL", "Bladzijde vol: {0}! +{1}": "Page complete: {0}! +{1}", "DUBBELE PUNTEN": "DOUBLE POINTS",
   "geheime weg gevonden!": "secret road found!", "breek met een boost door de ijsmuur met de ster": "boost through the ice wall with the star", "nog niet tegengekomen": "not met yet", "VANDAAG": "TODAY", "Vandaag": "Today", "Piste van de dag": "Run of the day",
   "Rij eerst een tijd, dan kan je uitdagen": "Set a time first, then you can challenge", "DRAAI!": "SPIN!", "JACKPOT!": "JACKPOT!",
   "Kemahdhöhe → Altenmarkt": "Kemahdhöhe → Altenmarkt", "Boost": "Boost",
@@ -34,7 +34,7 @@ export const EN2 = {
   "PAK!": "GRAB IT!", "TOP!": "GREAT!", "{0} NIEUWE STICKERS": "{0} NEW STICKERS", "je boek is vol: +{0}": "your book is full: +{0}", "KRISTALLEN": "CRYSTALS", "KRISTAL": "CRYSTAL", "START MET EEN STER": "START WITH A STAR", "START MET EEN SCHILD": "START WITH A SHIELD",
   "{0} races lang": "for {0} races", "in je volgende race": "in your next race", "WEEK VOL!": "FULL WEEK!", "een week lang geen dag gemist": "a whole week without missing a day", "GOUDEN SLEE!": "GOLDEN SLED!", "GOUDEN MUTS!": "GOLDEN HAT!", "GOUDEN SJAAL!": "GOLDEN SCARF!", "GOUDEN JAS!": "GOLDEN JACKET!",
   "GOUDEN BROEK!": "GOLDEN TROUSERS!", "GOUDEN BRIL!": "GOLDEN GOGGLES!", "GOUDEN HAAR!": "GOLDEN HAIR!", "GOUD": "GOLD", "Draai een week lang elke dag aan het rad.": "Spin the wheel every day for a week.", "Draai {0} weken lang elke dag aan het rad.": "Spin the wheel every day for {0} weeks.",
-  "Alle drie klaar! +{0}": "All three done! +{0}", "OPDRACHTEN": "QUESTS",
+  "OPDRACHTEN": "DAILY TASKS",
   // stap 3 (22 dec): Woestijn en Kermis
   "achtbanen, spiegels en een kanon": "coasters, mirrors and a cannon", "Achtbaan": "Rollercoaster", "loopings, wissels en een val van veertig meter": "loops, switches and a forty metre drop",
   "leun naar het vrije spoor": "lean to the free track", "VEERTIG METER HOOG!": "FORTY METRES UP!", "KIES JE SPOOR!": "PICK YOUR TRACK!", "DE DUBBELE LUS!": "THE DOUBLE LOOP!", "HOOG OF LAAG?": "HIGH OR LOW?",
@@ -210,7 +210,7 @@ export const EN2 = {
   "DEZE PISTE": "THIS TRACK", "MIJN PLAATSEN": "MY PLACES", "VOORBIJGESTOKEN!": "OVERTAKEN!", "PAK TERUG!": "TAKE IT BACK!", "PAK TERUG": "TAKE IT BACK", "BRONS": "BRONZE", "ZILVER": "SILVER",
   "nog {0}": "{0} to go", "SNELLER DAN {0}!": "FASTER THAN {0}!", "SNELSTE VAN DE WERELD!": "FASTEST IN THE WORLD!", "JIJ BENT DE EERSTE!": "YOU ARE THE FIRST!", "PAK {0}!": "CATCH {0}!", "{0} voor je": "{0} ahead of you",
   "{0} zit {1} achter je": "{0} is {1} behind you", "PAK {0} TERUG!": "PASS {0} AGAIN!", "Een andere bijnaam": "Another nickname", "Rij een race uit, dan zie je hier waar je staat in de wereld.": "Finish a race and see here where you stand in the world.",
-  "NOG 1 PISTE": "1 MORE TRACK", "NOG {0} PISTES": "{0} MORE TRACKS", "TERUGGEPAKT!": "GOT IT BACK!", "Goudhamster": "Gold hamster", "Haal goud op tien pistes.": "Get gold on ten tracks.", "Sneller dan de baas": "Faster than the boss",
+  "NOG 1 PISTE": "1 MORE TRACK", "NOG {0} PISTES": "{0} MORE TRACKS", "TERUGGEPAKT!": "GOT IT BACK!", "Goudhamster": "Gold hamster", "Rij op tien pistes onder de gouden tijd.": "Beat the golden time on ten tracks.", "Sneller dan de baas": "Faster than the boss",
   "Rij op vijf pistes sneller dan de baas.": "Be faster than the boss on five tracks.", "Wereldrecord": "World record", "Word op een piste de snelste van de wereld.": "Become the fastest in the world on a track.", "Teruggepakt": "Got it back",
   "Pak je plaats terug van wie je voorbijging.": "Take your place back from whoever overtook you.",
   // het podium en de weekcompetitie (23 dec)
@@ -250,4 +250,16 @@ export const EN2 = {
   "Lavabrok": "Lava rock", "Strandbal": "Beach ball", "MUL ZAND!": "SOFT SAND!", "POPCORN!": "POPCORN!", "KNIKKERS!": "MARBLES!", "BLADEREN!": "LEAVES!", "BEENDEREN!": "BONES!", "STERRENSTOF!": "STARDUST!", "MAANSTOF!": "MOON DUST!",
   "POEDERSUIKER!": "ICING SUGAR!", "SPINRAG!": "COBWEBS!", "DIK TAPIJT!": "THICK CARPET!", "DIKKE WOLK!": "THICK CLOUD!", "GLITTER!": "GLITTER!", "GRUIS!": "GRAVEL!", "AS!": "ASH!", "{0} GELEGD!": "{0} DROPPED!",
   "{0} LOS!": "{0} UNLEASHED!", "{0} KOMT!": "{0} COMING!",
+  // één pad met sterren (padhud.js, doelen.js)
+  "Podium": "Podium", "Onder {0}": "Under {0}", "Sneller dan {0}": "Faster than {0}", "Gouden tijd": "Golden time", "Nog 1 ster": "1 more star", "Nog {0} sterren": "{0} more stars",
+  "nog 1 ster voor {0}": "1 more star for {0}", "nog {0} sterren voor {1}": "{0} more stars for {1}", "{0} is open!": "{0} is open!", "samen {0} sterren": "{0} stars in all", "de {0}": "{0}",
+  "{0} gaat open met {1} sterren. {2}!": "{0} opens with {1} stars. {2}!", "De beker van de {0} is open!": "The cup of {0} is open!", "Eerst een medaille op de {0}": "First win a medal on {0}",
+  "{0} nieuwe pistes, en bovenaan wacht {1}.": "{0} new tracks, and {1} is waiting at the top.", "PROBEREN!": "TRY IT!", "ERHEEN!": "GO THERE!", "Later": "Later", "DEZE WEEK": "THIS WEEK",
+  "Rij de pistes van een berg na elkaar en win de beker.": "Race the tracks of a mountain one after another and win the cup.", "Rij zonder tegenstanders en zoek de kristallen.": "Ride without opponents and find the crystals.",
+  "Sneeuwballen, ballonnen, bowling en Laatste Slee.": "Snowballs, balloons, bowling and Last Sled.", "Elke week een expeditie en een competitie. Je vindt ze bij VANDAAG.": "An expedition and a league every week. You find them under TODAY.",
+  "De geheime beker, tegen de snelste sleeën.": "The secret cup, against the fastest sleds.", "Elke dag een rad, een nieuwe piste en drie opdrachten.": "A wheel, a new track and three tasks every day.",
+  "JE EERSTE STER!": "YOUR FIRST STAR!", "Elke piste heeft er drie. Met sterren open je nieuwe bergen en spellen.": "Every track has three. Stars open new mountains and games.",
+  "STERREN OPENEN HET PAD": "STARS OPEN THE PATH", "Elke piste heeft er drie: het podium, winnen en de gouden tijd. Alles wat je had, blijft open.": "Every track has three: the podium, a win and the golden time. Everything you had stays open.",
+  "Morgen: het rad, een nieuwe piste en drie opdrachten": "Tomorrow: the wheel, a new track and three tasks", "Competitie": "League", "eigen record": "personal best", "Alle drie klaar": "All three done", "alle drie klaar!": "all three done!",
+  "Dagopdracht klaar: +{0}": "Daily task done: +{0}", "Dagopdracht klaar: {0}": "Daily task done: {0}", "Dagopdrachten klaar: {0}": "Daily tasks done: {0}", "DAGOPDRACHT KLAAR!": "DAILY TASK DONE!", "{2} op {1}": "{2} on {1}",
 };

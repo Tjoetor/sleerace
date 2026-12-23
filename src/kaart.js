@@ -5,14 +5,14 @@
 // De goudstaven bovenaan keren de kaart om: dezelfde bergen, maar van goud (goud.js). Bovenaan een gouden berg staat een ring die volloopt.
 //   data(goud) -> [{ id, naam, kleur, beeld, open, zin, nodig, sterren: [heb je, van], borden: [{ naam, ico, kleur, n, open }], kroon: { n, van, klaar }, pistes: [{ id, naam, beeld, los, sterren: [..], tijd, nieuw, geheim }], dieren: [url] }] van de eerste berg naar de laatste
 import { t } from './i18n.js';
-const X = [26, 62, 76, 44, 20, 54, 78, 40], STAP = 9.6;   // plek van elke piste: van links naar rechts slingeren (in %), en zoveel em per stap omhoog
+const X = [26, 62, 76, 44, 20, 54, 78, 40], STAP = 9.6, VOET = 2.4;   // plek van elke piste: van links naar rechts slingeren (in %), en zoveel em per stap omhoog; onderaan plaats voor de sterren van de berg
 const SLOT = '<svg viewBox="0 0 24 24" class="slot" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.500" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>';
 export function createKaart({ $, data, nu, start, daag, rank, ster, ico, goudKan = () => false, isGoud = () => false, flits = () => {}, kop = () => '', tel = () => 0 }) {
   const scherm = $('kaart'), rol = $('kaartRol'), knop = $('kaartGoud'); let kies = '', l = [], goud = false;
   function teken() {
     l = data(goud); const hier = nu(); scherm.classList.toggle('goud', goud); knop.classList.toggle('hide', !goudKan()); knop.classList.toggle('aan', goud); knop.innerHTML = goud ? ico.berg : ico.goud; $('kaartTel').innerHTML = ster(true) + tel(); knop.setAttribute('aria-label', goud ? t('GEWOON') : t('GOUD'));
     rol.innerHTML = [...l].reverse().map((b) => {
-      const n = b.pistes.length, B = b.baas, K = b.kroon, h = n * STAP + (B || K ? 26 : 12), y = (i) => h - 9.5 - i * STAP, pt = (i) => [X[i % X.length], y(i)], top = 13.5;   // bovenaan de berg staat de baas
+      const n = b.pistes.length, B = b.baas, K = b.kroon, h = n * STAP + VOET + (B || K ? 26 : 12), y = (i) => h - VOET - 9.5 - i * STAP, pt = (i) => [X[i % X.length], y(i)], top = 13.5;   // bovenaan de berg staat de baas
       let pad = `M50 ${h}`; for (let i = 0; i < n; i++) { const [x, yy] = pt(i), [, vy] = i ? pt(i - 1) : [50, h]; pad += `C${i ? pt(i - 1)[0] : 50} ${(vy - STAP * 0.55).toFixed(1)} ${x} ${(yy + STAP * 0.55).toFixed(1)} ${x} ${yy.toFixed(1)}`; } pad += B || K ? `C${pt(n - 1)[0]} ${(y(n - 1) - 5).toFixed(1)} 50 ${top + 7} 50 ${top}V0` : `C${pt(n - 1)[0]} ${(y(n - 1) - 5).toFixed(1)} 50 5 50 0`;
       return `<section class="kW${b.open ? '' : ' dicht'}" data-w="${b.id}" style="--k:${b.kleur};height:${h}em"><div class="kF" style="--f:url(${b.beeld})"></div><svg class="kPad" viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${pad}"/><path d="${pad}" class="s"/></svg>
         ${(b.dieren || []).map((u, i) => { const k = Math.floor((i + 0.5) * n / b.dieren.length), x = pt(k)[0]; return `<img class="kD" src="${u}" alt="" loading="lazy" style="left:${x > 50 ? 6 + i % 2 * 8 : 74 + i % 2 * 8}%;top:${(y(k) - (k === n - 1 ? -1 : 3)).toFixed(1)}em">`; }).join('')}
