@@ -8,7 +8,8 @@ import { t, dec } from './i18n.js';
 import * as PAD from './pad.js';
 import { starsOf, totalStars, sterTekst, kroonOp, STAR } from './doelen.js';
 import { nogTot, tijden } from './ladder.js';
-export const SLOT = '<svg viewBox="0 0 24 24" class="slot" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.500" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>';
+import { ik } from './iconen.js';
+export const SLOT = ik('slot', 'slot');
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const sec = (d) => dec(d) + ' s';
 
@@ -22,7 +23,7 @@ export function createPadHud(h) {
     feest: { naam: t('FEEST'), ico: h.ico.feest, kleur: '#ff5a9e', zin: t('Sneeuwballen, ballonnen, bowling en Laatste Slee.') },
     week: { naam: t('DEZE WEEK'), ico: h.ico.week, kleur: '#8a6bff', zin: t('Elke week een expeditie en een competitie. Je vindt ze bij VANDAAG.') },
     ster: { naam: t('Sterrenbeker'), ico: h.ico.beker, kleur: '#ffb21f', grond: '#5b46c9', zin: t('De geheime beker, tegen de snelste sleeën.') },
-    vandaag: { naam: t('VANDAAG'), ico: h.ico.week, kleur: '#e5352b', zin: t('Elke dag een rad, een nieuwe piste en drie opdrachten.') },
+    vandaag: { naam: t('VANDAAG'), ico: h.ico.vandaag, kleur: '#e5352b', zin: t('Elke dag een rad, een nieuwe piste en drie opdrachten.') },
     uitleg: { naam: t('JE EERSTE STER!'), ico: STAR(true), kleur: '#2f8cf0', zin: t('Elke piste heeft er drie. Met sterren open je nieuwe bergen en spellen.'), knop: 'OK' },
     oud: { naam: t('STERREN OPENEN HET PAD'), ico: STAR(true), kleur: '#2f8cf0', zin: t('Elke piste heeft er drie: het podium, winnen en de gouden tijd. Alles wat je had, blijft open.'), knop: 'OK' },
   };

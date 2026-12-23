@@ -5,8 +5,9 @@
 // De goudstaven bovenaan keren de kaart om: dezelfde bergen, maar van goud (goud.js). Bovenaan een gouden berg staat een ring die volloopt.
 //   data(goud) -> [{ id, naam, kleur, beeld, open, zin, nodig, sterren: [heb je, van], borden: [{ naam, ico, kleur, n, open }], kroon: { n, van, klaar }, pistes: [{ id, naam, beeld, los, sterren: [..], tijd, nieuw, geheim }], dieren: [url] }] van de eerste berg naar de laatste
 import { t } from './i18n.js';
+import { ik } from './iconen.js';
 const X = [26, 62, 76, 44, 20, 54, 78, 40], STAP = 9.6, VOET = 2.4;   // plek van elke piste: van links naar rechts slingeren (in %), en zoveel em per stap omhoog; onderaan plaats voor de sterren van de berg
-const SLOT = '<svg viewBox="0 0 24 24" class="slot" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.500" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>';
+const SLOT = ik('slot', 'slot');   // 23 dec: icoon in logostijl
 export function createKaart({ $, data, nu, start, daag, rank, ster, ico, goudKan = () => false, isGoud = () => false, flits = () => {}, kop = () => '', tel = () => 0 }) {
   const scherm = $('kaart'), rol = $('kaartRol'), knop = $('kaartGoud'); let kies = '', l = [], goud = false;
   function teken() {

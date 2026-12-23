@@ -63,6 +63,7 @@ const MASSA_N = 30;   // massastart: zoveel sleeën (ontwerpcheck: met 30 beginn
 
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
 import { createVandaagKnop, RUST } from './rust.js';
+import { IK, ik, ikDefs, ikZet } from './iconen.js';
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
 if (STAGE >= 5) loadStored();
@@ -1402,24 +1403,24 @@ const RACE_IDS = [...BK.BERGEN.flatMap((c) => [...c.pistes, ...(BAZEN[c.id] ? [B
 const kindOf = (id) => (isFeest(id) ? 'feest' : isRace(id) ? (VRIJP ? 'vrij' : 'race') : 'vrij');
 // ---- het startscherm (menu.js): vijf manieren van spelen onderaan (Andy, 22 dec: de spelmodi blijven), vegen kiest de piste
 const GOUDKL = '#d98a00';   // het lint van een gouden berg
-const TROF = '<svg viewBox="4 3 32 33" aria-hidden="true"><path d="M12 9H7a5.500 5.500 0 0 0 6.500 6M28 9h5a5.500 5.500 0 0 1-6.500 6" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/><path d="M12 6h16v8a8 8 0 0 1-16 0zM18.300 21h3.400v7h-3.400zM13 28h14a1 1 0 0 1 1 1v4H12v-4a1 1 0 0 1 1-1z" fill="currentColor"/></svg>';
+const TROF = IK.beker;   // 23 dec: de gekleurde beker (iconen.js)
 const lijnen = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO = {
-  race: lijnen('<path d="M5 21V4"/><path d="M5 4.500c5-2.500 8 2.500 14 0v9c-6 2.500-9-2.500-14 0z" fill="currentColor"/>'),
-  vrij: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500l7 8.500-7 12.500L5 10z" fill="currentColor"/><path d="M5 10h14M12 1.500L9 10l3 12.500L15 10z" fill="none" stroke="#12305c" stroke-width="1.300" stroke-linejoin="round" opacity=".55"/></svg>',
-  feest: lijnen('<path d="M12 2.500c-4 0-6.500 3-6.500 6.500 0 4 3 7 6.500 7.500 3.500-.5 6.500-3.500 6.500-7.500 0-3.500-2.500-6.500-6.500-6.500z" fill="currentColor"/><path d="M12 16.500c0 2-1.800 2.200-1.200 5"/>'),
-  samen: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.500" cy="8" r="4"/><path d="M1.500 20.500c0-4.500 3-7 7-7s7 2.500 7 7z"/><circle cx="17" cy="9" r="3.200"/><path d="M17 14c3.500 0 5.700 2.300 5.700 6.500h-5.200c-.1-2.500-.9-4.600-2.300-6 .5-.3 1.100-.5 1.800-.5z"/></svg>',
-  kroon: '<svg viewBox="0 0 24 24" class="kroon" aria-hidden="true"><path d="M2.500 7.500L7 11.500 12 4l5 7.500 4.500-4-1.700 10.500H4.200z" fill="currentColor" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/><path d="M4.600 21h14.800" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>',
+  race: IK.race,
+  vrij: IK.vrij,
+  feest: IK.feest,
+  samen: IK.samen,
+  kroon: ik('kroon', 'kroon'),   // altijd: sneller dan de baas
   berg: lijnen('<path d="M2.500 19.500L9 7l4 6.500L15.500 10l6 9.500z" fill="currentColor"/>'),
-  goud: '<svg viewBox="0 0 24 24" class="kroon" fill="currentColor" aria-hidden="true"><path d="M8.300 4h7.400l2 6.500H6.300zM3.900 13h7.200l1 7H1.900zM13 13h7.200l2 7H12z"/></svg>',   // goudstaven: de gouden pistes. Een kroon is altijd: sneller dan de baas
-  kaart: lijnen('<path d="M2.500 6.500L9 4l6 2.500L21.500 4v13.500L15 20l-6-2.500L2.500 20z"/><path d="M9 4v13.500M15 6.500V20"/>'),
-  week: lijnen('<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8.500 3v4M15.500 3v4"/><path d="M8 15h8" stroke-width="3.400"/>'),
+  goud: ik('goud', 'kroon'),   // goudstaven: de gouden pistes
+  kaart: IK.kaart,
+  week: IK.week, vandaag: IK.vandaag,
   beker: TROF,
-  podium: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5h6v16H9zM2 11h6v10H2zM16 14h6v7h-6z"/></svg>',
-  weg: lijnen('<path d="M6 6l12 12M18 6L6 18"/>'),
+  podium: IK.ranking,
+  weg: IK.sluiten,
   vlag: lijnen('<path d="M5 4l12 8-12 8z" fill="currentColor"/>'),
-  deel: lijnen('<path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M6 11.500H5V21h14v-9.500h-1"/>'),
-  deur: lijnen('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>'),
+  deel: IK.delen,
+  deur: IK.verlaten,
   vink: lijnen('<path d="M4.500 12.500l5 5L19.500 7" stroke-width="4"/>'),
   pijl: lijnen('<path d="M8.500 4L17 12l-8.500 8" stroke-width="4"/>'),
   spoor: () => { const s = KR.gekozenSpoor(), kl = s ? s.kl.map((c) => '#' + c.toString(16).padStart(6, '0')) : ['#ffffff', '#cfe6ff']; return `<svg viewBox="0 0 24 24" fill="none" stroke-width="3.600" stroke-linecap="round" aria-hidden="true"><path d="M8 21C4 14 13 11 9 3" stroke="${kl[0]}"/><path d="M16 21c-4-7 5-10 1-18" stroke="${kl[1] || kl[0]}"/></svg>`; },
@@ -1623,6 +1624,7 @@ const kaart = createKaart({ $, ster: STAR, ico: ICO, kop: () => $('meAv').getAtt
     return !goud ? gewone : gewone.map((q, k) => { const b = BK.BERGEN[k], op = BK.goudBerg(b); return { ...q, borden: [], nodig: 0, sterren: [BK.sterrenOp({ pistes: b.pistes.map(goudId) }), b.pistes.length * 3], naam: t('GOUDEN {0}', b.naam), kleur: GOUDKL, open: op, zin: op ? '' : t('Versla eerst {0}', BAZEN[b.id].naam), baas: op ? null : q.baas, kroon: op ? { n: BK.goudTel(b), van: b.pistes.length, klaar: BK.goudKlaar(b) } : null,
       pistes: b.pistes.map(goudId).map((id) => ({ id, naam: TRACKS[gewoon(id)].name, beeld: kBeeld(id), los: open(id), sterren: starsOf(id), tijd: rec[id] ? fmtTime(rec[id]) : '', nieuw: open(id) && !BK.gereden(id), geheim: false, zin: op ? t('Rij eerst {0} uit', TRACKS[gewoon(id)].name) : t('Versla eerst {0}', BAZEN[b.id].naam) })) }; }); } });
 $('sKaart').addEventListener('click', () => kaart.open());
+ikDefs(); ikZet({ setBtn: 'instellingen', mVor: 'vorige', mVol: 'volgende', menu: 'thuis', uitBack: 'thuis', shDaag: 'daag', shKamer: 'kamer', againR: 'opnieuw', psAgain: 'opnieuw', nextR: 'volgende', sKaart: 'kaart', sDag: 'opdrachten' });   // 23 dec: iconen in logostijl
 // rad, dagopdrachten en goud samen achter één knop VANDAAG (rust.js, 23 dec), met daaronder wat er deze week loopt; op slot tot je tweede dag
 const vandaagK = createVandaagKnop({ $, open: dagMag, dicht: () => { meldMenu(t('Morgen: het rad, een nieuwe piste en drie opdrachten')); snd.ev('kopKwijt'); hap.ask('bonk'); },
   week: () => (weekOpen() ? [{ id: 'exp', naam: t('Expeditie'), zin: t(expVan(expNu()).naam), beeld: `${ASSETS}exp/tegel-${expVan(expNu()).id}.webp`, ga: () => { keuze.race = expNu(); if (HUB !== 'race') hubSet('race'); else menu.teken(0); } }, { id: 'comp', naam: t('Competitie'), zin: t(DIVISIES[comp.stand().d].naam), ico: chud.knop(), ga: () => rankOpen('', 'comp') }] : []) });
