@@ -709,7 +709,11 @@
   button.groot, #go { letter-spacing:.02em; }
   /* startscherm: één knop VANDAAG in plaats van rad, opdrachten, goud en kaart los; de strook met pistes weg (vegen en de pijlen blijven) */
   #sKaart, #sDag, #sRad, #sGoud { display:none !important; }   /* de strook met pistes bleef (Andy 14u58: "de kleine race slider wel makkelijk") */
-  #sVandaag { right:max(1.1em, env(safe-area-inset-right)); top:calc(50% + 2.4em); } #sVandaag span { border-radius:1.3em; color:var(--lijn); background:#fff; border:.22em solid var(--lijn); box-shadow:0 .25em 0 var(--diep); } #sVandaag b { font-size:1.05em; }
+  #sVandaag { right:max(1.1em, env(safe-area-inset-right)); top:calc(7.4em + env(safe-area-inset-top)); }   /* rechtsboven onder het tandwiel (Andy 15u52) */
+  #sVandaag.klaar span { animation:vdPuls 1.3s ease-in-out infinite; } @keyframes vdPuls { 0%, 100% { transform:scale(1); box-shadow:0 .25em 0 var(--diep), 0 0 0 0 rgba(255,201,40,.9); } 50% { transform:scale(1.1); box-shadow:0 .25em 0 var(--diep), 0 0 0 .55em rgba(255,201,40,0); } }
+  @media (prefers-reduced-motion: reduce) { #sVandaag.klaar span { animation:none; } }
+  /* de ronde knoppen naast START zeggen wat ze doen (Andy: "niet duidelijk wat die doen") */
+  .mGa button.ico { position:relative; overflow:visible; } .mGa button.ico[aria-label]:not([aria-label=""])::after { content:attr(aria-label); position:absolute; left:50%; bottom:calc(100% + .35em); transform:translateX(-50%); width:max-content; max-width:8.5em; padding:.15em .5em; border-radius:.6em; font-size:.95em; font-weight:800; line-height:1.15; text-align:center; text-transform:uppercase; color:#fff; background:var(--lijn); pointer-events:none; } #sVandaag span { border-radius:1.3em; color:var(--lijn); background:#fff; border:.22em solid var(--lijn); box-shadow:0 .25em 0 var(--diep); } #sVandaag b { font-size:1.05em; }
   #stage:not(.staand) button#sVandaag { top:7.6em; } #startScr.hub #sVandaag { display:none; }
   /* compact (Andy 15u05: "De kaart voor vandaag moet veel compacter"): vier tegels naast elkaar, één woord en een korte regel */
   #vdLijst { display:grid; grid-template-columns:repeat(auto-fit, minmax(8.6em, 1fr)); gap:.6em; font-size:.74em; }
