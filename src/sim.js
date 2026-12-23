@@ -233,7 +233,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.braking = braking;
     let steer = both ? (r.hold || 0) : (R ? 1 : 0) - (L ? 1 : 0);
     const span = W.span.length ? spanStap(r, W, s0) : null; if (span) steer *= SPAN.stuur;   // zes husky's trekken je voort
-    if (!r.air) r.kanon = false;
+    if (!r.air) { r.kanon = false; r.schiet = null; }
     if (r.air) steer *= W.free || (r.kanon && !W.wereld) ? 0 : r.kanon ? 1 : r.zweef ? T.veerSteer : inVal(W, r) ? T.valSteer : T.airSteer;   // in de boog van het kanon stuur je niet: je landt midden op de top   // free ride: in de lucht zijn de duimen voor tricks
     if (r.vuur > 0) steer *= r.vk === 4 ? 0.62 : r.vk === 1 ? 1.15 : 1;   // raket: stuurt zwaar; ijs: bijt in de sneeuw
     if (r.wob > 0) steer += Math.sin(r.time * 11) * 0.9;
@@ -370,6 +370,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       if (r.vuur > 0 && r.vk === 3) { r.wy = FJ.y + r.h + (3.2 + Math.sin(r.time * 3.1) * 0.3 - r.h) * (1 - Math.exp(-3.2 * dt)); r.wvy = -FJ.sl * r.v; }   // vleugels: je zweeft op een vaste hoogte boven de piste
       else if (los) { r.wy = FJ.y + zweefHoogte(r, dt); r.wvy = -FJ.sl * r.v; }
       else r.wy += r.wvy * dt; r.wvy -= zwaarte(W, r, T) * dt; duikIn(W, r, FJ);
+      if (r.schiet === 'pijl' && r.wvy < -7) { r.schiet = 'los'; r.pijlT = r.time; r.ev.push('pijlboem'); }   // voorbij het hoogste punt is de vuurpijl op: ze ontploft onder je (schiet3d.js)
       if (duin) { if (r.ai) r.wvy -= T.grav * dt; else if (inp.auto ? r.airT > 0.2 && FJ.sl > 0.4 : L && R) { r.wvy -= DUIN.duik * dt; if (!r.duik) { r.duik = 1; r.ev.push('duik'); } } }
       const h = r.wy - FJ.y; r.vh = (h - r.h) / dt; r.h = h;   // h en vh blijven "boven de piste": zo tekenen de tekenlagen en de andere toestellen de slee
       // Trick: tik met een voet op de schans of net na het vertrek. De slee draait een rondje in de lucht en je krijgt een boost bij de landing.

@@ -366,7 +366,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   }
 
   // ---- kanon: een schuine loop waar je inrijdt
-  for (const c of W.cannons || []) {
+  for (const c of W.cannons || []) { if (c.soort) continue;   // een vuurpijl, een katapult of een spuitgat: schiet3d.js
     const P = W.paths[c.path], p = at(P, c.s, c.d), g = new THREE.Group(), big = c.s1 != null;   // big: het reuzenkanon onderaan de Sneeuwballenberg, schiet je steil terug naar de top
     const tube = new THREE.CylinderGeometry(1.55, 1.8, 5.6, 18, 1, true), dark = mat(0x2b2f38); dark.side = THREE.DoubleSide;
     const barrel = new THREE.Mesh(tube, dark); barrel.position.set(0, 1.9, 0); barrel.rotation.x = -(Math.PI / 2 - 0.6); g.add(barrel);

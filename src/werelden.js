@@ -16,6 +16,7 @@ import { BOTTEN } from './wereld-botten.js';
 import { FLIPPER } from './wereld-flipper.js';
 import { REGENBOOG } from './wereld-regenboog.js';
 import { WORMGAT } from './wereld-wormgat.js';
+import { VUURWERK } from './wereld-vuurwerk.js';
 
 
 // ---------- lucht ----------
@@ -45,7 +46,7 @@ export const WERELDEN = {
   woestijn: WOESTIJN,
   kermis: KERMIS,
   jungle: JUNGLE,   // stap 5
-  savanne: SAVANNE, botten: BOTTEN, flipper: FLIPPER, regenboog: REGENBOOG, wormgat: WORMGAT,   // stap 8
+  savanne: SAVANNE, botten: BOTTEN, flipper: FLIPPER, regenboog: REGENBOOG, wormgat: WORMGAT, vuurwerk: VUURWERK,   // stap 8
   ruimte: { per: (basis) => (RUIMTE[basis] || RUIMTE.saturn)() },   // hier is elke piste een andere plek in het heelal
   sneeuw: SNEEUW, speel: SPEEL, wolken: WOLKEN, poolzee: POOLZEE, zwart: ZWART, mijn: MIJN, stad: STAD, viking: VIKING, himal: HIMAL,   // stap 4: de nieuwe pistes op de vijf oude bergen
   // ------------------------------------------------------------------------------------------- Boerenberg
