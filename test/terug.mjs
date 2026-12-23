@@ -36,7 +36,7 @@ const gezien = new Set();
 // knop met sleutel k in de bovenste laag aantikken (voor het terugspelen van een pad)
 const tik = async (k) => { const t = await toestand(), q = (await p.evaluate((l) => window.knoppen(l), t.top)).find((x) => x.k === k); if (!q) return false; await p.mouse.click(q.x, q.y); await rust(); await wacht(() => !window.__game.bouwt); return true; };
 const herstel = async (pad) => { await basis(); for (const k of pad) if (!(await tik(k))) return false; return true; };
-const terugVan = async (laag) => (await p.evaluate((l) => window.knoppen(l), laag)).filter((q) => q.terug && q.raak).sort((a, b) => (/Sluit|Terug|Startscherm/.test(b.k) || /(X|Ok|Close)$/.test(b.k) ? 1 : 0) - (/Sluit|Terug|Startscherm/.test(a.k) || /(X|Ok|Close)$/.test(a.k) ? 1 : 0));
+const terugVan = async (laag) => (await p.evaluate((l) => window.knoppen(l), laag)).filter((q) => q.terug && q.raak).sort((a, b) => (/Sluit|Terug|Menu|Kamer/.test(b.k) || /(X|Ok|Close)$/.test(b.k) ? 1 : 0) - (/Sluit|Terug|Menu|Kamer/.test(a.k) || /(X|Ok|Close)$/.test(a.k) ? 1 : 0));
 async function ronde(laag, pad, waar) {
   const lijst = (await p.evaluate((l) => window.knoppen(l), laag)).filter((k) => !NIET.test(k.k) && !k.terug);
   for (const kn of lijst) {
