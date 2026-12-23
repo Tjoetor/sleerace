@@ -3,7 +3,7 @@
 // Niets verdwijnt: wat je uitreed, blijft uitgereden, en een oude expeditie komt terug.
 //   taak: raap (raap n van de `van` dingen) · tel (rij n van de `van` dingen omver) · vang (haal wie voor je uit rent n keer in) · vlucht (blijf wie achter je zit voor, n hartjes)
 //         tijd (n tellen, en klokken op de baan) · heel (breng de lading naar beneden, n hartjes) · baas (het gevecht met de baas van die berg)
-//   zeg = wat er vooraf gezegd wordt, uit = als het je lukt, wie = wiens kop erbij hoort (de id van een berg: baas.js), kop = welk gezicht (lach, boos, gewoon, au)
+//   zeg = wat er vooraf gezegd wordt, uit = als het je lukt, wie = wiens kop erbij hoort (de id van een berg: baas.js), kop = welk gezicht (lach, boos, gewoon, au), vriend = hij vraagt hulp in plaats van je uit te lachen
 import { dagVan, dagNr } from './virtueel.js';
 const KEY = 'sleerace.expeditie', MIS = 'sleerace.expv';
 
@@ -36,7 +36,7 @@ export const EXPEDITIES = {
     { p: 'piramide', naam: 'De steen rolt', taak: 'vlucht', ding: 'steen', n: 3, zeg: 'Jullie komen hier nooit meer uit!', uit: 'Buiten?! Wachters!' },
     { p: 'bwoestijn', naam: 'De Kamelenkoning', taak: 'baas', ding: 'kever', zeg: 'Niemand ontsnapt aan de koning!', uit: 'Neem het goud. Ik wil alleen nog slapen.' },
   ] },
-  ei: { id: 'ei', naam: 'Het Gestolen Ei', kleur: '#2f8f4a', wie: 'dino', slee: 'dinoei', ritten: [
+  ei: { id: 'ei', naam: 'Het Gestolen Ei', kleur: '#2f8f4a', wie: 'dino', vriend: true, slee: 'dinoei', ritten: [
     { p: 'apen', naam: 'De dief', taak: 'vang', ding: 'aap', n: 3, kop: 'boos', zeg: 'Een aap heeft mijn ei gestolen!', uit: 'Hebbes! Maar pas op, het beweegt.' },
     { p: 'langnek', naam: 'Een warm nest', taak: 'raap', ding: 'blad', n: 20, van: 30, kop: 'gewoon', zeg: 'Een ei moet warm liggen. Raap bladeren!', uit: 'Zacht en warm. Goed zo.' },
     { p: 'trex', naam: 'Mama is boos', taak: 'vlucht', ding: 'trex', n: 3, kop: 'au', zeg: 'Mijn vrouw denkt dat jíj de dief bent!', uit: 'Ik heb het haar uitgelegd. Bijna.' },
@@ -48,6 +48,9 @@ export const EXPEDITIES = {
 };
 export const isExp = (id) => typeof id === 'string' && /^x[a-z]{2,3}[1-7]$/.test(id) && !!EXPEDITIES[id.slice(1, -1)];
 export const expId = (exp, nr) => 'x' + exp + nr;
+// wie er bij deze rit hoort: een vriend die hulp vraagt, of de boef zelf. Een boef met een ketel, een ufo of een tapijt vliegt voor je uit (exp3d.js)
+const VLIEGT = new Set(['tover', 'ruimte', 'woestijn']);
+export function wieVan(id) { const x = expVan(id), q = ritVan(id), wie = q.wie || x.wie, vriend = !!x.vriend || wie !== x.wie; return { wie, vriend, boef: !vriend && VLIEGT.has(wie) && q.taak !== 'baas' }; }
 export const expVan = (id) => EXPEDITIES[id.slice(1, -1)], ritVan = (id) => expVan(id).ritten[id.slice(-1) - 1], nrVan = (id) => +id.slice(-1);
 
 // ---- welke expeditie loopt er, en hoeveel ritten zijn er al open? Rond kerst altijd De Gestolen Cadeaus (rit 7 op kerstdag), daarna elke maandag een nieuwe

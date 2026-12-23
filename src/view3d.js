@@ -21,6 +21,7 @@ import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } fro
 import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
 import { goudLicht, goudBoom, goudVer, muntBeeld, PAAL, POORT } from './goud3d.js';
+import { expBeeld } from './exp3d.js';
 import { grijperBeeld } from './grijper3d.js';
 import { zweeft, zweefbaan } from './zweefbaan.js';
 import { T } from './tune.js';
@@ -1684,7 +1685,8 @@ export function* bouwView(canvas, W, bezig = {}) {
   const fxBox = (w, h, d, hex, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: hex })); m.position.set(x, y, z); m.visible = false; parent.add(m); return m; };
   const balGeo = new THREE.SphereGeometry(0.3, 18, 14), balStr = new THREE.CylinderGeometry(0.012, 0.012, 1, 4).translate(0, 0.5, 0), balStrM = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }), balMats = {}, balW = new THREE.Vector3();
   const baasV = W.baas ? baasBeeld({ THREE, W, scene, F, bankY, spray, burst, glow: (...a) => glow(...a), riders, RS, blok: (nep) => blokStof(nep), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // een baasgevecht (baas3d.js)
-  const muntV = W.munten ? muntBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }) : null;   // de munten van een gouden piste (goud3d.js)
+  const muntV = W.munten && !W.exp ? muntBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }) : null;   // de munten van een gouden piste (goud3d.js)
+  const expV = W.exp ? expBeeld({ THREE, W, scene, F, bankY, RS, glow: (...a) => glow(...a) }) : null;   // een rit van een expeditie (exp3d.js)
   const grijpV = W.laatst ? grijperBeeld({ THREE, W, scene, F, bankY, riders, glow: (...a) => glow(...a), burst: (...a) => burst(...a), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // Laatste Slee (grijper3d.js)
   const bfx = maakBoostFx(THREE, scene, camera), glow = bfx.korrel, fxTick = bfx.tick;   // boosts, voetslip en vonken (22 dec)
   function addRider(r) {
@@ -1708,7 +1710,7 @@ export function* bouwView(canvas, W, bezig = {}) {
         g.userData.top = b; g.visible = i < BALLON.N; o.root.add(g); o.bals.push(g);
       }
     }
-    o.shadow = new THREE.Mesh(shadowGeo, shadowMat); if (baasV) { if (r.isPlayer) baasV.speler(o); else if (r.ai) baasV.slee(o); }
+    o.shadow = new THREE.Mesh(shadowGeo, shadowMat); if (baasV) { if (r.isPlayer) baasV.speler(o); else if (r.ai) baasV.slee(o); } if (expV && r.isPlayer) expV.speler(o);
     if (MODEL.state === 'klaar') buildModel(o); else if (MODEL.state === 'mislukt') buildFallback(o);
     scene.add(o.root, o.shadow); riders.set(r.id, o); return o;
   }
@@ -2592,7 +2594,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (at) follow(player, at, dt);
     if (pub.im.length) pubTick(player, dt);
     // staand op het startscherm hangt de titel precies voor het gezicht van een baas: het beeld schuift daar een stuk naar beneden (meer lucht), en bij het aftellen terug
-    if (W.baas) { const wil = inMenu && camera.aspect < 0.95 ? 0.2 : 0; schuif = schuif < 0 || !dt ? wil : schuif + (wil - schuif) * (1 - Math.exp(-4 * dt)); if (Math.abs(schuif - schuifNu) > 0.0005) { schuifNu = schuif; if (schuif > 0.001) camera.setViewOffset(vw, vh, 0, -schuif * vh, vw, vh); else camera.clearViewOffset(); } }
+    if (W.baas || W.exp && W.exp.boef) { const wil = inMenu && camera.aspect < 0.95 ? 0.2 : 0; schuif = schuif < 0 || !dt ? wil : schuif + (wil - schuif) * (1 - Math.exp(-4 * dt)); if (Math.abs(schuif - schuifNu) > 0.0005) { schuifNu = schuif; if (schuif > 0.001) camera.setViewOffset(vw, vh, 0, -schuif * vh, vw, vh); else camera.clearViewOffset(); } }
     if (camOver) { camera.position.set(camOver[0], camOver[1], camOver[2]); camera.lookAt(camOver[3], camOver[4], camOver[5]); }   // vaste camera, alleen voor beelden (tests)
     if (headlamp && at) {   // koplamp: van net boven de camera naar 30 m voor de slee; halo's alleen rond de dichtstbijzijnde fakkels
       headlamp.position.set(camera.position.x, camera.position.y + 0.6, camera.position.z);
@@ -2603,6 +2605,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     }
     if (baasV) baasV.tik(R, dt, camera);
     if (muntV) { const p = R.racers.find((r) => r.isPlayer); if (p) muntV.tik(W.t || 0, p); }
+    if (expV) expV.tik(R, dt, camera);
     if (grijpV) grijpV.tik(R, dt, camera);
     if (at) for (const r of R.racers) if (r !== player) fadeNear(r);
     if (at && R.ghost) spook(R.ghost, player, dt);
@@ -2713,5 +2716,5 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   af();
   if (W.goud) goudVer({ THREE, scene });   // nevels, planeten en het land in de verte kleuren mee
-  return { weg, baas: baasV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { weg, baas: baasV, exp: expV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

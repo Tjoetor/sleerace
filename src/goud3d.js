@@ -33,33 +33,32 @@ export function goudVer({ THREE, scene }) {
   scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m) || !(o.renderOrder <= -3.5) || !m.color || m.isShaderMaterial || m.userData.goud) return; m.userData.goud = true; m.color.multiply(g); });
 }
 
-// de munten: één model, honderd plekken. Ze draaien en wippen in een golf, zodat een sliert op je af rolt
-export function muntBeeld({ THREE, W, scene, F, bankY, glow }) {
+// de munten: één model, honderd plekken. Ze draaien en wippen in een golf, zodat een sliert op je af rolt.
+// vormen = iets anders dan munten (de cadeaus en klokken van een expeditie, ding3d.js): een of meer modellen, om de beurt
+export function muntBeeld({ THREE, W, scene, F, bankY, glow, vormen, groot = 0.98, vonk = [0xffe27a, 0xffb01a] }) {
   const M = modellen(THREE), N = W.munten.length, NUL = new THREE.Matrix4().makeScale(0, 0, 0), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3();
   // de munt geeft zelf wat licht in haar eigen geel: anders verdwijnt ze in al dat oranje. En er loopt een glans over
-  const stof = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0 }), uT = { value: 0 };
+  const stof = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0 }), uT = { value: 0 }, eigen = vormen ? 0.42 : 0.6;
   stof.onBeforeCompile = (sh) => { sh.uniforms.uT = uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPl = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPl; uniform float uT;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance += vColor.rgb * vec3(0.62, 0.6, 0.5); { float b = vPl.y + vPl.x * 0.5 + vPl.z * 0.5 + 1.6 - mod(uT * 2.4, 5.0); totalEmissiveRadiance += vec3(1.0, 0.9, 0.6) * smoothstep(0.24, 0.0, abs(b)) * 0.9; }`); };
-  stof.customProgramCacheKey = () => 'goudmunt';
-  const im = new THREE.InstancedMesh(M.lijm(baasSpul(THREE, M).munt()), stof, N);
-  im.frustumCulled = false; im.castShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
+      totalEmissiveRadiance += vColor.rgb * ${vormen ? 'vec3(0.42)' : 'vec3(0.62, 0.6, 0.5)'}; { float b = vPl.y + vPl.x * 0.5 + vPl.z * 0.5 + 1.6 - mod(uT * 2.4, 5.0); totalEmissiveRadiance += vec3(1.0, 0.9, 0.6) * smoothstep(0.24, 0.0, abs(b)) * 0.9; }`); };
+  stof.customProgramCacheKey = () => 'goudmunt' + eigen;
+  const lijst = vormen || [baasSpul(THREE, M).munt], K = lijst.length, ims = lijst.map((v, k) => { const im = new THREE.InstancedMesh(M.lijm(v()), stof, Math.ceil((N - k) / K)); im.frustumCulled = false; im.castShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); for (let i = 0; i < im.count; i++) im.setMatrixAt(i, NUL); return im; });
+  const zet = (i, m) => { const im = ims[i % K]; im.setMatrixAt(Math.floor(i / K), m); im.instanceMatrix.needsUpdate = true; };
   // elke munt ligt vast op haar plek: die rekenen we één keer uit
   const plek = W.munten.map((m) => { W.paths[m.path].at(m.s, F); return { x: F.x + Math.cos(F.th) * m.d, y: F.y + bankY(F, m.d) + 1.05, z: F.z + Math.sin(F.th) * m.d, th: F.th }; });
-  for (let i = 0; i < N; i++) im.setMatrixAt(i, NUL);
   const was = new Uint8Array(N);
   return {
     tik(t, pl) {   // pl = de slee van de speler
-      let n = 0; uT.value = t;
+      uT.value = t;
       for (let i = 0; i < N; i++) {
         const m = W.munten[i], p = plek[i], y = p.y + m.h, u = m.weg ? (t - m.weg) / 0.28 : 0, ver = m.path === pl.path ? m.s - pl.s : Math.hypot(p.x - pl.x, p.z - pl.z);
-        if (u >= 1 || ver < -9 || ver > 190) { if (was[i]) { im.setMatrixAt(i, NUL); was[i] = 0; n++; } continue; }
-        if (m.weg && was[i] !== 2) { for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + i; glow(p.x, y, p.z, Math.sin(p.th) * pl.v * 0.85 + Math.cos(a) * 3.4, 1.5 + Math.sin(a) * 3.4, -Math.cos(p.th) * pl.v * 0.85, 0.38, 0.22, 0.05, k % 2 ? 0xffe27a : 0xffb01a, 1, 4, 6); } }
-        const f = m.weg ? u : 0, wip = Math.sin(t * 4.2 - m.s * 0.32) * 0.13, gr = 0.98 * (1 - f * f);
+        if (u >= 1 || ver < -9 || ver > 190) { if (was[i]) { zet(i, NUL); was[i] = 0; } continue; }
+        if (m.weg && was[i] !== 2) { for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + i; glow(p.x, y, p.z, Math.sin(p.th) * pl.v * 0.85 + Math.cos(a) * 3.4, 1.5 + Math.sin(a) * 3.4, -Math.cos(p.th) * pl.v * 0.85, 0.38, 0.22, 0.05, vonk[(k + i) % vonk.length], 1, 4, 6); } }
+        const f = m.weg ? u : 0, wip = Math.sin(t * 4.2 - m.s * 0.32) * 0.13, gr = groot * (1 - f * f);
         // opgepakt: ze vliegt nog even met je mee, omhoog
-        E.set(0, -p.th - Math.PI / 2 + t * 2.6 - m.s * 0.16 + f * 9, 0); im.setMatrixAt(i, M4.compose(V.set(p.x + Math.sin(p.th) * pl.v * f * 0.24, y + wip + f * 2.3, p.z - Math.cos(p.th) * pl.v * f * 0.24), Q.setFromEuler(E), S.setScalar(gr))); was[i] = m.weg ? 2 : 1; n++;
+        E.set(0, -p.th - Math.PI / 2 + t * (vormen ? 1.7 : 2.6) - m.s * 0.16 + f * 9, 0); zet(i, M4.compose(V.set(p.x + Math.sin(p.th) * pl.v * f * 0.24, y + wip + f * 2.3, p.z - Math.cos(p.th) * pl.v * f * 0.24), Q.setFromEuler(E), S.setScalar(gr))); was[i] = m.weg ? 2 : 1;
       }
-      if (n) im.instanceMatrix.needsUpdate = true;
     },
   };
 }
