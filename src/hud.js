@@ -142,14 +142,14 @@ export function createHud(W, R) {
     if (aan !== eindAan) { eindAan = aan; stage.classList.toggle('eind', aan); if (aan) { eindSec = Math.floor(r.time); uit.op('eind'); } }
     if (aan && Math.floor(r.time) !== eindSec) { eindSec = Math.floor(r.time); uit.op('tik'); }
   }
-  // De binnenweg (23 dec, Andy: "ik heb er nog geen enkele gezien"): ze ligt altijd links. Vanaf 320 m ervoor klopt links een zwarte pijl, het
-  // laatste stuk geel, tot je de splitsing voorbij bent. Op de balk staat een zwart streepje waar ze begint.
-  const kortJa = !W.arena && !W.free && W.sA < W.sFinish && !(W.airs || []).some((a) => a.path === 1), kortEl = $('kortWijs'), kortM = $('progKort');
-  if (kortEl) { kortEl.querySelector('span').textContent = t('BINNENWEG'); kortEl.classList.add('hide'); }
-  if (kortM) { kortM.classList.toggle('hide', !kortJa); if (kortJa) kortM.style.left = Math.round(Math.min(1, Math.max(0, (W.sA - W.sStart) / (W.total - W.sStart))) * 1000) / 10 + '%'; }
-  function kortWijs(r) {
-    if (!kortEl) return; const ver = W.sA - r.s, aan = kortJa && r.path === 0 && !r.noShort && !r.finished && r.mode !== 'grid' && ver > -2 && ver < 320 ? (ver < 110 ? 2 : 1) : 0;
-    if (last.kw !== aan) { last.kw = aan; kortEl.classList.toggle('hide', !aan); kortEl.classList.toggle('dicht', aan === 2); }
+  // De binnenweg (23 dec): eerst een pijl die bleef kloppen tot aan de splitsing; Andy 17u50: "too obvious. Ik zou gewoon een flash geven:
+  // shortcut ahead. Dan weg." Dus 260 m ervoor één keer BINNENWEG IN ZICHT, 1,8 s lang, en dan niets meer.
+  const kortJa = !W.arena && !W.free && W.sA < W.sFinish && !(W.airs || []).some((a) => a.path === 1), kortEl = $('kortWijs'); let kortT = 0, kortGezien = false;
+  if (kortEl) { kortEl.querySelector('span').textContent = t('BINNENWEG IN ZICHT'); kortEl.classList.add('hide'); }
+  function kortWijs(r, dt) {
+    if (!kortEl) return; const ver = W.sA - r.s;
+    if (!kortGezien && kortJa && r.path === 0 && !r.noShort && r.mode !== 'grid' && ver > 60 && ver < 260) { kortGezien = true; kortT = 1.8; kortEl.classList.remove('hide'); }
+    if (kortT > 0 && ((kortT -= dt) <= 0 || r.path !== 0 || r.finished)) { kortT = 0; kortEl.classList.add('hide'); }
   }
   // Een rail komt eraan (23 dec, Andy: "altijd aangeven"): vanaf 260 m ervoor RAIL met een pijl naar waar hij begint (◀ ▶ of ▲ als je goed zit),
   // geel de laatste 70 m. Niet voor de geheime rail achter de ijsmuur en niet voor een rail die boven je hangt.
@@ -160,7 +160,7 @@ export function createHud(W, R) {
     if (last.rw !== st) { last.rw = st; railEl.classList.toggle('hide', !q); if (q) { railEl.classList.toggle('dicht', ver < 70); railEl.querySelector('b').textContent = pijl; } }
   }
   function rustigHud(R, r, dt) {
-    kortWijs(r); railWijs(r);
+    kortWijs(r, dt); railWijs(r);
     set('kt', $('kTime'), fmtTime(r.time)); plaats(R, r, dt); eindspurt(R, r);
     if ((mapT -= dt) <= 0) {
       mapT = 0.1; const pos = (o) => Math.round(Math.min(1, Math.max(0, (o.prog - W.sStart) / (W.total - W.sStart))) * 1000) / 10;
