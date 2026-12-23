@@ -61,7 +61,7 @@ export function vluchtHoogte(W, c, s, G) {
 // ballonnen boven een vlucht (kanon of reuzenrad) hangen precies in de boog die je vliegt
 export function hangBallonnen(W, G) {
   const F = {}, vl = [...(W.cannons || []).filter((c) => c.s1 != null).map((c) => [c, c.s + 6, c.s1]), ...(W.rails || []).filter((q) => q.uitV).map((q) => [q, q.s1 + 4, q.s1 + 170])];
-  for (const o of W.obstacles) if (o.dier && o.dier.soort === 'ballon' && o.path === 0) { const v = vl.find(([, a, b]) => o.s > a && o.s < b); if (v) { const h = vluchtHoogte(W, v[0], o.s, G); W.main.at(o.s, F); o.dier.op = Math.max(0, h - 0.9); } }
+  for (const o of W.obstacles) if (o.dier && (o.dier.soort === 'ballon' || o.dier.hang) && o.path === 0) { const v = vl.find(([, a, b]) => o.s > a && o.s < b); if (v) { const h = vluchtHoogte(W, v[0], o.s, G); W.main.at(o.s, F); o.dier.op = Math.max(0, h - 0.9); } }
 }
 
 // ---------- wind (Reuzenschans) ----------

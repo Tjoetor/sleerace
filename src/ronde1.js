@@ -5,18 +5,18 @@
 import { t } from './i18n.js';
 import { val, kuip, ketting, splits, start, bocht, rand, grote, veer, einde, kort, railstuk, rij, recht, duinen, kanonschot, spring } from './bouwstenen.js';
 
-const rood = (g) => ({ c: 'red', ...g });
-const met = (zone) => (g) => ({ ...g, zone: zone + (g.zone ? ' ' + g.zone : '') });
-const bang = met('lawine');                                                    // de jager zit achter je aan
-const ijs = (g) => rood({ slope: 0.28, hw: 8, zone: 'ijs', ...g });
-const zee = (vlot, x = {}) => ({ c: 'red', slope: 0.3, hw: 8, zee: 'zee', vlot, ...x });
-const pijp = (g) => rood({ slope: 0.38, hw: 6.6, ...g, zone: 'tunnel' + (g.zone ? ' ' + g.zone : '') });
+export const rood = (g) => ({ c: 'red', ...g });
+export const met = (zone) => (g) => ({ ...g, zone: zone + (g.zone ? ' ' + g.zone : '') });
+export const bang = met('lawine');                                                    // de jager zit achter je aan
+export const ijs = (g) => rood({ slope: 0.28, hw: 8, zone: 'ijs', ...g });
+export const zee = (vlot, x = {}) => ({ c: 'red', slope: 0.3, hw: 8, zee: 'zee', vlot, ...x });
+export const pijp = (g) => rood({ slope: 0.38, hw: 6.6, ...g, zone: 'tunnel' + (g.zone ? ' ' + g.zone : '') });
 // kegels in een driehoek, met de punt naar jou: n rijen, `om` meter uit elkaar
-const driehoek = (soort, o, d, n, om = 1.25, x = {}) => Array.from({ length: n }, (_, i) => Array.from({ length: i + 1 }, (__, j) => [soort, o + i * om * 0.9, { d: d + (j - i / 2) * om, ...x }])).flat();
+export const driehoek = (soort, o, d, n, om = 1.25, x = {}) => Array.from({ length: n }, (_, i) => Array.from({ length: i + 1 }, (__, j) => [soort, o + i * om * 0.9, { d: d + (j - i / 2) * om, ...x }])).flat();
 // een rij dwars over de piste
-const dwars = (soort, o, ds, x = {}) => ds.map((d) => [soort, o, { d, ...x }]);
+export const dwars = (soort, o, ds, x = {}) => ds.map((d) => [soort, o, { d, ...x }]);
 // over een lang ding rijden dat de baan volgt (een schip, een ruggengraat): aanloop, het lijf, en eraf springen. De huid staat in rug3d.js (TR.rug)
-const overrug = (tekst, x = {}, na = {}, midden = {}) => [
+export const overrug = (tekst, x = {}, na = {}, midden = {}) => [
   { len: 30, c: 'red', slope: 0.2, hw: 6, warn: [[2, 0, tekst]] },
   { len: 44, c: 'red', slope: 0.3, hw: 4.6, bridge: true, vlot: [], rug: 'staart', pads: [[26, 0, 2]], ...x },
   { len: 60, c: 'red', slope: 0.08, hw: 5, bridge: true, vlot: [], rug: 'lijf', items: [34], ...x, ...midden },

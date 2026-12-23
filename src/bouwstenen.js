@@ -70,9 +70,10 @@ export const reuzenrad = (k, tekst, ballen = [], x = {}) => { const sl = 0.12, p
   return [{ len: 90, c: 'red', slope: sl, hw: 8, warn: [[2, k * 3.4, tekst]], pads: [[34, -k * 3.6], [74, -k * 3.6]], rail: [RAD.van, RAD.len, pts, { soort: 'rad', v: 42, uitV: 160, greep: 3.2 }], ...x },
     { len: 170, c: 'black', slope: 0.62, hw: 8, val: true, dier: ballen.map(([o, d]) => ['ballon', o, { d }]) }]; };
 // een kanon: je schiet over een heel stuk kermis en stuurt naar de ballonnen. ballen = [[deel van de vlucht, zijwaarts], ...]
+// x.schiet = een andere afschieter (katapult, spuitgat, vuurpijl: schiet3d.js), x.vang = wat er in de boog hangt in plaats van ballonnen
 export const kanonschot = (tekst, len = 170, ballen = [], x = {}, na = {}) => [
   { len: 34, c: 'red', slope: 0.12, hw: 7, warn: [[2, 0, tekst]] },
-  { len, c: 'red', hw: 8, slope: 0.5, lift: 150, air: true, cannon: [1, 0, 9], dier: ballen.map(([u, d]) => ['ballon', Math.round(len * u), { d }]), ...x },
+  { len, c: 'red', hw: 8, slope: 0.5, lift: 150, air: true, cannon: [1, 0, 9], dier: ballen.map(([u, d]) => [x.vang || 'ballon', Math.round(len * u), { d, hang: true }]), ...x },
   { len: 70, c: 'red', slope: 0.5, hw: 8, ...na },
 ];
 // het spiegelpaleis: een rij van vijf spiegels waarvan er één ontbreekt. open = de vrije gang (0 links .. 4 rechts)
