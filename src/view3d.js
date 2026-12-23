@@ -966,7 +966,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     u.cHor.value = new THREE.Color(0xff6a1e); u.cMid.value.setHex(0x7c2434); u.cZen.value.setHex(0x1b0e1c); u.uWarm.value = 0.6; u.uPanoTint.value.setRGB(0.6, 0.32, 0.3); sun.color.setHex(0xff9a5c); sun.intensity *= 0.85;
     scene.traverse((o) => { if (o.isHemisphereLight) { o.color.setHex(0xffa27a); o.groundColor.setHex(0x3a1a20); o.intensity *= 0.8; } });
   }
-  let headlamp = null, hemi0 = null, toverTik = null;
+  let headlamp = null, hemi0 = null, toverTik = null, brokI = 0;
   if (W.night) {
     HAZE.setHex(0x101a33); scene.fog.color.copy(HAZE); scene.fog.density = 0.0034;
     sky.material.uniforms.cMid.value.setHex(0x0a1330); sky.material.uniforms.cZen.value.setHex(0x03060f); sky.material.uniforms.uWarm.value = 0; sky.material.uniforms.cHor.value = HAZE; sky.material.uniforms.uPanoTint.value.setRGB(0.05, 0.075, 0.17);
@@ -2404,7 +2404,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (let i = 0; i < N * 3; i++) pos[i] = rr() * B;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uB: { value: B }, uSun: { value: sunDir }, uNight: { value: WARM ? 0 : W.night ? 1 : W.mood === 'japan' ? 2 : W.mood === 'vulkaan' ? 3 : 0 }, uPx: { value: 1 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uT: { value: 0 }, uB: { value: B }, uSun: { value: sunDir }, uNight: { value: WARM ? 0 : W.mood === 'mijn' ? 3 : W.night ? 1 : W.mood === 'japan' ? 2 : W.mood === 'vulkaan' ? 3 : 0 }, uPx: { value: 1 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `uniform float uT, uB, uNight, uPx, uK; uniform vec3 uSun; varying float vA; varying vec3 vC;
         void main(){ vec3 s = position / uB, drift = uNight > 2.5 ? vec3(sin(uT * 0.9 + s.x * 13.0) * 0.3, 0.9 + s.y * 0.7, 0.2) : uNight > 1.5 ? vec3(0.7 + sin(uT * 0.8 + s.z * 9.0) * 0.6, -0.55 - s.y * 0.3, 0.3 + cos(uT * 0.6 + s.x * 7.0) * 0.4) : uNight > 0.5 ? vec3(sin(uT * 0.7 + s.x * 9.0) * 0.4, -1.3 - s.y * 0.6, 0.3) : vec3(0.35 + sin(uT * 0.3 + s.z * 7.0) * 0.25, -0.12 + sin(uT * 0.5 + s.x * 11.0) * 0.12, 0.2);
           vec3 w = mod(position + drift * uT - cameraPosition + uB * 0.5, uB) + cameraPosition - uB * 0.5;
@@ -2509,6 +2509,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (o.ropes) for (const m of o.ropes) m.visible = !on;
   }
   function render(R, dt, stil) {
+    { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken
     props.update(R, dt); if (toverTik) toverTik(R.t || 0); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt);
     if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie

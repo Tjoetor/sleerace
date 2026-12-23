@@ -5,6 +5,9 @@ import { modellen } from './dieren3d.js';
 import { zetten, land, hek, toeval } from './wereldhulp.js';
 import { WOESTIJN } from './wereld-woestijn.js';
 import { KERMIS } from './wereld-kermis.js';
+import { SNEEUW, POOLZEE, ZWART, HIMAL } from './wereld-berg.js';
+import { SPEEL, WOLKEN } from './wereld-speel.js';
+import { STAD, MIJN, VIKING } from './wereld-stad.js';
 
 
 // ---------- lucht ----------
@@ -25,6 +28,7 @@ const planken = (g, w, h) => { const r = toeval(5); for (let i = 0; i < 16; i++)
 export const WERELDEN = {
   woestijn: WOESTIJN,
   kermis: KERMIS,
+  sneeuw: SNEEUW, speel: SPEEL, wolken: WOLKEN, poolzee: POOLZEE, zwart: ZWART, mijn: MIJN, stad: STAD, viking: VIKING, himal: HIMAL,   // stap 4: de nieuwe pistes op de vijf oude bergen
   // ------------------------------------------------------------------------------------------- Boerenberg
   boer: {
     kl: { snow: 0x93c95c, snowLo: 0x6fae45, under: 0x5b8f3c, rock: 0x7a7468, rock2: 0x948d7e, forest: 0x3f7a35, forestFar: 0x4b8a3e, field: 0xa5d468 },
