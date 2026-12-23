@@ -26,7 +26,7 @@ export function createVandaagKnop({ $ }) {
       if (em) n++;
       return `<button class="vdRij${id === 'sRad' ? ' rad' : ''}" data-id="${id}"><span class="vdIco">${ico}</span><span class="vdTxt"><b>${naam}${sub ? ` <i>${sub}</i>` : ''}</b><small>${zin}</small></span>${em ? `<em>${em}</em>` : ''}</button>`;
     }).join('');
-    knop.querySelector('em').textContent = n || '';
+    knop.querySelector('em').textContent = n || ''; knop.classList.toggle('klaar', n > 0);
   }
   knop.addEventListener('click', () => { teken(); pop.classList.remove('hide'); });
   pop.querySelector('.sluit').addEventListener('click', dicht);
