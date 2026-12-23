@@ -8,11 +8,12 @@ import { sleeen } from './sleeen3d.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), KOP = 1.24;   // zijn kop is een kwart groter dan getekend: zo zie je van twintig meter ver wat hij denkt
 // wat er bij elke truc in de lucht of op de sneeuw kan liggen: alleen dat wordt klaargezet
-const NODIG = { kegels: ['kegel', 'vlag'], klas: ['pop'], baal: ['baal'], ei: ['ei'], fles: ['fles'], pompoen: ['pompoen'], reus: ['reus'], pegels: ['pegel'], spuug: ['spuug'], kokos: ['kokos'], keien: ['kei'], taart: ['taart'], dozen: ['doos', 'echt'], ballen: ['bal'], stoot: [], kluif: ['kluif'], kroost: ['kuiken'], bomen: ['boom'], hap: [] };
+const NODIG = { kegels: ['kegel', 'vlag'], klas: ['pop'], baal: ['baal'], ei: ['ei'], fles: ['fles'], pompoen: ['pompoen'], reus: ['reus'], pegels: ['pegel'], spuug: ['spuug'], kokos: ['kokos'], keien: ['kei'], taart: ['taart'], dozen: ['doos', 'echt'], ballen: ['bal'], stoot: [], kluif: ['kluif'], kroost: ['kuiken'], bomen: ['boom'], hap: [], schotels: ['schotel'], kantel: ['kei'], laser: ['laser'], koeien: ['koe'] };
 const MIDDEN = new Set(['kluif', 'baal', 'reus', 'kokos', 'kei', 'bal', 'ei', 'fles', 'spuug', 'taart', 'doos', 'echt']);   // het model staat rond zijn midden: het ligt dus een straal boven de sneeuw
 const ROLT = new Set(['kluif', 'baal', 'reus', 'kokos', 'kei', 'bal', 'pompoen']);
-const MAAT = { baal: 1, reus: 1, kei: 1, kokos: 1.15, bal: 1, pompoen: 1.05, kegel: 1.05, vlag: 1.05, pop: 1.05, ei: 1.5, fles: 1.35, spuug: 1.6, taart: 1.5, pegel: 1.25, doos: 1, echt: 1, kluif: 1.25, kuiken: 1, boom: 0.4 };
-const KL = { kegel: [0xff6a13, 0xffffff], vlag: [0x2fcf5a, 0xffffff], pop: [0xffffff, 0xe5352b], baal: [0xf0cc60, 0xd8a83c], ei: [0xffffff, 0xffb81a], fles: [0x7dff5a, 0xc8a0ff], pompoen: [0xff8a1a, 0xfff27a], reus: [0xffffff, 0xc6dcf2], pegel: [0xd2f6ff, 0x86d6fa], spuug: [0x9be02e, 0xe6ff9a], kokos: [0x8a5a34, 0xfffaf0], kei: [0x8f99a8, 0x707a88], taart: [0xfffaf0, 0xff5a7a], doos: [0xff5a9e, 0xffc928], echt: [0x63d2ff, 0xffffff], bal: [0xe5352b, 0xffc928], bal0: [0xffffff, 0xd8ecff], munt: [0xffd23a, 0xfff0a0], kluif: [0xfff6dc, 0xd6c9a8], kuiken: [0xe0572a, 0xffe0a6], boom: [0x9a6a3a, 0x5cc24a], tand: [0xffffff, 0xfff0c0] };
+const MAAT = { baal: 1, reus: 1, kei: 1, kokos: 1.15, bal: 1, pompoen: 1.05, kegel: 1.05, vlag: 1.05, pop: 1.05, ei: 1.5, fles: 1.35, spuug: 1.6, taart: 1.5, pegel: 1.25, doos: 1, echt: 1, kluif: 1.25, kuiken: 1, boom: 0.4, schotel: 1.05, koe: 1.05, laser: 1 };
+const KL = { kegel: [0xff6a13, 0xffffff], vlag: [0x2fcf5a, 0xffffff], pop: [0xffffff, 0xe5352b], baal: [0xf0cc60, 0xd8a83c], ei: [0xffffff, 0xffb81a], fles: [0x7dff5a, 0xc8a0ff], pompoen: [0xff8a1a, 0xfff27a], reus: [0xffffff, 0xc6dcf2], pegel: [0xd2f6ff, 0x86d6fa], spuug: [0x9be02e, 0xe6ff9a], kokos: [0x8a5a34, 0xfffaf0], kei: [0x8f99a8, 0x707a88], taart: [0xfffaf0, 0xff5a7a], doos: [0xff5a9e, 0xffc928], echt: [0x63d2ff, 0xffffff], bal: [0xe5352b, 0xffc928], bal0: [0xffffff, 0xd8ecff], munt: [0xffd23a, 0xfff0a0], kluif: [0xfff6dc, 0xd6c9a8], kuiken: [0xe0572a, 0xffe0a6], boom: [0x9a6a3a, 0x5cc24a], tand: [0xffffff, 0xfff0c0], schotel: [0x7dff4a, 0xff5af0], laser: [0xff4a8a, 0xffe0f0], koe: [0xffffff, 0x2b2320] };
+const BLIJFT = new Set(['pegel', 'koe']);   // wat uit de lucht valt en dan blijft staan
 
 export function baasBeeld({ THREE, W, scene, F, bankY, spray, burst, glow, riders, RS, blok, schud }) {
   const q = BAZEN[W.baas]; if (!q) return null; const maat = q.maat * 1.25;
@@ -42,8 +43,16 @@ export function baasBeeld({ THREE, W, scene, F, bankY, spray, burst, glow, rider
   const speler = (x) => { po = x; const l = x.lookObj && x.lookObj.muts; if (l) muts.color.set(l); else if (x.look) muts.color.set(x.look[1]); x.root.add(kikker); };
 
   // ---------- zijn spul ----------
+  // een lichtlijn: drie stralen boven elkaar met een paaltje aan elk uiteinde. De stralen rekken mee met de lengte, de paaltjes niet
+  function laserLijn() {
+    const g = [], kl = []; for (const [y, r, k] of [[0.35, 0.05, 1], [0.8, 0.05, 1], [1.25, 0.05, 1], [0.35, 0.17, 0.3], [0.8, 0.17, 0.3], [1.25, 0.17, 0.3]]) { const c = new THREE.CylinderGeometry(r, r, 2, 8, 1, true); c.rotateZ(PI / 2); c.translate(0, y, 0); const n = c.attributes.position.count; for (let i = 0; i < n; i++) kl.push(...(k === 1 ? [1, 0.86, 0.94, 1] : [1, 0.16, 0.42, k])); g.push(c.toNonIndexed ? c : c); }
+    const pos = [], idx = []; let b = 0; for (const c of g) { pos.push(...c.attributes.position.array); for (const i of c.index.array) idx.push(i + b); b += c.attributes.position.count; } const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G2.setAttribute('color', new THREE.Float32BufferAttribute(kl, 4)); G2.setIndex(idx);
+    const m = new THREE.InstancedMesh(G2, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }), 8), p = new THREE.InstancedMesh(M.lijm([[M.rol(0.16, 1.5, 0, 0.75, 0, 0, 0, 0, 0.12, 10), 0x4a4f7a], [M.rol(0.26, 0.14, 0, 0.07, 0), 0x262a44], [M.bol(0.2, 0, 1.6, 0, 1, 1, 1, 10), 0xff5a9a], ...[0.35, 0.8, 1.25].map((y) => [M.rol(0.2, 0.12, 0, y, 0), 0xffc928])]), stof, 16);
+    for (const x of [m, p]) { x.frustumCulled = false; x.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < x.count; i++) x.setMatrixAt(i, NUL); x.userData.n = 0; scene.add(x); } m.renderOrder = 4; m.userData.palen = p; return m;
+  }
   const soorten = new Set(q.trucs.flat().flatMap((t) => NODIG[t.replace(/\d/, '')] || [])), meshes = {};
   for (const k of soorten) {
+    if (k === 'laser') { meshes[k] = laserLijn(); continue; }
     const vorm = k === 'doos' || k === 'echt' ? new THREE.BoxGeometry(1.35, 1.35, 1.35) : S[k](), g = vorm.isBufferGeometry ? vorm : M.lijm(vorm), m = new THREE.InstancedMesh(g, k === 'doos' || k === 'echt' ? blok(k === 'doos') : stof, 16);
     m.frustumCulled = false; m.castShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 16; i++) m.setMatrixAt(i, NUL); m.userData.n = 0; scene.add(m); meshes[k] = m;
   }
@@ -89,10 +98,12 @@ export function baasBeeld({ THREE, W, scene, F, bankY, spray, burst, glow, rider
       else if (houding === 'zwaai') zet({ Ru: -0.35, Rt: 2.75 + s7 * 0.15, Lu: -0.35, Lt: 2.75 - s7 * 0.15, rz: 0.12, kz: 0.15 });
       else if (houding === 'stamp') { const w = clamp((u - 0.35) / 0.65, 0, 1); zet({ y: u < 0.35 ? -0.12 : Math.sin(w * PI) * 0.95, sq: u < 0.35 ? 0.86 : 1.08, Ru: -0.3, Rt: 2.8, Lu: -0.3, Lt: 2.8 }); snel = 30; }
       else if (houding === 'spuug') zet({ rz: 0.22 * e, kz: 0.55 * e, wang: 1 + 0.13 * e, Ru: 0.8, Rt: 0.2, Lu: 0.8, Lt: 0.2 });
+      else if (houding === 'knop') zet({ Ru: -0.15, Rt: 2.5 + s7 * 0.08, Lu: 0.7, Lt: 0.3, rz: 0.1, kz: 0.2, kx: Math.sin(t * 9) * 0.12 });   // zijn afstandsbediening omhoog
+      else if (houding === 'schiet') zet({ Lu: 0.02, Lt: 1.55 + 0.1 * (1 - e), Ru: 0.8, Rt: 0.4, rz: -0.12 * e, kz: -0.05 });   // hij mikt met zijn straalpistool
       else zet({ rz: -0.3, kz: -0.3 });
     } else if (worp > 0) {   // net gegooid: doorzwaaien
       worp -= dt; snel = 26;
-      if (houding === 'gooi') zet({ rz: -0.3, ry: -0.3, Ru: 0.1, Rt: -5.05, Lu: 0.6, Lt: -0.4, kz: -0.1 }); else if (houding === 'fluit') zet({ Ru: 0.2, Rt: 1.6, Lu: 0.6, Lt: 0.2 }); else if (houding === 'zwaai') zet({ Ru: 1.25, Rt: 0.7, Lu: 1.25, Lt: 0.7, rz: -0.25 }); else if (houding === 'stamp') zet({ sq: 0.78, rz: -0.1, Ru: 1.1, Rt: 0.4, Lu: 1.1, Lt: 0.4 }); else if (houding === 'spuug') zet({ rz: -0.3, kz: -0.45 });
+      if (houding === 'gooi') zet({ rz: -0.3, ry: -0.3, Ru: 0.1, Rt: -5.05, Lu: 0.6, Lt: -0.4, kz: -0.1 }); else if (houding === 'fluit') zet({ Ru: 0.2, Rt: 1.6, Lu: 0.6, Lt: 0.2 }); else if (houding === 'zwaai') zet({ Ru: 1.25, Rt: 0.7, Lu: 1.25, Lt: 0.7, rz: -0.25 }); else if (houding === 'stamp') zet({ sq: 0.78, rz: -0.1, Ru: 1.1, Rt: 0.4, Lu: 1.1, Lt: 0.4 }); else if (houding === 'spuug') zet({ rz: -0.3, kz: -0.45 }); else if (houding === 'knop') zet({ Ru: 0.1, Rt: 1.5, sq: 0.94, kz: -0.1 }); else if (houding === 'schiet') zet({ Lu: 0.1, Lt: 2.3, rz: 0.22, Ru: 0.9, Rt: 0.3 });
     } else if (B.lach > 0) lach();
     else if (B.boos > 0) { g = 'boos'; zet({ Ru: 0.55, Rt: 2.2 + sch * 0.35, Lu: 0.55, Lt: 2.2 - sch * 0.35, rx: sch * 0.04, kz: -0.1, kx: sch * 0.05 }); }
     else if (B.duik > 0) zet({ rx: B.duikK * 0.55, kx: B.duikK * -0.2, y: -0.08, Ru: 1.2, Lu: 1.2 });
@@ -139,6 +150,11 @@ export function baasBeeld({ THREE, W, scene, F, bankY, spray, burst, glow, rider
         if (!x.neer && nb < 10) { const b = op(x.s, x.d, 0.14); plek(balk, nb++, b.x, b.y, b.z, -Math.atan(b.sl), -b.th, Math.atan(b.bk), 2 * x.r, 1, 1.5 + 0.2 * Math.sin(t * 16)); }
         if (x.neer && !x.gez) { x.gez = true; if (schud) schud(0.22); burst(p.x - Math.cos(p.th) * x.kant * x.r, p.y + 0.4, p.z - Math.sin(p.th) * x.kant * x.r, 14, 4, 1.5); } continue;
       }
+      if (k === 'laser') {   // de lijn ligt dwars over de baan; teruggeslagen krimpt ze tot een schicht
+        if (i >= 8) continue; const p = op(x.s, x.d, x.terug != null ? x.h - 0.6 : 0.06), L = x.terug != null ? 0.6 : x.r * Math.min(1, x.t / 0.3), f = 0.92 + 0.08 * Math.sin(t * 40 + i); E.set(-Math.atan(p.sl), -p.th, Math.atan(p.bk)); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(V.set(p.x, p.y, p.z), Q, SC.set(L, f, f)));
+        for (const k2 of [0, 1]) { if (x.terug != null) { m.userData.palen.setMatrixAt(i * 2 + k2, NUL); continue; } const u = (k2 ? 1 : -1) * L; m.userData.palen.setMatrixAt(i * 2 + k2, M4.compose(V.set(p.x + Math.cos(p.th) * u, p.y + Math.sin(Math.atan(p.bk)) * u, p.z + Math.sin(p.th) * u), Q, SC.setScalar(1))); }
+        m.userData.i = i + 1; continue;
+      }
       let s = x.s, d = x.d, y = x.h, rx = 0, ry = -PI / 2, rz = 0, sc = MAAT[k] || 1;
       if (x.vlucht && !x.neer) {   // onderweg door de lucht: van zijn hand naar de ring
         const u = clamp(x.t / x.vlucht, 0, 1); if (!x.lucht) { s = r.s + (x.s - r.s) * u; d = x.d0 + (x.d - x.d0) * u; }
@@ -148,13 +164,14 @@ export function baasBeeld({ THREE, W, scene, F, bankY, spray, burst, glow, rider
       const p = op(s, d, 0), mid = MIDDEN.has(k), basis = SPUL[x.k].r, maat = x.groei ? x.r : k === 'baal' || k === 'kei' ? x.r : k === 'bal' ? 1 : sc;
       if (k === 'pegel' && x.neer) y = -0.35; if (mid) y += k === 'doos' || k === 'echt' ? 1.05 + Math.sin(t * 5 + i) * 0.1 : x.vlucht ? 0.5 : k === 'bal' ? 0.75 : k === 'kokos' ? 0.45 : k === 'kluif' ? 0.7 : maat;
       if (ROLT.has(k) && !x.terug) rx = -(x.t * (x.v || 20) / Math.max(0.5, k === 'bal' ? 0.75 : k === 'kokos' ? 0.5 : maat)) * (k === 'pompoen' ? 0 : 1); if (x.terug != null) rx = t * 16;
+      if (k === 'schotel') { ry = t * 4 + i; rz = Math.sin(t * 3 + i * 2) * 0.2; } if (k === 'koe') { ry = x.neer ? -PI / 2 + Math.sin(i * 7) * 0.9 : t * 5 + i; rx = x.neer ? 0 : Math.sin(t * 6 + i) * 0.5; }
       if (k === 'pop') { ry = PI / 2; rz = Math.sin(t * 6 + i) * 0.12; } if (k === 'doos' || k === 'echt') ry = t * 1.3 + i;
       const groei = x.uit ? clamp(x.t / 0.25, 0.3, 1) : 1; E.set(-Math.atan(p.sl) + rx, -p.th, Math.atan(p.bk) + rz); Q.setFromEuler(E); Q2.setFromAxisAngle(Yas, ry); Q.multiply(Q2); m.setMatrixAt(i, M4.compose(V.set(p.x, p.y + y, p.z), Q, SC.setScalar(maat * groei * (k === 'pompoen' && y < 0.3 ? 1 + 0 * basis : 1)))); m.userData.i = i + 1;
-      if (x.neer && !x.gez) { x.gez = true; if (x.k !== 'pegel') { plasL.push({ s: x.s, d: x.d, r: x.r, k: x.k, t: 0 }); if (plasL.length > 10) plasL.shift(); } }
-      if (x.neer && x.k !== 'pegel') { m.setMatrixAt(i, NUL); }
+      if (x.neer && !x.gez) { x.gez = true; if (!BLIJFT.has(x.k)) { plasL.push({ s: x.s, d: x.d, r: x.r, k: x.k, t: 0 }); if (plasL.length > 10) plasL.shift(); } }
+      if (x.neer && !BLIJFT.has(x.k)) { m.setMatrixAt(i, NUL); }
       if ((k === 'reus' || k === 'baal' || k === 'kei') && Math.random() < dt * 22) spray(p.x + (Math.random() - 0.5) * maat, p.y + 0.2, p.z, Math.sin(p.th) * 9, 1.4, -Math.cos(p.th) * 9, 1, 0.8);
     }
-    for (const k in meshes) { const m = meshes[k], n = m.userData.i; for (let i = n; i < m.userData.n; i++) m.setMatrixAt(i, NUL); if (n || m.userData.n) m.instanceMatrix.needsUpdate = true; m.userData.n = n; m.visible = n > 0; }
+    for (const k in meshes) { const m = meshes[k], n = m.userData.i; for (let i = n; i < m.userData.n; i++) m.setMatrixAt(i, NUL); if (n || m.userData.n) m.instanceMatrix.needsUpdate = true; m.userData.n = n; m.visible = n > 0; const q2 = m.userData.palen; if (q2) { for (let i = n * 2; i < (q2.userData.n || 0); i++) q2.setMatrixAt(i, NUL); q2.instanceMatrix.needsUpdate = true; q2.userData.n = n * 2; q2.visible = n > 0; } }
     if (balk) { for (let i = nb; i < (balk.userData.n || 0); i++) balk.setMatrixAt(i, NUL); if (nb || balk.userData.n) balk.instanceMatrix.needsUpdate = true; balk.userData.n = nb; balk.visible = nb > 0; }
     for (const m of [ringen, schijf]) { for (let i = ni; i < (m.userData.n || 0); i++) m.setMatrixAt(i, NUL); if (ni || m.userData.n) m.instanceMatrix.needsUpdate = true; m.userData.n = ni; m.visible = ni > 0; }
     // plassen op de sneeuw

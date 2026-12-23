@@ -30,7 +30,7 @@ export const ruimtePistes = () => {
         val(80, 0.9),
         bocht(-60, 100, { items: [80] }),
         // 1. stofhozen: rij erin en je vliegt over alles heen
-        rood({ len: 150, slope: 0.32, hw: 8, dier: [['hoos', 40, { phase: 0.05 }], ['rots', 74, { d: -3 }], ['rots', 80, { d: 2.4 }], ['hoos', 100, { phase: 0.55, kant: -1 }], ['rover', 6, { n: 1, d: 3.4, zwaai: 0.6 }]], pads: [[26, 3.4], [88, -3.4]], items: [136], warn: [[2, 0, t('VLIEG MEE!')]] }),
+        rood({ len: 150, slope: 0.32, hw: 8, dier: [['hoos', 40, { phase: 0.05 }], ['rots', 74, { d: -3 }], ['rots', 80, { d: 4.8 }], ['hoos', 100, { phase: 0.55, kant: -1 }], ['rover', 6, { n: 1, d: 3.4, zwaai: 0.6 }]], pads: [[26, 3.4], [88, -3.4]], items: [136], warn: [[2, 0, t('VLIEG MEE!')]] }),
         // 2. de eerste krater
         grote(t('OVER DE KRATER!'), { gap: 40 }),
         val(150, 0.9),
@@ -134,7 +134,7 @@ export const ruimtePistes = () => {
         val(90, 1.0),
         bocht(60, 100, { items: [80] }),
         // 1. gaten in de baan
-        rood({ len: 140, slope: 0.32, hw: 8, dier: [['put', 44, { d: -3.6 }], ['put', 78, { d: 3.4 }], ['inslag', 104, { d: 1 }], ['put', 126, { d: -0.4 }]], pads: [[30, 3.4], [66, -3.4], [112, -4]], items: [136], warn: [[2, 0, t('GATEN IN DE BAAN!')]] }),
+        rood({ len: 140, slope: 0.32, hw: 8, dier: [['put', 44, { d: -3.6 }], ['put', 78, { d: 3.4 }], ['inslag', 104, { d: 1 }], ['put', 126, { d: 3 }]], pads: [[30, 3.4], [66, -3.4], [112, -4]], items: [136], warn: [[2, 0, t('GATEN IN DE BAAN!')]] }),
         bocht(-70, 110),
         // 2. de baan verdwijnt achter je
         rood({ len: 40, slope: 0.3, warn: [[4, 0, t('NIET OMKIJKEN!')]], pads: [[26, 0]] }),
@@ -143,14 +143,14 @@ export const ruimtePistes = () => {
         bang(grote(t('SPRING!'), { gap: 22 })), bang(val(120, 1.0)),
         ...railstuk('kurk', 1, -40, t('DOOR DE METEOREN!')),
         rood({ len: 60, turn: 'recht' }),
-        ...splits({}, { a: { dier: [['inslag', 28, { d: 2 }]] }, c: { dier: [['put', 24, { d: -2.6 }]] } }),
+        ...splits({}, { a: { dier: [['inslag', 28, { d: 2 }]] }, c: { dier: [['put', 24, { d: 3 }]] } }),
         // 3. het regent
         rood({ len: 170, turn: 30, slope: 0.34, hw: 8.5, dier: [['inslag', 40, {}], ['inslag', 74, { d: 2.4 }], ['put', 96, { d: -3.4 }], ['inslag', 122, { d: -2.4 }], ['inslag', 150, {}]], pads: [[24, -3.6], [60, 3.6], [108, 3.6]], items: [160], warn: [[2, 0, t('HET REGENT METEOREN!')]] }),
         veer(), val(130, 0.95),
         // 4. nog sneller: smalle tegels
         bocht(-55, 100),
         rood({ len: 30, slope: 0.3, pads: [[16, 0]] }),
-        tegel({ len: 150, turn: 35, slope: 0.38, hw: 5.4, pads: [[30, 2.6], [78, -2.6], [126, 2.6]], dier: [['put', 56, { d: -2.9 }], ['put', 104, { d: 2.9 }]] }),
+        tegel({ len: 150, turn: 35, slope: 0.38, hw: 5.4, pads: [[30, 2.6], [78, -2.6], [126, 2.6]], dier: [['put', 56, { d: 2.9 }], ['put', 104, { d: -2.9 }]] }),
         bang(grote(t('DE LAATSTE TEGEL!'), { gap: 26 })),
         val(140, 1.0),
         ...einde({ torii: [20] }),
@@ -180,7 +180,7 @@ export const ruimtePistes = () => {
         ...splits({}, { a: { dier: [['zweefkoe', 24, { phase: 0.3 }]] }, c: { dier: [['ufolicht', 26, { phase: 0.4 }]] } }),
         // 3. de tweede straal
         rood({ len: 50, slope: 0.3, hw: 8, warn: [[2, 0, t('NOG EEN STRAAL!')]], pads: [[26, 0]] }),
-        rood({ len: 190, slope: 0.38, hw: 8, rails: straal(6, 0.5), dier: [['koe', 64, { phase: 0.2 }], ['zweefkoe', 96, { phase: 0.8 }], ['koe', 132, { phase: 0.7 }]], pads: [[52, -3.4], [110, 3.4], [160, 0]] }),
+        rood({ len: 190, slope: 0.38, hw: 8, rails: straal(6, 0.5), dier: [['koe', 70, { phase: 0.2 }], ['zweefkoe', 100, { phase: 0.8 }], ['zweefkoe', 138, { phase: 0.3 }]], pads: [[52, -3.4], [110, 3.4], [160, 0]] }),
         rood({ len: 40, slope: 0.36 }),
         bocht(65, 110),
         // 4. de hele vloot

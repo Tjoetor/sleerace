@@ -200,6 +200,35 @@ export function bazen(THREE, M = modellen(THREE)) {
         hoog: 2.0,
       };
     },
+    // ---------- Ruimte: de Alien. Drie ogen, vier armen, een veel te grote kraag en een afstandsbediening voor de zwaartekracht ----------
+    ruimte: () => {
+      const a = 0x86e84a, b = 0x4fb82e, mantel = 0x6a35d8, mantel2 = 0x48209a, roze = 0xff5ac8, zilver = 0xd8e0ea, donker = 0x262a44, vel = (x, y, z) => (Math.sin(x * 12 + 1) * Math.sin(y * 10 + z * 8) > 0.6 ? b : a);
+      const g = gezicht({ x: 0.235, y: 0.3, z: 0.165, r: 0.105, m: [0.235, 0.09, 0.105], R: 0.3, wenk: 0x2f7a1a, iris: 0x4a1a9a, dik: 0.9 }), o3 = [0.262, 0.545, 0], R3 = 0.1;
+      const oog3 = { gewoon: () => [[bol(R3, ...o3, 0.6, 1.1, 1, 14), wit], [bol(R3 * 0.56, o3[0] + R3 * 0.46, o3[1], 0, 0.42, 1, 1, 10), 0x4a1a9a], [bol(R3 * 0.18, o3[0] + R3 * 0.7, o3[1] + R3 * 0.25, 0.02, 0.5, 1, 1, 6), wit]],
+        lach: () => [[zet(new THREE.TorusGeometry(R3 * 0.8, R3 * 0.24, 7, 14, PI), o3[0] + R3 * 0.3, o3[1] - R3 * 0.3, 0, 0, PI / 2), zwart]],
+        au: () => [[bol(R3, ...o3, 0.6, 1.1, 1, 14), wit], ...[-1, 1].map((k) => [zet(new THREE.CapsuleGeometry(R3 * 0.17, R3 * 1.2, 3, 6), o3[0] + R3 * 0.56, o3[1], 0, k * PI / 4), zwart])],
+        boos: () => [[bol(R3, ...o3, 0.6, 1.1, 1, 14), wit], [bol(R3 * 0.38, o3[0] + R3 * 0.5, o3[1] - 0.012, 0, 0.42, 1, 1, 10), 0xd8201a], [zet(new THREE.SphereGeometry(R3 * 1.14, 14, 8, 0, PI * 2, 0, PI * 0.42), ...o3, 0, 0, -0.4, 0.66, 1.1, 1.02), b]] };
+      const arm = [...mouw(mantel, 0.36, 0.11, 0.085), [rol(0.1, 0.06, 0, -0.38, 0), roze], ...hand(a, -0.48, 0.095), ...[-1, 1].map((k) => [cap(0.032, 0.08, 0.05, -0.56, k * 0.05, 0, 0, 0.3), a])];
+      return {
+        lijf: [...twee((s) => [[cap(0.1, 0.14, 0.05, 0.09, s * 0.17, 0, 0, PI / 2, 1, 1, 0.95), donker], [rol(0.09, 0.3, 0, 0.27, s * 0.15), zilver], [rol(0.1, 0.05, 0, 0.36, s * 0.15), roze]]),
+          [ei(0.02, 0.62, 0, 0.29, 0.26, 0.31, 24), zilver], [ei(0.0, 0.88, 0, 0.26, 0.28, 0.33, 24), mantel], [zet(new THREE.TorusGeometry(0.285, 0.045, 8, 28), 0.01, 0.68, 0, PI / 2, 0, 0, 1, 1.08, 1), donker], [doos(0.05, 0.13, 0.17, 0.3, 0.68, 0), geel], [bol(0.035, 0.335, 0.68, 0, 0.6, 1, 1, 8), 0x7dff4a],
+          // een planeet met een ring op zijn borst
+          [bol(0.085, 0.245, 0.93, 0, 0.5, 1, 1, 14), roze], [zet(new THREE.TorusGeometry(0.125, 0.017, 6, 26), 0.27, 0.93, 0, 0, PI / 2 - 0.25, 0.35, 1, 0.42, 1), geel],
+          // het tweede paar armen: in zijn zij
+          ...twee((s) => [...slurf([[0, 0.86, s * 0.28, 0.062], [-0.03, 0.72, s * 0.5, 0.055], [0.09, 0.62, s * 0.33, 0.05]], a), [bol(0.075, 0.11, 0.61, s * 0.31, 1, 1, 1, 9), a]]),
+          // de kraag: een waaier rond zijn achterhoofd, van binnen roze, en een cape
+          ...[[0.5, 0.0, mantel2], [0.485, 0.012, roze]].map(([R, dx, k], i) => { const q = new THREE.CylinderGeometry(R, 0.2, 0.5, 26, 1, true, PI * 0.72 + (i ? 0.03 : 0), PI * 1.06 - (i ? 0.06 : 0)); q.scale(0.8, 1, 1.06); q.rotateY(PI); q.translate(dx - 0.05, 1.27, 0); return [q, k]; }),
+          [zet(new THREE.CylinderGeometry(0.27, 0.6, 0.86, 18, 4, true, PI * 1.12, PI * 0.76), -0.06, 0.62, 0, 0, 0, 0, 0.72, 1, 1), mantel2]],
+        hals: [0.02, 1.13, 0],
+        kop: [[rol(0.09, 0.14, 0, -0.01, 0), a], [ei(-0.04, 0.42, 0, 0.32, 0.31, 0.37, 26), vel], [ei(0.05, 0.16, 0, 0.215, 0.17, 0.235, 22), a], ...twee((s) => [[ei(0.17, 0.13, s * 0.15, 0.05, 0.035, 0.05, 9), 0xb8ff7a], ...slurf([[-0.05, 0.66, s * 0.16, 0.032], [-0.07, 0.84, s * 0.25, 0.026], [0.02, 0.97, s * 0.31, 0.022]], b), [bol(0.075, 0.04, 1.03, s * 0.33, 1, 1, 1, 12), roze], [bol(0.026, 0.09, 1.06, s * 0.35, 1, 1, 1, 7), wit]])],
+        gezicht: { gewoon: () => [...g.gewoon(), ...oog3.gewoon()], lach: () => [...g.lach(), ...oog3.lach()], au: () => [...g.au(), ...oog3.au()], boos: () => [...g.boos(), ...oog3.boos()] },
+        schouder: [0, 1.0, 0.33],
+        // rechts de afstandsbediening met de grote rode knop, links zijn straalpistool
+        armR: [...arm, [doos(0.12, 0.3, 0.17, 0.11, -0.46, 0), donker], [doos(0.02, 0.09, 0.12, 0.175, -0.4, 0), 0x7dffe0], [rol(0.05, 0.04, 0.18, -0.52, 0, 0, 0, PI / 2), rood], [rol(0.012, 0.26, 0.11, -0.2, 0.05), zilver], [bol(0.035, 0.11, -0.06, 0.05, 1, 1, 1, 8), geel]],
+        armL: [...arm, [doos(0.08, 0.2, 0.08, 0.03, -0.55, 0, 0, 0, 0.25), donker], [rol(0.075, 0.3, 0.05, -0.74, 0, 0, 0, 0, 0.055), zilver], ...[-0.68, -0.78].map((y) => [ring(0.085, 0.018, 0.05, y, 0, PI / 2), roze]), [bol(0.055, 0.05, -0.92, 0, 1, 1, 1, 10), 0x7dff4a]],
+        hoog: 2.08,
+      };
+    },
     // ---------- Wereldberg: de Wereldkampioen ----------
     wereld: () => {
       const pak = 0x1b3a94, huid = 0xe8a070, cape = 0xff4a3a;
@@ -248,6 +277,8 @@ export function baasSpul(THREE, M = modellen(THREE)) {
     kluif: () => [[rol(0.13, 1.0, 0, 0, 0, 0, 0, PI / 2, 0.13, 10), 0xfff6dc], ...[-1, 1].flatMap((k) => [-1, 1].map((s) => [bol(0.2, k * 0.54, 0, s * 0.14, 1, 0.95, 1, 10), 0xfff2d0]))],
     kuiken: () => M.trex().scale(0.44, 0.44, 0.44),   // zijn kinderen: precies hun vader, maar dan klein
     boom: () => M.boomval(),
+    schotel: () => [[zet(new THREE.SphereGeometry(0.82, 24, 10), 0, 0.5, 0, 0, 0, 0, 1, 0.24, 1), 0xc4cee0], [zet(new THREE.TorusGeometry(0.8, 0.085, 8, 28), 0, 0.5, 0, PI / 2), 0x7a4ae0], [zet(new THREE.SphereGeometry(0.42, 18, 10, 0, PI * 2, 0, PI / 2), 0, 0.6, 0, 0, 0, 0, 1, 1.05, 1), 0x9af0ff], [bol(0.2, 0, 0.74, 0, 1, 1.1, 1, 12), 0x86e84a], ...twee((s) => [[bol(0.055, 0.15, 0.8, s * 0.09, 0.7, 1.2, 1, 8), zwart]]), ...Array.from({ length: 8 }, (_, i) => [bol(0.085, Math.cos(i * PI / 4) * 0.62, 0.36, Math.sin(i * PI / 4) * 0.62, 1, 0.8, 1, 8), i % 2 ? 0x7dff4a : 0xff5af0]), [zet(new THREE.CylinderGeometry(0.26, 0.4, 0.1, 18), 0, 0.29, 0), 0x7dffe0]],
+    koe: () => M.koe(),
     munt: () => [[zet(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 26), 0, 0, 0, 0, 0, PI / 2), 0xffc21a], [zet(new THREE.TorusGeometry(0.58, 0.075, 8, 28), 0.0, 0, 0, 0, PI / 2), 0xffdf5a], ...[-1, 1].map((s) => [plaat(ster(0.36), 0.05, s * 0.08, 0, 0, 0, PI / 2), 0xfff0a0])],
     ster: () => [[plaat(ster(0.3, 0.14), 0.09, 0, 0, 0, 0, PI / 2), 0xffe03a]],
     // jij, als je in de kikkerdrank belandt: hij zit op je slee en kijkt vooruit (+x), dus je ziet zijn rug

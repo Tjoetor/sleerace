@@ -8,7 +8,7 @@
 //   bruimte   het baaslevel van de Alien, boven zijn eigen planeet
 // saturn, station, regen, gat en bruimte zweven (zweefbaan.js): geen land, wel een hemel rondom, ook onder je.
 import { ruimteModellen } from './ruimtemodel.js';
-import { zetten, land, langs, toeval, horizon, poorten } from './wereldhulp.js';
+import { zetten, land, langs, toeval, horizon, poorten, DIEPTE } from './wereldhulp.js';
 import { WERELDEN } from './werelden.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -88,13 +88,22 @@ function ringvlak({ THREE, W, F, scene, doek }, az, { diep = 60, D0 = 9000, dich
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...achter(THREE), uniforms: { tB: { value: band }, tK: { value: korrel }, mid: { value: mid }, nevel: { value: new THREE.Color(dicht).convertLinearToSRGB() }, diep: { value: diep } },
     vertexShader: 'varying vec2 vP; varying vec2 vL; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; vL = position.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `varying vec2 vP; varying vec2 vL; uniform sampler2D tB, tK; uniform vec2 mid; uniform vec3 nevel; uniform float diep;
-      void main() { float r = length(vP - mid), d = length(vL), b = r / 1500.0; vec4 c = texture2D(tB, vec2(b, 0.5)), c2 = texture2D(tB, vec2(b * 0.137 + 0.3, 0.5));
-        float k = texture2D(tK, vP / 46.0).r, k2 = texture2D(tK, vP / 171.0 + 0.4).r; vec3 q = c.rgb * mix(vec3(1.0), c2.rgb * 1.25, 0.5); q *= 0.72 + ((k - 0.54) * exp(-d / 260.0) * 0.75 + (k2 - 0.54) * exp(-d / 900.0) * 0.5 + 0.54) * 0.52;
+      void main() { float r = length(vP - mid), d = length(vL), b = r / 1500.0; float fp = fwidth(r); vec4 G = vec4(0.88, 0.75, 0.66, 0.92), c = mix(texture2D(tB, vec2(b, 0.5)), G, smoothstep(3.0, 26.0, fp)), c2 = mix(texture2D(tB, vec2(b * 0.137 + 0.3, 0.5)), G, smoothstep(26.0, 210.0, fp)), c3 = mix(texture2D(tB, vec2(b * 0.021 + 0.62, 0.5)), G, smoothstep(170.0, 1300.0, fp));
+        float k = texture2D(tK, vP / 46.0).r, k2 = texture2D(tK, vP / 171.0 + 0.4).r; vec3 q = c.rgb * mix(vec3(1.0), c2.rgb * 1.25, 0.5) * mix(vec3(1.0), c3.rgb * 1.25, 0.4); q *= 0.72 + ((k - 0.54) * exp(-d / 260.0) * 0.75 + (k2 - 0.54) * exp(-d / 900.0) * 0.5 + 0.54) * 0.52;
         float ver = exp(-d / 5200.0); q = mix(nevel * 1.6, q, 0.25 + 0.75 * ver); float al = c.a * smoothstep(2300.0, 2800.0, r) * smoothstep(14000.0, 9000.0, d) * 0.96;  gl_FragColor = vec4(q, al); }` }));
   m.renderOrder = -5.5; volg(THREE, m, 0, -diep, 0); scene.add(m); return m;
 }
 
 // ---------- het zwarte gat ----------
+// de zon aan de andere kant lacht je toe
+const lachzon = (g, w) => {
+  const m = w / 2, R = w * 0.19, z = g.createRadialGradient(m, m, R * 0.9, m, m, m); z.addColorStop(0, 'rgba(255,250,214,0.95)'); z.addColorStop(0.4, 'rgba(255,240,170,0.35)'); z.addColorStop(1, 'rgba(255,230,150,0)'); g.fillStyle = z; g.fillRect(0, 0, w, w);
+  g.fillStyle = '#ffb52e'; for (let i = 0; i < 12; i++) { const a = i * PI / 6; g.beginPath(); g.moveTo(m + Math.cos(a - 0.15) * R * 1.1, m + Math.sin(a - 0.15) * R * 1.1); g.lineTo(m + Math.cos(a) * R * 1.55, m + Math.sin(a) * R * 1.55); g.lineTo(m + Math.cos(a + 0.15) * R * 1.1, m + Math.sin(a + 0.15) * R * 1.1); g.fill(); }
+  const b = g.createRadialGradient(m - R * 0.3, m - R * 0.35, R * 0.1, m, m, R); b.addColorStop(0, '#fff3a0'); b.addColorStop(0.7, '#ffd640'); b.addColorStop(1, '#ffb72e'); g.fillStyle = b; g.beginPath(); g.arc(m, m, R, 0, 6.3); g.fill();
+  g.fillStyle = 'rgba(255,120,90,0.55)'; for (const k of [-1, 1]) { g.beginPath(); g.ellipse(m + k * R * 0.58, m + R * 0.2, R * 0.17, R * 0.11, 0, 0, 6.3); g.fill(); }
+  g.fillStyle = '#5a2a12'; for (const k of [-1, 1]) { g.beginPath(); g.ellipse(m + k * R * 0.32, m - R * 0.12, R * 0.1, R * 0.16, 0, 0, 6.3); g.fill(); } g.strokeStyle = '#5a2a12'; g.lineWidth = R * 0.09; g.lineCap = 'round'; g.beginPath(); g.arc(m, m + R * 0.08, R * 0.42, 0.35, PI - 0.35); g.stroke();
+  g.fillStyle = '#fff'; for (const k of [-1, 1]) { g.beginPath(); g.arc(m + k * R * 0.32 - R * 0.03, m - R * 0.19, R * 0.045, 0, 6.3); g.fill(); }
+};
 // het midden van de spiraal: het gemiddelde van de draaipunten van de laatste vijf stukken
 export function gatPlek(W, F) {
   const P = W.main; let x = 0, z = 0, n = 0; for (const q of W.zuig.slice(-5)) for (let s = q.s0 + 10; s < q.s1 - 10; s += 14) { P.at(s, F); const R = clamp(1 / (F.k || 1e-3), -160, 160); x += F.x + Math.cos(F.th) * R; z += F.z + Math.sin(F.th) * R; n++; }
@@ -117,7 +126,7 @@ function zwartGat(D) {
   // de straal licht die recht uit het midden omhoog schiet: van overal te zien, dus je weet altijd waar je heen gaat
   const straal = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 9, 1500, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false })), kern = new THREE.Mesh(new THREE.CylinderGeometry(1, 2.6, 1500, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff4d8, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
   for (const m of [straal, kern]) { m.position.set(q.x, y + 770, q.z); scene.add(m); }
-  tikken.push((t) => { u.t.value = t; straal.material.opacity = 0.26 + 0.08 * Math.sin(t * 5); straal.scale.x = straal.scale.z = 1 + 0.12 * Math.sin(t * 3.1); }); return { ...q, y };
+  tikken.push((t) => { u.t.value = t; straal.material.opacity = 0.26 + 0.08 * Math.sin(t * 5); straal.scale.x = straal.scale.z = 1 + 0.12 * Math.sin(t * 3.1); }); return { ...q, y, delen: [schijf, zwart, ring, straal, kern] };
 }
 
 // ---------- het wegdek ----------
@@ -231,7 +240,7 @@ const ZWEVEND = {
     schijf(D, az, 0.05, 0.4, 1024, planeet({ kl: [0xe8c890, 0xfbe6b8, 0xd8a070, 0xf6dcae, 0xc88a68, 0xf4d6a6, 0xb87a70, 0xe6c094], gloed: 0xffd8a0, stormen: 3, lx: 0.55, ly: -0.5, nacht: 0x1a0f34 }), -6.5);
     schijf(D, 0.42, 0.42, 0.045, 256, planeet({ kl: [0xcfd4ee], kraters: 14, gloed: 0xcfd8ff, lx: -0.6 })); schijf(D, 0.72, 0.2, 0.026, 256, planeet({ kl: [0xe8b98a], kraters: 8, gloed: 0xffd8a8, lx: -0.6, zaad: 9 })); schijf(D, 0.1, 0.62, 0.02, 128, planeet({ kl: [0x9ad8ff], kraters: 5, gloed: 0x9ad8ff, lx: -0.6, zaad: 6 }));
     const ijs = (n, q) => (n > 0.66 ? (q < 0.5 ? 0xffffff : 0xeaf7ff) : n > 0.4 ? (q < 0.5 ? 0xbfe4ff : 0xa8d2fa) : q < 0.5 ? 0x86aef0 : 0x9a90e6), l = strooi(D, pt, { stap: 11, van: 4, tot: 40, laag: -16, hoog: 7, maat: [0.7, 9], zaad: 31 }), ver = strooi(D, pt, { stap: 46, van: 45, tot: 150, laag: -60, hoog: 26, maat: [7, 26], zaad: 32 });
-    const im = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x56689e }); for (let i = 0; i < 3; i++) zetten(THREE, scene, M.brok(i + 2, ijs), im, l.concat(ver).filter((_, j) => j % 3 === i));
+    const im = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x7c90c8 }); for (let i = 0; i < 3; i++) zetten(THREE, scene, M.brok(i + 2, ijs), im, l.concat(ver).filter((_, j) => j % 3 === i));
     zetten(THREE, scene, M.kristal(4, 1, [0x2a78e0, 0x7fd8ff, 0xffffff], 6), im, strooi(D, pt, { stap: 40, van: 2, tot: 9, laag: -3, hoog: -1, maat: [3, 7], zaad: 33 }));
     zetten(THREE, scene, M.schaal ? M.schaal() : M.module(), vk, strooi(D, pt, { stap: 330, van: 26, tot: 50, laag: -4, hoog: 16, maat: [0.5, 0.8], zaad: 35 }));
   },
@@ -256,8 +265,12 @@ const ZWEVEND = {
     const steen = (n, k) => (n > 0.6 ? 0x8a78c8 : n > 0.35 ? 0x5f4f9e : 0x3a2f70), l = strooi(D, pt, { stap: 13, van: 4, tot: 40, laag: -16, hoog: 9, maat: [0.6, 6.5], zaad: 71, s1: W.zuig[0].s0 }), sm = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x352a66 }); for (let i = 0; i < 2; i++) zetten(THREE, scene, M.brok(i + 21, steen), sm, l.filter((_, j) => j % 2 === i));
     // alles wat het gat al te pakken heeft, draait mee: koeien, schuren vol hooi, ufo's, satellieten, een hele ton van een ruimtestation
     const soorten = [[M.koe(), 2.2, 9], [M.baal(), 2.4, 7], [M.brok(23, steen), 6, 26], [M.schotel(2.6), 1.6, 5], [M.module(), 1, 4], [M.alien(), 2.4, 6], [M.kist ? M.kist() : M.baal(), 2.6, 7]], r = toeval(73), X = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
-    for (const [g, maat, n] of soorten) { const im = new THREE.InstancedMesh(g, sm, n), z = Array.from({ length: n }, () => [r(), 26 + r() * 330, r() * 6.3, (0.6 + r() * 0.8) * maat, r()]); im.frustumCulled = false; scene.add(im);
-      tikken.push((t) => { z.forEach(([f, h, a0, sc, k], i) => { const u = (f + t * 0.011) % 1, R = 128 + (1 - u) * (1 - u) * 330, a = a0 + t * 0.09 + 5 * u * u, e = Math.min(1, u * 9, (1 - u) * 9); V.set(q.x + Math.cos(a) * R, q.y + 30 + h * (1 - u * 0.4), q.z + Math.sin(a) * R); E.set(t * (0.3 + k * 0.5), t * 0.4 + i, k * 6); Q.setFromEuler(E); im.setMatrixAt(i, X.compose(V, Q, S.setScalar(sc * e))); }); im.instanceMatrix.needsUpdate = true; }); }
+    for (const [g, maat, n] of soorten) { const im = new THREE.InstancedMesh(g, sm, n), z = Array.from({ length: n }, () => [r(), 26 + r() * 330, r() * 6.3, (0.6 + r() * 0.8) * maat, r()]); im.frustumCulled = false; scene.add(im); q.delen.push(im);
+      tikken.push((t) => { if (!im.visible) return; z.forEach(([f, h, a0, sc, k], i) => { const u = (f + t * 0.011) % 1, R = 128 + (1 - u) * (1 - u) * 330, a = a0 + t * 0.09 + 5 * u * u, e = Math.min(1, u * 9, (1 - u) * 9); V.set(q.x + Math.cos(a) * R, q.y + 30 + h * (1 - u * 0.4), q.z + Math.sin(a) * R); E.set(t * (0.3 + k * 0.5), t * 0.4 + i, k * 6); Q.setFromEuler(E); im.setMatrixAt(i, X.compose(V, Q, S.setScalar(sc * e))); }); im.instanceMatrix.needsUpdate = true; }); }
+    // aan de andere kant van het gat is het klaarlichte dag, in suikerspinkleuren: een tweede hemel over de eerste. ruimte3d.js wisselt ze tijdens de witte flits
+    const dag = horizon(D, nevel({ boven: 0x2f8cf0, midden: 0xff8fcb, onder: 0xffd88a, wolken: [0xff5ab4, 0xffc04a, 0x4ab8ff, 0xb06aff], zaad: 17, sterk: 0.42, n: 90 }), { w: 1024, h: 512, bol: true, orde: -3.9 }), licht = scene.children.find((o) => o.isHemisphereLight), k0 = licht && licht.intensity, mist = scene.fog.color.clone(); dag.material.transparent = false;
+    const zon2 = schijf(D, 0.1, 0.3, 0.34, 512, lachzon, -3.8).s; let was = -1;
+    W.andereKant = (over) => { if (over === was) return; was = over; dag.visible = zon2.visible = !!over; for (const m of q.delen) m.visible = !over; if (licht) licht.intensity = k0 * (over ? 1.7 : 1); scene.fog.color.copy(mist); if (over) scene.fog.color.setHex(0xffa8d8); }; W.andereKant(0);
   },
   bruimte(D, M, vk, st) {
     const { THREE, W, F, scene } = D, pt = baanpunten(W, F), zak = 0.44; bolkap(D, aardkaart({ zee: 0x5a2a9a, diep: 0x2a1060, ondiep: 0x9a5aff, land1: 0x3fbf6a, land2: 0xa8ff5a, land3: 0x1f8a6a, wolk: 0xd8ffc8, lucht: 0xa6ff7a, zaad: 9, wolken: 34, steden: 0xffe86a }), { zak, draai: -0.006 }); damprand(D, zak, 0x8dff6a);
@@ -268,15 +281,23 @@ const ZWEVEND = {
 };
 // ---------- Mars ----------
 const mesas = (g, w, h) => {   // tafelbergen in de verte, drie lagen diep
-  const r = toeval(27); for (let j = 0; j < 3; j++) { const k = [0xe0946a, 0xc56a44, 0x9c4428][j], k2 = [0xeba980, 0xd98056, 0xb65a36][j], y0 = h * (0.62 + j * 0.1), n = 7 + j * 2; for (let i = 0; i < n; i++) { const x = (i + r() * 0.8) / n * w, B = w * (0.02 + r() * 0.05), H = h * (0.12 + r() * (0.34 - j * 0.05)), t = B * (0.55 + r() * 0.3); rond(x, w, B * 2.4, (X) => { g.fillStyle = rgb(k); g.beginPath(); g.moveTo(X - B * 2, y0 + 4); g.lineTo(X - B, y0 - H * 0.36); g.lineTo(X - t, y0 - H); g.lineTo(X + t, y0 - H * 0.97); g.lineTo(X + B, y0 - H * 0.34); g.lineTo(X + B * 2, y0 + 4); g.fill(); g.fillStyle = rgb(k2); for (let q = 0; q < 3; q++) g.fillRect(X - t, y0 - H * (0.92 - q * 0.17), t * 2, H * 0.05); }); } g.fillStyle = rgb(k); g.fillRect(0, y0, w, h - y0); }
+  const r = toeval(27); for (let j = 0; j < 3; j++) { const k = [0xe28a78, 0xc85e46, 0x9e3f28][j], k2 = [0xf0a48c, 0xdc7858, 0xbc5836][j], y0 = h * (0.62 + j * 0.1), n = 7 + j * 2; for (let i = 0; i < n; i++) { const x = (i + r() * 0.8) / n * w, B = w * (0.02 + r() * 0.05), H = h * (0.12 + r() * (0.34 - j * 0.05)), t = B * (0.55 + r() * 0.3); rond(x, w, B * 2.4, (X) => { g.fillStyle = rgb(k); g.beginPath(); g.moveTo(X - B * 2, y0 + 4); g.lineTo(X - B, y0 - H * 0.36); g.lineTo(X - t, y0 - H); g.lineTo(X + t, y0 - H * 0.97); g.lineTo(X + B, y0 - H * 0.34); g.lineTo(X + B * 2, y0 + 4); g.fill(); g.fillStyle = rgb(k2); for (let q = 0; q < 3; q++) g.fillRect(X - t, y0 - H * (0.92 - q * 0.17), t * 2, H * 0.05); }); } g.fillStyle = rgb(k); g.fillRect(0, y0, w, h - y0); }
   g.globalCompositeOperation = 'destination-in'; const z = g.createLinearGradient(0, h * 0.8, 0, h); z.addColorStop(0, 'rgba(0,0,0,1)'); z.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = z; g.fillRect(0, h * 0.8, w, h * 0.2); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, 2);
 };
 const RAKET = (THREE, M) => {
   const { lijm, rol, bol, doos } = M, V = (x, y) => new THREE.Vector2(x, y), romp = new THREE.LatheGeometry([V(1.6, 2.4), V(2.9, 5), V(3.3, 9), V(2.9, 13.5), V(1.7, 17.6), V(0.5, 20), V(0.02, 21)], 20), l = [[romp, (x, y, z) => (y > 16.6 ? 0xe5352b : y < 3.6 ? 0x8a94a8 : (Math.floor(y / 2.9) + (Math.atan2(z, x) > 0 ? 1 : 0)) % 2 ? 0xfff6ea : 0xe5352b)], [rol(1.5, 1.6, 0, 1.8, 0, 0, 0, 0, 1.2, 14), 0x4a5164], [bol(1.15, 2.6, 11.6, 0, 0.5, 1, 1, 12), 0x8fe4ff], [M.zet(new THREE.TorusGeometry(1.2, 0.2, 7, 18), 2.95, 11.6, 0, 0, PI / 2, 0), 0xffc928], [rol(0.08, 2, 0, 21.8, 0), 0xaab4c8], [bol(0.3, 0, 22.8, 0), 0xffc928]];
   for (let i = 0; i < 4; i++) { const s = new THREE.Shape([V(2.2, 7.4), V(5.4, 2.6), V(5.6, 0), V(4.4, 0), V(2.0, 3.4)]), g = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false }); g.translate(0, 0, -0.25); g.rotateY(i * PI / 2 + PI / 4); l.push([g, 0xe5352b]); } return lijm(l);
 };
+// de rode vlakte in de diepte, vol kraters die naar de horizon toe platter en kleiner worden (een gordijn, zie DIEPTE in wereldhulp.js)
+const kratervlakte = (g, w, h) => {
+  const r = toeval(77), z = g.createLinearGradient(0, 0, 0, h), y0 = h * 0.02; z.addColorStop(0, rgb(0xffcf9a)); z.addColorStop(0.05, rgb(0xeda070)); z.addColorStop(0.2, rgb(0xd4703f)); z.addColorStop(1, rgb(0xb04a24)); g.fillStyle = z; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 150; i++) { const v = Math.pow(r(), 1.7), y = y0 + v * (h - y0), L = (0.05 + v) * w * (0.05 + r() * 0.12), a = 0.06 + r() * 0.1; rond(r() * w, w, L, (X) => { g.fillStyle = i % 2 ? `rgba(120,40,20,${a})` : `rgba(255,190,130,${a})`; g.beginPath(); g.ellipse(X, y, L, L * (0.04 + v * 0.2), 0, 0, 6.3); g.fill(); }); }
+  const l = Array.from({ length: 120 }, () => [Math.pow(r(), 1.8), r(), r()]).sort((a, b) => a[0] - b[0]);
+  for (const [v, u, k] of l) { const y = y0 + (0.012 + v * 0.98) * (h - y0), R = (0.03 + v) * w * (0.012 + k * k * 0.05), q = 0.07 + v * 0.4, nevel0 = Math.min(1, v * 9 + 0.1); rond(u * w, w, R * 1.6, (X) => { const E = (dx, dy, m, kl, a) => { g.fillStyle = rgb(kl, a * nevel0); g.beginPath(); g.ellipse(X + dx * R, y + dy * R * q, R * m, R * m * q, 0, 0, 6.3); g.fill(); }; E(0.1, 0.16, 1.32, 0x8a3018, 0.3); E(0, 0, 1.16, 0xe88a54, 0.95); E(-0.03, -0.06, 1.02, 0xf6ac74, 0.9); E(0.02, 0.05, 0.92, 0x8c341a, 0.95); E(0.08, 0.22, 0.72, 0xb4522c, 0.9); E(0.16, 0.34, 0.46, 0xcc683c, 0.8); }); }
+  g.globalCompositeOperation = 'destination-in'; const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(0.03, 'rgba(0,0,0,1)'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+};
 function mars(D, M, vk) {
-  const { THREE, W, F, scene, tikken, zet } = D; horizon(D, mesas, { w: 2048, h: 256, laag: -0.06, hoog: 0.115, keer: 2, orde: -7.2 });
+  const { THREE, W, F, scene, tikken, zet } = D; horizon(D, kratervlakte, { ...DIEPTE, orde: -7.1 }); horizon(D, mesas, { w: 2048, h: 256, laag: -0.06, hoog: 0.115, keer: 2, orde: -7.2 });
   schijf(D, -0.36, 0.42, 0.05, 256, planeet({ kl: [0xf0e0d0], kraters: 14, gloed: 0xfff0e0, lx: 0.6, nacht: 0xb06a4a })); schijf(D, 0.3, 0.52, 0.03, 256, planeet({ kl: [0xe8cdb8], kraters: 10, gloed: 0xfff0e0, lx: 0.6, zaad: 8, nacht: 0xb06a4a })); schijf(D, 0.56, 0.3, 0.02, 128, planeet({ kl: [0x3a8ae0, 0x6ab8ff, 0x3a8ae0], gloed: 0xbfe6ff, lx: 0.5, stormen: 3, nacht: 0x6a4a6a }));
   const a = land(D, { stap: 46, van: 13, tot: 44, zaad: 5 }), b = land(D, { stap: 20, van: 5, tot: 26, zaad: 15 }), s = (l, v) => l.map((q) => [q[0], q[1] + v, q[2], -q[3] + (q[4] > 0 ? PI : 0), 1]);
   // kraters: een wal met een donkere bodem; koepels met een tuin erin; zonnepanelen; karretjes
@@ -331,9 +352,9 @@ export const RUIMTE = {
   gat: () => zwevend('gat', heelal('gat', 0x1a1044, { zonOp: [0.4, 1.0], geenZon: true, hemi: 0xc4b8ff, grond: 0xa06a70, zonK: 0.56 }), GRIJS, [0x7a3a1a, 0xffa838, 0xfff0c8], { los: [0xffd8a0, 0xa07aff], stof: [[1.05, 0.84, 0.66], [0.5, 0.34, 0.66]] }),
   bruimte: () => zwevend('bruimte', heelal('bruimte', 0x14384a, { zonOp: [0.6, 0.8], geenZon: true, hemi: 0xb8ffd8, grond: 0x6a5aa8 }), GRIJS, [0x1f6a4a, 0x7aff5a, 0xf0ffd0], { los: [0xc8ffb0, 0x8a6aff], stof: [[0.8, 1.05, 0.8], [0.4, 0.34, 0.7]] }),
   mars: () => ({
-    kl: { snow: 0xd9713f, snowLo: 0xb4502a, under: 0x8c3a1e, rock: 0x7e3320, rock2: 0xb05a34, forest: 0xc0603a, forestFar: 0xb4583a, field: 0xe08a58, piste: 0xf0a878 },
+    kl: { snow: 0xcc5a30, snowLo: 0xa03f20, under: 0x84341c, rock: 0x7a2f1e, rock2: 0xa84e2e, forest: 0xb4522e, forestFar: 0xa84c30, field: 0xd87444, piste: 0xffd6a2 },
     los: [0xe8925e, 0xb85a34], stof: [[1.0, 0.72, 0.5], [0.66, 0.34, 0.2]], warm: true, storm: 'zand', vlek: [0.78, 0.4, 0.22], dicht: 0.22, leeg: true, railPaal: 0x9aa4b4, schans: 0xc05a34,
-    lucht: { dag: { haze: 0xf4b98c, mist: 0.0005, hor: 0xffd9ae, mid: 0xe39a70, zen: 0x8a5a7e, warm: 0.9, berg: [1, 0xe0a07a, 0xc06a48, 0xb4603e, 0xf6c8a6], zon: 0xfff0d8, zonK: 0.95, zonOp: [-0.6, 0.42], hemi: 0xffdcc8, grond: 0xc87a52, hemiK: 1.15, wolk: 0.25 } },
+    lucht: { dag: { haze: 0xf6b48a, mist: 0.0005, hor: 0xffcf9a, mid: 0xe07c84, zen: 0x45296e, warm: 0.8, berg: [1, 0xdc8a78, 0xb85a44, 0xb0553e, 0xffd9bc], zon: 0xfff0d8, zonK: 0.95, zonOp: [-0.6, 0.42], hemi: 0xffdcc8, grond: 0xc87a52, hemiK: 1.15, wolk: 0.25 } },
     // een pilaar van rode steen: laag op laag, met een bredere kop
     boom: (THREE, { partsGeo, rng }) => (seed) => { const r = rng(seed), parts = [], K = (y, ny) => { const b = Math.sin(y * 2.1 + seed) * 0.5 + 0.5, k = 0.72 + 0.34 * (ny * 0.5 + 0.5); return [(0.78 + b * 0.16) * k, (0.32 + b * 0.16) * k, (0.17 + b * 0.1) * k]; }; for (const [x, z, h, R] of [[0, 0, 8.6, 1.5], [1.9, 0.9, 5.2, 1.0], [-1.5, 1.3, 3.4, 0.9]]) { let y = -0.6; for (let i = 0; y < h; i++) { const H = 0.8 + r() * 1.1, q = R * (1.1 - y / h * 0.45) * (i % 2 ? 0.78 : 1) * (y > h * 0.72 ? 1.45 : 1), g = new THREE.CylinderGeometry(q * 0.92, q, H, 8); g.rotateY(r() * 3); g.translate(x + (r() - 0.5) * 0.24, y + H / 2, z + (r() - 0.5) * 0.24); parts.push([g, K]); y += H * 0.96; } } return partsGeo(parts); },
     decor(D) { const M = ruimteModellen(D.THREE); mars(D, M, new D.THREE.MeshLambertMaterial({ vertexColors: true })); },

@@ -16,6 +16,7 @@ export const DIEREN = {
   woestijn: [['kameel', 'Kameel'], ['cactus', 'Cactus'], ['tuimel', 'Tuimelkruid'], ['koets', 'Postkoets'], ['mummie', 'Mummie'], ['schorp', 'Schorpioen'], ['gier', 'Gier'], ['kroko', 'Krokodil'], ['kokos', 'Kokosnoot'], ['steen', 'Reuzensteen']],
   kermis: [['botsauto', 'Botsauto'], ['ballon', 'Ballonnen'], ['clown', 'Clown'], ['spiegel', 'Lachspiegel'], ['stam', 'Boomstam'], ['straal', 'Waterkanon'], ['schip', 'Piratenschip'], ['blik', 'Blikken']],
   dino: [['trex', 'T-rex'], ['tricera', 'Triceratops'], ['baby', 'Babydino'], ['raptor', 'Raptor'], ['ptero', 'Vliegende dino'], ['brachio', 'Langnek'], ['dinoei', 'Dino-ei'], ['aap', 'Aap'], ['papegaai', 'Papegaai'], ['piranha', 'Piranha']],
+  ruimte: [['hoos', 'Stofhoos'], ['rover', 'Marswagen'], ['ijsblok', 'Ruimte-ijs'], ['satelliet', 'Satelliet'], ['astro', 'Astronaut'], ['zuurstof', 'Zuurstoffles'], ['zwerf', 'Ruimtekist'], ['ufolicht', 'Ufo'], ['zweefkoe', 'Zweefkoe']],
 };
 for (const b in BAZEN) if (DIEREN[b]) DIEREN[b].push([BAZEN[b].piste, BAZEN[b].naam]);   // de baas zelf: alleen te krijgen door hem te verslaan (beeld: tools3d/bazen.mjs)
 const VAN_BAAS = new Set(Object.values(BAZEN).map((q) => q.piste));

@@ -12,6 +12,7 @@ const STEM = {
   zwart: { f: 335, hees: 0.3, k: ['e', 'e'], n: 9, stap: 0.075 },
   kermis: { f: 250, hees: 0.08, k: ['a', 'a'], n: 5, stap: 0.14 },
   dino: { f: 74, hees: 0.6, k: ['a', 'a'], n: 3, stap: 0.27 },
+  ruimte: { f: 540, hees: 0.02, k: ['i', 'oe'], n: 6, stap: 0.12 },
   wereld: { f: 142, hees: 0.1, k: ['a', 'a'], n: 4, stap: 0.2 },
 };
 export function baasStemmen({ tone, burst, notes, syl }) {
@@ -33,6 +34,8 @@ export function baasStemmen({ tone, burst, notes, syl }) {
     mis: (t) => { tone(t, 'triangle', 900, 180, 0.4, 0.18); burst(t + 0.26, 'lowpass', 900, 60, 0.4, 0.56, 0.8); },
     brul: (t) => { syl(t, 0.95, [80, 150, 175, 90], ['o', 'a', 'a', 'a'], 0.8, 0.6); burst(t, 'lowpass', 400, 1500, 0.95, 0.5, 0.8, 0.2); },
     hap: (t) => { burst(t, 'bandpass', 1100, 260, 0.09, 0.8, 1.2, 0.002); tone(t, 'square', 190, 70, 0.1, 0.2, 0.002); burst(t + 0.05, 'lowpass', 700, 70, 0.3, 0.6, 0.8); },
+    kantel: (t) => { tone(t, 'sine', 220, 660, 0.5, 0.26, 0.05); tone(t + 0.05, 'sawtooth', 110, 55, 0.8, 0.12, 0.05); for (let i = 0; i < 6; i++) tone(t + i * 0.1, 'sine', 700 + (i % 2) * 260, 760 + (i % 2) * 180, 0.1, 0.1); burst(t, 'bandpass', 240, 1600, 0.8, 0.36, 1.2, 0.1); },   // de zwaartekracht schuift
+    laser: (t) => { for (const d of [0, 0.13, 0.26]) tone(t + d, 'square', 1900, 260, 0.12, 0.12, 0.002); burst(t, 'highpass', 5200, 2200, 0.3, 0.22, 0.9); tone(t + 0.3, 'sawtooth', 130, 120, 0.5, 0.09); },
     bots: (t) => { tone(t, 'sine', 150, 70, 0.12, 0.34); burst(t, 'lowpass', 900, 200, 0.1, 0.32, 0.8); },
     intro: (t) => { for (const [d, f, l] of [[0, 130.8, 0.2], [0.24, 130.8, 0.2], [0.48, 155.6, 0.2], [0.72, 98, 0.9]]) { tone(t + d, 'sawtooth', f, f, l, 0.13, 0.02); tone(t + d, 'sawtooth', f * 1.5, f * 1.5, l, 0.07, 0.02); tone(t + d, 'sine', f / 2, f / 2, l, 0.3, 0.02); burst(t + d, 'lowpass', 300, 60, 0.18, 0.4, 0.8); } },
     klaar: (t) => { notes(t, 'square', [784, 1047], 0.06, 0.14, 0.08); burst(t, 'highpass', 4800, 7600, 0.2, 0.08, 0.6); },   // zijn pantser springt open
@@ -47,5 +50,7 @@ export function baasStemmen({ tone, burst, notes, syl }) {
     uit['boos:' + id] = (t) => { syl(t, 0.62, [f * 0.85, f * 1.2, f * 0.8], ['o', 'a', 'o'], 0.62, Math.min(0.7, hees + 0.35)); burst(t, 'lowpass', 340, 160, 0.6, 0.3, 1.2, 0.05); };
     uit['ko:' + id] = (t) => syl(t + 0.12, 1.5, [f * 1.5, f * 2.5, f * 2.1, f * 1.2], ['a', 'a', 'oe'], 0.62, hees);
   }
+  // de Alien praat erbij als een zingende zaag
+  for (const [w, l] of Object.entries({ roep: [[0, 640, 1240, 0.18], [0.2, 1240, 760, 0.24]], lach: [[0, 900, 1300, 0.1], [0.14, 1000, 1400, 0.1], [0.28, 1100, 1500, 0.1], [0.42, 1500, 700, 0.3]], au: [[0, 1500, 420, 0.4]], boos: [[0, 300, 900, 0.5]], ko: [[0, 700, 2600, 1.4]] })) { const oud = uit[w + ':ruimte']; uit[w + ':ruimte'] = (t) => { oud(t); for (const [d, a, b, L] of l) tone(t + d, 'sine', a, b, L, 0.13, 0.02); }; }
   return uit;
 }

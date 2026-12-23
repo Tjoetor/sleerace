@@ -26,6 +26,7 @@ export const PRIJZEN = [
   ['baas', 'Baas over de baas', 'Versla een baas.', 'bazen', 1],
   ['bazen4', 'Bazenschrik', 'Versla vier bazen.', 'bazen', 4],
   ['bazen8', 'Koning van de bergen', 'Versla acht bazen.', 'bazen', 8],
+  ['bazen10', 'Baas boven baas', 'Versla tien bazen.', 'bazen', 10],
 ];
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o === 'object') return { won: o.won && typeof o.won === 'object' ? o.won : {}, n: o.n && typeof o.n === 'object' ? o.n : {}, p: Array.isArray(o.p) ? o.p : [] }; } catch (e) { /* kapot */ } return { won: {}, n: {}, p: [] }; };
 const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* geen opslag */ } };

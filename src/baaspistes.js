@@ -216,6 +216,31 @@ export const baasPistes = () => {
       ],
       short: snel(),
     },
+    // ------------------------------------------------------------------------------------------- Ruimte: boven de planeet van de Alien, tussen zijn vloot
+    bruimte: {
+      baas: 'ruimte', railKl: [0x8dff4a, 0x2a9a3a, 1.0, 0x55428e], vBlauw: 110, super: 'bliksem', mood: 'ruimte', licht: 'nacht',
+      name: t('De Alien'), btn: t('Baas'), sub: t('versla de baas van de Ruimte'), hook: t('hij laat de zwaartekracht kantelen'),
+      course: [
+        start({ hw: 7.6 }), inzet({ torii: [10], turn: 14 }),
+        val(100, 1.0),
+        veld(140, -40),
+        bocht(55, 100, { items: [80] }),
+        veld(150, 25, { items: [44, 128] }),
+        grote(t('NAAR DE STERREN!'), { gap: 20 }), val(130, 1.05),
+        kuip({ len: 120, turn: -65, slope: 0.28, pads: [[40, -5], [90, -5]] }),
+        terug(90, { items: [30] }),
+        ...splits({}, {}),
+        ketting(110, 'red', 0.36, 3.2, { hw: 7.6, turn: -25 }),
+        veld(160, 45, { items: [44, 132] }),
+        rand({ gap: 16 }), val(120, 1.05),
+        bocht(-60, 100, { items: [80] }),
+        veld(160, 30, { items: [44, 134] }),
+        veer(), val(120, 0.9),
+        slot(150, -15),
+        ...einde({ torii: [20] }),
+      ],
+      short: snel(),
+    },
     // ------------------------------------------------------------------------------------------- Wereldberg: het dak van de wereld, bij zonsondergang
     bwereld: {
       baas: 'wereld', decor: 'himal', railKl: [0xc9402f, 0x5a1010, 0.2, 0xffd23a], vBlauw: 110, super: 'raket', mood: 'himal', licht: 'avond',

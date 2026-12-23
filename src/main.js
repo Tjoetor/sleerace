@@ -1,4 +1,5 @@
 import { buildWorld, TRACKS, TRACK_IDS } from './track.js';
+import { zweeft } from './zweefbaan.js';
 import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, useItem, packState, applyRemote, addBall, dropBall, stormAhead, scorePoint, popTaken, koningStart, ballonGot, ballonScore, ballonLose, kroonPak, kroonDrop, KEYS } from './sim.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
@@ -228,7 +229,7 @@ let spookEnd = null, autoRace = false, autoZelf = false;   // autoZelf: alleen v
 const spookTxt = (d) => { const a = Math.round(Math.abs(d) * 10) / 10; return (a === 0 ? '' : d < 0 ? '−' : '+') + dec(a) + ' s'; };
 // Rustig beeld (22 dec): in een gewone race alleen je plaats, de voortgang, je snelheid en je item. Grote letters enkel voor grote momenten;
 // de rest krijgt een klein regeltje of alleen het geluid. Feestspellen en free ride houden hun eigen beeld.
-const GROOT = new Set(['GO!', ...['RAKETSTART!', 'CRASH!', 'PAK JE SLEE!', 'NIET GELOST!', 'HEBBES!', 'DE AFGROND IN!', 'IN HET RAVIJN!', 'BEDOLVEN!', 'LAWINE!', 'LAWINE KOMT!', 'FINISH!', 'TIJD!'].map((x) => t(x))]);
+const GROOT = new Set(['GO!', ...['RAKETSTART!', 'CRASH!', 'PAK JE SLEE!', 'NIET GELOST!', 'HEBBES!', 'DE AFGROND IN!', 'IN HET RAVIJN!', 'DE RUIMTE IN!', 'BEDOLVEN!', 'LAWINE!', 'LAWINE KOMT!', 'FINISH!', 'TIJD!'].map((x) => t(x))]);
 
 let me = null, newRec = false, recWas = 0;   // ingelogde speler { id, naam, beheerder } (zie accounts hieronder)
 const STEP = 1 / 120, F = {};
@@ -582,7 +583,7 @@ function pil(html) { const e = $('resPrijs'); if (e.classList.contains('hide')) 
 const dagTel = DAG.createTeller(); let raket = false, startItem = '', dagNieuw = [];
 function dagEv(ev) {
   const klaar = dagTel.ev(ev); if (klaar) { hud.klein(t('OPDRACHT KLAAR!'), 1.6, 'go'); snd.ev('starline'); }
-  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'onder' || ev === 'vang' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : '';
+  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'onder' || ev === 'vang' || ev === 'hoos' || ev === 'til' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : '';
   if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
 }
 function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.radKlaar() ? miniRad(DAG.radStand().rad.id) + t('DRAAI AAN HET RAD') : $('sDag').querySelector('svg').outerHTML + t('OPDRACHT KLAAR!'); }
@@ -1234,8 +1235,9 @@ const VELTXT = { varken: 'KNOR!', kroko: 'HAP!', blazer: 'OMHOOG!', wolk: 'BOING
 const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken: 'KNOR!', bus: 'KLETTER!', pop: 'ZOEF!', mais: 'KRAAK!',
   cactus: 'AU!', tuimel: 'RITSEL!', mummie: 'BOEHOE!', schorp: 'PRIK!', gier: 'KRAAA!', kokos: 'TOK!', clown: 'TOET!', spiegel: 'RINKEL!', blik: 'KLETTER!',
   skier: 'PARDON!', pion: 'TOK!', stuitbal: 'BOING!', robot: 'BIEP BIEP!', speeltrein: 'TUUT TUUT!', blok: 'BONK!', donder: 'KRAAAK!', pinguin: 'KWAAK!', zeehond: 'ARF ARF!', orka: 'SPLASH!', poot: 'STAMP!', pegel: 'TING!', kist: 'KRAK!', vleer: 'FLADDER!', dynamiet: 'KABOEM!', duif: 'ROEKOE!', metro: 'TRING TRING!', bijl: 'ZWIEP!', ton: 'BONK!', yak: 'MOEEE!',
-  tricera: 'HRMPF!', baby: 'PIEP!', raptor: 'KRIIII!', ptero: 'SKRAAA!', papegaai: 'KOPPIE KRAUW!', dpoot: 'STAMP!', happer: 'HAP!', boomval: 'KRAAK!', zuil: 'BONK!', totem: 'ZWIEP!', totemarm: 'ZWIEP!', piranha: 'HAP!', inslag: 'BOEM!', bres: 'BONK!' };
-const PLUKTXT = { dinoei: 'EI GEPAKT!' };
+  tricera: 'HRMPF!', baby: 'PIEP!', raptor: 'KRIIII!', ptero: 'SKRAAA!', papegaai: 'KOPPIE KRAUW!', dpoot: 'STAMP!', happer: 'HAP!', boomval: 'KRAAK!', zuil: 'BONK!', totem: 'ZWIEP!', totemarm: 'ZWIEP!', piranha: 'HAP!', inslag: 'BOEM!', bres: 'BONK!',
+  satelliet: 'PIEP PIEP!', zwerf: 'KLONK!', puin: 'KLETTER!', schuif: 'BONK!', ijsblok: 'KNAL!', ufolicht: 'WIEWIEWIE!' };
+const PLUKTXT = { dinoei: 'EI GEPAKT!', astro: 'ASTRONAUT GERED!', zuurstof: 'ZUURSTOF!' };
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
 const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
 const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
@@ -1476,7 +1478,7 @@ function tick(dt) {
       else if (ev === 'grab') hud.banner(t('GRAB!'), 0.7, 'go');
       else if (ev === 'tricknet') { const k = player.trickLast; nTricks++; hud.banner(t('NETTE LANDING!'), 1.2, 'go', trickName(k) + ' +' + big(k.pts) + (k.mult > 1 ? ' · x' + k.mult : '')); snd.ev(k.mult >= 3 ? 'starline' : 'raak'); }
       else if (ev === 'comboOut') hud.banner(t('COMBO WEG'), 0.8, 'crash', t('spring sneller weer'));
-      else if (ev === 'fall') hud.banner(t('DE AFGROND IN!'), 1.6, 'crash');
+      else if (ev === 'fall') hud.banner(t(zweeft(W) ? 'DE RUIMTE IN!' : 'DE AFGROND IN!'), 1.6, 'crash');
       else if (ev === 'pushed') hud.banner(t('GEDUWD!'), 0.8, 'crash');
       else if (ev === 'boe') { hud.banner(t('BOE!'), 0.9, 'crash'); snd.ev('storm'); }   // Spookbos: dwars door een spook gereden
       else if (ev === 'push') hud.banner(t('DUW!'), 0.6, 'go');
@@ -1502,7 +1504,7 @@ function tick(dt) {
       else if (ev === 'avEnd') hud.banner(t('ONTSNAPT!'), 1.0, 'go');
       else if (ev === 'buried') hud.banner(t(W.jager ? JAGERS[W.jager][2] : 'BEDOLVEN!'), 1.4, 'crash');
       else if (ev === 'rock') hud.banner(t('SNEEUWBROK!'), 0.9, 'crash');
-      else if (ev === 'ravine') hud.banner(t('IN HET RAVIJN!'), 1.6, 'crash');
+      else if (ev === 'ravine') hud.banner(t(zweeft(W) ? 'DE RUIMTE IN!' : 'IN HET RAVIJN!'), 1.6, 'crash');
       else if (ev === 'cave') hud.banner(t('DE GROT IN!'), 1.1, 'go');
       else if (ev === 'caveOut') hud.banner(t('BUITEN!'), 1.0, 'go');
       else if (ev === 'item') hud.banner(ITEM_GOT[player.item], 0.8, 'go');
@@ -1525,7 +1527,7 @@ function tick(dt) {
       else if (ev === 'vlot') hud.klein(t('HOP!'), 0.6, 'go');
       else if (ev === 'onder') { hud.banner(t('ERONDERDOOR!'), 1.1, 'go', t('je boost laadt op')); view.kick && view.kick(); }
       else if (ev === 'kar') { hud.banner(t(W.basis === 'kabel' ? 'BOEM! EEN GONDEL' : 'BOEM! EEN KARRETJE'), 1.1, 'crash'); view.kick && view.kick(); }
-      else if (ev === 'stuiter') hud.klein(t('BOTS!'), 0.7, 'crash');
+      else if (ev === 'stuiter') { const koe = player.dierS === 'zweefkoe'; hud.klein(t(koe ? 'MOEOEOE!' : 'BOTS!'), 0.7, 'crash'); if (koe) snd.ev('dier:zweefkoe'); }
       else if (ev === 'nat') hud.klein(t('NAT!'), 0.9, 'crash');
       else if (ev === 'pluk') { hud.klein(t(PLUKTXT[player.dierS] || 'BALLONNEN!'), 0.8, 'go'); if (PLUKTXT[player.dierS]) snd.ev('dier:' + player.dierS); }
       // de Dinojungle
@@ -1539,6 +1541,17 @@ function tick(dt) {
       else if (ev === 'stroom') hud.klein(t('STROOMVERSNELLING!'), 0.8, 'go');
       else if (ev === 'bres') { hud.klein(t('NIEUWE WEG!'), 1, 'go'); snd.ev('dier:bres'); }
       else if (ev === 'nek') hud.klein(t('VAN ZIJN KOP!'), 0.9, 'go');
+      // de Ruimte
+      else if (ev === 'zweef') groot(t('GEWICHTLOOS!'), 1.2, 'go');
+      else if (ev === 'ufo') { groot(t('OPGESTRAALD!'), 1.1, 'go'); view.kick && view.kick(); }
+      else if (ev === 'ufoMis') hud.klein(t('FOUTE STRAAL!'), 1, 'crash');
+      else if (ev === 'ufoLos') hud.klein(t('VOORUIT GESTRAALD!'), 1, 'go');
+      else if (ev === 'ufoVal') hud.klein(t('GEFOPT!'), 0.9, 'crash');
+      else if (ev === 'hoos') hud.klein(t('OPGETILD!'), 0.9, 'go');
+      else if (ev === 'til') hud.klein(t('BETRAPT!'), 0.9, 'crash');
+      else if (ev === 'schok') hud.klein(t('BZZZT!'), 0.9, 'crash');
+      else if (ev === 'sluis') { hud.klein(t('NET OP TIJD!'), 1, 'go'); view.kick && view.kick(); }
+      else if (ev === 'dicht') hud.klein(t('DEUR DICHT!'), 1, 'crash');
       else if (ev === 'geheim') { const nieuw = !auto && geheimVind(PISTE); snd.ev('starline'); hud.banner(t('GEHEIME WEG!'), 1.6, 'go', nieuw ? t('nieuw gevonden') : ''); }
       else if (ev === 'railster') hud.klein('★ ' + player.railN, 0.6, 'go');
       else if (ev === 'railtop') hud.banner(t('PERFECTE RAIL!'), 1.1, 'go', t('dubbele boost'));
@@ -1589,7 +1602,7 @@ function tick(dt) {
   R.out.length = 0;
   // Sneeuwstorm en een lawine die naar je toe rolt kunnen ook van een ander toestel komen, buiten de simulatiestap om: daarom op de toestand letten, niet op een event.
   const stormOn = player.storm > 0, ZAND = !!(W.wereld && W.wereld.warm), inc = R.balls.some((b) => b.kind === 2 && b.tg === player.id);
-  if (state === 'race' && stormOn && !stormWas) { hud.banner(t(W.wereld && W.wereld.storm === 'blad' ? 'BLADERSTORM!' : ZAND ? 'ZANDSTORM!' : W.mood === 'kermis' ? 'CONFETTI!' : 'SNEEUWSTORM!'), 1.2, 'crash'); snd.ev('storm'); }
+  if (state === 'race' && stormOn && !stormWas) { hud.banner(t(W.wereld && W.wereld.storm === 'blad' ? 'BLADERSTORM!' : W.wereld && W.wereld.storm === 'ster' ? 'STERRENSTORM!' : ZAND ? 'ZANDSTORM!' : W.mood === 'kermis' ? 'CONFETTI!' : 'SNEEUWSTORM!'), 1.2, 'crash'); snd.ev('storm'); }
   if (state === 'race' && inc && !incWas) { hud.banner(t('LAWINE KOMT!'), 1.6, 'crash'); snd.ev('incoming'); }
   stormWas = stormOn; incWas = inc;
 }

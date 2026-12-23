@@ -21,6 +21,7 @@ export const BAZEN = {
   kermis: { piste: 'bkermis', hart: 4, naam: t('De Kermisdirecteur'), slee: 'zwaan', kleur: '#ff5a9e', zwaar: 0.65, maat: 1.4, trucs: [['taart'], ['dozen', 'taart'], ['ballen', 'taart2', 'dozen']] },
   wereld: { piste: 'bwereld', hart: 4, naam: t('De Wereldkampioen'), slee: 'kampioen', kleur: '#ff7a59', zwaar: 0.8, maat: 1.38, trucs: [['kegels', 'baal', 'fles'], ['reus', 'taart2', 'stoot'], ['kokos2', 'pegels2', 'stoot', 'dozen']] },
   dino: { piste: 'bdino', hart: 4, naam: t('De T-rex'), slee: 'bot', kleur: '#27b573', zwaar: 0.7, maat: 1.5, trucs: [['kluif'], ['kroost', 'hap'], ['bomen', 'hap', 'kluif2', 'kroost2']] },
+  ruimte: { piste: 'bruimte', hart: 4, naam: t('De Alien'), slee: 'ufo', kleur: '#8a6bff', zwaar: 0.85, maat: 1.42, trucs: [['schotels'], ['kantel', 'laser'], ['koeien', 'kantel2', 'laser2', 'schotels2']] },
 };
 for (const id in BAZEN) BAZEN[id].id = id;
 export const BAAS_IDS = Object.values(BAZEN).map((q) => q.piste);
@@ -47,6 +48,9 @@ export const SPUL = {
   kluif: { r: 0.6, l: 0.75, h: 1.0, doet: 'wiebel' },        // een bot dat over de kop slaat
   kuiken: { r: 0.5, l: 0.7, h: 1.3, doet: 'wiebel' },        // zijn kinderen, op een rij
   boom: { r: 4.4, l: 0.6, h: 1.5, doet: 'wiebel' },          // een stam over iets meer dan de halve baan
+  schotel: { r: 0.8, l: 0.8, h: 1.6, doet: 'wiebel' },       // kleine ufo's die slingerend op je afkomen
+  laser: { r: 3, l: 0.3, h: 1.4, doet: 'schok' },            // een lichtlijn over de hele baan, met een gat erin
+  koe: { r: 1.05, l: 1.25, h: 2.2, doet: 'wiebel' },         // valt uit zijn laadruim en blijft verbaasd staan
 };
 const MUNITIE = ['bal3', 'thermos', 'bal3', 'schild', 'bal', 'ster', 'bal3', 'thermos', 'bal'];   // wat er in de blokken zit, altijd in dezelfde volgorde: elk gevecht is even eerlijk
 export const MUNT = 5;   // zoveel is elke munt op het spoor na een K.O. waard
@@ -59,6 +63,12 @@ const breed = (C) => { C.W.main.at(C.r.s, G); return [G.wl + 0.9, G.wr - 0.9]; }
 const dwars = (B, C, k, plek, ds = 0, x = {}) => plek.forEach((f, i) => nieuw(B, k, { s: C.r.s - 1 - ds, d: C.r.d, d0: C.r.d, f, uit: 0.38, v: C.vs, ...x, i }));
 const kegelrij = (B, C, gat, ds) => { const [lo, hi] = breed(C), n = Math.max(5, Math.round((hi - lo) / 2.1)), g = clamp(Math.round(gat * (n - 2)), 0, n - 2), plek = []; for (let i = 0; i < n; i++) if (i !== g && i !== g + 1) plek.push(i / (n - 1)); dwars(B, C, 'kegel', plek, ds); const b = B.spul.slice(-plek.length); for (const q of b) q.vlag = Math.abs(q.f * (n - 1) - g) < 1.1 || Math.abs(q.f * (n - 1) - g - 1) < 1.1; };
 const gatBij = (C) => { const [lo, hi] = breed(C), p = (C.pl.d - lo) / (hi - lo); return p > 0.5 ? Math.random() * 0.4 : 0.6 + Math.random() * 0.4; };   // het gat ligt aan de andere kant dan waar jij rijdt
+
+// een lichtlijn dwars over de piste, met een gat van bijna vier meter. gat = 0 (links) .. 1 (rechts)
+const lichtlijn = (B, C, gat, ds) => { C.W.main.at(C.r.s, G); const lo = G.wl, hi = G.wr, w = 3.9 - 0.25 * fase(B), m = lo + 0.7 + w / 2 + (hi - lo - w - 1.4) * gat; for (const [a, b] of [[lo, m - w / 2], [m + w / 2, hi]]) if (b - a > 0.8) nieuw(B, 'laser', { s: C.r.s - 2 - ds, d: (a + b) / 2, r: (b - a) / 2, v: C.vs, vd: 0, lijn: true }); };
+// de zwaartekracht kantelt: alles schuift naar één kant (m/s), en jij moet tegensturen. om = na zoveel seconden kantelt het terug
+export const KANTEL = { trek: 5.6 };
+const kantel = (B, C, duur, om) => { const kant = C.pl.d > 0 ? 1 : -1; B.kantel = { t: 0, duur, kant, om }; for (let i = 0; i < (om ? 5 : 3); i++) { const k = om && i > 2 ? -kant : kant; nieuw(B, 'kei', { s: C.r.s - 1.5 - i * 6.5 - (om && i > 2 ? 8 : 0), d: C.r.d, r: 0.85 + (i % 2) * 0.2, v: C.vs, vd: k * 5.5, plak: true }); } };
 
 // Zijn trucs. aan = hoe lang hij aanlegt (je ziet hem uithalen), roep = wat hij roept, houding = hoe hij erbij staat (baas3d.js), doe = wat er dan gebeurt
 export const TRUC = {
@@ -96,6 +106,13 @@ export const TRUC = {
   // de bomen aan de kant vallen om: om en om over iets meer dan de halve baan, de eerste aan jouw kant. Een rode baan op de grond toont waar
   bomen: { aan: 0.75, roep: 'VAN ONDEREN!', houding: 'stamp', doe: (B, C) => { const k0 = C.pl.d > 0 ? 1 : -1; for (let i = 0; i < 3; i++) { const kant = i % 2 ? -k0 : k0, wacht = i * 0.66, s = C.pl.s + C.vp * (C.duur + wacht + 0.4); C.W.main.at(s, G); const r = (G.wr - G.wl) * 0.29; nieuw(B, 'boom', { vlucht: C.duur, t: -wacht, s, d: kant > 0 ? G.wr - r : G.wl + r, r, kant, lucht: 5, blijf: 1.5 }); } } },
   hap: { aan: 0.35, roep: 'JIJ BENT HET TOETJE!', houding: 'snuif', doe: (B) => { B.stoot = { soort: 'hap', f: 'zij', t: 0, u: 0, mik: null }; } },
+  schotels: { aan: 0.7, roep: 'VLIEG, KLEINTJES!', houding: 'zwaai', doe: (B, C) => { const ph = C.pl.d > 0 ? 0 : PI; for (let i = 0; i < 3; i++) nieuw(B, 'schotel', { s: C.r.s - 1.4 - i * 4.6, d: C.r.d, zig: [0.34, ph + i * 2.1, 0.92], hop: [1.3, 0.4, i * 0.3], v: C.vs, i }); } },
+  schotels2: { aan: 0.75, roep: 'DE HELE VLOOT!', houding: 'zwaai', doe: (B, C) => { for (let i = 0; i < 6; i++) nieuw(B, 'schotel', { s: C.r.s - 1.4 - i * 3.9, d: C.r.d, zig: [0.33, i * 2.3, 0.95], hop: [1.3, 0.4, i * 0.3], v: C.vs, i }); } },
+  kantel: { aan: 0.75, roep: 'ALLES KANTELT!', houding: 'knop', doe: (B, C) => kantel(B, C, 3.1) },
+  kantel2: { aan: 0.75, roep: 'EN WEER TERUG!', houding: 'knop', doe: (B, C) => kantel(B, C, 4.6, 2.3) },
+  laser: { aan: 0.7, roep: 'LASER!', houding: 'schiet', doe: (B, C) => lichtlijn(B, C, gatBij(C), 0) },
+  laser2: { aan: 0.75, roep: 'PIEUW PIEUW!', houding: 'schiet', doe: (B, C) => { const g = gatBij(C); lichtlijn(B, C, g, 0); lichtlijn(B, C, 1 - g, 15); } },
+  koeien: { aan: 0.75, roep: 'VLIEGENDE KOEIEN!', houding: 'knop', doe: (B, C) => { for (let i = 0; i < 6; i++) worp(B, 'koe', C, C.duur, [0, 3.6, -3.6, 1.2, -4.8, 4.8][i], i * 0.3, 0, { lucht: 15, blijf: 1.3 }); } },
   stoot: { aan: 0.35, roep: 'BÈÈÈÈH!', houding: 'snuif', doe: (B) => { B.stoot = { f: 'zij', t: 0, n: 1, kant: 0 }; } },
   stoot2: { aan: 0.35, roep: 'BÈÈH! BÈÈH!', houding: 'snuif', doe: (B) => { B.stoot = { f: 'zij', t: 0, n: 2, kant: 0 }; } },
 };
@@ -116,7 +133,7 @@ export function baasInit(R) {
   R.rivaal = null; r.rivaal = r.ai.rivaal = false; r.baas = q.id; r.calm = true; r.s = r.prog = W.sStart + 9; r.d = 0; r.delay = 0; r.ai.nerve = 9;
   R.player.d = 0; R.player.s = R.player.prog = W.sStart; R.player.delay = 0; R.player.kikker = 0; R.player.spdMul = 1;
   const mild = Math.max(0, (R.baasVerloren || 0) - 2);   // drie keer verloren: hij wordt stilletjes iets trager, zodat niemand vastzit
-  R.baas = { id: q.id, q, r, hart: q.hart, max: q.hart, t: 0, wacht: 1.4, beurt: 0, truc: null, spul: [], dom: 0, onk: 0, nodig: 1, pantserT: 0, duik: 0, duikCd: 0, turbo: false, boos: 0, lach: 0, ko: false, koT: 0, munten: [], muntN: 0, ev: [], fx: [], nr: 0, itemNr: 0, mild: Math.min(0.1, mild * 0.02 + (mild ? 0.02 : 0)), splat: null, vp: 0, pp: R.player.prog, achter: 0, stoot: null, bots: 0, vrij: vrijeStukken(W), genade: 0, bias: 0, af: 0, hoe: {}, geraakt: 0, terugN: 0 };
+  R.baas = { id: q.id, q, r, hart: q.hart, max: q.hart, t: 0, wacht: 1.4, beurt: 0, truc: null, spul: [], dom: 0, onk: 0, nodig: 1, pantserT: 0, duik: 0, duikCd: 0, turbo: false, boos: 0, lach: 0, ko: false, koT: 0, munten: [], muntN: 0, kantel: null, ev: [], fx: [], nr: 0, itemNr: 0, mild: Math.min(0.1, mild * 0.02 + (mild ? 0.02 : 0)), splat: null, vp: 0, pp: R.player.prog, achter: 0, stoot: null, bots: 0, vrij: vrijeStukken(W), genade: 0, bias: 0, af: 0, hoe: {}, geraakt: 0, terugN: 0 };
 }
 export const baasItem = (R) => MUNITIE[R.baas.itemNr++ % MUNITIE.length];
 
@@ -130,7 +147,7 @@ const sterk = (p) => p.boosting || p.vuur > 0 || p.star > 0;
 export function raakBaas(R, hoe) {
   const B = R.baas, pl = R.player; if (!B || B.ko || B.r.finished) return false;
   if (hoe === 'mis' || hoe === 'val' ? false : hoe === 'terug' ? B.onk > 0 : pantser(B)) { if (hoe !== 'ram') { B.ev.push('ketst'); fx(B, 'ketst', { k: hoe, s: B.r.s, d: B.r.d, h: B.r.h + 1.3 }); } return false; }
-  B.hart--; B.nodig = B.q.zwaar > 0.05 || B.hart < 2 ? 2 : 1; B.pantserT = 0; B.hoe[hoe] = (B.hoe[hoe] || 0) + 1; B.onk = 3; B.dom = 1.5; B.truc = null; B.stoot = null; B.turbo = false; B.achter = 0; B.wacht = 1.2; B.lach = 0; B.laatst = hoe;
+  B.hart--; B.nodig = B.q.zwaar > 0.05 || B.hart < 2 ? 2 : 1; B.pantserT = 0; B.hoe[hoe] = (B.hoe[hoe] || 0) + 1; B.onk = 3; B.dom = 1.5; B.truc = null; B.stoot = null; B.turbo = false; B.achter = 0; B.wacht = 1.2; B.lach = 0; B.kantel = null; B.laatst = hoe;
   for (const q of B.spul) fx(B, 'stuk', q); B.spul.length = 0; B.ev.push('au'); fx(B, 'au', { k: hoe, s: B.r.s, d: B.r.d, h: B.r.h + 1.5 });
   if (B.hart > 0) return true;
   // K.O.: hij vliegt van de berg, en vanaf hier ligt er een slinger van munten tot aan de meet
@@ -144,6 +161,7 @@ function raakSpeler(R, B, k, T) {
   const pl = R.player, doet = SPUL[k].doet; B.geraakt++; B.lach = 1.5; B.wacht = Math.max(B.wacht, 2.2); B.genade = 1.1; B.nodig = Math.max(B.nodig, 1); B.pantserT = 0; B.ev.push('raak', k); pl.boost = 0; pl.boosting = false;
   if (doet === 'ei' || doet === 'spuug' || doet === 'taart') { B.splat = { soort: doet, t: 2.6, nr: ++B.nr }; pl.v *= 0.86; }
   else if (doet === 'kikker') { pl.kikker = 3.4; pl.v *= 0.85; }
+  else if (doet === 'schok') { pl.zap = 0.5; pl.wob = Math.max(pl.wob, 0.8); pl.v *= 0.74; }
   else if (doet === 'ijs') { pl.ice = T.iceTime * 0.9; pl.v *= 0.82; }
   else { pl.wob = Math.max(pl.wob, 0.95); pl.v *= doet === 'boe' ? 0.75 : 0.7; }
 }
@@ -168,12 +186,12 @@ function stapSpul(R, B, dt, T) {
       const lo = F.wl + q.r + 0.15, hi = F.wr - q.r - 0.15;
       if (q.f != null) { const u = Math.min(1, q.t / q.uit), e = u * (2 - u); q.d = q.d0 + (lo + (hi - lo) * q.f - q.d0) * e; q.h = (1 - u) * u * 5; }
       else if (q.zig) { const u = Math.min(1, q.t / 0.5), z = (lo + hi) / 2 + (hi - lo) / 2 * q.zig[2] * Math.sin(q.t * q.zig[0] * 2 * PI + q.zig[1]); q.d += (z - q.d) * (u < 1 ? dt * 7 : 1); }
-      else { q.d += q.vd * dt; if (q.stop != null && (q.stop - q.d) * q.vd <= 0) { q.d = q.stop; q.vd = 0; } if (q.d < lo || q.d > hi) { q.d = clamp(q.d, lo, hi); q.vd *= -0.92; q.stuit = 1; } }
+      else { q.d += q.vd * dt; if (q.stop != null && (q.stop - q.d) * q.vd <= 0) { q.d = q.stop; q.vd = 0; } if (q.d < lo || q.d > hi) { q.d = clamp(q.d, lo, hi); q.vd *= q.plak ? 0 : -0.92; q.stuit = 1; } }
       if (q.hop && !(q.uit && q.t < q.uit)) q.h = Math.abs(Math.sin((q.t / q.hop[0] + (q.hop[2] || 0)) * PI)) * q.hop[1];
       if (q.s < pl.s - 14 || q.t > 9 || q.s > W.sFinish - 6 || (q.s > W.sA - 8 && q.s < W.sA + 10 && pl.path === 1)) weg = true;
     }
     // jouw sneeuwbal tegen zijn spul: allebei stuk
-    if (!weg && !q.vlucht) for (let j = R.balls.length - 1; j >= 0; j--) { const b = R.balls[j]; if (b.kind || b.path !== 0 || b.owner !== pl.id || Math.abs(b.s - q.s) > 1.7 || Math.abs(b.d - q.d) > q.r + 0.5 || q.h > 2) continue; R.balls.splice(j, 1); weg = true; fx(B, 'stuk', q); B.ev.push('spulstuk'); break; }
+    if (!weg && !q.vlucht && !q.lijn) for (let j = R.balls.length - 1; j >= 0; j--) { const b = R.balls[j]; if (b.kind || b.path !== 0 || b.owner !== pl.id || Math.abs(b.s - q.s) > 1.7 || Math.abs(b.d - q.d) > q.r + 0.5 || q.h > 2) continue; R.balls.splice(j, 1); weg = true; fx(B, 'stuk', q); B.ev.push('spulstuk'); break; }
     if (!weg && op && B.genade <= 0 && (!q.vlucht || q.neer) && !(q.uit && q.t < q.uit * 0.7) && Math.abs(q.s - pl.s) < D.l * (q.r / D.r) + 0.85 && Math.abs(q.d - pl.d) < q.r + 0.5 && pl.h < q.h + D.h && pl.h + 1.3 > q.h) {
       if (D.doet === 'item') { weg = true; fx(B, 'pak', q); if (!pl.item) { pl.item = 'bal3'; pl.itemN = 3; pl.itemT = 0; } pl.ev.push('item'); }
       else if (sterk(pl)) { Object.assign(q, { terug: 0, ts: q.s, td: q.d, th: Math.max(0.6, q.h) }); q.vlucht = null; B.ev.push('terug'); continue; }
@@ -244,6 +262,14 @@ function stapStoot(R, B, r, pl, dt, T, lead) {
   return { v: q.v, d: q.d, trek: 60 };
 }
 
+// De Alien draait aan de zwaartekracht: iedereen schuift naar één kant tot het voorbij is. Wie niet tegenstuurt, belandt tegen de rand bij de rotsen.
+function stapKantel(R, B, pl, dt, T) {
+  const q = B.kantel; q.t += dt; if (q.om && q.t > q.om && !q.gek) { q.gek = true; q.kant = -q.kant; B.ev.push('kantel'); }
+  if (q.t >= q.duur || B.ko || pl.mode === 'crash') { B.kantel = null; return; }
+  const k = Math.min(1, q.t / 0.35, (q.duur - q.t) / 0.35, q.om ? Math.abs(q.t - q.om) / 0.3 : 1); q.k = k;
+  if (pl.mode === 'race' && pl.path === 0 && !pl.rail) pl.vd += q.kant * KANTEL.trek * T.steerResp * k * dt;
+}
+
 // Eén stap van het gevecht. rijd(o) = de gewone stap van een computer-slee (stuurautomaat met opties o)
 export function baasStap(R, r, dt, T, rijd) {
   const B = R.baas, W = R.W, pl = R.player, q = B.q; B.ev.length = 0;
@@ -252,7 +278,7 @@ export function baasStap(R, r, dt, T, rijd) {
   // een kikker: om de halve seconde een sprong, en trager (je hebt nu korte beentjes)
   if (pl.kikker > 0) { pl.kikker -= dt; pl.spdMul = 0.76; if (pl.mode === 'race' && !pl.air && !pl.rail && (pl.hopT = (pl.hopT || 0) - dt) <= 0) { pl.hopT = 0.16; W.paths[pl.path].at(pl.s, F); pl.air = true; pl.h = 0.05; pl.vh = 4.6; pl.wy = F.y + pl.h; pl.wvy = pl.vh - F.sl * pl.v; pl.airT = 9; B.ev.push('kwaak'); } if (pl.kikker <= 0 || pl.mode === 'crash') { pl.kikker = 0; pl.spdMul = 1; B.ev.push('ontkikker'); } }
   if (r.mode === 'grid' || r.mode === 'wait') { rijd({ ...r.ai }); B.pp = pl.prog; return; }
-  B.t += dt; r.inv = 0.5; r.wob = 0; r.item = null; r.shield = false;
+  B.t += dt; r.inv = 0.5; r.wob = 0; r.item = null; r.shield = false; if (B.kantel) stapKantel(R, B, pl, dt, T);
   const vEcht = (pl.prog - B.pp) / dt; B.pp = pl.prog; B.vp += (clamp(vEcht > 70 || vEcht < 0 ? pl.v : vEcht, 0, 62) - B.vp) * (1 - Math.exp(-9 * dt));
   // ---- K.O.: hij is weg. Zijn lege slee schuift nog wat door en jij raapt munten
   if (B.ko) {
@@ -310,7 +336,7 @@ export function baasStap(R, r, dt, T, rijd) {
     const u = TRUC[B.truc.id]; B.truc.t += dt;
     if (B.truc.t >= u.aan) {
       const C = { W, r, pl, vp: Math.max(12, B.vp), vs: Math.max(9, B.vp) * (0.67 - 0.03 * f - 0.05 * z + B.mild), duur: 1.42 - 0.07 * f - 0.14 * z + B.mild * 2 };
-      B.truc = null; if (pl.mode === 'race' && pl.path === 0) { u.doe(B, C); if (!B.stoot) B.nodig--; if (!B.stoot) B.ev.push('gooi'); } B.wacht = 4.0 - 0.45 * f - 0.7 * z + B.mild * 8;
+      B.truc = null; if (pl.mode === 'race' && pl.path === 0) { u.doe(B, C); if (!B.stoot) B.nodig--; if (!B.stoot) B.ev.push(B.kantel && B.kantel.t === 0 ? 'kantel' : u.houding === 'schiet' ? 'laser' : 'gooi'); } B.wacht = 4.0 - 0.45 * f - 0.7 * z + B.mild * 8;
     }
   } else if (!B.stoot && !(B.dom > 0) && !B.turbo && !eind && pl.mode === 'race' && pl.path === 0 && !pl.rail) {
     B.wacht -= dt;
