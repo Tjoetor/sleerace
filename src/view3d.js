@@ -20,6 +20,7 @@ import { baasBeeld } from './baas3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
+import { goudLicht, goudBoom, goudVer, muntBeeld, PAAL, POORT } from './goud3d.js';
 import { zweeft, zweefbaan } from './zweefbaan.js';
 import { T } from './tune.js';
 import { sleeen } from './sleeen3d.js';
@@ -217,7 +218,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   const GOUD = QS.get('look') !== 'oud';   // 16 dec: gouden-uur-look (lage zon, perzik-lila lucht, geschilderde bergen). ?look=oud toont de oude middaglucht.
-  const HAZE = new THREE.Color(GOUD ? 0xdcd3e2 : 0xd8e6f3), CAVE_FOG = new THREE.Color(0x0f3a5e);
+  const HAZE = new THREE.Color(GOUD ? 0xdcd3e2 : 0xd8e6f3), CAVE_FOG = new THREE.Color(W.goud ? 0x8a3f12 : 0x0f3a5e);
   let caveK = 0, caveWas = false;
   scene.fog = new THREE.FogExp2(HAZE, GOUD ? 0.00024 : 0.00019);
   const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 26000);
@@ -653,7 +654,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   const treeMat = new THREE.MeshLambertMaterial({ map: boughTex, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
   treeMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.05, 0.032), 0.82);'); };   // onderkant van een tak: donker, geen sneeuw
-  nearCut(treeMat);
+  nearCut(treeMat); if (W.goud) goudBoom(treeMat);   // een gouden piste heeft gouden bomen
   function heroTreeGeo(seed, trim = false) {   // trim: boom óp de piste, onderaan zonder takken (je rijdt eronderdoor tot tegen de valmat, zoals de slee het voelt)
     const r = rng(seed), pos = [], uv = [], col = [], idx = [];
     const V = (x, y, z, u, v, c) => { pos.push(x, y, z); uv.push(u, v); col.push(c, c, c); return pos.length / 3 - 1; };
@@ -818,7 +819,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   // ---------- pistepaaltjes ----------
   if (!ZWEEFT) {
     const list = [];
-    W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 6) for (const side of [0, 1]) { if (apronW[pi][i * 2 + side] < 1.2 || (side ? P.eR[i] : P.eL[i]) !== 0 || gapAt(pi, i) || (W.free && pi === 0 && i * DS < W.sFinish - 110)) continue; const v = pt(P, i, side ? P.wr[i] + 0.9 : P.wl[i] - 0.9); list.push({ p: v, y: P.y[i] + 0.75, th: P.th[i], c: BAND[P.col[i]] }); } });
+    W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 6) for (const side of [0, 1]) { if (apronW[pi][i * 2 + side] < 1.2 || (side ? P.eR[i] : P.eL[i]) !== 0 || gapAt(pi, i) || (W.free && pi === 0 && i * DS < W.sFinish - 110)) continue; const v = pt(P, i, side ? P.wr[i] + 0.9 : P.wl[i] - 0.9); list.push({ p: v, y: P.y[i] + 0.75, th: P.th[i], c: W.goud ? PAAL : BAND[P.col[i]] }); } });
     const poleG = new THREE.CylinderGeometry(0.05, 0.06, 2.3, 5); poleG.translate(0, 1.15, 0);
     const discG = new THREE.CylinderGeometry(0.3, 0.3, 0.05, 10); discG.rotateX(Math.PI / 2); discG.translate(0, 2.25, 0);
     const pMat = new THREE.MeshLambertMaterial(), M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
@@ -959,8 +960,8 @@ export function* bouwView(canvas, W, bezig = {}) {
   const SUN_AZ = Number(QS.get('zaz') || (GOUD ? -0.62 : -1.78)), SUN_EL = Number(QS.get('zel') || (GOUD ? 0.25 : 0.55));   // ?zaz=&zel= om andere zonnestanden te proberen
   sunDir.set(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
   const hemi = new THREE.HemisphereLight(GOUD ? 0x86a8ff : 0x96bfff, GOUD ? 0xe9e4ee : 0xdde7f5, GOUD ? 1.5 : 1.05); scene.add(hemi);
-  const HEMI_C = hemi.color.clone(), HEMI_I = hemi.intensity, CAVE_HEMI = new THREE.Color(0xc4e2ff);   // in de grot: lichter ijsblauw schijnsel
-  const sun = new THREE.DirectionalLight(GOUD ? 0xffc988 : 0xffe4bd, GOUD ? 7.6 : 4.0); const SUN_I = sun.intensity;
+  const HEMI_C = hemi.color.clone(), CAVE_HEMI = new THREE.Color(W.goud ? 0xffd9a0 : 0xc4e2ff);   // in de grot: lichter ijsblauw schijnsel
+  const sun = new THREE.DirectionalLight(GOUD ? 0xffc988 : 0xffe4bd, GOUD ? 7.6 : 4.0); let SUN_I = sun.intensity, HEMI_I = hemi.intensity, MIST = 0.00019;   // het gewone licht van deze piste: daar keert het naar terug na een grot (vastgelegd zodra lucht en nacht klaar zijn)
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 72, bottom: -72, near: 20, far: 620 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.35; sun.shadow.radius = 2.5;
@@ -993,6 +994,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     u.cHor.value = new THREE.Color(0xff6a1e); u.cMid.value.setHex(0x7c2434); u.cZen.value.setHex(0x1b0e1c); u.uWarm.value = 0.6; u.uPanoTint.value.setRGB(0.6, 0.32, 0.3); sun.color.setHex(0xff9a5c); sun.intensity *= 0.85;
     scene.traverse((o) => { if (o.isHemisphereLight) { o.color.setHex(0xffa27a); o.groundColor.setHex(0x3a1a20); o.intensity *= 0.8; } });
   }
+  if (W.goud) goudLicht({ THREE, W, scene, sky, HAZE, sun, hemi });   // een gouden piste: overal hetzelfde goudgele licht (goud3d.js)
   let headlamp = null, hemi0 = null, toverTik = null, brokI = 0;
   if (W.night) {
     HAZE.setHex(0x101a33); scene.fog.color.copy(HAZE); scene.fog.density = 0.0034;
@@ -1040,6 +1042,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const haloPool = []; for (let i = 0; i < 40; i++) { const h = halo.clone(); h.scale.set(2.6, 2.6, 1); h.visible = false; scene.add(h); haloPool.push(h); }
     headlamp.userData.halos = { pool: haloPool, flames };
   }
+  SUN_I = sun.intensity; HEMI_I = hemi.intensity; HEMI_C.copy(hemi.color); MIST = scene.fog.density;
 
   yield;
   // ---------- vaste dingen op de baan: schansen, poorten, borden, brugleuning ----------
@@ -1287,7 +1290,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.35, 0.9), lam(W.wereld ? LOS[0].getHex() : 0xf7fbff)); cap.position.y = 7.65; g.add(cap);   // sneeuw op de balk
     g.position.set(F.x + Math.cos(F.th) * (F.wl + F.wr) / 2, F.y, F.z + Math.sin(F.th) * (F.wl + F.wr) / 2); g.rotation.y = -F.th; scene.add(g);
   };
-  if (!W.arena) { gate(W.sGate, t('START'), '#2f7de1'); gate(W.sFinish, 'FINISH', '#16181d'); }
+  if (!W.arena) { gate(W.sGate, t('START'), W.goud ? POORT : '#2f7de1'); gate(W.sFinish, 'FINISH', '#16181d'); }
   const board = (s, d, text, bg, w = 9) => { // bord hoog boven de baan, zonder paal in de rijlijn
     W.main.at(s, F);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 512), label(text, bg));
@@ -1680,6 +1683,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const fxBox = (w, h, d, hex, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: hex })); m.position.set(x, y, z); m.visible = false; parent.add(m); return m; };
   const balGeo = new THREE.SphereGeometry(0.3, 18, 14), balStr = new THREE.CylinderGeometry(0.012, 0.012, 1, 4).translate(0, 0.5, 0), balStrM = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }), balMats = {}, balW = new THREE.Vector3();
   const baasV = W.baas ? baasBeeld({ THREE, W, scene, F, bankY, spray, burst, glow: (...a) => glow(...a), riders, RS, blok: (nep) => blokStof(nep), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // een baasgevecht (baas3d.js)
+  const muntV = W.munten ? muntBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }) : null;   // de munten van een gouden piste (goud3d.js)
   const bfx = maakBoostFx(THREE, scene, camera), glow = bfx.korrel, fxTick = bfx.tick;   // boosts, voetslip en vonken (22 dec)
   function addRider(r) {
     const lookObj = r.look && !Array.isArray(r.look) ? r.look : null, look = lookObj ? [0xd8322a, 0xffc928] : r.look || [0xd8322a, 0xffc928];
@@ -2289,7 +2293,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     // in de grot: blauwe mist, minder zon; buiten weer de gewone lucht
     let caveIn = 0; for (const z of W.tunnels || []) if (z.cave && z.path === r.path && r.s > z.s0 + 2 && r.s < z.s1 - 8) caveIn = 1;
     caveK = cam.snapCave ? caveIn : caveK + (caveIn - caveK) * (1 - Math.exp(-3 * dt)); cam.snapCave = false;
-    if (caveK > 0.002 || caveWas) { scene.fog.color.copy(HAZE).lerp(CAVE_FOG, caveK); scene.fog.density = 0.00019 + caveK * 0.0045; sun.intensity = SUN_I * (1 - caveK * 0.5); if (!W.night) { hemi.color.copy(HEMI_C).lerp(CAVE_HEMI, caveK); hemi.intensity = HEMI_I * (1 + caveK * 0.3); puffU.uLit.value.setRGB(1, 0.97, 0.92).multiplyScalar(1 - caveK * 0.35); } caveWas = caveK > 0.002; }
+    if (caveK > 0.002 || caveWas) { scene.fog.color.copy(HAZE).lerp(CAVE_FOG, caveK); scene.fog.density = MIST + caveK * 0.0045; sun.intensity = SUN_I * (1 - caveK * 0.5); if (!W.night) { hemi.color.copy(HEMI_C).lerp(CAVE_HEMI, caveK); hemi.intensity = HEMI_I * (1 + caveK * 0.3); puffU.uLit.value.setRGB(1, 0.97, 0.92).multiplyScalar(1 - caveK * 0.35); } caveWas = caveK > 0.002; }
     if (Math.abs(fov - camera.fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
     aimSun(at.x + fx * 30, at.y - 8, at.z + fz * 30);
   }
@@ -2447,7 +2451,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (let i = 0; i < N * 3; i++) pos[i] = rr() * B;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uB: { value: B }, uSun: { value: sunDir }, uNight: { value: WARM ? 0 : W.mood === 'mijn' ? 3 : W.night ? 1 : W.mood === 'japan' ? 2 : W.mood === 'vulkaan' ? 3 : 0 }, uPx: { value: 1 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uT: { value: 0 }, uB: { value: B }, uSun: { value: sunDir }, uNight: { value: WARM && !W.goud ? 0 : W.mood === 'mijn' || W.goud ? 3 : W.night ? 1 : W.mood === 'japan' ? 2 : W.mood === 'vulkaan' ? 3 : 0 }, uPx: { value: 1 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `uniform float uT, uB, uNight, uPx, uK; uniform vec3 uSun; varying float vA; varying vec3 vC;
         void main(){ vec3 s = position / uB, drift = uNight > 2.5 ? vec3(sin(uT * 0.9 + s.x * 13.0) * 0.3, 0.9 + s.y * 0.7, 0.2) : uNight > 1.5 ? vec3(0.7 + sin(uT * 0.8 + s.z * 9.0) * 0.6, -0.55 - s.y * 0.3, 0.3 + cos(uT * 0.6 + s.x * 7.0) * 0.4) : uNight > 0.5 ? vec3(sin(uT * 0.7 + s.x * 9.0) * 0.4, -1.3 - s.y * 0.6, 0.3) : vec3(0.35 + sin(uT * 0.3 + s.z * 7.0) * 0.25, -0.12 + sin(uT * 0.5 + s.x * 11.0) * 0.12, 0.2);
           vec3 w = mod(position + drift * uT - cameraPosition + uB * 0.5, uB) + cameraPosition - uB * 0.5;
@@ -2584,6 +2588,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       for (; k < pool.length; k++) pool[k].visible = false;
     }
     if (baasV) baasV.tik(R, dt, camera);
+    if (muntV) { const p = R.racers.find((r) => r.isPlayer); if (p) muntV.tik(W.t || 0, p); }
     if (at) for (const r of R.racers) if (r !== player) fadeNear(r);
     if (at && R.ghost) spook(R.ghost, player, dt);
     sky.position.copy(camera.position);
@@ -2692,5 +2697,6 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
 
   af();
+  if (W.goud) goudVer({ THREE, scene });   // nevels, planeten en het land in de verte kleuren mee
   return { weg, baas: baasV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }

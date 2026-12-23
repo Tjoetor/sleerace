@@ -6,6 +6,7 @@
 import { t } from './i18n.js';
 import { starsOf } from './doelen.js';
 import { BAZEN } from './baas.js';
+import { isGoud, gewoon, goudId } from './goud.js';
 export const CUPS = [
   { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp', 'school', 'blazer'] },
   { id: 'boer', naam: t('Boerenberg'), sub: t('koeien, varkens en een boze stier'), kleur: '#7ac943', pistes: ['alm', 'varken', 'schuur', 'mais', 'tractor', 'stier'], open: true },
@@ -36,7 +37,7 @@ export const lengte = (id) => { const c = cup(id); return c ? c.pistes.length : 
 
 // ---- pistes vrijspelen
 export const BERGEN = CUPS.filter((c) => !c.sterren), PISTES = BERGEN.flatMap((c) => c.pistes);
-export const bergVan = (piste) => BERGEN.find((c) => c.pistes.includes(piste) || (BAZEN[c.id] && BAZEN[c.id].piste === piste)) || null;
+export const bergVan = (id) => { const piste = gewoon(id); return BERGEN.find((c) => c.pistes.includes(piste) || (BAZEN[c.id] && BAZEN[c.id].piste === piste)) || null; };
 const GEREDEN = 'sleerace.gereden';
 export const rijd = (piste) => { const o = get(GEREDEN) || {}; if (o[piste]) return false; o[piste] = 1; put(GEREDEN, o); return true; };
 // ooit uitgereden? Ook van vóór de bergen: een record of een ster telt, zodat niemand een piste kwijtraakt die hij al reed.
@@ -44,6 +45,7 @@ export const gereden = (piste) => !!((get(GEREDEN) || {})[piste] || (get('sleera
 export const sterrenOp = (c) => c.pistes.reduce((n, p) => n + starsOf(p).filter(Boolean).length, 0);
 export const nodig = (c) => Math.min(5, Math.ceil(c.pistes.length * 3 / 2));   // 23 dec: de bergen groeiden naar zes pistes, maar wie een berg al open had, raakt hem niet kwijt
 export function pisteOpen(piste) {
+  if (isGoud(piste)) return goudOpen(piste);
   const c = bergVan(piste); if (c && !c.pistes.includes(piste)) return baasOpen(c); if (!c || c.open || gereden(piste)) return true;
   const k = c.pistes.indexOf(piste); return isOpen(c.id) && (k === 0 || gereden(c.pistes[k - 1]));
 }
@@ -60,6 +62,14 @@ export function baasKlaar(berg, gewonnen) {
   const v = get(VERLIES) || {}; v[berg] = gewonnen ? 0 : Math.min(99, (v[berg] || 0) + 1); put(VERLIES, v); if (!gewonnen) return 0;
   const o = get(BAZEN_KEY) || {}; o[berg] = (o[berg] || 0) + 1; put(BAZEN_KEY, o); return o[berg];
 }
+// ---- de gouden versies (goud.js): de baas van de berg verslagen, dan krijgt elke piste die je er uitreed een gouden tweeling
+export const goudBerg = (c) => baasWinst(c.id) > 0;
+export const goudOpen = (id) => { const p = gewoon(id), c = bergVan(p); return !!c && c.pistes.includes(p) && goudBerg(c) && (gereden(p) || gereden(goudId(p))); };
+export const gouden = () => BERGEN.filter(goudBerg).flatMap((c) => c.pistes.map(goudId));   // berg per berg, ook wat nog dicht is
+export const goudTel = (c) => c.pistes.filter((p) => gereden(goudId(p))).length;
+const GOUDBERG = 'sleerace.goudberg';
+export const goudKlaar = (c) => !!(get(GOUDBERG) || {})[c.id];   // alle pistes van deze berg in het goud gereden
+export function goudKroon(c) { if (goudKlaar(c) || goudTel(c) < c.pistes.length) return false; const o = get(GOUDBERG) || {}; o[c.id] = 1; put(GOUDBERG, o); return true; }   // net klaar: één keer waar
 // lopende beker: { cup, i (race die nu komt, 0..3), pts {id: punten}, done (laatste afgewerkte race), last [[id, plaats, punten]...] }
 export function current() {
   const s = get(KEY); if (!s || !cup(s.cup) || !(s.i >= 0) || s.i > lengte(s.cup)) return null;

@@ -1006,7 +1006,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     // wat met 100 sleeën vanzelf zo is. Inhalen moet je nog altijd zelf doen.
     // Online met meerdere mensen worden die plekken uitgespreid van 60 m achter de laatste mens tot 140 m voor de eerste:
     // zo heeft iedereen iemand in de buurt, ook wie ver voorop of ver achterop rijdt.
-    const lv = R.easy ? AI_EASY : AI_LEVEL[R.hard ? 2 : STAGE >= 5 ? S.ai : 1];   // R.easy: de allereerste solorace van een nieuwe speler; R.hard: de Sterrenbeker (main.js)
+    const lv = R.easy ? AI_EASY : AI_LEVEL[R.hard ? 2 : Math.min(2, (STAGE >= 5 ? S.ai : 1) + (W.goud ? 1 : 0))];   // R.easy: de allereerste solorace van een nieuwe speler; R.hard: de Sterrenbeker (main.js)
     const e = live ? clamp((r.prog - (lo + r.ai.slot + (lv.plek || 0) + (r.ai.slot + 60) / 200 * (hi - lo))) / 100, -1, 2) : 0;
     r.spdMul = r.ai.base * lv.spd * (live ? 1 - (los ? T.rubber : 0.3) * (e > 0 ? e : e * 0.5) : 1);
     if (los) {

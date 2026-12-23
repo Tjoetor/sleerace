@@ -3,6 +3,7 @@
 // Bewaard per toestel in localStorage: sleerace.doelen = { piste: [1, 0, 1] }. Gemeten met de stuurautomaat (/home/user/work/kansen.mjs): van elk
 // pistedoel zijn er per race minstens anderhalf keer zoveel kansen als nodig.
 import { t } from './i18n.js';
+import { isGoud, MUNT_DOEL } from './goud.js';
 
 // piste -> [soort, aantal]
 export const GOALS = {
@@ -17,8 +18,10 @@ export const GOALS = {
   mars: ['hoos', 3], saturn: ['beuk', 4], station: ['sluis', 2], regen: ['jager', 1], ontvoer: ['ufo', 1], gat: ['boost', 4],   // 23 dec: de Ruimte
   kerst: ['item', 5], maan: ['trick', 3], snoep: ['veer', 3], spook: ['boost', 4],   // 22 dec: de Toverberg
 };
+const doelVan = (id) => GOALS[id] || (isGoud(id) ? ['munt', MUNT_DOEL] : null);   // een gouden piste: pak de helft van de munten
 // soort -> [volle zin, kort voor de teller tijdens de race, kort voor het eindscherm]; EV = de gebeurtenis van de slee die telt
 const TXT = {
+  munt: ['Pak {0} munten', 'MUNTEN', '{0} munten'],
   pad: ['Rij over {0} boostplaten', 'BOOSTPLATEN', '{0} boostplaten'], short: ['Neem de shortcut', 'SHORTCUT', 'Shortcut'],
   boost: ['Maak {0} voetslip-boosts', 'BOOSTS', '{0} boosts'], item: ['Pak {0} items', 'ITEMS', '{0} items'],
   lawine: ['Blijf de lawine voor', 'LAWINE VOOR', 'Lawine voor'], draft: ['Rij {0} keer in de slipstream', 'SLIPSTREAM', '{0}x slipstream'],
@@ -28,7 +31,7 @@ const TXT = {
   hoos: ['Vlieg {0} keer mee met een stofhoos', 'STOFHOZEN', '{0} stofhozen'], sluis: ['Rij {0} keer net onder een luik door', 'LUIKEN', '{0} luiken'], ufo: ['Kies de groene straal', 'GROENE STRAAL', 'Groene straal'],
   veer: ['Spring op {0} trampolines', 'TRAMPOLINES', '{0} trampolines'], trick: ['Doe {0} tricks', 'TRICKS', '{0} tricks'], jager: ['Blijf hem de hele weg voor', 'BLIJF HEM VOOR', 'Hem voor'], rakel: ['Scheer {0} keer rakelings langs iets', 'RAKELINGS', '{0}x rakelings'], beuk: ['Beuk {0} dingen omver', 'BEUKEN', '{0}x beuken'], push: ['Duw {0} keer een slee opzij', 'DUWEN', '{0}x duwen'],
 };
-const EV = { pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push', veer: 'veer', rakel: ['rakel', 'rakel2'], beuk: ['beuk', 'dier'], surf: 'surf', brug: 'brug', wissel: 'wissel', stuiter: 'stuiter', pluk: 'pluk', blaas: 'veer', wolk: ['veer', 'vlot'], kegel: ['beuk', 'dier'], schots: 'vlot', onder: 'onder', taxi: 'veer', schip: 'vlot', vang: 'vang', los: ['los1', 'los2'], nek: ['nek', 'onder'], stroom: 'stroom', bres: 'bres', hoos: 'hoos', sluis: 'sluis', ufo: 'ufo' };
+const EV = { munt: 'goudmunt', pad: 'pad', boost: 'boost', item: 'item', draft: 'draft', trick: 'trickland', push: 'push', veer: 'veer', rakel: ['rakel', 'rakel2'], beuk: ['beuk', 'dier'], surf: 'surf', brug: 'brug', wissel: 'wissel', stuiter: 'stuiter', pluk: 'pluk', blaas: 'veer', wolk: ['veer', 'vlot'], kegel: ['beuk', 'dier'], schots: 'vlot', onder: 'onder', taxi: 'veer', schip: 'vlot', vang: 'vang', los: ['los1', 'los2'], nek: ['nek', 'onder'], stroom: 'stroom', bres: 'bres', hoos: 'hoos', sluis: 'sluis', ufo: 'ufo' };
 const KEY = 'sleerace.doelen';
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
 export const MAX = Object.keys(GOALS).length * 3;
@@ -39,13 +42,13 @@ function give(id, k) { const o = load(), a = Array.isArray(o[id]) ? o[id] : [0, 
 export function goalText(id, k, kort) {
   if (k === 0) return kort ? t('Top 3') : t('Eindig in de top 3');
   if (k === 2) return kort ? t('Winnen') : t('Win de race');
-  const g = GOALS[id]; return g ? t(TXT[g[0]][kort ? 2 : 0], g[1]) : '';
+  const g = doelVan(id); return g ? t(TXT[g[0]][kort ? 2 : 0], g[1]) : '';
 }
 export const STAR = (on) => `<svg class="ster${on ? ' on' : ''}" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l5.900 12.600 13.600 1.700-10 9.500 2.600 13.600L24 34.700 11.900 41.400l2.600-13.600-10-9.500 13.600-1.700z"/></svg>`;
 
 // Eén race volgen. el = het vakje met de teller (alleen te zien zolang je het pistedoel nog niet hebt); snd = geluid.
 export function createGoals({ piste, el, snd }) {
-  const g = GOALS[piste]; let on = false, n = 0, had = false, lost = false, inShort = false, fresh = [], hideAt = 0, shown = '';
+  const g = doelVan(piste); let on = false, n = 0, had = false, lost = false, inShort = false, fresh = [], hideAt = 0, shown = '';
   const paint = () => {
     const vis = on && !lost && (!had || hideAt > 0), txt = !vis ? '' : had ? '★ ✓' : '★ ' + t(TXT[g[0]][1]) + (g[1] > 1 ? ' ' + n + '/' + g[1] : '');
     if (txt === shown) return; shown = txt;

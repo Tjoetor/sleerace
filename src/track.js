@@ -5,6 +5,7 @@ import { toverPistes } from './toverpistes.js';
 import { maakDier } from './dieren.js';
 import { wereldVan } from './werelden.js';
 import { val, kuip, ketting, splits, wig } from './bouwstenen.js';
+import { legMunten } from './goud.js';
 import { virtueel } from './virtueel.js';
 import { geheimeWeg } from './geheim.js';
 import { boerPistes } from './boerpistes.js';
@@ -1165,7 +1166,7 @@ export function buildWorld(id = 'flachau') {
   }
 
   const railsW = rails.map((z) => ({ path: 0, ...z, sterren: z.soort === 'liaan' || z.soort === 'ufo' ? [] : railSterren(z) }));
-  return {
+  const WR = {
     main, short: sh, paths: [main, sh],
     sA, sB, iA, iB, dB0, dSplit: -(SPLIT + RIDGE / 2),
     jumps: jumps.map((j) => (j.big ? { path: 0, s: j.s, d: 0, hw: 99, len: 16, h: 3, gap: j.gap, up: 14 } : { path: 0, s: j.s, d: j.d, hw: j.gap ? 99 : 3.6, len: 7, h: 1.1, gap: j.gap })),   // een schans voor een ravijn is zo breed als de piste
@@ -1214,8 +1215,10 @@ export function buildWorld(id = 'flachau') {
     signs: signs.map((g) => ({ path: 0, s: g.s, d: g.d, text: g.text })),
     // 22 dec: de helft van de rijen in een gewone race (van ±14 naar ±7 items): minder toeval. De eerste rij blijft, daarna om de andere.
     itemRows: (free || TR.arena || TR.massa || TR.baas ? items : items.slice().sort((a, b) => a - b).filter((_, i) => i % 2 === 0)).map((s) => ({ path: 0, s })).concat(SC.item != null ? [{ path: 1, s: SC.item }] : []),   // de laatste ligt midden in de shortcut
-    sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish, id: TRACKS[id] ? id : 'flachau', basis: TR.decor || TR.beeld || id, name: TR.name, sub: TR.sub,
+    sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish, id: TRACKS[id] ? id : 'flachau', basis: TR.decor || TR.beeld || id, name: TR.name, sub: TR.sub, goud: !!TR.goud,
   };
+  if (WR.goud) WR.munten = legMunten(WR);   // de gouden versie van een piste (goud.js): zestig munten op de baan
+  return WR;
 }
 
 // stukken met dezelfde zone die op elkaar aansluiten, worden één stuk. zone kan ook een lijst zijn: zone: 'lawine duin'

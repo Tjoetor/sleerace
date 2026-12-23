@@ -27,11 +27,16 @@ export const PRIJZEN = [
   ['bazen4', 'Bazenschrik', 'Versla vier bazen.', 'bazen', 4],
   ['bazen8', 'Koning van de bergen', 'Versla acht bazen.', 'bazen', 8],
   ['bazen10', 'Baas boven baas', 'Versla tien bazen.', 'bazen', 10],
+  ['goud', 'Goudkoorts', 'Finish op een gouden piste.', 'goud', 1],
+  ['munten', 'Geen munt gemist', 'Pak alle munten op een gouden piste.'],
+  ['goudberg', 'Gouden berg', 'Finish op alle zes gouden pistes van een berg.', 'goudberg', 1],
+  ['goud60', 'Alles wat blinkt', 'Finish op zestig gouden pistes.', 'goud', 60],
 ];
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o === 'object') return { won: o.won && typeof o.won === 'object' ? o.won : {}, n: o.n && typeof o.n === 'object' ? o.n : {}, p: Array.isArray(o.p) ? o.p : [] }; } catch (e) { /* kapot */ } return { won: {}, n: {}, p: [] }; };
 const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* geen opslag */ } };
 const bazen = () => { try { return Object.values(JSON.parse(localStorage.getItem('sleerace.bazen')) || {}).filter((n) => n > 0).length; } catch (e) { return 0; } };   // hoeveel verschillende bazen je al versloeg (beker.js)
-const count = (o, k, ids) => (k === 'bazen' ? bazen() : k === 'werelden' ? WERELDEN.filter((w) => o.p.includes(w)).length : k === 'pistes' ? o.p.filter((p) => ids.includes(p)).length : o.n[k] || 0);
+const goudbergen = () => { try { return Object.keys(JSON.parse(localStorage.getItem('sleerace.goudberg')) || {}).length; } catch (e) { return 0; } };
+const count = (o, k, ids) => (k === 'bazen' ? bazen() : k === 'goud' ? o.p.filter((p) => /^goud/.test(p)).length : k === 'goudberg' ? goudbergen() : k === 'werelden' ? WERELDEN.filter((w) => o.p.includes(w)).length : k === 'pistes' ? o.p.filter((p) => ids.includes(p)).length : o.n[k] || 0);
 
 // raceIds: alle racepistes (voor Pistekenner). Tijdens een race: ev(naam) bij elke gebeurtenis van de speler; aan de finish: einde(ctx).
 export function createPrijzen(raceIds) {
@@ -51,7 +56,7 @@ export function createPrijzen(raceIds) {
       if (c.finished && c.piste && !o.p.includes(c.piste)) o.p.push(c.piste);
       const won = c.finished && c.place === 1 && c.of > 1;
       const now = { eerste: c.finished, winst: won, comeback: won && r.laatst, schoon: won && !c.crashes, raket: c.topKmh >= 150, vlieger: c.jump >= 100,
-        spook: !!(c.spook && c.spook.versla && !c.spook.duel), duel: !!(c.spook && c.spook.versla && c.spook.duel), beker: !!c.cupWon };
+        spook: !!(c.spook && c.spook.versla && !c.spook.duel), duel: !!(c.spook && c.spook.versla && c.spook.duel), beker: !!c.cupWon, munten: !!c.alleMunten };
       for (const [id, naam, , k, g] of PRIJZEN) {
         if (o.won[id]) continue;
         if (k ? count(o, k, ids()) >= doel(id, g) : now[id]) { o.won[id] = Date.now(); fresh.push(t(naam)); }
