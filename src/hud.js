@@ -138,7 +138,17 @@ export function createHud(W, R) {
     if (aan !== eindAan) { eindAan = aan; stage.classList.toggle('eind', aan); if (aan) { eindSec = Math.floor(r.time); uit.op('eind'); } }
     if (aan && Math.floor(r.time) !== eindSec) { eindSec = Math.floor(r.time); uit.op('tik'); }
   }
+  // De binnenweg (23 dec, Andy: "ik heb er nog geen enkele gezien"): ze ligt altijd links. Vanaf 320 m ervoor klopt links een zwarte pijl, het
+  // laatste stuk geel, tot je de splitsing voorbij bent. Op de balk staat een zwart streepje waar ze begint.
+  const kortJa = !W.arena && !W.free && W.sA < W.sFinish && !(W.airs || []).some((a) => a.path === 1), kortEl = $('kortWijs'), kortM = $('progKort');
+  if (kortEl) { kortEl.querySelector('span').textContent = t('BINNENWEG'); kortEl.classList.add('hide'); }
+  if (kortM) { kortM.classList.toggle('hide', !kortJa); if (kortJa) kortM.style.left = Math.round(Math.min(1, Math.max(0, (W.sA - W.sStart) / (W.total - W.sStart))) * 1000) / 10 + '%'; }
+  function kortWijs(r) {
+    if (!kortEl) return; const ver = W.sA - r.s, aan = kortJa && r.path === 0 && !r.noShort && !r.finished && r.mode !== 'grid' && ver > -2 && ver < 320 ? (ver < 110 ? 2 : 1) : 0;
+    if (last.kw !== aan) { last.kw = aan; kortEl.classList.toggle('hide', !aan); kortEl.classList.toggle('dicht', aan === 2); }
+  }
   function rustigHud(R, r, dt) {
+    kortWijs(r);
     set('kt', $('kTime'), fmtTime(r.time)); plaats(R, r, dt); eindspurt(R, r);
     if ((mapT -= dt) <= 0) {
       mapT = 0.1; const pos = (o) => Math.round(Math.min(1, Math.max(0, (o.prog - W.sStart) / (W.total - W.sStart))) * 1000) / 10;

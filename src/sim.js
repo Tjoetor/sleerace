@@ -594,13 +594,16 @@ function railRit(r, inp, dt, W, T, P, adv) {
     return;
   }
   if (q.soort === 'ufo') { if (ufoRit(r, inp, dt, q, adv, railAt, RA)) { P.at(r.s, FJ); ufoLos(r, FJ.y); r.wvy = r.vh - FJ.sl * r.v; } return; }   // in de lichtstraal van een ufo
-  if (r.railN == null) { r.railN = 0; r.railI = 0; r.leun = 0; }
+  if (r.railN == null) { r.railN = 0; r.railI = 0; r.leun = 0; r.railArm = -1; }
   let kant = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); const st = q.sterren || [];
   if (inp.auto) { const n = st[r.railI]; kant = r.ai || !n || n.s - r.s > 16 ? 0 : (r.railI * 7 + Math.round(q.s0)) % 5 ? n.kant : 0; }   // de stuurautomaat pakt er vier op de vijf; computer-sleeën leunen niet
   r.leun += clamp(kant - r.leun, -dt * 7, dt * 7);
   const vT = (q.v || (q.top ? clamp(66 + (q.top - r.h) * 3.4, 66, 205) : T.railV) + Math.min(8, r.railN) * T.railSter) / 3.6 * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * (q.v ? 6 : 2), q.v ? -60 : q.top ? -14 : -6, q.top ? 34 : 16) * dt;   // q.top: een echte achtbaan, traag omhoog en dan loodrecht naar beneden if (r.v > r.topV) r.topV = r.v;
   const h0 = r.h; adv(); railAt(q, r.s, RA); r.d += (RA.d - r.d) * (1 - Math.exp(-14 * dt)); r.h = RA.h; r.rol = RA.rol - r.leun * 0.075; r.vd = 0; r.vh = (r.h - h0) / dt;
-  while (r.railI < st.length && r.s >= st[r.railI].s) { const n = st[r.railI++]; if (r.leun * n.kant > 0.35) { r.railN++; r.v += 1.2; r.railPak = n; r.ev.push('railster'); } }
+  // (23 dec, Andy: "Als je op een rail glijdt kan je de sterren niet pakken") vroeger moest je precies op het moment dat je de ster voorbijschoot
+  // al genoeg overhellen. Nu telt elke tik of duw aan de goede kant zodra de ster binnen 24 m is: hem zien komen en tikken is genoeg.
+  { const nx = st[r.railI]; if (nx && kant === nx.kant && nx.s - r.s < 24) r.railArm = r.railI; }
+  while (r.railI < st.length && r.s >= st[r.railI].s) { const i = r.railI++, n = st[i]; if (r.leun * n.kant > 0.35 || r.railArm === i) { r.railN++; r.v += 1.2; r.railPak = n; r.ev.push('railster'); } }
   r.footL = !!inp.l; r.footR = !!inp.r; r.braking = false; r.boosting = true; r.wob = 0; r.shove = 0; r.ice = 0;
   if (r.karRaak && r.s > q.s0 + (q.s1 - q.s0) * KAR - 2) { r.karRaak = false; r.v *= 0.5; r.railMis = true; r.ev.push('kar'); }   // op het verkeerde spoor: tegen het karretje
   if (r.s < q.s1) return;
