@@ -97,7 +97,7 @@ function wig(r0, r1, a0, a1, d, b) {   // één vak: een taartpunt zonder tip, m
 function ring(pr, n, f) { const g = new THREE.LatheGeometry(pr.slice().reverse().map(([a, b]) => new THREE.Vector2(a, b)), n); g.rotateX(Math.PI / 2); return f ? kleur(g, f) : g; }   // profiel (straal, diepte) rond de z-as; +diepte = naar de camera
 const RAND = [[0.93, -0.1], [0.93, 0.1], [0.945, 0.135], [0.98, 0.15], [1.06, 0.15], [1.1, 0.13], [1.12, 0.09], [1.12, -0.09], [1.1, -0.1], [0.93, -0.1]].map(([a, b]) => [a, b]);
 
-export function maakRad3d(renderer, { pano = '' } = {}) {
+export function maakRad3d(renderer, { pano = '', leeg = false } = {}) {   // leeg = alleen de lucht, de sneeuw en de deeltjes: daar zet kistscherm.js de kist in
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.5, 120), weg = [], houd = (x) => { weg.push(x); return x; };
   const T = { t: 0, u: 0, x: 0, y: 0, slot: 0, doek: 0, basis: { cx: 0, cy: 0, r: 100, w: 400, h: 800, liggend: false }, zoom: 0, tril: 0, druk: 0, flits: 0, straal: 1 };
 
@@ -161,11 +161,11 @@ export function maakRad3d(renderer, { pano = '' } = {}) {
     const w = kleur(dik(s, 0.05, 0.022, 3), 0xffffff), r = dik(s, 0.05, 0.016, 2); r.scale(0.74, 0.74, 1); r.translate(0, 0, 0.035); kleur(r, 0xe5241c); mesh(w, verf, pijl); mesh(r, verf, pijl); const b = new THREE.SphereGeometry(0.042, 16, 12); b.scale(1, 1, 0.6); b.translate(0, 0.03, 0.085); mesh(b, goud, pijl); }
 
   // twee poten in de sneeuw, en hoopjes sneeuw eromheen
-  const pootM = new THREE.MeshStandardMaterial({ roughness: 0.6, envMapIntensity: 0.6 }); for (const k of [-1, 1]) { const g = new THREE.BoxGeometry(0.17, 1.75, 0.13, 1, 1, 1), x = mesh(g, pootM, staan); x.position.set(k * 0.5, -0.72, -0.22); x.rotation.z = k * 0.56; }
-  { const x = mesh(new THREE.BoxGeometry(0.2, 0.2, 0.34), pootM, staan); x.position.set(0, 0, -0.2); const s = []; const r = rnd(3); for (const k of [-1, 1]) for (let i = 0; i < 4; i++) { const g = new THREE.SphereGeometry(0.12 + r() * 0.1, 14, 10); g.scale(1.3, 0.62, 1); g.translate(k * (0.92 + (r() - 0.5) * 0.4), GROND + 0.06, -0.16 + r() * 0.3); s.push(g); } mesh(samen(s), grondM, scene); }
+  const wielSpul = [], pootM = new THREE.MeshStandardMaterial({ roughness: 0.6, envMapIntensity: 0.6 }); for (const k of [-1, 1]) { const g = new THREE.BoxGeometry(0.17, 1.75, 0.13, 1, 1, 1), x = mesh(g, pootM, staan); x.position.set(k * 0.5, -0.72, -0.22); x.rotation.z = k * 0.56; }
+  { const x = mesh(new THREE.BoxGeometry(0.2, 0.2, 0.34), pootM, staan); x.position.set(0, 0, -0.2); const s = []; const r = rnd(3); for (const k of [-1, 1]) for (let i = 0; i < 4; i++) { const g = new THREE.SphereGeometry(0.12 + r() * 0.1, 14, 10); g.scale(1.3, 0.62, 1); g.translate(k * (0.92 + (r() - 0.5) * 0.4), GROND + 0.06, -0.16 + r() * 0.3); s.push(g); } wielSpul.push(mesh(samen(s), grondM, scene)); }
 
   const vlekG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), vlek = (x, z, w, d, k) => { const m = new THREE.Mesh(vlekG, new THREE.MeshBasicMaterial({ map: gloedT, color: 0x1a2a66, transparent: true, opacity: k, depthWrite: false, toneMapped: false })); m.position.set(x, GROND + 0.03, z); m.scale.set(w, 1, d); m.renderOrder = 1; scene.add(m); return m; };
-  const vlekKind = vlek(0, 1.5, 0.95, 1.5, 0.5); vlekKind.visible = false; vlekKind.position.y = GROND - 0.005; vlek(-0.93, -0.1, 1.1, 0.7, 0.42); vlek(0.93, -0.1, 1.1, 0.7, 0.42); vlek(0, -0.1, 2.6, 0.9, 0.3);
+  const vlekKind = vlek(0, 1.5, 0.95, 1.5, 0.5); vlekKind.visible = false; vlekKind.position.y = GROND - 0.005; wielSpul.push(vlek(-0.93, -0.1, 1.1, 0.7, 0.42), vlek(0.93, -0.1, 1.1, 0.7, 0.42)); vlek(0, -0.1, 2.6, 0.9, leeg ? 0.55 : 0.3);
 
   // ---- prijzen op de vakken
   const VORM = prijsVormen(), vormen = new Map();
@@ -184,6 +184,7 @@ export function maakRad3d(renderer, { pano = '' } = {}) {
     }` })); doekV.position.z = 1.2; doekV.renderOrder = 5; doekV.visible = false; scene.add(doekV);
   const planeet = new THREE.Group(); { const b = new THREE.Mesh(kleur(new THREE.SphereGeometry(0.62, 28, 20), (x, y) => { const k = 0.8 + 0.2 * Math.sin(y * 19 + x * 2); return [0.95 * k, 0.42 * k, 0.8 * k]; }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })), r = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.16, 48), new THREE.MeshBasicMaterial({ color: 0xffd8a0, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })); r.rotation.set(1.2, 0.3, 0); planeet.add(b, r); planeet.position.set(-1.7, 2.5, -6); scene.add(planeet); }
 
+  rig.visible = !leeg; for (const x of wielSpul) x.visible = !leeg;
   let nu = null, dood = false, naam = '', maal = 0, prijzen = [], hoek = 0, buig = 0, buigV = 0, win = -1, los = null, kind = null, sterk = 0;
 
   // ---- de rand en de versiering buiten de rand: hier ziet elk rad er echt anders uit
@@ -209,7 +210,7 @@ export function maakRad3d(renderer, { pano = '' } = {}) {
   function meng(k) { for (const [c, w] of VL) c.lerp(KK.setHex(nu[w]), k); panoM.color.lerp(KK.setRGB(...nu.verte), k); for (const [u, w] of [[LU.uSter, 'ster'], [LU.uNo, 'noord'], [LU.uLa, 'lava']]) u.value += ((nu[w] || 0) - u.value) * k; sterk += (nu.sterk - sterk) * k; }
   // een rad neerzetten: id uit LOOK, wat er op elk vak ligt [[soort, tekst], ...] en de vermenigvuldiger op de naaf
   function zet(id, vak, m, meteen = true) {
-    naam = id; nu = LOOK[id]; sieraad(id); pootM.color.setHex(nu.poot); planeet.visible = !!nu.planeet; if (meteen) meng(1);
+    naam = id; nu = LOOK[id]; if (leeg) { planeet.visible = !!nu.planeet; if (meteen) meng(1); return; } sieraad(id); pootM.color.setHex(nu.poot); planeet.visible = !!nu.planeet; if (meteen) meng(1);
     vakM.forEach((v, i) => { v.color.set(nu.vak[i]); const g = nu.vak[i] === G8; v.metalness = g ? 0.85 : 0; v.roughness = g ? 0.28 : 0.34; v.envMapIntensity = g ? 1.25 : 0.5; });
     for (const p of prijzen) p.parent && p.parent.remove(p); for (const o of vakken) for (const c of [...o.children]) if (c.userData.label) { o.remove(c); c.geometry.dispose(); c.material.map.dispose(); c.material.dispose(); }
     prijzen = vak.map(([soort, txt], i) => {
@@ -261,7 +262,7 @@ export function maakRad3d(renderer, { pano = '' } = {}) {
     renderer.autoClear = au; renderer.shadowMap.autoUpdate = sm; renderer.toneMappingExposure = be;
   }
 
-  return { scene, cam, T, zet, diep, zetMaal, kader, beeld, teken, punt, prijs, camera, naafPunt: () => punt(0, 0, 0.2),
+  return { scene, cam, T, zet, goudStof: goud, verfStof: verf, GROND, grondY, diep, zetMaal, kader, beeld, teken, punt, prijs, camera, naafPunt: () => punt(0, 0, 0.2),
     draai(h) { hoek = h; }, tikPijl(kracht) { buigV += kracht; }, duwPijl(b) { if (b > 0 ? buig < b : b < 0 ? buig > b : false) { buig = b; buigV = 0; } },   // een pin duwt de pijl opzij; laat hij los, dan veert hij terug hoek: () => hoek,
     // het vak wint: de andere vakken worden donker, dit komt naar voren
     winst(i) { win = i; T.flits = 1; T.tril = 1; },

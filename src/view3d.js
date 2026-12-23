@@ -21,7 +21,7 @@ import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } fro
 import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
 import { goudLicht, goudBoom, goudVer, muntBeeld, PAAL, POORT } from './goud3d.js';
-import { expBeeld } from './exp3d.js';
+import { expBeeld, dingBeeld } from './exp3d.js';
 import { grijperBeeld } from './grijper3d.js';
 import { zweeft, zweefbaan } from './zweefbaan.js';
 import { T } from './tune.js';
@@ -1685,7 +1685,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const fxBox = (w, h, d, hex, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: hex })); m.position.set(x, y, z); m.visible = false; parent.add(m); return m; };
   const balGeo = new THREE.SphereGeometry(0.3, 18, 14), balStr = new THREE.CylinderGeometry(0.012, 0.012, 1, 4).translate(0, 0.5, 0), balStrM = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }), balMats = {}, balW = new THREE.Vector3();
   const baasV = W.baas ? baasBeeld({ THREE, W, scene, F, bankY, spray, burst, glow: (...a) => glow(...a), riders, RS, blok: (nep) => blokStof(nep), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // een baasgevecht (baas3d.js)
-  const muntV = W.munten && !W.exp ? muntBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }) : null;   // de munten van een gouden piste (goud3d.js)
+  const muntV = W.munten && !W.exp ? muntBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a), ...(W.samen ? dingBeeld(THREE, W.samen, 1.32) : {}) }) : null;   // de munten van een gouden piste (goud3d.js), of de dingen voor de kist van je ploeg (samen.js)
   const expV = W.exp ? expBeeld({ THREE, W, scene, F, bankY, RS, glow: (...a) => glow(...a) }) : null;   // een rit van een expeditie (exp3d.js)
   const grijpV = W.laatst ? grijperBeeld({ THREE, W, scene, F, bankY, riders, glow: (...a) => glow(...a), burst: (...a) => burst(...a), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // Laatste Slee (grijper3d.js)
   const bfx = maakBoostFx(THREE, scene, camera), glow = bfx.korrel, fxTick = bfx.tick;   // boosts, voetslip en vonken (22 dec)

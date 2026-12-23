@@ -40,6 +40,9 @@ import { createBaasHud, lachZin } from './baashud.js';
 import { EXPEDITIES, isExp, expId, expVan, nrVan, expNu, expOpen, expKlaar, expMis, expHulp, stand, week, alles as expAlles } from './expeditie.js';
 import { expLeg, expStart, expStap, expGelukt } from './expspel.js';
 import { createExpHud, wegHtml, eindHtml } from './exphud.js';
+import { legSamen, kanSamen, VANAF_RACE, SLEE as KISTSLEE } from './samen.js';
+import { createSamenHud } from './samenhud.js';
+import { createKist } from './kistscherm.js';
 import { MEDALS, medalOf, trickName } from './trick.js';
 import { LAATST, LAATST_PISTES, isLaatst, laatstId, laatstKlaar, laatstLees, grijp, nogIn } from './laatst.js';
 import { createLaatstHud, overTxt } from './laatsthud.js';
@@ -61,6 +64,10 @@ let LINKROOM = '';   // kamer uit een gedeelde link die net geopend werd (koude 
     try { localStorage.setItem('sleerace.kamer', k0); } catch (e) { /* geen opslag */ }
     LINKROOM = k0; Q.delete('k'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : ''));
   } }
+// een ploeg uit een gedeelde link (?ploeg=CODE&n=naam): je komt erbij zodra we je naam weten (samenhud.js)
+let LINKPLOEG = null;
+const ploegUit = (q) => { const c = (q.get('ploeg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); return c.length > 2 ? { code: roomOf(c), naam: (q.get('n') || '').slice(0, 16) } : null; };
+if ((LINKPLOEG = ploegUit(Q))) { Q.delete('ploeg'); Q.delete('n'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : '')); }
 const KAMER0 = roomOf((Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16));
 let ROOM = '', ONLINE = false;   // in een kamer? (kamerIn, kamerUit)
 // Piste: ?p=duwgraat, anders de laatst gekozen. Een andere piste kiezen bouwt alleen de wereld opnieuw, achter een beeld van die piste (wissel, hieronder):
@@ -79,10 +86,13 @@ let VRIJP = !ONLINE && !CUP && Q.get('vr') === '1' && BK.PISTES.includes(PISTE);
 if (CUP) PISTE = BK.expected(CUP);
 // ---------- de wereld ----------
 // maakWereld = de baan; maakSpel = alles wat aan die baan hangt (veld, spook, HUD, doelen). Bij het openen gebeurt dat hieronder één keer, daarna in wissel().
-let rad = null;   // het scherm van het dagelijkse rad (rad.js)
+let rad = null, samen = null, kist = null;   // het scherm van het dagelijkse rad (rad.js), het samen-doel (samenhud.js) en het scherm waarop de kist opengaat (kistscherm.js)
 let TT = T, W = null, view = null, R = null, player = null, spook = null, hud = null, groot = null, goals = null, vrij = null, RUSTIG = true, FEEST_DUR = 0, FIELD = 12;
+// de eerste races blijven leeg (dan leert de coach je rijden), tenzij een vriend je in zijn ploeg haalde
+const samenMag = () => { let c = 0, p = 0; try { c = (JSON.parse(store('sleerace.coach')) || {}).n | 0; } catch (e) { /* leeg */ } try { p = JSON.parse(store('sleerace.kamers')).length; } catch (e) { /* leeg */ } return c >= VANAF_RACE || (c > 0 && p > 0); };
 function maakWereld(id, vr) {
-  PISTE = id; VRIJP = vr; W = buildWorld(id); if (W.exp) expLeg(W); TT = W.regel && W.regel.mul ? gearTune(T, W.regel.mul) : T;   // een dagregel verandert de getallen voor iedereen
+  PISTE = id; VRIJP = vr; W = buildWorld(id); if (W.exp) expLeg(W); else if (!vr && kanSamen(W) && samenMag()) legSamen(W);   // op een gewone piste liggen de dingen voor de kist (samen.js)
+  TT = W.regel && W.regel.mul ? gearTune(T, W.regel.mul) : T;   // een dagregel verandert de getallen voor iedereen
   $('c').style.scale = W.spiegel ? '-1 1' : ''; $('c').dataset.sp = W.spiegel ? '1' : '';   // spiegelpiste: het beeld omgedraaid, en links en rechts gewisseld (voeten)
   if (vr) { W.itemRows = []; W.avalanches = []; W.stars = KR.leg(W).filter((q) => !KR.heeft(id, q.nr)); }   // freeride: geen items en geen lawine, wel de kristallen die je nog niet hebt
 }
@@ -190,8 +200,8 @@ const duelKaart = (d) => { const b = DU.beurt(d), wie = esc(d.tegen.toUpperCase(
   return `<div class="du ${b}" data-k="${esc(d.k)}" style="--f:url(${ASSETS}start/${beeldVan(d.p).p}-k.webp)"><span class="duN">${TRACKS[d.p].name}</span><button class="duX" aria-label="${t('Weghalen')}">${ICO.weg}</button>
     <div class="duV">${vsStand(d.mijnT, d.hunT, d.tegen)}</div>${b === 'wacht' ? `<span class="duW">${d.tegen ? t('{0} IS AAN ZET', wie) : t('WACHT OP ANTWOORD')}</span><button class="duG deel" aria-label="${t('DEEL LINK')}">${ICO.deel}</button>` : `<button class="duG">${b === 'race' ? t('RACE') : ICO.deel + t('STUUR')}</button>`}</div>`; };
 function duelsUi() {   // de lijst, en het getal op de knop SAMEN
-  const n = DU.aanZet(), b = document.querySelector('#mModi [data-m=samen]'); if (b) { let e = b.querySelector('em'); if (!e) { e = document.createElement('em'); b.append(e); } e.textContent = n || ''; }
-  $('shLijst').innerHTML = DU.alle().filter((d) => TRACKS[d.p]).sort((x, y) => (DU.beurt(x) === 'wacht') - (DU.beurt(y) === 'wacht')).map(duelKaart).join('');
+  const n = DU.aanZet() + (samen ? samen.aantal() : 0), b = document.querySelector('#mModi [data-m=samen]'); if (b) { let e = b.querySelector('em'); if (!e) { e = document.createElement('em'); b.append(e); } e.textContent = n || ''; }
+  $('shDuels').innerHTML = DU.alle().filter((d) => TRACKS[d.p]).sort((x, y) => (DU.beurt(x) === 'wacht') - (DU.beurt(y) === 'wacht')).map(duelKaart).join('');
 }
 $('shLijst').addEventListener('click', (ev) => {
   const c = ev.target.closest('.du'), b = ev.target.closest('button'), d = c && DU.zoek(c.dataset.k); if (!d || !b) return;
@@ -209,7 +219,7 @@ $('daagLijst').addEventListener('click', (ev) => { const b = ev.target.closest('
 $('daagRace').addEventListener('click', () => { $('daagPop').classList.add('hide'); hubSet('race'); });
 $('shKamer').addEventListener('click', () => roomPop(true));
 // Een WhatsApp-link opent op iPhone altijd in de browser, ook als je via het icoon op het beginscherm speelt. Kopieer het bericht, en plak het hier.
-const linkUit = (txt) => { const d = /[?&;]duel=([a-z0-9]{8})\b/.exec(txt || ''), k = /[?&;]k=([A-Za-z0-9]{3,16})\b/.exec(txt || ''); if (d) duelOpen(d[1], false, true); else if (k) goRoom(k[1]); return !!(d || k); };
+const linkUit = (txt) => { const d = /[?&;]duel=([a-z0-9]{8})\b/.exec(txt || ''), k = /[?&;]k=([A-Za-z0-9]{3,16})\b/.exec(txt || ''), m = /[?&;](ploeg=[A-Za-z0-9]{3,16}(?:&(?:amp;)?n=[^\s&"<]*)?)/.exec(txt || ''), p = m && ploegUit(new URLSearchParams(m[1].replace('&amp;', '&'))); if (d) duelOpen(d[1], false, true); else if (p) ploegIn(p); else if (k) goRoom(k[1]); return !!(d || p || k); };
 // Wat er gekopieerd is. "Kopieer link" op iPhone geeft soms alleen een adres (text/uri-list), en dat ziet readText niet. null = niet toegelaten.
 async function klembord() {
   const c = navigator.clipboard; if (!c) return null; let x = '';
@@ -391,9 +401,9 @@ let toetT = -9; const toet = () => { const v = player.gear && player.gear.vorm; 
 let koopZeker = '';
 function garageDraw(base) {
   const nu = (mkTry && mkTry.vorm) || shop.a.vorm, g = $('shGrid'), y = g.scrollTop;
-  const nuExp = week().exp, teWinnen = [...ITEMS.filter((i) => i.exp === nuExp), ...ITEMS.filter((i) => i.baas), ...ITEMS.filter((i) => i.exp && i.exp !== nuExp)], rij = ITEMS.filter((i) => i.cat === 'vorm' && !wintJe(i)).flatMap((i, k) => (k % 3 === 2 && teWinnen.length ? [i, teWinnen.shift()] : [i])).concat(teWinnen);   // de sleeën van de bazen en de expedities tussen die uit de winkel; die van deze week eerst
+  const nuExp = week().exp, teWinnen = [...ITEMS.filter((i) => i.exp === nuExp), ...ITEMS.filter((i) => i.samen), ...ITEMS.filter((i) => i.baas), ...ITEMS.filter((i) => i.exp && i.exp !== nuExp)], rij = ITEMS.filter((i) => i.cat === 'vorm' && !wintJe(i)).flatMap((i, k) => (k % 3 === 2 && teWinnen.length ? [i, teWinnen.shift()] : [i])).concat(teWinnen);   // de sleeën van de bazen en de expedities tussen die uit de winkel; die van deze week eerst
   g.innerHTML = rij.map((i) => {
-    const on = shop.a.vorm === i.id, has = owns(shop, i.id), pr = !has && i.baas ? `<span class="pr baas"><img src="${ASSETS}bazen/${i.baas}-lach.webp" alt="">${t('BAAS')}</span>` : !has && i.exp ? `<span class="pr baas"><img src="${ASSETS}bazen/${EXPEDITIES[i.exp].wie}-lach.webp" alt="">${t('EXPEDITIE')}</span>` : on ? `<span class="pr aan">${t('IN GEBRUIK')}</span>` : has ? `<span class="pr van">${t('VAN JOU')}</span>` : `<span class="pr${shop.p >= i.prijs ? ' kan' : ''}">${COIN}${i.prijs}</span>`;
+    const on = shop.a.vorm === i.id, has = owns(shop, i.id), pr = !has && i.baas ? `<span class="pr baas"><img src="${ASSETS}bazen/${i.baas}-lach.webp" alt="">${t('BAAS')}</span>` : !has && i.exp ? `<span class="pr baas"><img src="${ASSETS}bazen/${EXPEDITIES[i.exp].wie}-lach.webp" alt="">${t('EXPEDITIE')}</span>` : !has && i.samen ? `<span class="pr baas"><img src="${ASSETS}kist/3.webp" alt="">${t('SAMEN')}</span>` : on ? `<span class="pr aan">${t('IN GEBRUIK')}</span>` : has ? `<span class="pr van">${t('VAN JOU')}</span>` : `<span class="pr${shop.p >= i.prijs ? ' kan' : ''}">${COIN}${i.prijs}</span>`;
     return `<div class="shCard${on ? ' on' : ''}${has ? '' : ' nog'}${!on && nu === i.id ? ' pas' : ''}" data-id="${i.id}" role="button" tabindex="0" aria-label="${i.naam}"><div class="pic"><img src="${base}${i.beeld || i.id}.webp" alt="" loading="lazy" draggable="false"></div><b>${i.naam}</b>${pr}</div>`;
   }).join(''); g.scrollTop = y; koopKnop();
 }
@@ -401,6 +411,7 @@ function koopKnop() {
   const k = $('shKoop'), it = item((mkTry && mkTry.vorm) || shop.a.vorm), wil = shopCat === 'vorm' && mkMode === 'shop' && it && !owns(shop, it.id), kan = wil && shop.p >= it.prijs;
   k.classList.toggle('hide', !wil); k.classList.toggle('baas', !!(wil && wintJe(it))); if (!wil) return; k.classList.toggle('nee', !kan);
   if (it.baas) { k.innerHTML = `<img src="${ASSETS}bazen/${it.baas}-boos.webp" alt="">` + t('VERSLA DE BAAS!'); return; }   // niet te koop: je wint hem van de baas
+  if (it.samen) { k.innerHTML = `<img src="${ASSETS}kist/3.webp" alt="">` + t('NAAR DE KIST!'); return; }
   if (it.exp) { k.innerHTML = `<img src="${ASSETS}bazen/${EXPEDITIES[it.exp].wie}-lach.webp" alt="">` + t(week().exp === it.exp ? 'NAAR DE EXPEDITIE!' : 'KOMT LATER TERUG!'); return; }
   k.innerHTML = !kan ? COIN + t('nog {0}', it.prijs - shop.p) : koopZeker === it.id ? t('ZEKER?') + ' ' + COIN + it.prijs : t('KOPEN') + ' ' + COIN + it.prijs;
 }
@@ -411,6 +422,7 @@ function garageTik(it) {
 $('shKoop').addEventListener('click', () => {
   const it = item(mkTry && mkTry.vorm); if (!it || owns(shop, it.id)) return;
   if (it.baas) { const naam = nameOk($('mkName').value); $('mkOk').click(); if (!naam || ONLINE) return; if (state === 'end') naarMenu('race'); kaart.open(BAZEN[it.baas].piste); return; }
+  if (it.samen) { const naam = nameOk($('mkName').value); $('mkOk').click(); if (!naam || ONLINE) return; if (state === 'end') naarMenu('samen'); else hubSet('samen'); return; }
   if (it.exp) { if (week().exp !== it.exp) { snd.ev('brakeEmpty'); return; } const naam = nameOk($('mkName').value); $('mkOk').click(); if (!naam || ONLINE) return; if (state === 'end') naarMenu('race'); keuze.race = expNu(); hubSet('race'); return; }
   if (shop.p < it.prijs) { snd.ev('brakeEmpty'); return; }
   if (koopZeker !== it.id) { koopZeker = it.id; koopKnop(); return; }
@@ -525,7 +537,7 @@ function start() {
   }
   feestLeft = W.arena ? FEEST_DUR : 0; feestTel = 0; dubbelGezegd = false;
   $('konf').textContent = ''; view.resetCamera(); usedShort = false; raceT = 0; nTricks = 0; nSlides = 0;
-  state = 'count'; countT = 3; hap.reset(); hapN = 0; verseMunten(W); goudN = goudRij = 0; goudT = -9; goudUi();
+  state = 'count'; countT = 3; hap.reset(); hapN = 0; verseMunten(W); goudN = goudRij = 0; goudT = -9; goudUi(); samen.start(W);
   view.warm();   // tijdens het aftellen alle shaders klaarzetten: wat tijdens de race voor het eerst in beeld komt, hapert dan niet meer
   R.easy = !ONLINE && !W.arena && !W.laatst && !W.exp && coach.first();   // de allereerste solorace: tegenstanders op traag, alleen die ene keer
   R.hard = !!CUP && !!BK.cup(CUP.cup).snel;   // Sterrenbeker: altijd tegen de snelste sleeën, wat je ook instelde
@@ -580,7 +592,7 @@ let naEind = '', pakSlee = '';   // waar de knop VOLGENDE heen gaat ('' = de vol
 function eindLeeg() {
   for (const id of ['resTime', 'resRec', 'resInfo', 'resPts', 'resStats', 'resMed', 'resDoel', 'resPrijs', 'uitPod', 'uitList', 'konf', 'baasUit']) $(id).textContent = '';
   $('nextP').textContent = t('VOLGENDE PISTE'); $('nextP').classList.remove('baas'); naEind = pakSlee = ''; $('endScr').classList.toggle('goud', !!W.goud);
-  for (const id of ['baasUit', 'eDag', 'resMed', 'resDoel', 'resPrijs', 'resMunt', 'duelUit', 'duelBtn', 'uit', 'uitBack', 'nextP', 'nextR', 'againR', 'cupNext']) $(id).classList.add('hide');
+  for (const id of ['baasUit', 'eDag', 'resMed', 'resDoel', 'resPrijs', 'resMunt', 'duelUit', 'duelBtn', 'uit', 'uitBack', 'nextP', 'nextR', 'againR', 'cupNext', 'eKist']) $(id).classList.add('hide');
   for (const id of ['menu', 'again', 'resTime']) $(id).classList.remove('hide');
   $('resTime').className = $('resRec').className = $('resDoel').className = ''; $('resDoel').classList.add('hide'); $('endScr').classList.remove('uit', 'solo');
   $('again').textContent = t('OPNIEUW'); $('eDoek').textContent = VRIJP ? t('VRIJ') + ' · ' + W.name : W.free ? t('Trickrun') : W.name; $('eDoek').style.setProperty('--k', W.goud ? GOUDKL : (BK.bergVan(PISTE) || {}).kleur || '#2f7de1');
@@ -608,7 +620,7 @@ function dagEinde() {
 }
 function finish() {
   if (W.laatst) return laatstEind(); if (W.exp) return expEind();
-  eindLeeg(); naamUi(); baasH.stop(); const bg = !auto && !VRIJP && !W.baas && !W.arena && !W.free ? BK.bergVan(PISTE) : null, bDicht = !!bg && !BK.baasOpen(bg), nieuwOpen = !auto && !VRIJP && !W.baas && isRace(PISTE) && player.finished ? pisteVrij() : '';   // uitgereden: de volgende piste van deze berg gaat open
+  eindLeeg(); naamUi(); baasH.stop(); samen.eind(!auto || autoZelf); const bg = !auto && !VRIJP && !W.baas && !W.arena && !W.free ? BK.bergVan(PISTE) : null, bDicht = !!bg && !BK.baasOpen(bg), nieuwOpen = !auto && !VRIJP && !W.baas && isRace(PISTE) && player.finished ? pisteVrij() : '';   // uitgereden: de volgende piste van deze berg gaat open
   if (RUSTIG && !ONLINE && !CUP && !DUEL && isRace(PISTE) && volgendePiste()) {   // ging er net een piste open, dan is die de grote knop; anders is dat opnieuw
     const nu = !!nieuwOpen; $('nextP').classList.toggle('hide', !nu); $('againR').classList.toggle('hide', !nu); $('again').classList.toggle('hide', nu); $('nextR').classList.toggle('hide', nu);
   }
@@ -1012,6 +1024,7 @@ function kamerIn(code) {
       }
       for (const [id, r] of remotes) if (!list.some((p) => p.id === id)) { remotes.delete(id); R.racers.splice(R.racers.indexOf(r), 1); view.removeRider(id); }
       if (raceHost && raceHost !== net.id && !list.some((p) => p.id === raceHost)) hostGone();   // wie de computer-sleeën reed, is de kamer uit: een ander neemt ze over
+      if (list.length && !favs().some((f) => f.code === ROOM) && favs().length < 8) { const nm = cleanName(list[0].name || ''); setFavs([...favs(), { naam: aliasOf(ROOM) || (nm ? t('Met {0}', nm) : t('Vrienden')), code: ROOM }]); }   // samen in een kamer gezeten: die onthouden we, met een eigen kist (samen.js)
       lobbyUi();
     },
     msg: (e, d, from) => {
@@ -1078,6 +1091,10 @@ function favs() {
 function setFavs(l) { try { localStorage.setItem('sleerace.kamers', JSON.stringify(l)); } catch (e) { /* geen opslag */ } }
 try { if (ROOM === GEZIN && !localStorage.getItem('sleerace.kamers')) setFavs(favs()); } catch (e) { /* geen opslag */ }   // blijft in de lijst, ook als je later in een andere kamer speelt
 const cleanCode = (c) => roomOf(String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16));   // een korte naam (VANLAER) mag ook
+function ploegIn(q) {   // de anderen moeten zien wie je bent
+  if (!nameOk(lsGet('sleerace.naam')) && !navigator.webdriver) { ask(t('Hoe heet je?'), t('bv. Lotte'), '', false, (n) => { if (nameOk(n)) { LINKPLOEG = q; asGuest(n); } }); return; }
+  samen.erin(q.code, q.naam);
+}
 function goRoom(c) {
   c = cleanCode(c); roomPop(false); if (!c || c === ROOM) return;
   if (!nameOk(lsGet('sleerace.naam')) && !navigator.webdriver) { ask(t('Hoe heet je?'), t('bv. Lotte'), '', false, (n) => { if (nameOk(n)) { asGuest(n); goRoom(c); } }); return; }   // de anderen moeten zien wie je bent
@@ -1169,7 +1186,7 @@ function asGuest(naam) {
   lookLaad();
   $('drHi').textContent = t('Hoi {0}!', cleanName(naam));
   if (LINKROOM && !ONLINE) { const c = LINKROOM; LINKROOM = ''; goRoom(c); return; }   // uitgenodigd via een link: meteen de kamer in
-  acMode = ''; acRender(); layout();
+  acMode = ''; acRender(); layout(); if (LINKPLOEG && samen) { const q = LINKPLOEG; LINKPLOEG = null; ploegIn(q); }
 }
 shopLoad();
 // ---- karaktermaker: na je naam (eerste keer), en later via je naam > MIJN SLEEËR of op het draai-scherm
@@ -1317,7 +1334,7 @@ function layout() {
   // Staand (20 dec, Andy: "dan portrait zetten"): het spel speelt ook rechtop. De maat rekent dan op de breedte: 40 em breed, zoals de hoogte van een liggende iPhone.
   const st = h > w * 1.05; stage.classList.toggle('staand', st); document.documentElement.classList.toggle('staand', st);
   stage.style.fontSize = (st ? Math.min(w * 0.025, h * 0.0135) : Math.min(w * 0.0125, h * 0.025)) + 'px';
-  view.resize(w, h); hud.layout(); if (rad) rad.maat();
+  view.resize(w, h); hud.layout(); if (rad) rad.maat(); if (kist) kist.maat();
   acRender();
 }
 window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 250));
@@ -1417,7 +1434,7 @@ function menuKies(m, k) {
 }
 function hubSet(m) {
   if (DUEL) { DUEL = null; if (!bouwt) maakSpook(); duelPaint(); }
-  if (m !== 'samen') kamerUit(); else if (!ONLINE) { duelsUi(); duelsKijk(); }   // alleen racen, uitdagen en een kamer staan los van elkaar: je zit pas in een kamer als je er een kiest
+  if (m !== 'samen') kamerUit(); else if (!ONLINE) { duelsUi(); duelsKijk(); samen.teken(); samen.kijk().then((ja) => { if (ja) kistKlaar(); duelsUi(); }); }   // alleen racen, uitdagen en een kamer staan los van elkaar: je zit pas in een kamer als je er een kiest
   HUB = m; CUP = null; if (m === 'beker') { const c = BK.current(); if (c && c.cup === keuze.beker) CUP = c; else if (c) { keuze.beker = c.cup; CUP = c; } }
   menu.mode = m; menu.teken(0); goudTeken();
 }
@@ -1463,10 +1480,21 @@ rad = createRad({ $, stage, snd, hap, munt: COIN, pano: ART + 'pano.webp', rende
   sticker: () => { const id = ST.willekeurig(); return id ? [id, ST.naamVan(id), stickBeeld(id)] : null; },
   goud: (n) => { const k = GOUDEN[n - 1]; if (!k) { earn(2000); return { naam: '+2000', toon() {} }; } const lk = { ...LOOK0, ...(player.look && !Array.isArray(player.look) ? player.look : {}), [k]: GOUD }; lsSet('sleerace.look', JSON.stringify(lk)); return { toon: lookLaad, naam: [t('GOUDEN SLEE!'), t('GOUDEN MUTS!'), t('GOUDEN SJAAL!'), t('GOUDEN JAS!'), t('GOUDEN BROEK!'), t('GOUDEN BRIL!'), t('GOUDEN HAAR!')][n - 1] }; },
   open: (aan) => { const c = $('c'); if (aan) { radDag = DAG.radDag(); radCv = [c.style.scale, c.style.transform]; c.style.scale = c.style.transform = ''; } else { if (radCv) [c.style.scale, c.style.transform] = radCv; radCv = null; dagKnop(); boekPrijs(); if (!$('endScr').classList.contains('hide')) eDag(DAG.teHalen() > 0); view.resetCamera(); } } });
+// ---- het samen-doel (23 dec): de kist van je ploegen
+samen = createSamenHud({ $, basis: ASSETS, snd, hap, ico: ICO.deel, api: RANK_API, dev: DEV, naam: mijnNaam, net: () => !navigator.webdriver || Q.has('rankapi'), favs, setFavs, meld: meldMenu,
+  vraag: (kop, hint, klaar) => ask(kop, hint, '', false, klaar), wortel: () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : 'https://tjoetor.github.io/sleddor/sleerace/'),
+  deel: async (tekst, link) => { try { if (navigator.share) { await navigator.share({ title: 'Sleddor', text: tekst + ' ' + link + ' ' }); return; } await navigator.clipboard.writeText(tekst + ' ' + link + ' '); meldMenu(t('GEKOPIEERD!'), true); } catch (e) { /* weggetikt */ } },
+  naar: () => { if (state === 'end') naarMenu('samen'); else hubSet('samen'); }, open: (r) => kist.open(r) });
+const kistKlaar = () => { if (state === 'menu' && !kist.aan) { meldMenu(t('DE KIST KAN OPEN!'), true); snd.ev('starline'); } };
+kist = createKist({ $, stage, snd, hap, munt: COIN, pano: ART + 'pano.webp', renderer: motor, basis: ASSETS, munten: () => shop.p, verdien: earn,
+  slee: () => { if (!winSlee(shop, KISTSLEE)) return null; shopSave(); return { naam: item(KISTSLEE).naam, beeld: `${ASSETS}winkel/${KISTSLEE}.webp`, id: KISTSLEE }; }, rijErmee: (id) => { wear(shop, id); shopApply(); shopSave(); },
+  open: (aan) => { const c = $('c'); if (aan) { radCv = [c.style.scale, c.style.transform]; c.style.scale = c.style.transform = ''; } else { if (radCv) [c.style.scale, c.style.transform] = radCv; radCv = null; view.resetCamera(); samen.teken(); duelsUi(); } } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state === 'menu') samen.kijk().then((ja) => { if (ja) kistKlaar(); duelsUi(); }); });
+setInterval(() => { if (state === 'menu' && HUB === 'samen' && !ONLINE && !document.hidden) samen.kijk().then(duelsUi); }, 20000);
 const radOpen = () => { if (!ONLINE && motor()) rad.open(); };
 // het rad gaat elke dag één keer vanzelf open: zodra je op het startscherm staat en er niets anders open is. Een nieuwe speler rijdt eerst een race.
 function radVanzelf() {
-  if (rad.aan || konto.bezig || ONLINE || state !== 'menu' || splashN >= 0 || acMode || DUEL || !motor() || navigator.webdriver && !Q.has('rad') || radDag === DAG.radDag() || !DAG.radKlaar() || !BK.PISTES.some(BK.gereden) || $('startScr').classList.contains('hide') || $('startScr').classList.contains('vertrek') || document.querySelector('.pop:not(.hide), #kaart:not(.hide)')) return;
+  if (rad.aan || kist.aan || konto.bezig || ONLINE || state !== 'menu' || splashN >= 0 || acMode || DUEL || !motor() || navigator.webdriver && !Q.has('rad') || radDag === DAG.radDag() || !DAG.radKlaar() || !BK.PISTES.some(BK.gereden) || $('startScr').classList.contains('hide') || $('startScr').classList.contains('vertrek') || document.querySelector('.pop:not(.hide), #kaart:not(.hide)')) return;
   rad.open();
 }
 $('sRad').addEventListener('click', radOpen); setInterval(radVanzelf, 700);
@@ -1520,8 +1548,8 @@ if (STAGE >= 5) {
 
 // een gouden piste: de munten die je opraapt. Pak je ze vlot na elkaar, dan klinkt elke munt een toon hoger
 let goudN = 0, goudRij = 0, goudT = -9;
-const goudAlles = () => !!W.munten && goudN >= W.munten.length;
-function goudUi() { const e = $('gMunt'); e.classList.toggle('hide', !W.munten || !!W.exp); if (W.munten) e.querySelector('b').textContent = goudN; }
+const goudAlles = () => !!W.goud && !!W.munten && goudN >= W.munten.length;
+function goudUi() { const e = $('gMunt'); e.classList.toggle('hide', !W.goud || !W.munten); if (W.goud && W.munten) e.querySelector('b').textContent = goudN; }
 function muntPak(n) {
   for (let i = 0; i < n; i++) { goudN++; goudRij = raceT - goudT < 1.1 ? Math.min(9, goudRij + 1) : 0; goudT = raceT; if (!auto) goals.ev('goudmunt'); }
   snd.ev('goudmunt' + goudRij); if (!auto) hap.ask('tik'); goudUi(); const c = $('gMunt'); c.classList.remove('hop'); c.getBoundingClientRect(); c.classList.add('hop');
@@ -1553,7 +1581,7 @@ function tick(dt) {
     raceT += hStep;
     if (R.laatst) R.laatst.auth = laatstBaas();
     if (R.kroon) R.kroonAuth = !ONLINE || (bots.length ? bots.some((b) => !b.remote) : raceHost === net.id);   // kroon: wie de computer-sleeën rijdt (anders de starter), beslist wie een losse kroon pakt
-    stepRace(R, auto || (R.laatst && R.laatst.klaar) ? null : voeten, hStep, TT, S, raceT); val.opname(hStep); const nM = W.munten && state === 'race' ? raapMunten(W, player, hStep, W.t) : 0; if (R.exp) { if (state === 'race') expStap(R.exp, R, W, hStep, nM); } else if (nM) muntPak(nM); if (R.baas) baasH.ev(R);
+    stepRace(R, auto || (R.laatst && R.laatst.klaar) ? null : voeten, hStep, TT, S, raceT); val.opname(hStep); const nM = W.munten && state === 'race' ? raapMunten(W, player, hStep, W.t) : 0; if (R.exp) { if (state === 'race') expStap(R.exp, R, W, hStep, nM); } else if (nM) (W.samen ? samen.pak : muntPak)(nM); if (R.baas) baasH.ev(R);
     if (spook) {
       if (auto && state === 'race' && !autoZelf) autoRace = true;   // reed de stuurautomaat een stuk mee, dan is het geen eigen rit
       if (state === 'menu') { if (spook.racer.on) spook.stop(); }
@@ -1563,7 +1591,7 @@ function tick(dt) {
       if (player.rank < (player.rankWas || 99) && raceT > 4) { snd.ev('inhaal'); toet(); } player.rankWas = player.rank; prijs.plaats(player.rank, R.racers.length, raceT);
     } else player.rankWas = 99;
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
-      snd.ev(ev); if (ev === 'go') { toetT = -9; toet(); } coach.ev(ev, player); prijs.ev(ev); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
+      snd.ev(ev); if (ev === 'go') { toetT = -9; toet(); } else if (ev === 'pushOff') samen.duw(); coach.ev(ev, player); prijs.ev(ev); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
       if (ev[0] === 'x' && R.exp && expH.ev(ev, R.exp, R)) { if (ev === 'xhart' && view.exp && W.exp.taak === 'heel') view.exp.verlies(); }
       else if (ev === 'xmis') { if (state !== 'race') continue; state = 'end'; endAt = performance.now(); endT = 1.9; player.mode = 'done'; $('item').classList.add('hide'); groot(t({ tijd: 'TE LAAT!', vlucht: 'GEVANGEN!', heel: 'ALLES STUK!' }[W.exp.taak] || 'NET NIET!'), 1.9, 'crash'); if (view.exp && W.exp.taak === 'heel') view.exp.verlies(); }
       else if (RUSTIG && STIL.has(ev)) { if (ev === 'shortcut') usedShort = true; else if (ev === 'boost') nSlides++; else if (ev === 'trickland') nTricks++; }
@@ -1788,6 +1816,7 @@ const val = (() => {
 })();
 stage.addEventListener('pointerdown', () => val.stop());
 function frame(t) {
+  if (kist.aan) { kist.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); requestAnimationFrame(frame); return; }
   if (rad.aan) { rad.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); requestAnimationFrame(frame); return; }   // het dagelijkse rad heeft de motor even voor zich alleen
   if (view === LEEG || (bouwt && bouwt.ruim)) { last = t; requestAnimationFrame(frame); return; }   // de nieuwe wereld is nog in aanbouw: er is niets te tekenen
   let dt = pace(Math.min(0.05, (t - last) / 1000 || 0)); last = t;

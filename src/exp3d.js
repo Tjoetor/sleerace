@@ -10,6 +10,8 @@ import { muntBeeld } from './goud3d.js';
 const PI = Math.PI, KOP = 1.24, klem = (v, a, b) => Math.max(a, Math.min(b, v));
 const MAAT = { klok: 1.4, loper: 1.4, kever: 1.5, blad: 1.4 };
 const VONK = { cadeau: [0xff4a5a, 0x3ad07a, 0x5a9aff, 0xffd23a], klok: [0xffd23a, 0xff5a4a, 0xffffff], bel: [0xffd23a, 0xfff0a0], melk: [0xffffff, 0xd8ecff], kever: [0xffd23a, 0x4ae0f0], juweel: [0xff6a8a, 0x5af0a0, 0x7ac0ff], loper: [0xffd23a, 0xffe9a0], blad: [0x7ae05a, 0xd8f08a], banaan: [0xffe04a, 0xfff3a0] };
+// voor de dingen van het samen-doel (samen.js): hetzelfde model, dezelfde vonken
+export const dingBeeld = (THREE, ding, k = 1) => ({ vormen: oprapen(THREE, modellen(THREE))[ding], groot: (MAAT[ding] || 1.15) * k, vonk: VONK[ding] });
 const LICHT = [0xff4a55, 0xffe24a, 0x4aff8a, 0x4ad0ff, 0xff7ae6];
 // de stapel achter op je slee: elk hoopje dat je opraapt, zie je liggen
 const STAPEL = [[-0.2, 0.37, 0.64, 0.2], [0.2, 0.37, 0.64, -0.3], [0, 0.37, 0.93, 0.6], [-0.11, 0.63, 0.7, 0.9], [0.14, 0.63, 0.76, 0.1], [0.01, 0.89, 0.73, 0.5]];

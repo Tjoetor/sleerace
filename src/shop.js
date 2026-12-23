@@ -47,6 +47,7 @@ export const ITEMS = [
   { id: 'ufo', cat: 'vorm', baas: 'ruimte', naam: t('Ufo-slee'), info: t('Van de Alien geweest.'), prijs: 0 },
   // de sleeën van de expedities (expeditie.js): ook niet te koop
   { id: 'rendier', cat: 'vorm', exp: 'kst', naam: t('Rendierslee'), info: t('Uit De Gestolen Cadeaus.'), prijs: 0 },
+  { id: 'schat', cat: 'vorm', samen: 1, naam: t('Schatkist'), info: t('Uit de derde kist van je ploeg.'), prijs: 0 },   // het samen-doel: samen.js
   { id: 'slee0', cat: 'slee', naam: t('Houten slee'), info: t('De gewone slee. Van alles een beetje.'), prijs: 0 },
   { id: 'slee1', cat: 'slee', naam: t('Gladde glijders'), plus: t('Boost gaat langer mee'), min: t('Remt minder hard'), prijs: 200, mul: { boostDrain: 0.82, brake: 0.8 } },
   { id: 'slee2', cat: 'slee', naam: t('Brede latten'), plus: t('Meer grip in de bocht'), min: t('Trager op zwarte stukken'), prijs: 200, mul: { drift: 0.93, vBlack: 0.95 } },
@@ -63,7 +64,7 @@ export const ITEMS = [
   { id: 'pak0', cat: 'pak', naam: t('Donsjas'), info: t('Je eigen jas, in je eigen kleuren.'), prijs: 0 },
   { id: 'pak1', cat: 'pak', naam: t('Kerstman'), info: t('Ho-ho-ho! Muts, baard en rood pak. Alleen voor de looks.'), prijs: 0 },
 ];
-export const teWinnen = (i) => !!(i.baas || i.exp);   // de slee van een baas of van een expeditie kost niets, maar je moet hem winnen
+export const teWinnen = (i) => !!(i.baas || i.exp || i.samen);   // de slee van een baas, van een expeditie of uit de kist van je ploeg kost niets, maar je moet hem winnen
 const BY = Object.fromEntries(ITEMS.map((i) => [i.id, i])), gratis = (i) => i.prijs === 0 && !teWinnen(i);
 export const item = (id) => BY[id];
 const FIRST = Object.fromEntries(CATS.map((c) => [c, ITEMS.find((i) => i.cat === c).id]));

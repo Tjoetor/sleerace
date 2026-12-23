@@ -39,6 +39,8 @@ export function toeters({ tone, burst, notes, syl }) {
     bot: (t) => { for (const [i, f] of [880, 1047, 784, 1175, 988].entries()) { tone(t + i * 0.08, 'triangle', f, f, 0.07, 0.2, 0.002); burst(t + i * 0.08, 'bandpass', f * 2, f * 2, 0.03, 0.3, 4, 0.002); } },
     ufo: (t) => { for (let i = 0; i < 6; i++) tone(t + i * 0.13, 'sine', i % 2 ? 620 : 980, i % 2 ? 980 : 620, 0.13, 0.15, 0.01); },
     // sleebellen: E E E, E E E (Jingle Bells, 1857), met een rinkel op elke tel
+    // een berg munten die rinkelt, en dan een klein fanfaartje
+    schat: (t) => { for (let i = 0; i < 12; i++) bel(t + i * 0.035, 1700 + (i * 379) % 1900, 0.08, 0.14); koper(t + 0.36, [523, 659, 784, 1047], 0.075, 0.2, 0.07); },
     rendier: (t) => { for (const i of [0, 1, 2, 4, 5, 6]) { const u = t + i * 0.13; tone(u, 'triangle', 1319, 1319, i % 4 === 2 ? 0.3 : 0.12, 0.2, 0.002); tone(u, 'sine', 2637, 2637, 0.1, 0.08, 0.002); burst(u, 'highpass', 7200, 7200, 0.05, 0.14, 1, 0.001); } },
   };
 }
