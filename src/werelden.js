@@ -10,6 +10,7 @@ import { SPEEL, WOLKEN } from './wereld-speel.js';
 import { STAD, MIJN, VIKING } from './wereld-stad.js';
 import { JUNGLE } from './wereld-dino.js';
 import { RUIMTE } from './wereld-ruimte.js';
+import { EIGEN } from './wereld-ronde1.js';
 
 
 // ---------- lucht ----------
@@ -89,4 +90,5 @@ export const WERELDEN = {
   },
 };
 // de wereld van een piste; een wereld met `per` ziet er op elke piste (basis) anders uit
-export const wereldVan = (mood, basis) => { const w = WERELDEN[mood]; return w ? (w.per ? w.per(basis) : w) : null; };
+// En een piste met eigen dingen (EIGEN, stap 8) legt die over de wereld van haar berg
+export const wereldVan = (mood, basis) => { const w = WERELDEN[mood]; if (!w) return null; const b = w.per ? w.per(basis) : w, e = EIGEN[basis]; return e ? { ...b, ...(typeof e === 'function' ? e(b) : e) } : b; };
