@@ -1,7 +1,8 @@
 // De eigen kick van elke wereld (22 dec, Andy: "Alles wat exciting is"): de regels, zonder Three.js (het beeld staat in stunts3d.js).
 //   Woestijn: duinsurfen (zone 'duin': duik met twee voeten en land op de helling die naar beneden loopt) en schijnbruggen over drijfzand.
 //   Kermis:   rails met wissels: leun naar het spoor dat je wil; op het andere spoor kan een karretje staan.
-const frac = (x) => x - Math.floor(x);
+//   Dinojungle: lianen over een kloof (laat los in de gouden ring), over de rug van een langnek, en stroomversnellingen in de rivier.
+const frac = (x) => x - Math.floor(x), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- schijnbruggen ----------
 // schijn: [[plek, lengte, welke is echt, [banen, zijwaarts]]]: drijfzand over de hele breedte, met een paar bruggen erover. Er is er maar één echt: die werpt een
@@ -66,3 +67,48 @@ export function hangBallonnen(W, G) {
 // ---------- wind (Reuzenschans) ----------
 // zijwind die van kant wisselt; voelbaar in de lucht. Geeft m/s zijwaarts.
 export const windOp = (t, s) => 5.5 * Math.sin(t * 0.75 + s * 0.004);
+
+// ---------- lianen (Dinojungle) ----------
+// rail: [plek, lengte, [], { soort: 'liaan', n, sl, goud }]. Van liaan naar liaan over een kloof. De baan ligt vast (slingeren, vliegen, slingeren, ...), dus niemand valt ertussen.
+// Jij kiest het moment waarop je loslaat: in de gouden ring op het hoogste punt = perfect, en elke perfecte zwaai maakt de volgende sneller. Tik links of rechts en je vliegt
+// naar de liaan aan die kant; eentje is telkens van goud. goud = op welke baan (0 links, 1 midden, 2 rechts) de gouden hangt, per zwaai. sl = de helling van de baan daar.
+export const LIAAN = { L: 22, half: 13, vlucht: 26, ring: 24.2, banen: [-4.2, 0, 4.2], v: 23, plus: 3 };
+export const LIAAN_LEN = (n) => n * 2 * LIAAN.half + (n - 1) * LIAAN.vlucht;
+const LD = Math.sqrt(LIAAN.L ** 2 - LIAAN.half ** 2), LK = LIAAN.half / LD;   // LD: hoe diep je hangt bij het vastgrijpen; LK: hoe steil je dan gaat
+export const LIAAN_TOP = LD + 1.3;   // zo hoog boven je slee zit de liaan vast aan de tak (op het moment dat je hem grijpt)
+export function liaanOp(q, s, o) {
+  const { L, half, vlucht } = LIAAN, U = 2 * half + vlucht, x0 = clamp(s - q.s0, 0, q.s1 - q.s0), i = Math.min(q.n - 1, Math.floor(x0 / U)), x = x0 - i * U;
+  o.d = 0; o.rol = 0; o.i = i; o.x = x; o.hang = x <= 2 * half;
+  if (o.hang) { const dx = x - half; o.y = LD - Math.sqrt(L * L - dx * dx); o.hoek = Math.asin(dx / L); }
+  else { const w = (x - 2 * half) / vlucht, w2 = w * w, w3 = w2 * w, m = LK * vlucht, p1 = -q.sl * U; o.y = (w3 - 2 * w2 + w) * m + (3 * w2 - 2 * w3) * p1 - (w3 - w2) * m; o.hoek = null; }
+  o.h = o.y + q.sl * x; return o;
+}
+const LA = {};
+export function liaanRit(r, inp, dt, q, T, adv) {
+  const B = LIAAN.banen, tik = !inp.auto && ((inp.l && !r.footL) || (inp.r && !r.footR)); r.footL = !!inp.l; r.footR = !!inp.r; r.braking = false; r.boosting = false; r.wob = 0; r.shove = 0; r.ice = 0; r.vd = 0; r.rol = 0;
+  if (!r.lia) { let k = 0; B.forEach((d, i) => { if (Math.abs(r.d - d) < Math.abs(r.d - B[k])) k = i; }); r.lia = { i: -1, van: k, naar: k, los: null, n: 0, d0: r.d }; r.boost = 0; r.air = false; r.zweef = false; r.trick = false; r.spin = 0; }
+  const l = r.lia, h0 = r.h; liaanOp(q, r.s, LA);
+  if (LA.i !== l.i) {   // een nieuwe liaan vast
+    l.i = LA.i; if (LA.i > 0) l.d0 = null; l.van = l.naar; l.los = null; l.wil = r.ai ? (Math.random() < 0.45 ? 2 : 1) : null; r.ev.push('liaan'); if (q.goud && q.goud[l.i] === l.van) { l.goud = true; r.v += 3; r.ev.push('goudliaan'); } else l.goud = false;
+  }
+  const naar = (k) => { l.naar = clamp(l.van + k, 0, 2); }, volg = q.goud ? q.goud[l.i + 1] : null, over = LIAAN.ring - LA.x;   // nog zoveel meter tot de ring
+  if (LA.hang && l.los == null && LA.x > LIAAN.half * 0.8) {
+    if (tik) { const k = Math.abs(over) / Math.max(8, r.v); l.los = k < 0.17 ? 2 : k < 0.36 ? 1 : 0; naar(inp.l && !inp.r ? -1 : inp.r && !inp.l ? 1 : 0); }
+    else if (inp.auto && over < 0.6) { l.los = r.ai ? l.wil : 2; if (volg != null) naar(Math.sign(volg - l.van)); }
+    if (l.los != null) { if (l.los === 2) { l.n++; r.v += 2.5; } r.ev.push('los' + l.los); }
+  }
+  const vb = LIAAN.v + LIAAN.plus * Math.min(3, l.n) + (l.goud ? 2 : 0) - (l.los === 0 ? 2 : 0), vT = Math.sqrt(Math.max(60, vb * vb + 24 * (2 - LA.y))) * Math.min(1.05, r.spdMul); r.v += clamp((vT - r.v) * 5, -34, 34) * dt; if (r.v > r.topV) r.topV = r.v;
+  adv(); liaanOp(q, r.s, LA); const w = LA.hang ? 0 : (LA.x - 2 * LIAAN.half) / LIAAN.vlucht, e = w * w * (3 - 2 * w), d1 = B[l.van] + (B[l.naar] - B[l.van]) * e, inl = l.i === 0 && LA.hang ? Math.min(1, LA.x / 7) : 1; r.d = inl < 1 ? l.d0 + (d1 - l.d0) * inl * inl * (3 - 2 * inl) : d1;
+  r.leun = (r.leun || 0) + clamp((LA.hang ? 0 : l.naar - l.van) - (r.leun || 0), -dt * 5, dt * 5); r.h = LA.h; r.vh = (r.h - h0) / dt;
+  if (r.s < q.s1) return false;
+  const top = l.n >= q.n; if (l.los == null && !r.ai) r.ev.push('los0'); r.vd = (l.naar - l.van) * 3.5; r.lia = null; r.rail = null; r.leun = 0; r.boost = 1; r.boostK = top ? 1.7 : 1.2; r.bk = 4; r.v = Math.max(r.v, 21) + (top ? 4 : 0); r.ev.push(top ? 'railtop' : 'railuit'); return true;
+}
+// hoe steil je de lucht in gaat na de laatste zwaai (m/s omhoog, in de wereld)
+export const liaanWeg = (r) => LK * Math.min(r.v, 17);
+
+// ---------- stroomversnelling (Piranharivier) ----------
+// stroom: [[van, tot, uitwijking, golflengte, zijwaarts, halve breedte]]: een snelle streep water die door de rivier slingert. Wie erin blijft, gaat sneller, en ze trekt je mee.
+export const STROOM_V = 26;
+export const stroomD = (z, s) => z.d + z.a * Math.sin((s - z.s0) / z.g * 6.2832);
+export function stroomOp(W, s, d) { for (const z of W.stroom || []) if (s > z.s0 && s < z.s1 && Math.abs(d - stroomD(z, s)) < z.hw) return z; return null; }
+export const stroomDuw = (z, s, v) => z.a * 6.2832 / z.g * Math.cos((s - z.s0) / z.g * 6.2832) * v;

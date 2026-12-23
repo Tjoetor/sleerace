@@ -4,7 +4,7 @@
 // en ze ligt op elk toestel op dezelfde plek. Wie ze vindt, onthoudt het spel (sleerace.geheim).
 const AANLOOP = 15;
 export function geheimeWeg(P, { pads, gaps, jumps, zones, vallen, chutes, caves, rails, dieren, dorp, lifts, airs, sA, sB, van, tot, hw }) {
-  const F = {}, vrij = (a, b, goot) => ![...gaps, ...zones.filter((z) => !['mais', 'lawine', 'torii', 'ijs'].includes(z.kind)), ...(goot ? [] : chutes), ...caves, ...rails, ...dorp, ...lifts, ...airs, { s0: sA - 110, s1: sB + 60 }].some((z) => z.s0 < b && z.s1 > a) && !jumps.some((j) => j.s > a - 10 && j.s < b);
+  let nat = false; const F = {}, vrij = (a, b, goot) => ![...gaps, ...zones.filter((z) => !['mais', 'lawine', 'torii', 'ijs'].includes(z.kind) && !(nat && z.kind === 'water')), ...(goot ? [] : chutes), ...caves, ...rails, ...dorp, ...lifts, ...airs, { s0: sA - 110, s1: sB + 60 }].some((z) => z.s0 < b && z.s1 > a) && !jumps.some((j) => j.s > a - 10 && j.s < b);
   let best = null, LANG = 128;
   const zoek = (s, d, straf, goot) => {
     const eind = s + AANLOOP + LANG; if (s < van || eind > tot || !vrij(s - 14, eind + 25, goot)) return;
@@ -20,6 +20,7 @@ export function geheimeWeg(P, { pads, gaps, jumps, zones, vallen, chutes, caves,
   // geen plek kort na een plaat: dan ergens anders, desnoods met een kortere rail of vanuit een kuip
   if (!best) for (let s = van; s < tot; s += 12) zoek(s, null, 20);
   if (!best) { LANG = 90; for (let s = van; s < tot; s += 12) zoek(s, null, 30, true); }
+  if (!best) { nat = true; for (let s = van; s < tot; s += 12) zoek(s, null, 40, true); }   // een rivier van begin tot eind (Piranharivier): dan staat hij in het water
   if (!best) return null;
   const { s, kant: k } = best; LANG = best.LANG; P.at(s, F); const B = hw(s) - 1.35;
   return { muur: { path: 0, s, d: k * B, r: 1.05, dier: { r: 1.05, l: 0.45, h: 2.3, raak: 'breek', gedrag: 'staat', soort: 'muur', i: 0, n: 1, s0: s, hw: B, geheim: true } },

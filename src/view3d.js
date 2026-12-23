@@ -13,6 +13,7 @@ import { buildProps } from './props.js';
 import { dierenBeeld } from './dieren3d.js';
 import { kicksBeeld } from './kicks3d.js';
 import { stuntsBeeld } from './stunts3d.js';
+import { kickBeeld } from './kick3d.js';
 import { baasBeeld } from './baas3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
@@ -102,7 +103,8 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   const SMP = [];
   // zee en lucht (stunts.js, vlotten): 1 = water, 2 = niets dan lucht. De piste zelf is daar weg: je rijdt over ijsschotsen, schepen of wolken (stunts3d.js)
-  const zeeAt = (pi, i) => { if (pi || !W.zeeen || !W.zeeen.length) return 0; const s = i * DS + 0.1; for (const z of W.zeeen) if (s >= z.s0 && s < z.s1) return z.soort === 'lucht' ? 2 : 1; return 0; };
+  const ZEENR = { zee: 1, lucht: 2, kloof: 3, dal: 4 };   // 3 = een kloof (Lianenbaan), 4 = een ondiep dal waar een langnek in staat (Langnekrug)
+  const zeeAt = (pi, i) => { if (pi || !W.zeeen || !W.zeeen.length) return 0; const s = i * DS + 0.1; for (const z of W.zeeen) if (s >= z.s0 && s < z.s1) return ZEENR[z.soort] || 1; return 0; }, DIEP = [0, 0, -30, -30, -13.5];   // DIEP: zo ver ligt het land onder de baan
   W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) if (!airAt(pi, i)) SMP.push({ pi, i, zee: zeeAt(pi, i), x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); });
   const CELL = 50, cells = new Map();
   const ckey = (cx, cz) => cx * 100003 + cz;
@@ -164,6 +166,7 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   // profiel naast de piste: wal met sneeuwrand, of afgrond
   function profile(e, edge, x, z, zee) {
+    if (zee > 2) return zee === 3 ? -30 * (1 - ss(30, 64, e)) + (vnoise(x / 6, z / 6) - 0.5) * 3.2 * ss(4, 14, e) : -13.5 * (1 - ss(34, 72, e)) + (vnoise(x / 7, z / 7) - 0.5) * 1.6;
     if (zee) return zee === 2 ? -46 * ss(0, 18, e) : -1.9 * ss(0, 4, e) + 5.6 * ss(26, 50, e) + (vnoise(x / 5, z / 5) - 0.5) * 1.6 * ss(24, 34, e);   // kust: het water loopt een eind naast de baan door
     if (edge) return -62 * ss(0, 26, e) - e * 0.25;
     if (BERG) return BERG.in(x, z) ? 0.9 * ss(0, 1.5, e) + 0.12 * Math.min(e, 12) + (vnoise(x / 3.1, z / 3.1) - 0.5) * 0.5 * ss(0.5, 3, e)   // binnen de lus: de berg zelf, een lage wal en dan iets hoger
@@ -185,11 +188,11 @@ export function* bouwView(canvas, W, bezig = {}) {
         const d = dx * q.c + dz * q.s, al = dx * q.s - dz * q.c;
         const e = d > q.wr ? d - q.wr : d < q.wl ? q.wl - d : 0;
         const edge = d > q.wr ? q.eR : d < q.wl ? q.eL : 0;
-        const local = q.y - q.sl * clamp(al, -30, 30) + (e > 0 ? profile(e, edge, x, z, q.zee) : q.zee === 2 ? -30 : 0);
+        const local = q.y - q.sl * clamp(al, -30, 30) + (e > 0 ? profile(e, edge, x, z, q.zee) : DIEP[q.zee]);
         const w6 = d2 + 6, w = 1 / (w6 * w6 * w6);
         sw += w; sh += w * local; if (edge) cl += w; if (q.zee) sz += w;
         const eo = Math.hypot(e, Math.max(0, Math.abs(al) - DS)); if (eo < emin) emin = eo;
-        if (eo < 13) low = Math.min(low, q.y - q.sl * clamp(al, -30, 30) - (q.zee === 2 ? 40 : 0));
+        if (eo < 13) low = Math.min(low, q.y - q.sl * clamp(al, -30, 30) - (q.zee === 2 ? 40 : -DIEP[q.zee]));
       }
     }
     if (!sw) { out.h = out.low = m; out.e = 999; out.cliff = out.zee = 0; return out; }
@@ -1189,9 +1192,9 @@ export function* bouwView(canvas, W, bezig = {}) {
     };
     return new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xe8e4ff });
   })() : null;
-  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
+  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
-  for (const q of (W.rails || []).filter((z) => z.soort !== 'rad')) {   // een reuzenrad heeft geen rail (stunts3d.js)
+  for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan')) {   // een reuzenrad heeft geen rail (stunts3d.js)
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
     for (let s = q.s0; s <= q.s1 + 0.01; s += 1.5) {
       railAt(q, s, A); P.at(s, F); const c = Math.cos(F.th), sn = Math.sin(F.th), x = F.x + c * A.d, z = F.z + sn * A.d, y0 = F.y + bankY(F, A.d), y = y0 + A.h, hoek = A.rol * Math.PI * 2, cr = Math.cos(hoek) * 0.34, sr = Math.sin(hoek) * 0.34;
@@ -2530,7 +2533,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   function render(R, dt, stil) {
     { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken
-    props.update(R, dt); if (toverTik) toverTik(R.t || 0); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt);
+    props.update(R, dt); if (toverTik) toverTik(R.t || 0); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt);
     if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');

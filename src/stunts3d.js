@@ -4,17 +4,11 @@ import { BRUG, KAR, karOp, windOp, opStuk } from './stunts.js';
 import { railAt } from './track.js';
 import { RAD } from './bouwstenen.js';
 import { modellen } from './dieren3d.js';
+import { baanhulp } from './baanhulp.js';
 
 export function stuntsBeeld({ THREE, W, scene, F, bankY }) {
   const tikken = [], M4 = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), NUL = new THREE.Matrix4().makeScale(0, 0, 0), P = W.main;
-  const zet = (s, d, h = 0) => { P.at(s, F); return P3.set(F.x + Math.cos(F.th) * d, F.y + bankY(F, d) + h, F.z + Math.sin(F.th) * d); };
-  // een lint over de baan van s0 tot s1, tussen d0(F) en d1(F)
-  const lint = (s0, s1, d0, d1, h, mat, { stap = 2, uvS = 8, NW = 6 } = {}) => {
-    const pos = [], uv = [], idx = [], n = Math.max(2, Math.ceil((s1 - s0) / stap)); for (let i = 0; i <= n; i++) { const s = s0 + (s1 - s0) * i / n; P.at(s, F); const a = d0(F), b = d1(F); for (let k = 0; k <= NW; k++) { const d = a + (b - a) * k / NW; pos.push(F.x + Math.cos(F.th) * d, F.y + bankY(F, d) + h, F.z + Math.sin(F.th) * d); uv.push(d / uvS, s / uvS); } }
-    for (let i = 0; i < n; i++) for (let k = 0; k < NW; k++) { const a = i * (NW + 1) + k, c = a + NW + 1; idx.push(a, a + 1, c, c, a + 1, c + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); scene.add(m); return m;
-  };
-  const inst = (geo, mat, n, schaduw = true) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = schaduw; m.receiveShadow = true; scene.add(m); return m; };
+  const { zet, lint, inst } = baanhulp({ THREE, W, scene, F, bankY, P3 });
 
   // ---------- bruggen over drijfzand ----------
   if (W.schijn && W.schijn.length) {

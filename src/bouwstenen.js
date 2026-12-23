@@ -2,6 +2,7 @@
 // Let op bij een nieuwe piste: nooit meer dan ±70° opzij, bij de splitsing weer rond 0° (turn: 'recht' rekent dat zelf uit), lussen ver genoeg uit elkaar,
 // en nergens langer dan een seconde of vijf niets. Nakijken: node test/baan.mjs <piste>.
 import { t } from './i18n.js';
+import { LIAAN_LEN } from './stunts.js';
 
 // ---------------------------------------------------------------------------
 // Bouwstenen van de achtbaan (22 dec, Andy: "De Blauwe Boostbaan is sterk", "Doe alle pistes"). Elke piste houdt haar eigen karakter, maar krijgt grote vallen,
@@ -88,3 +89,19 @@ export const spring = (vel, ds, tekst, x = {}) => ds.flatMap(([d, w = 2.1], i) =
   { len: 40, c: 'red', slope: 0.06, pads: [[28, d, w, 'veer', vel]], ...(i ? {} : { warn: [[2, d > 0 ? -3 : 3, tekst]] }), ...x },
   ...(i < ds.length - 1 ? [{ len: 84, c: 'red', slope: 0.45, ...x }] : []),
 ]);
+// ---------- Dinojungle (23 dec) ----------
+// lianen over een kloof: n keer slingeren, telkens loslaten in de gouden ring. goud = op welke baan (0 links, 1 midden, 2 rechts) de gouden liaan hangt, per zwaai. Na de laatste vlieg je op je eigen vaart de kloof uit.
+export const lianen = (n, goud, tekst, x = {}, na = {}) => [
+  { len: 36, c: 'red', slope: 0.14, warn: [[2, 0, tekst]] },
+  { len: Math.ceil(LIAAN_LEN(n) / 2) * 2 + 16, c: 'red', slope: 0.2, hw: 8, vlot: [], zee: 'kloof', rail: [2, LIAAN_LEN(n), [[0, 0, 0], [0, 0, 0]], { soort: 'liaan', n, sl: 0.2, goud }], ...x },
+  { len: 100, c: 'red', slope: 0.6, hw: 8, ...na },
+];
+// over een langnek: de staart op, over de rug, de nek op, en van zijn kop springen
+export const langnek = (tekst, x = {}, na = {}) => [
+  { len: 30, c: 'red', slope: 0.2, hw: 6, warn: [[2, 0, tekst]] },
+  { len: 40, c: 'red', slope: 0.36, hw: 3.4, bridge: true, vlot: [], zee: 'dal', rug: 'staart', pads: [[24, 0, 2]], ...x },
+  { len: 44, c: 'red', slope: 0.1, hw: 4.2, bridge: true, vlot: [], zee: 'dal', rug: 'lijf', items: [20], ...x },
+  { len: 40, c: 'red', slope: -0.1, hw: 3.2, bridge: true, vlot: [], zee: 'dal', rug: 'nek', pads: [[8, 0, 2], [26, 0, 2]], ...x },
+  { len: 26, c: 'red', slope: 0, hw: 3.4, jump: 20, big: true, bridge: true, vlot: [], zee: 'dal', rug: 'kop', ...x },
+  val(110, 1.0, na),
+];
