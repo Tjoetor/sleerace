@@ -25,6 +25,9 @@ import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
 import { thema, set as spulSet, vlokVan } from './spullen.js';
 import { VLOKKEN, vlokVorm } from './vlokken.js';
+import { trucKlok, botTruc } from './trucs.js';
+import { trucBeeld } from './truc3d.js';
+import { spoorBeeld } from './spoor3d.js';
 import { spullen3d, blokGrond, blokTeken, blokGloed } from './spullen3d.js';
 import { goudLicht, goudBoom, goudVer, muntBeeld, PAAL, POORT } from './goud3d.js';
 import { expBeeld, dingBeeld } from './exp3d.js';
@@ -1709,6 +1712,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const expV = W.exp ? expBeeld({ THREE, W, scene, F, bankY, RS, glow: (...a) => glow(...a) }) : null;   // een rit van een expeditie (exp3d.js)
   const grijpV = W.laatst ? grijperBeeld({ THREE, W, scene, F, bankY, riders, glow: (...a) => glow(...a), burst: (...a) => burst(...a), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // Laatste Slee (grijper3d.js)
   const bfx = maakBoostFx(THREE, scene, camera, SPUL && !W.goud ? [LOS[0], LOS[0].clone().lerp(new THREE.Color(0xffffff), 0.3)] : undefined), glow = bfx.korrel, fxTick = bfx.tick;   // boosts, voetslip en vonken (22 dec)
+  const TB = trucBeeld(THREE), spoorV = spoorBeeld({ THREE, scene, camera });   // tricks in de lucht en vormpjes achter je slee (kristal.js)
   function addRider(r) {
     const lookObj = r.look && !Array.isArray(r.look) ? r.look : null, look = lookObj ? [0xd8322a, 0xffc928] : r.look || [0xd8322a, 0xffc928];
     const o = { root: new THREE.Group(), sled: new THREE.Group(), fig: new THREE.Group(), look, lookObj, isPlayer: !!r.isPlayer, tint: !(look[0] === 0xd8322a && look[1] === 0xffc928), yaw: 0, lean: 0, pose: null, poseNow: '', ropes: null, tag: null, tagName: '', gear: r.gear ? cleanGear(r.gear) : null, gearMeshes: null, sledBase: null };
@@ -1956,13 +1960,18 @@ export function* bouwView(canvas, W, bezig = {}) {
       o.tag.visible = true; o.tag.position.set(x, yb + r.h + 3.3 + k2 * 0.35, z); o.tag.scale.set(4 * k2, 1 * k2, 1);
     }
     o.root.rotation.order = 'YXZ';
-    const sp = r.air && r.spin ? (W.free ? r.spin : r.spin * r.spin * (3 - 2 * r.spin)) : 0;   // trick: één volle draai in de lucht (free ride: zoveel draaien als je duim vasthoudt, al in toeren)
+    const sp = W.free && r.air && r.spin ? r.spin : 0;   // free ride: zoveel draaien als je duim vasthoudt, al in toeren
+    // trick op een piste (trucs.js): de sim zegt dat er een loopt, het beeld speelt de trick die deze speler koos. Computersleeën doen er op een grote sprong soms ook een.
+    const zw = T.grav * (W.grav || 1) * (r.zweef ? T.veerGrav : 1); if (!r.air) o.botT = ''; else if (r.ai && !o.wasAir && !W.free) o.botT = botTruc(r, zw);
+    const tr = !W.free && !o.baas && trucKlok(o, r, dt, zw, r.air && (r.spin > 0 || !!o.botT), o.botT || r.truc);
+    if (tr) TB.vul(o.tid, o.tu); else if (o.trWas) TB.recht(o); o.trWas = tr;
     const grab = W.free && r.air && (r.grab || (r.remote && r.footL && r.footR));   // free ride: twee duimen = grab, de neus van de slee omhoog
     o.grabK = (o.grabK || 0) + ((grab ? 1 : 0) - (o.grabK || 0)) * Math.min(1, dt * 14);
     o.root.rotation.y = -F.th - o.yaw + sp * Math.PI * 2;
     o.root.rotation.x = r.kanon && r.wvy != null ? clamp(Math.atan2(r.wvy, Math.max(4, r.v)), -0.8, 1.1) * 0.75 : -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0) + o.grabK * 0.45 + o.lia;   // kanon: de slee volgt de boog (neus omhoog, dan omlaag), niet de klim eronder
     const pg = W.pipes && r.path === 0 && !r.air ? (pipeH(W, r.s, r.d + 0.3) - pipeH(W, r.s, r.d - 0.3)) / 0.6 : 0;   // halfpipe: op de wand ligt de slee schuin
     o.root.rotation.z = (r.rol || 0) * Math.PI * 2 + o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0) + Math.atan(pg) - o.liaZ;
+    if (tr) TB.root(o);
     const gr = r.mode === 'greep'; o.gu = gr ? (o.gu || 0) + dt : 0;
     if (gr) {   // Laatste Slee: hij slingert onder de grijper (grijper3d.js), en wie erin hangt, spartelt
       const u = o.gu, zw = Math.sin(u * 2.7) * (0.13 + 0.42 * Math.exp(-u * 0.7)), kn = 0.1 + Math.sin(u * 2.1) * 0.34 * Math.exp(-u * 0.5); o.root.rotation.z = zw; o.root.rotation.x = kn; o.root.rotation.y = -F.th + (r === pbMe ? 0 : Math.max(0, u - 0.8) * 1.3);
@@ -1977,6 +1986,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     bfx.slee(o, r, F, x, y + r.h, z, dt, near);
     // Gouden spoor (17 dec): wie alle free ride-doelen ooit haalde, laat twee lijntjes van gouden glinsters achter in het spoor van zijn glijders.
     // Dezelfde deeltjes als de boost (al klaargezet door warm()): er komt geen nieuwe shader bij.
+    if (r.spoorVorm && near && r.mode === 'race' && r.v > 5) spoorV.slee(o, r.spoorVorm, x, yb + r.h, z, cx, sx, sx, -cx, r.v, r.air && r.wvy != null ? r.wvy : -F.sl * r.v, dt);   // hartjes, badeendjes, planeten (spoor3d.js)
     if (r.goudSpoor && near && r.mode === 'race' && !r.air && r.v > 4) {
       // Je ziet alleen de vijf meter tussen de slee en de camera: daar ligt om de 30 cm een gouden stip in elk glijderspoor (±40 deeltjes, hoe snel je ook gaat).
       const bx = sx, bz = -cx, ry = yb + r.h + 0.1, life = clamp(6 / r.v, 0.2, 0.6);
@@ -2001,8 +2011,9 @@ export function* bouwView(canvas, W, bezig = {}) {
         want = !o.pose.X ? 'S' : fall || u < 0.5 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : u < 0.84 ? LIEPOSE[Math.floor(r.crashT / 0.19) % 4] : 'S';
       }
       if (gr) { const u = o.gu; want = !o.pose.X ? 'S' : r === pbMe && u > 2.6 ? (o.pose.H ? 'H' : 'S') : CRASH[Math.floor(u / (u < 1.6 ? 0.12 : 0.22)) % 4]; }
+      if (tr && o.pose[TB.T.pose]) want = TB.T.pose;
       if (want !== o.poseNow) { for (const key in o.pose) o.pose[key].visible = key === want; o.poseNow = want; }
-      for (const m of o.ropes) m.visible = r.mode !== 'crash' && !o.geenTouw && want !== 'H';
+      for (const m of o.ropes) m.visible = r.mode !== 'crash' && !o.geenTouw && want !== 'H' && !(tr && TB.T.pose);
     }
     // sneeuw: brokjes en poeder waar een voet sleept (meer bij remmen en powerslide), een pluim achter een snelle slee,
     // een wolk bij de landing en een grote bij een crash
@@ -2113,6 +2124,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       f.position.set(o.ragP.x * (1 - e), lerp(o.ragP.y, 0.06, e) + 4 * 0.3 * q * (1 - q), o.ragP.z * (1 - e)); f.rotation.set(-0.5 * (1 - e), 0, 0); o.sled.rotation.y = 0;
     } else {
       f.position.set(0, 0.06, 0); f.rotation.set(r.braking ? 0.09 : 0, 0, 0); o.sled.rotation.y = 0;
+      if (tr) TB.delen(o);
     }
     const pbc = pbStep(r, o, dt, near, pbMe);   // de pistebeheerder na een val: neemt de slee over zolang hij hem naar boven trekt
     o.root.visible = o.baas || !(r.inv > 0 && !(r.star > 0) && !(r.vuur > 0) && !meerollen(r, W) && Math.floor(r.inv * 12) % 2 === 0);   // knipperen na een crash, niet met een ster
@@ -2709,7 +2721,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     }
     for (const q of smokeSpots) { const dx = q[0] - camera.position.x, dz = q[2] - camera.position.z; if (dx * dx + dz * dz < 520 * 520 && Math.random() < dt * 7) spray(q[0] + rnd(0.3), q[1], q[2] + rnd(0.3), 0.9 + rnd(0.3), 1.6 + Math.random() * 0.8, 0.3 + rnd(0.3), 1, 2.6); }   // rook uit de schoorsteen van een chalet
     pMesh.visible = live > 0;
-    fxTick(dt);
+    fxTick(dt); spoorV.tik(dt);
     if (live) for (const k of ['aPos', 'aSize', 'aAlpha', 'aKind']) pGeo.attributes[k].needsUpdate = true;
     // sfeer: wind, glinsterende lucht en zonneglans bijwerken
     windDist += windV * dt; wind.visible = windK > 0.02 && caveK < 0.5;
@@ -2740,5 +2752,5 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   af();
   if (W.poort) knipBaan({ scene, W, blijf: GL.blijf }); if (W.goud) goudVer({ THREE, scene });   // nevels, planeten en het land in de verte kleuren mee
-  return { weg, baas: baasV, exp: expV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, figuur, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { weg, spoorVorm: (v) => { spoorV.maak(v); }, spoorN: spoorV.aantal, baas: baasV, exp: expV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, figuur, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
 }
