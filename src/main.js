@@ -299,7 +299,7 @@ function maakSpel() {
   RUSTIG = !W.arena && !W.free; stage.classList.toggle('rustig', RUSTIG); stage.classList.toggle('vrijP', VRIJP);
   if (RUSTIG) hud.banner = (txt, secs, cls, sub) => (GROOT.has(txt) || (W.jager && JAGERS[W.jager].some((x) => t(x) === txt)) || cls === 'count' || state === 'end' ? groot(txt, secs, cls, sub) : hud.klein(txt, secs, cls));
   hud.op = (wat) => {   // je plaats en de laatste meters: ook te horen (en te voelen waar het toestel kan trillen)
-    if (auto && !autoZelf || W.baas && wat !== 'eind' && wat !== 'tik') return; snd.ev(wat);
+    if (auto && !autoZelf || W.baas && wat !== 'eind' && wat !== 'tik' || W.laatst && (wat === 'eind' || wat === 'tik')) return; snd.ev(wat);
     if (wat === 'kop') { groot(t('EERSTE!'), 1, 'go'); hap.ask('goed'); } else if (wat === 'eind') groot(t('LAATSTE STUK!'), 1, 'go');
   };
   hud.feest.name = (r) => (ONLINE ? uitName(r) : racerName(r.id));

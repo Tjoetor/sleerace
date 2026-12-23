@@ -23,7 +23,7 @@ export function createLaatstHud($) {
       }
       const laatste = nog[n - 1], x = laatste && chip.get(laatste.id); if (x && laatste !== wie) { wie = laatste; klauw.style.left = x.style.left; } else if (x && klauw.style.left !== x.style.left) klauw.style.left = x.style.left;
       klauw.classList.toggle('hide', L.klaar || !x); const over = Math.max(0, L.over), txt = String(Math.max(1, Math.ceil(over))); if (txt !== tel) { tel = txt; cijfer.textContent = txt; }
-      const heet = !start && over < LAATST.WENK; uit(klauw, 'heet', heet ? '1' : ''); klauw.style.transform = `translate(-50%, ${(-2.1 * Math.min(1, over / LAATST.ELKE)).toFixed(2)}em)`;
+      const heet = !start && over < LAATST.WENK; uit(klauw, 'heet', heet ? '1' : ''); klauw.style.transform = `translate(-50%, ${(-1.3 * Math.min(1, over / LAATST.ELKE)).toFixed(2)}em)`;
       // de rand: rood en kloppend zolang jij de laatste bent
       const doel = speelt && !L.klaar && !pl.weg && L.wie === pl && heet ? 0.55 + 0.45 * Math.abs(Math.sin(over * Math.PI * (over < 1.5 ? 3 : 2))) : 0; eng += (doel - eng) * 0.35; if (eng < 0.01) eng = 0; const o = eng.toFixed(2); if (rand.style.opacity !== o) rand.style.opacity = o;
       uit($('koers'), 'laatst', doel ? '1' : '');
