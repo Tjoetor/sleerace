@@ -45,5 +45,9 @@ export const RUST = {
   kop: tt('JE VERDIENDE', 'YOU EARNED'),
   muntUitleg: `<small>${tt('munten: koop sleeën en onderdelen in Mijn sleeër', 'coins: buy sleds and parts in My rider')}</small>`,
   radUitleg: `<small>${tt('Het rad van vandaag staat klaar', 'Today’s wheel is ready')}</small>`,
+  uitdagingen: tt('UITDAGINGEN', 'CHALLENGES'), aanZet: tt('JIJ AAN ZET', 'YOUR TURN'), stuurTerug: tt('STUUR JE TIJD TERUG', 'SEND YOUR TIME BACK'), wachten: tt('WACHTEN', 'WAITING'),
+  teKloppen: tt('te kloppen', 'to beat'), jijWon: tt('jij won met', 'you won with'), jouwTijd: tt('jouw tijd', 'your time'), nogNiemand: tt('Nog niemand', 'Nobody yet'),
+  nAanZet: (n) => tt(n + ' aan zet', n + ' your turn'), alle: (n) => tt('ALLE ' + n + ' ›', 'ALL ' + n + ' ›'),
+  nietsAanZet: tt('Je bent nergens aan zet. Daag iemand uit!', 'It is not your turn anywhere. Challenge someone!'), niemandWacht: tt('Niemand wacht op jou.', 'Nobody is waiting on you.'),
   dagUitleg: `<small>${tt('Opdracht van vandaag klaar. Je beloning wacht bij Vandaag.', 'Today’s quest done. Your reward waits under Today.')}</small>`,
 };

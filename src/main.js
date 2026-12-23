@@ -209,18 +209,37 @@ async function duelShare(b, p, k, terug) {
   catch (x) { if (x && x.name === 'NotAllowedError') zeg(t('TIK OM TE DELEN'), 0); else { b.disabled = false; terug(); } }   // iPhone: duurde het maken van de link te lang, dan mag delen pas na een nieuwe tik (de link staat dan klaar)
 }
 // ---- SAMEN: om de beurt (iemand uitdagen) of tegelijk (een kamer), met de lopende uitdagingen erboven (22 dec, Andy)
-const duelKaart = (d) => { const b = DU.beurt(d), wie = esc(d.tegen.toUpperCase());
-  return `<div class="du ${b}" data-k="${esc(d.k)}" style="--f:url(${ASSETS}start/${beeldVan(d.p).p}-k.webp)"><span class="duN">${TRACKS[d.p].name}</span><button class="duX" aria-label="${t('Weghalen')}">${ICO.weg}</button>
-    <div class="duV">${vsStand(d.mijnT, d.hunT, d.tegen)}</div>${b === 'wacht' ? `<span class="duW">${d.tegen ? t('{0} IS AAN ZET', wie) : t('WACHT OP ANTWOORD')}</span><button class="duG deel" aria-label="${t('DEEL LINK')}">${ICO.deel}</button>` : `<button class="duG">${b === 'race' ? t('RACE') : ICO.deel + t('STUUR')}</button>`}</div>`; };
+// 23 dec (Andy: "Waar je de tijd van vrienden probeert te verbeteren: dat moet apart gezet worden. Als dat er 20 zijn..."): elke uitdaging is één korte rij
+// met de naam, de piste, de tijd die telt en één knop. SAMEN toont de eerste drie (wie aan zet is eerst), ALLE opent de volledige lijst met twee tabs.
+const DRKL = ['#e5352b', '#2f7de1', '#1b8a44', '#d4561a', '#7a4fd6'], drKl = (s) => DRKL[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % DRKL.length];
+const duelKaart = (d) => { const b = DU.beurt(d), tijd = b === 'race' ? d.hunT : d.mijnT, wie = d.tegen ? esc(d.tegen) : RUST.nogNiemand;
+  const st = b === 'race' ? `<i class="aan">${RUST.aanZet}</i>` : b === 'stuur' ? `<i class="aan">${RUST.stuurTerug}</i>` : `<i>${d.tegen ? t('{0} IS AAN ZET', esc(d.tegen.toUpperCase())) : t('WACHT OP ANTWOORD')}</i>`;
+  return `<div class="du dr ${b}" data-k="${esc(d.k)}"><span class="drB" style="background-image:url(${ASSETS}start/${beeldVan(d.p).p}-k.webp)"><u style="background:${drKl(d.tegen || '?')}">${esc((d.tegen || '?').slice(0, 1).toUpperCase())}</u></span>
+    <span class="drT"><b>${wie} <small>· ${TRACKS[d.p].name}</small></b><span>${b === 'race' ? RUST.teKloppen : b === 'stuur' ? RUST.jijWon : RUST.jouwTijd} <em>${tijd ? fmtTime(tijd) : '–'}</em></span>${st}</span>
+    ${b === 'race' ? `<button class="duG">${t('RACE')}</button>` : `<button class="duG deel" aria-label="${t('DEEL LINK')}">${ICO.deel}</button>`}<button class="duX" aria-label="${t('Weghalen')}">${ICO.weg}</button></div>`; };
+const duelLijst = () => DU.alle().filter((d) => TRACKS[d.p]).sort((x, y) => (DU.beurt(x) === 'wacht') - (DU.beurt(y) === 'wacht') || (y.at || 0) - (x.at || 0));
+let duTab = 'aan';
 function duelsUi() {   // de lijst, en het getal op de knop SAMEN
   const n = DU.aanZet() + (samen ? samen.aantal() : 0), b = document.querySelector('#mModi [data-m=samen]'); if (b) { let e = b.querySelector('em'); if (!e) { e = document.createElement('em'); b.append(e); } e.textContent = n || ''; }
-  $('shDuels').innerHTML = DU.alle().filter((d) => TRACKS[d.p]).sort((x, y) => (DU.beurt(x) === 'wacht') - (DU.beurt(y) === 'wacht')).map(duelKaart).join('');
+  const l = duelLijst(), aan = DU.aanZet();
+  $('shDuels').innerHTML = l.length ? `<div class="drKop"><b>${RUST.uitdagingen}</b>${aan ? `<em>${RUST.nAanZet(aan)}</em>` : ''}${l.length > 3 ? `<button class="drAl">${RUST.alle(l.length)}</button>` : ''}</div>` + l.slice(0, 3).map(duelKaart).join('') : '';
+  if (!$('duPop').classList.contains('hide')) duelPop();
 }
-$('shLijst').addEventListener('click', (ev) => {
+function duelPop(tab = duTab) {   // alle uitdagingen: JIJ AAN ZET of WACHTEN, de lijst scrollt
+  duTab = tab; const l = duelLijst(), aan = l.filter((d) => DU.beurt(d) !== 'wacht'), wacht = l.filter((d) => DU.beurt(d) === 'wacht'), nu = tab === 'aan' ? aan : wacht;
+  $('duPop').classList.remove('hide'); $('duKop').textContent = RUST.uitdagingen;
+  for (const b of document.querySelectorAll('#duPop .tabs button')) { b.classList.toggle('on', b.dataset.t === tab); b.textContent = (b.dataset.t === 'aan' ? RUST.aanZet : RUST.wachten) + ' · ' + (b.dataset.t === 'aan' ? aan : wacht).length; }
+  $('duLijst').innerHTML = nu.map(duelKaart).join('') || `<p class="leeg">${tab === 'aan' ? RUST.nietsAanZet : RUST.niemandWacht}</p>`;
+}
+function duelKlik(ev) {
+  if (ev.target.closest('.drAl')) { duelPop(DU.aanZet() ? 'aan' : 'wacht'); return; }
   const c = ev.target.closest('.du'), b = ev.target.closest('button'), d = c && DU.zoek(c.dataset.k); if (!d || !b) return;
   if (b.classList.contains('duX')) { if (c.classList.contains('zeker')) { DU.weg(d.k); duelsUi(); } else { c.classList.add('zeker'); setTimeout(() => c.classList.remove('zeker'), 2500); } return; }   // tweede tik haalt weg
-  if (DU.beurt(d) === 'race' || (d.hunId && !bewaard(d.p))) duelOpen(d.hunId, true); else duelShare(b, d.p, d.tegen ? d.k : '', duelsUi);
-});
+  if (DU.beurt(d) === 'race' || (d.hunId && !bewaard(d.p))) { $('duPop').classList.add('hide'); duelOpen(d.hunId, true); } else duelShare(b, d.p, d.tegen ? d.k : '', duelsUi);
+}
+$('shLijst').addEventListener('click', duelKlik); $('duLijst').addEventListener('click', duelKlik);
+$('duOk').addEventListener('click', () => $('duPop').classList.add('hide'));
+document.querySelector('#duPop .tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-t]'); if (b) duelPop(b.dataset.t); });
 // iemand uitdagen: kies een van je eigen tijden, of rij eerst een andere piste
 function daagPop() {
   const l = RACE_IDS.map((p) => [p, bewaard(p)]).filter((x) => x[1]); $('daagPop').classList.remove('hide');
