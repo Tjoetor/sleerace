@@ -1,24 +1,22 @@
-// Het scherm VANDAAG (22 dec): de piste van de dag en je drie opdrachten. De regels staan in dag.js, hier enkel het beeld. (Het rad heeft zijn eigen scherm: rad.js.)
+// Het scherm VANDAAG (22 dec): de piste van de dag en je drie dagopdrachten. De regels staan in dag.js, hier enkel het beeld. (Het rad heeft zijn eigen scherm: rad.js.)
+// Een opdracht betaalt zichzelf uit aan de finish (main.js): hier zie je wat er nog te doen is en wat het opbrengt.
 import { t } from './i18n.js';
 import * as D from './dag.js';
 const VINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-// h: { $, snd, hap, munt (svg), dag() -> { id, naam, regel, zin, beeld, tijd }, start(id), daag(id, knop), rank(id), verdien(n), feest(n), meld(tekst), terug() }
+// h: { $, munt (svg), dag() -> { id, naam, regel, zin, beeld, tijd }, start(id), daag(id, knop), rank(id), terug() }
 export function createVandaag(h) {
   const { $ } = h, pop = $('dagPop');
   function teken() {
     const d = h.dag(); $('dagKaart').style.setProperty('--f', `url(${d.beeld})`); $('dagKaart').classList.toggle('sp', !!d.spiegel);
     $('dagNaam').textContent = d.naam; $('dagRegel').textContent = d.regel; $('dagZin').textContent = d.zin; $('dagTijd').textContent = d.tijd || '';
-    $('opdrLijst').innerHTML = D.opdrachten().map((q, k) => {
+    const l = D.opdrachten(), alle = l.length === 3 && l.every(D.opdrKlaar);
+    $('opdrLijst').innerHTML = l.map((q) => {
       const doel = D.opdrDoel(q), ok = D.opdrKlaar(q);
-      return `<div class="op${ok ? ' ok' : ''}${q.op ? ' weg' : ''}"><div class="opT"><b>${D.opdrTekst(q)}</b><i style="--v:${Math.round(q.n / doel * 100)}%"></i></div>${q.op ? `<span class="opV">${VINK}</span>` : ok ? `<button data-op="${k}">${h.munt}${D.opdrPunten(q)}</button>` : `<span class="opN">${doel > 1 ? q.n + '/' + doel : h.munt + D.opdrPunten(q)}</span>`}</div>`;
-    }).join('');
+      return `<div class="op${ok ? ' ok weg' : ''}"><div class="opT"><b>${D.opdrTekst(q)}</b><i style="--v:${Math.round(q.n / doel * 100)}%"></i></div>${ok ? `<span class="opV">${VINK}</span>` : `<span class="opN">${doel > 1 ? `<small>${q.n}/${doel}</small>` : ''}${h.munt}${D.opdrPunten(q)}</span>`}</div>`;
+    }).join('') + (l.length === 3 ? `<div class="op kist${alle ? ' ok weg' : ''}"><div class="opT"><b>${t('Alle drie klaar')}</b></div>${alle ? `<span class="opV">${VINK}</span>` : `<span class="opN">${h.munt}${D.KIST}</span>`}</div>` : '');
   }
-  $('opdrLijst').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-op]'); if (!b) return; const r = D.opdrHaal(+b.dataset.op); if (!r) return;
-    h.verdien(r.punten + r.kist); h.snd.ev(r.kist ? 'radjackpot' : 'radmunten'); h.hap.ask('goed'); h.feest(r.kist ? 90 : 30); if (r.kist) h.meld(t('Alle drie klaar! +{0}', r.kist)); teken(); h.terug();
-  });
   $('dagStart').addEventListener('click', () => { pop.classList.add('hide'); h.start(h.dag().id); });
   $('dagDaag').addEventListener('click', () => h.daag(h.dag().id, $('dagDaag'))); $('dagRank').addEventListener('click', () => h.rank(h.dag().id));
   $('dagOk').addEventListener('click', () => { pop.classList.add('hide'); h.terug(); });
-  return { open() { teken(); pop.classList.remove('hide'); }, teken, tel: () => D.teHalen() };
+  return { open() { teken(); pop.classList.remove('hide'); }, teken };
 }

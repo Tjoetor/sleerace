@@ -1,12 +1,13 @@
 // De dagelijkse laag (22 dec, Andy: "een opbouwende game vol kicks die een user elke dag laat terugkomen", "dagelijks rad, side quests"):
 //   het rad         Andy: "elke dag een wheel. Vergeet je een dag, terug naar af. Zelfde als Candy Crush en Two Dots."
-//   drie opdrachten blijven staan tot ze klaar zijn; een nieuwe komt de volgende dag; alle drie opgehaald = een kist munten
+//   drie opdrachten blijven staan tot ze klaar zijn; een nieuwe komt de volgende dag; alle drie klaar = een kist munten. Je krijgt de munten meteen aan de finish (23 dec,
+//                   Andy: "wat is een quest?"): op het eindscherm staat welke opdracht klaar is en wat je ervoor kreeg. Er is niets meer op te halen.
 //   (de piste van de dag staat in virtueel.js, het beeld van het rad in rad.js en rad3d.js)
 // Elk onderdeel heeft zijn eigen schakelaar.
 import { t } from './i18n.js';
 import { dagVan, dagNr } from './virtueel.js';
-import { BERGEN, isOpen, baasOpen } from './beker.js';
-import { totalStars } from './doelen.js';
+import { BERGEN, PISTES, bergOpen, baasOpen, pisteOpen } from './beker.js';
+import { GOALS, klusTekst } from './doelen.js';
 export const AAN = { rad: true, dagpiste: true, opdrachten: true, stickers: true, kaart: true };
 
 const lees = (k, leeg) => { try { const o = JSON.parse(localStorage.getItem(k)); return o && typeof o === 'object' ? o : leeg; } catch (e) { return leeg; } };
@@ -93,7 +94,9 @@ export const POOL = [
   ['baas', 'Versla een baas', 1, 90, null, (c) => (c.baas && c.place === 1 ? 1 : 0)],
   ['daag', 'Daag een vriend uit', 1, 120, ['daag']],
   ['duel', 'Rij tegen de rit van een vriend', 1, 120, null, (c) => (c.duel ? 1 : 0)],
+  ['doel', '{2} op {1}', 1, 70, ['doel']],   // iets wat je alleen op die ene piste kan (doelen.js, createKlus)
 ];
+export const NAMEN = { piste: (id) => id };   // main.js vult dit in: dit bestand kent de namen van de pistes niet
 const VRIEND = ['daag', 'duel'], P = (id) => POOL.find((p) => p[0] === id);
 const los = () => { const o = lees(OPDR, {}); return { q: Array.isArray(o.q) ? o.q.filter((x) => x && P(x.id)).slice(0, 3) : [], d: o.d | 0, af: o.af | 0 }; };
 // lege plekken vullen: de allereerste keer meteen, daarna één keer per dag. Hoogstens één opdracht met een vriend tegelijk, en die komt vaak terug.
@@ -104,19 +107,19 @@ export function opdrachten(d = dagVan(), rnd = Math.random) {
   while (o.q.length < 3) {
     const kan = POOL.filter(([id]) => !o.q.some((x) => x.id === id) && !weg.some((x) => x.id === id) && (id !== 'baas' || BERGEN.some(baasOpen)) && !(VRIEND.includes(id) && o.q.some((x) => VRIEND.includes(x.id))));
     const vriend = !o.q.some((x) => VRIEND.includes(x.id)) && o.q.length === 2 && rnd() < 0.6, l = vriend ? kan.filter(([id]) => VRIEND.includes(id)) : kan.filter(([id]) => !VRIEND.includes(id));
-    const p = l.length ? l[Math.floor(rnd() * l.length)] : kan[0], q = { id: p[0], n: 0 }; if (p[0] === 'berg') { const ster = totalStars(), l2 = BERGEN.filter((b) => isOpen(b.id, ster)); q.w = l2[Math.floor(rnd() * l2.length)].id; }   // alleen een berg waar je al mag rijden
+    const p = l.length ? l[Math.floor(rnd() * l.length)] : kan[0], q = { id: p[0], n: 0 }, een = (x) => x[Math.floor(rnd() * x.length)]; if (p[0] === 'berg') q.w = een(BERGEN.filter((b) => bergOpen(b.id))).id; if (p[0] === 'doel') q.w = een(PISTES.filter((x) => GOALS[x] && pisteOpen(x)));   // alleen waar je al mag rijden
     o.q.push(q);
   }
   zet(OPDR, o); return o.q;
 }
-export const opdrTekst = (q) => { const p = P(q.id), b = q.w && BERGEN.find((x) => x.id === q.w); return t(p[1], p[2], b ? b.naam : ''); };
+export const opdrTekst = (q) => { const p = P(q.id), b = q.w && BERGEN.find((x) => x.id === q.w); return q.id === 'doel' ? t(p[1], 0, NAMEN.piste(q.w), klusTekst(q.w)) : t(p[1], p[2], b ? b.naam : ''); };
+export const doelPiste = () => (AAN.opdrachten ? (los().q.find((q) => q.id === 'doel' && !opdrKlaar(q)) || {}).w || '' : '');   // op deze piste ligt er vandaag een opdracht
 export const opdrDoel = (q) => P(q.id)[2], opdrPunten = (q) => P(q.id)[3], opdrKlaar = (q) => q.n >= P(q.id)[2];
-export const teHalen = () => (AAN.opdrachten ? los().q.filter((q) => opdrKlaar(q) && !q.op).length : 0);
-// ophalen: geeft { punten, kist } ; kist = alle drie opgehaald, dus een kist munten erbij
+// wat klaar is, meteen uitbetalen: geeft { rijen: [[tekst, munten]], munten, kist } of null. kist = de derde van de drie is klaar: nog eens zoveel munten erbij (zit in munten)
 export const KIST = 150;
-export function opdrHaal(k) {
-  const o = los(), q = o.q[k]; if (!q || q.op || !opdrKlaar(q)) return null; q.op = 1; o.af++; zet(OPDR, o);
-  return { punten: P(q.id)[3], kist: o.q.length === 3 && o.q.every((x) => x.op) ? KIST : 0 };
+export function opdrBetaal() {
+  const o = los(), l = o.q.filter((q) => opdrKlaar(q) && !q.op); if (!l.length || !AAN.opdrachten) return null; for (const q of l) { q.op = 1; o.af++; } zet(OPDR, o);
+  const kist = o.q.length === 3 && o.q.every((q) => q.op) ? KIST : 0, rijen = l.map((q) => [opdrTekst(q), P(q.id)[3]]); return { rijen, kist, munten: rijen.reduce((a, r) => a + r[1], kist) };
 }
 // Tijdens een race tellen we in het geheugen; pas aan de finish gaat het naar de opslag (tel bij een gebeurtenis zoals 'daag' kan ook erbuiten).
 export function createTeller() {

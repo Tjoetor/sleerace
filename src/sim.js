@@ -1009,6 +1009,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       if (live && Math.abs(r.prog - lo) < 90) r.spdMul *= r.prog < lo ? VELD.achter : VELD.voor;
       // De rivaal blijft de hele race bij je in de buurt, net voor je of op je hielen, en rijdt het laatste stuk voluit: die moet je zelf verslaan.
       if (r === R.rivaal && live) { const eind = lo > W.sFinish * RIVAAL.eind; r.spdMul = lv.spd * (eind ? RIVAAL.slot : 1 - 0.35 * clamp((r.prog - lo - (r.prog > lo ? RIVAAL.voor : -RIVAAL.voor)) / 60, -0.6, 1)); }
+      if (R.mild) r.spdMul *= R.mild;   // de eerste sterren gaan vlot, en wie op een piste blijft hangen, krijgt stilletjes hulp (pad.js, main.js)
       // uitwijken voor wie er vlak voor je rijdt, in plaats van erop te botsen
       let w = 0; for (const o of R.racers) if (o !== r && o.path === r.path && o.mode === 'race') { const ds = o.s - r.s, dd = r.d - o.d; if (ds > -1 && ds < 9 && Math.abs(dd) < 2.2) { w = dd >= 0 ? 2.4 : -2.4; break; } }
       r.ai.wijk = w;

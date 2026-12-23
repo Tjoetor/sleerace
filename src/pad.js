@@ -35,7 +35,7 @@ export function volgende(sterren) {
 }
 
 // ---- NIEUW: alles wat opengaat, zie je één keer groot
-const gezien = (id) => lees().zag.includes(id);
+export const gezien = (id) => lees().zag.includes(id);
 export function zag(...ids) { const o = lees(), n = ids.filter((id) => !o.zag.includes(id)); if (n.length) zet({ ...o, zag: [...o.zag, ...n] }); }
 export const nieuw = (sterren) => PAD.filter((q) => !gezien(q.id) && padOpen(q.id, sterren)).map((q) => q.id);
 

@@ -4,7 +4,10 @@
 //   a = dit toestel, b = de server, elk { sleutel: tekst }. 'sleerace.tijden' = { sleutel: wanneer laatst veranderd }, ook voor wat gewist werd.
 //   serverNieuwer: de server kreeg intussen iets van een ander toestel; bij gelijke (of onbekende) tijd wint dan de server.
 import { cleanShop, samenShop } from './shop.js';
+import { padSamen } from './pad.js';
+import { vanOud } from './padoud.js';
 export const TIJDEN = 'sleerace.tijden', DUELS = 'sleerace.duels';
+const PAD = 'sleerace.pad';
 const json = (s) => { try { return JSON.parse(s); } catch (e) { return undefined; } };
 const obj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const perStuk = (f) => (a, b) => { const o = { ...a }; for (const k in b) o[k] = k in o ? f(o[k], b[k]) : b[k]; return o; };
@@ -30,6 +33,7 @@ const WINST = {   // wat je verdiende gaat nooit verloren
   // de uitslag van de piste van gisteren: de nieuwste dag telt, en op welk toestel je ze ook zag: gezien is gezien
   'sleerace.dagstand': (a, b) => ((a.d | 0) !== (b.d | 0) ? ((a.d | 0) > (b.d | 0) ? a : b) : { ...a, ...(a.op || b.op ? { op: 1 } : {}) }),
   'sleerace.comp': weekStand,
+  'sleerace.pad': padSamen,   // wat op één van beide toestellen open is, blijft open
   'sleerace.prijzen': (a, b) => ({ won: { ...(b.won || {}), ...(a.won || {}) }, n: perStuk(max)(a.n || {}, b.n || {}), p: uniek(a.p, b.p) }),
 };
 const GETAL = new Set(['sleerace.medaille', 'sleerace.trickrecord']);
@@ -52,6 +56,8 @@ export function voegSamen(a, b, serverNieuwer) {
     }
     if (v !== undefined) uit[k] = v;
   }
+  // een kopie van vóór het pad met sterren (23 dec): wat toen open was, blijft open. Zo verliest ook wie op een nieuw toestel inlogt niets
+  if (a[PAD] || b[PAD]) { const oud = [a, b].filter((o) => !o[PAD]).map((o) => vanOud((k) => json(o[k]))).find(Boolean); if (oud) uit[PAD] = JSON.stringify(padSamen(json(uit[PAD]), oud)); }
   if (Object.keys(tijd).length) uit[TIJDEN] = JSON.stringify(tijd);
   return uit;
 }

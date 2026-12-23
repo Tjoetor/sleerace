@@ -35,7 +35,7 @@ export const PRIJZEN = [
   ['laatst', 'Niemand krijgt je beet', 'Win Laatste Slee.', 'laatst', 1],
   ['laatst3', 'Glad als een aal', 'Win Laatste Slee drie keer op rij.', 'laatstrij', 3],
   ['laatst10', 'De allerlaatste slee', 'Win Laatste Slee op tien bergen.', 'laatst', 10],
-  ['goud10', 'Goudhamster', 'Haal goud op tien pistes.', 'medgoud', 10],
+  ['goud10', 'Goudhamster', 'Rij op tien pistes onder de gouden tijd.', 'medgoud', 10],
   ['baastijd', 'Sneller dan de baas', 'Rij op vijf pistes sneller dan de baas.', 'medbaas', 5],
   ['record', 'Wereldrecord', 'Word op een piste de snelste van de wereld.'],
   ['terug', 'Teruggepakt', 'Pak je plaats terug van wie je voorbijging.'],

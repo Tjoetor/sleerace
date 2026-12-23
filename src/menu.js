@@ -16,15 +16,16 @@ export function titel(naam) {
   return [maat(best).toFixed(2), best.join(' <br>')];
 }
 // beeld(id) -> { p: de piste waarvan het beeld is, sp: gespiegeld, nacht } (een virtuele piste heeft geen eigen beelden)
-export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wereld, beeld: van = (id) => ({ p: id }) }) {
+//   slot(modus) = zoveel sterren kost het voor deze manier van spelen opengaat (0 = open): dan staat er een slotje met het getal op de knop
+export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wereld, slot = () => 0, beeld: van = (id) => ({ p: id }) }) {
   const el = $('startScr'), kop = $('mKop'), doos = $('beeld'), cv = $('c'), dock = $('mModi'), rij = $('mStrook');
   let mode = '', k = 0, n = 0, lagen = [...doos.children], nu = null, wacht = 0, sleep = null, stil = false, strook = '', hintT = 0, hints = 0;   // nu = het beeld dat er staat ('' of een piste), null = de echte wereld
   const plaatjes = new Map(), url = (id) => basis + 'start/' + van(id).p + (stage.classList.contains('staand') ? '-p' : '-l') + '.webp';
   const laad = (id) => { const u = url(id); let p = plaatjes.get(u); if (!p) { const im = new Image(); im.src = u; p = (im.decode ? im.decode() : new Promise((ok) => { im.onload = ok; })).catch(() => {}); plaatjes.set(u, p); } return p; };
   const zetX = (e, x, tijd) => { e.style.transition = tijd ? `transform ${tijd}ms cubic-bezier(.22,.8,.3,1)` : 'none'; e.style.transform = x ? `translate3d(${e.dataset.sp ? -x : x}%,0,0)` : ''; };   // sp: gespiegeld met css scale, dan schuift ook de andere kant op
   const vul = (e, id) => { const b = van(id); e.style.backgroundImage = `url(${url(id)})`; e.dataset.id = id; e.dataset.sp = b.sp ? '1' : ''; e.style.scale = b.sp ? '-1 1' : ''; e.style.filter = b.nacht ? 'brightness(.42) saturate(.7)' : ''; };
-  dock.innerHTML = modi.map(([id, naam, svg]) => `<button data-m="${id}">${svg}<span>${naam}</span></button>`).join('');
-  dock.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b && b.dataset.m !== mode) modus(b.dataset.m); });
+  dock.innerHTML = modi.map(([id, naam, svg]) => `<button data-m="${id}">${svg}<span>${naam}</span><u>${SLOT}<b></b></u></button>`).join('');
+  dock.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === mode) return; if (slot(b.dataset.m)) { const u = b.querySelector('u'); u.style.animation = 'none'; u.getBoundingClientRect(); u.style.animation = 'slotNee .45s'; } modus(b.dataset.m); });
 
   // het beeld van een piste over de wereld leggen; ri = van welke kant het binnenschuift (0 = gewoon erover faden)
   function beeld(id, ri = 0) {
@@ -53,9 +54,9 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
     $('go').innerHTML = q.dicht ? SLOT : q.go; $('go').disabled = !!q.dicht || !!q.goUit;
     knop($('mL'), q.links); knop($('mR'), q.rechts);
     const pijl = !vast() && n > 1; $('mVor').classList.toggle('hide', !pijl); $('mVol').classList.toggle('hide', !pijl);
-rij.classList.toggle('hide', !pijl); if (pijl) strookTeken(d, ri);
+    rij.classList.toggle('hide', !pijl); if (pijl) strookTeken(d, ri);
     clearTimeout(hintT); if (pijl && !q.dicht && !geveegd() && hints < 3) hintT = setTimeout(hint, 1600);
-    for (const b of dock.children) b.classList.toggle('on', b.dataset.m === mode);
+    for (const b of dock.children) { const s = slot(b.dataset.m); b.classList.toggle('on', b.dataset.m === mode); b.classList.toggle('dicht', !!s); b.querySelector('u b').textContent = s || ''; }
     // welke wereld hoort hierbij? Staat die er al, dan is er niets te doen; anders het beeld nu en de bouw zodra je even stilstaat
     const [id, vr] = q.wereld; clearTimeout(wacht);
     if (wereld.is(id, vr)) { if (nu !== null && !wereld.bezig()) toonWereld(); }
@@ -66,7 +67,7 @@ rij.classList.toggle('hide', !pijl); if (pijl) strookTeken(d, ri);
   function strookTeken(d, ri) {
     const l = Array.from({ length: n }, (_, i) => d.tegel(i)), wie = mode + l.map((x) => x[0]).join();
     if (wie !== strook) { strook = wie; ri = null; rij.innerHTML = l.map(([id, , berg, , merk, eigen], i) => `<button data-i="${i}" class="${berg ? 'berg' : ''}${eigen ? ' baas' : ''}" style="background-image:url(${eigen || `${basis}start/${van(id).p}-k.webp`})" aria-label="${d.stuk(i).naam}" data-nw="${merk || t('NIEUW')}">${SLOT}</button>`).join(''); }
-    l.forEach((x, i) => { const b = rij.children[i]; b.classList.toggle('on', i === k); b.classList.toggle('dicht', !!x[1]); b.classList.toggle('nieuw', !!x[3]); });
+    l.forEach((x, i) => { const b = rij.children[i]; if (x[4] !== undefined) b.dataset.nw = x[4] || t('NIEUW'); b.classList.toggle('on', i === k); b.classList.toggle('dicht', !!x[1]); b.classList.toggle('nieuw', !!x[3]); });
     const b = rij.children[k]; rij.scrollTo({ left: b.offsetLeft - (rij.clientWidth - b.offsetWidth) / 2, behavior: ri == null ? 'auto' : 'smooth' });
   }
   rij.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'), i = b ? +b.dataset.i : k; if (i === k) return; const ri = i > k ? 1 : -1; kies(mode, i); teken(ri); });
