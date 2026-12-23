@@ -92,6 +92,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   // ---------- de baan ----------
   const MAIN = W.main;
+  const ZWEEFT = zweeft(W), BAAN = W.wereld && W.wereld.baan ? W.wereld.baan(W) : null;   // Ruimte: de piste hangt los in het heelal (zweefbaan.js); BAAN = een eigen getekend wegdek
   const F0 = {};
   const pt = (P, i, d, h = 0) => [P.x[i] + Math.cos(P.th[i]) * d, P.y[i] + h + bankYi(P, i, d), P.z[i] + Math.sin(P.th[i]) * d];   // met de schuinte van een kombocht
   // Het ravijn: een rechthoekig gat van RV_SIDE m links en rechts naast de piste, met rotswanden (zie 'ravijn' verderop). Terrein dat erin valt, wordt weggelaten.
@@ -179,6 +180,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   // het oppervlak rond de baan: dichtbij volgt het de baan, verder weg gaat het over in de grote vorm
   const S_OUT = { h: 0, e: 0, cliff: 0, low: 0 };   // low = de laagste piste binnen 13 m (of h als er geen is)
   function surface(x, z, out = S_OUT) {
+    if (ZWEEFT) { out.h = out.low = -1e4; out.e = 20; out.cliff = 1; out.zee = 0; return out; }   // er ligt geen land onder
     const m = macro(x, z);
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
     let sw = 0, sh = 0, emin = 1e9, cl = 0, low = 1e9, sz = 0;
@@ -272,7 +274,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const prep = (tx, rx, ry) => { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rx, ry); tx.anisotropy = MAXA; tx.colorSpace = THREE.NoColorSpace; return tx; };
     plaatje('assets/art/sneeuw_n.webp', (tx) => { prep(tx, 4.25, 4.25); for (const m of [snowMat, powderMat]) { m.normalMap = tx; m.needsUpdate = true; } snowMat.normalScale.set(1, 1); powderMat.normalScale.set(1, 1); });   // 1 tegel = 4 m
     plaatje('assets/art/duin_n.webp', (tx) => { prep(tx, 1, 1); DUNE.value = tx; });
-    plaatje('assets/art/ribbel_n.webp', (tx) => { prep(tx, 8, 16); pisteMat.normalMap = tx; pisteMat.normalScale.set(0.8, 0.8); pisteMat.needsUpdate = true; });   // 1 tegel = 2 m, 16 ribbels
+    if (!BAAN) plaatje('assets/art/ribbel_n.webp', (tx) => { prep(tx, 8, 16); pisteMat.normalMap = tx; pisteMat.normalScale.set(0.8, 0.8); pisteMat.needsUpdate = true; });   // 1 tegel = 2 m, 16 ribbels
   }
   pisteNormal.repeat.set(32, 16);
   // Glinstering: kleine fonkelende puntjes in de sneeuw waar de zon op schijnt. Per cel van 14 cm een kristalletje met een eigen schuine stand;
@@ -338,9 +340,14 @@ export function* bouwView(canvas, W, bezig = {}) {
   };
   const C = (hex) => new THREE.Color(hex);
   const COL = { snow: C(0xf6faff), snowLo: C(0xdbe7f6), under: C(0xc4d3e6), rock: C(0x5d6677), rock2: C(0x7b7f88), forest: C(0x2c4a40), forestFar: C(0x22423d), piste: C(0xffffff), field: C(0xeef4fb) };
-  toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : [COL.snow, COL.snowLo]; if (W.wereld && W.wereld.kl.piste) pisteMat.color.copy(COL.piste);   // losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen
+  toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : [COL.snow, COL.snowLo]; if (W.wereld && W.wereld.kl.piste) pisteMat.color.copy(COL.piste); if (BAAN) wegdek(pisteMat, BAAN);   // losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen
     // de Toverberg: maanstof of suikerglazuur in plaats van sneeuw
   const tmpC = new THREE.Color(), _rk = new THREE.Color();
+  // een eigen wegdek in plaats van sneeuw: map en gloei tekenen één tegel van 16 bij `tegel` meter (gloei = wat licht geeft)
+  function wegdek(m, b) {
+    const tx = (f, k) => { const t = canvasTex(b.maat || 1024, b.maat || 1024, f, { k: k && 'dek' + k }); t.repeat.set(1, 32 / (b.tegel || 16)); return t; };
+    m.color.setHex(b.kleur ?? 0xffffff); m.normalMap = null; m.map = tx(b.map, b.naam); m.roughness = b.ruw ?? 0.55; m.metalness = b.metaal ?? 0; if (b.gloei) { m.emissive.setHex(0xffffff); m.emissiveMap = tx(b.gloei, b.naam && b.naam + 'g'); m.emissiveIntensity = b.sterk ?? 1; } m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => 'wegdek'; m.needsUpdate = true;
+  }
 
   function gridMesh(nx, nz, fn, mat) { // fn(ix, iz) -> [x, y, z, r, g, b]
     const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
@@ -390,7 +397,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   let minX = 1e9, maxX = -1e9;
   for (let i = 0; i < MAIN.n; i++) { minX = Math.min(minX, MAIN.x[i]); maxX = Math.max(maxX, MAIN.x[i]); }
   const NEAR = { x0: minX - CORR - 20, x1: maxX + CORR + 20, z0: Z_END - 330, z1: 200, cell: 7 };
-  {
+  if (!ZWEEFT) {
     const nx = Math.round((NEAR.x1 - NEAR.x0) / NEAR.cell) + 1, nz = Math.round((NEAR.z1 - NEAR.z0) / NEAR.cell) + 1, s = {};
     const mesh = gridMesh(nx, nz, (ix, iz) => {
       const x = NEAR.x0 + ix * NEAR.cell, z = NEAR.z0 + iz * NEAR.cell; if (Math.min(offAxis(x, z - 8), offAxis(x, z), offAxis(x, z + 8)) > CORR + 12) return [x, macro(x, z) - 20, z, 1, 1, 1]; surface(x, z, s);
@@ -411,7 +418,7 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   yield;
   // ---------- bergen en dal (grof, ver weg) ----------
-  {
+  if (!ZWEEFT) {
     const X0 = -9500, X1 = 9500, ZA = -12800 + ZSH, ZB = 1700, cell = 100;
     const nx = Math.round((X1 - X0) / cell) + 1, nz = Math.round((ZB - ZA) / cell) + 1;
     const mesh = gridMesh(nx, nz, (ix, iz) => {
@@ -497,7 +504,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       const m = new THREE.Mesh(g, pisteMat); m.receiveShadow = true; splitMesh(m, (x, z) => bandOf(z), 'piste');
     }
     // randen links en rechts
-    for (const side of [0, 1]) {
+    for (const side of ZWEEFT ? [] : [0, 1]) {
       const pos = [], col = [], uv = [], idx = [], KE = E_WALL.length;
       rings.forEach(([i, wl, wr]) => {
         const edge = side ? P.eR[i] : P.eL[i], lim = apronW[pi][i * 2 + side], f = edge ? 1 : clamp(lim / APRON, 0.02, 1), E = edge ? E_CLIFF : E_WALL;
@@ -523,11 +530,12 @@ export function* bouwView(canvas, W, bezig = {}) {
       const m = new THREE.Mesh(g, W.free ? powderMat : snowMat); m.receiveShadow = true; m.castShadow = true; splitMesh(m, (x, z) => bandOf(z), 'pisterand');
     }
   });
+  if (ZWEEFT) zweefbaan({ THREE, W, scene, pt, gapAt, zeeAt, apronW, splitMesh, bandOf }, BAAN);
 
   yield;
   // ---------- ravijn: rotswanden met sneeuwrand en ijspegels, naar onder donker (zo lijkt het bodemloos) ----------
   // Piste, rand en terrein laten het gat open (gapAt, inRavine); deze wanden sluiten het af. Een strook sneeuw rond de bovenrand dekt het grove terrein af.
-  {
+  if (!ZWEEFT) {
     const rockM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true, side: THREE.DoubleSide });
     const iceM = new THREE.MeshStandardMaterial({ color: 0xbfe3f7, roughness: 0.25, metalness: 0, transparent: true, opacity: 0.85, flatShading: true });
     const deep = C(0x050a14), ice = C(0x9fd0ee), strata = C(0x2e323b), warm = C(0x5a4f48);
@@ -763,14 +771,14 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (W.free) for (const c of W.chalets) { if (c.vast) continue; const pt = (sAt) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = c.side < 0 ? F0.wl - c.off : F0.wr + c.off; return [F0.x + Math.cos(F0.th) * d, F0.z + Math.sin(F0.th) * d]; }; open.push([pt(c.s), pt(c.s - 45)]); }
     const AR = W.arena && !W.arena.lus ? W.arena : null, inArena = (px, pz) => (!!AR && Math.hypot(px - AR.x, pz - AR.z) < AR.R + AR.hw + 13) || (W.spel === 'kroon' && Math.hypot(px - W.arena.x, pz - W.arena.z) < 27);   // kroonvallei: geen bomen rond het paleis   // sneeuwbalfeest: het plein rond de ring blijft open
     const inOpen = (px, pz) => open.some(([a, b]) => { const vx = b[0] - a[0], vz = b[1] - a[1], u = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / (vx * vx + vz * vz), 0, 1), dx = px - a[0] - vx * u, dz = pz - a[1] - vz * u; return dx * dx + dz * dz < 196; });
-    for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += step) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += step) {
+    if (!ZWEEFT) for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += step) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += step) {
       const px = x + (r() - 0.5) * step * 0.95, pz = z + (r() - 0.5) * step * 0.95, pick = r(), sc = 0.7 + r() * 0.8, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
       if (offAxis(px, pz) > 120 || inOpen(px, pz) || inArena(px, pz)) continue;
       surface(px, pz, s); if (s.e > HERO_E || s.e < 4.8 || s.cliff > 0.02 || (s.zee > 0.02 && s.e < 42) || inRavine(px, pz, 4)) continue;
       if (pick > (forestMask(px, pz) * 0.8 + 0.08) * (s.e < 11 ? 0.3 : 1) * DICHT) continue;
       near.push([px, s.h - 0.3, pz, sc * (s.e < 11 ? 0.8 : 1), rot, tone]); if (W.mood === 'kerst' && s.e < 17) lichtBomen.push(near[near.length - 1]);
     }
-    for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += stepF) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += stepF) {
+    if (!ZWEEFT) for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += stepF) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += stepF) {
       const px = x + (r() - 0.5) * stepF, pz = z + (r() - 0.5) * stepF, pick = r(), sc = 0.75 + r() * 0.85, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
       if (offAxis(px, pz) > CORR - 14 || inOpen(px, pz) || inArena(px, pz)) continue;
       surface(px, pz, s); if (s.e <= HERO_E || s.cliff > 0.02 || (s.zee > 0.02 && s.e < 42) || inRavine(px, pz, 4)) continue;
@@ -804,7 +812,7 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   yield;
   // ---------- pistepaaltjes ----------
-  {
+  if (!ZWEEFT) {
     const list = [];
     W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 6) for (const side of [0, 1]) { if (apronW[pi][i * 2 + side] < 1.2 || (side ? P.eR[i] : P.eL[i]) !== 0 || gapAt(pi, i) || (W.free && pi === 0 && i * DS < W.sFinish - 110)) continue; const v = pt(P, i, side ? P.wr[i] + 0.9 : P.wl[i] - 0.9); list.push({ p: v, y: P.y[i] + 0.75, th: P.th[i], c: BAND[P.col[i]] }); } });
     const poleG = new THREE.CylinderGeometry(0.05, 0.06, 2.3, 5); poleG.translate(0, 1.15, 0);
@@ -1197,7 +1205,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   })() : null;
   const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
-  for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan')) {   // een reuzenrad heeft geen rail (stunts3d.js)
+  for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan' && z.soort !== 'ufo')) {   // een reuzenrad heeft geen rail (stunts3d.js)
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
     for (let s = q.s0; s <= q.s1 + 0.01; s += 1.5) {
       railAt(q, s, A); P.at(s, F); const c = Math.cos(F.th), sn = Math.sin(F.th), x = F.x + c * A.d, z = F.z + sn * A.d, y0 = F.y + bankY(F, A.d), y = y0 + A.h, hoek = A.rol * Math.PI * 2, cr = Math.cos(hoek) * 0.34, sr = Math.sin(hoek) * 0.34;
@@ -1218,7 +1226,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (const pts of L) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.085, 6), oranje); m.castShadow = true; scene.add(m); }
     const lg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.08, 0.2), new THREE.MeshLambertMaterial({ color: kl }), liggers.length); lg.visible = liggers.length > 0; liggers.forEach((m, i) => lg.setMatrixAt(i, m)); lg.castShadow = true; lg.frustumCulled = false; scene.add(lg);
     const pm = lam((W.wereld && W.wereld.railPaal) ?? 0x8a5a34), paal = (x0, y0, z0, x1, y1, z1) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), v = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, v.length(), 7), pm); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.castShadow = true; scene.add(m); };
-    for (const [x, y, z, h, c, sn] of palen) { if (h < 3) paal(x, y - 1.5, z, x, y + h - 0.12, z); else for (const k of [-1, 1]) { const u = 1.9 + h * 0.12; paal(x + c * k * u, y - 1.5, z + sn * k * u, x + c * k * 0.4, y + h - 0.12, z + sn * k * 0.4); } }   // hoge rails staan op twee schuine poten: wie eronderdoor rijdt, heeft geen paal voor zijn neus
+    if (!ZWEEFT) for (const [x, y, z, h, c, sn] of palen) { if (h < 3) paal(x, y - 1.5, z, x, y + h - 0.12, z); else for (const k of [-1, 1]) { const u = 1.9 + h * 0.12; paal(x + c * k * u, y - 1.5, z + sn * k * u, x + c * k * 0.4, y + h - 0.12, z + sn * k * 0.4); } }   // hoge rails staan op twee schuine poten: wie eronderdoor rijdt, heeft geen paal voor zijn neus
   }
   (W.gates || []).forEach((q, i) => {   // poortje: twee stokken met een vlagje, om en om rood en blauw
     const P = W.paths[q.path]; P.at(q.s, F); const hex = i % 2 ? 0x2f7de1 : 0xe5352b;
@@ -1621,7 +1629,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   // De rotsen zijn in Blender gemaakt (tools3d/blender/rots.py: hoekige vorm, barsten en sneeuwkap gebakken in plaatjes), het chalet komt van Higgsfield.
   // Ze staan naast de baan (nooit erop): het spel botst er niet tegen. In de free ride kom staan er meer.
   const smokeSpots = [];
-  if (GOUD && !W.night) {
+  if (GOUD && !W.night && !ZWEEFT) {
     const r = rng(41), s = {}, spots = [[], [], []], step = 21;
     for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += step) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += step) {
       const px = x + (r() - 0.5) * step, pz = z + (r() - 0.5) * step, pick = r(), big = r() * r(), rot = r() * 6.283, type = Math.floor(r() * 3);
@@ -1698,7 +1706,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   yield;
   // ---------- publiek aan de finish (22 dec): twee rijen kinderen en ouders langs de laatste zestig meter, die springen als jij eraan komt ----------
   const pub = { im: [], pl: [], t: 0 };
-  if (!W.arena && !W.free) {
+  if (!W.arena && !W.free && !ZWEEFT) {
     const r = rng(77), jas = [[0.86, 0.16, 0.14], [0.13, 0.45, 0.86], [1, 0.72, 0.1], [0.14, 0.62, 0.36], [0.55, 0.25, 0.7], [0.93, 0.35, 0.55]], sf = {}, V8 = [];
     const kleur = (c) => (y, ny) => c.map((v) => v * (0.7 + 0.3 * (ny * 0.5 + 0.5)));
     for (const c of jas) {

@@ -3,6 +3,7 @@
 import { progress, railAt, DS, mogulH, shapedAt, pipeH } from './track.js';
 import { zetDier, richt } from './dieren.js';
 import { BRUG, DUIN, KAR, opStuk, duinLanding, wissel, hangBallonnen, windOp, liaanRit, liaanWeg, stroomOp, stroomDuw, STROOM_V } from './stunts.js';
+import { zweefIn, zweefHoogte, ZWEEF, ufoKleur, ufoRit, ufoLos, zuigOp, ZUIG_DRUK, raakRuimte } from './ruimte.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
 import { baasInit, baasStap, baasItem } from './baas.js';
@@ -239,6 +240,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       }
     }
     const duin = opStuk(W.duinen, r.path === 0 ? r.s : -1); if (r.surfT > 0) r.surfT -= dt;
+    const los = W.zweef && W.zweef.length ? zweefIn(W, r) : null, gat = zuigOp(W, r);   // gewichtloos, of aangetrokken door een zwart gat (ruimte.js)
     if (duin && (r.air || r.surfT > 0)) braking = false;   // duinsurfen: in de lucht is twee voeten duiken, geen remmen
     if (r.kick > 0) { r.kick -= dt; braking = false; }   // koning: net uit de zone gestoten, even niet remmen
     r.braking = braking;
@@ -347,7 +349,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       const kA = Math.abs(maxK(P, r.s, clamp(r.v * 1.2, 10, 40)));
       if (kA > 1e-4 && !braking) { const vSafe = Math.sqrt(T.steerSpeed * 1.4 / (T.drift * (1 - 0.5 * help) * kA)); if (r.v > vSafe) a -= help * 9; }
     }
-    if (!r.air) { vdT -= push; if (vloed) vdT += stroomDuw(vloed, r.s, r.v) * 0.85; }
+    if (!r.air) { vdT -= gat ? push * ZUIG_DRUK - gat.v * Math.sign(F.k) : push; if (vloed) vdT += stroomDuw(vloed, r.s, r.v) * 0.85; }
     else if (W.wind && W.wind.length && r.path === 0 && !r.ai && !inp.auto && opStuk(W.wind, r.s)) { const w = windOp(W.t || 0, r.s); vdT += w; r.wind = w; }   // zijwind: je moet tegensturen
     // voetslip: je glijdt met de bocht mee, je snijdt niet harder naar binnen dan T.slideIn. Net uitgebroken: even geen grip.
     if (r.sliding && !r.air) { const naar = F.col === 0 ? T.slideInBlue : T.slideIn; vdT = r.slideDir > 0 ? Math.min(vdT, naar) : Math.max(vdT, -naar); }
@@ -358,7 +360,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (W.arena && braking) r.v = Math.max(r.v, (W.spel === 'koning' ? KONING.VMIN : FEEST.VMIN) / 3.6);   // sneeuwbalfeest: remmen vertraagt, maar stilstaan kan niet
     if (r.v > r.topV) r.topV = r.v;
     // Remmen zet de slee meteen recht (3x zo snel als bij sturen).
-    r.vd += (vdT - r.vd) * (1 - Math.exp(-(r.shove > 0 ? 1.2 : T.steerResp * (r.onIce ? T.ijsGrip : 1) * (braking && steer === 0 ? 3 : 1)) * dt));
+    r.vd += (vdT - r.vd) * (1 - Math.exp(-(r.shove > 0 ? 1.2 : T.steerResp * (r.onIce ? T.ijsGrip : los ? ZWEEF.grip : 1) * (braking && steer === 0 ? 3 : 1)) * dt));
     r.d += r.vd * dt;
     adv();
 
@@ -375,6 +377,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       // dezelfde sprong als vroeger. Valt de piste onder je weg (een schans op de rand van een kam), dan vlieg je er ver overheen.
       P.at(r.s, FJ);
       if (r.vuur > 0 && r.vk === 3) { r.wy = FJ.y + r.h + (3.2 + Math.sin(r.time * 3.1) * 0.3 - r.h) * (1 - Math.exp(-3.2 * dt)); r.wvy = -FJ.sl * r.v; }   // vleugels: je zweeft op een vaste hoogte boven de piste
+      else if (los) { r.wy = FJ.y + zweefHoogte(r, dt); r.wvy = -FJ.sl * r.v; }
       else r.wy += r.wvy * dt; r.wvy -= T.grav * (W.grav || 1) * (r.zweef ? T.veerGrav : 1) * dt;
       if (duin) { if (r.ai) r.wvy -= T.grav * dt; else if (inp.auto ? r.airT > 0.2 && FJ.sl > 0.4 : L && R) { r.wvy -= DUIN.duik * dt; if (!r.duik) { r.duik = 1; r.ev.push('duik'); } } }
       const h = r.wy - FJ.y; r.vh = (h - r.h) / dt; r.h = h;   // h en vh blijven "boven de piste": zo tekenen de tekenlagen en de andere toestellen de slee
@@ -426,7 +429,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
           r.boost = Math.max(r.boost, T.padBoost); r.boostK = Math.max(r.boostK, 1 + (r.ketN - 1) * T.kettingV); r.ev.push(r.ketN > 1 ? 'pad' + r.ketN : 'pad'); if (r.ketN > 1) r.ev.push('pad');
         }
       }
-      for (const q of W.rails) if (!r.air && !r.baas && !q.hang && q.soort !== 'liaan' && q.path === r.path && s0 < q.s0 && r.s >= q.s0 && Math.abs(r.d - q.pts[0][0]) < (q.greep || T.railGreep)) { r.rail = q; r.bk = 4; r.sliding = false; r.lading = 0; r.slipN = 0; r.vd = 0; r.ev.push(q.geheim ? 'geheim' : 'rail'); break; }
+      for (const q of W.rails) if (!r.air && !r.baas && !q.hang && q.soort !== 'liaan' && !(q.soort === 'ufo' && r.ai) && q.path === r.path && s0 < q.s0 && r.s >= q.s0 && Math.abs(r.d - q.pts[0][0]) < (q.greep || T.railGreep)) { r.rail = q; r.bk = 4; r.sliding = false; r.lading = 0; r.slipN = 0; r.vd = 0; if (q.soort === 'ufo') r.ufoG = !!q.groen; r.ev.push(q.geheim ? 'geheim' : q.soort === 'ufo' ? (r.ufoG ? 'ufo' : 'ufoMis') : 'rail'); break; }
       for (const q of W.gates || []) {
         if (q.path !== r.path || !(s0 < q.s && r.s >= q.s)) continue;
         const dd = r.d - q.d, pole = Math.abs(Math.abs(dd) - q.hw) < 0.45 && r.h < 2.3;   // de stokken van het poortje zijn echt: erop botsen kost snelheid (geen crash)
@@ -492,7 +495,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
     // bomen en andere vaste hindernissen
     if (r.mode === 'race' && r.kanon && r.isPlayer) for (const o of buurt(W, r.path, r.s)) { if (o.dier && o.dier.raak === 'pluk' && !(o.weg > (W.t || 0)) && Math.abs(r.s - o.s) < 1.6 && Math.abs(r.d - o.d) < 1.9) { const h = r.h; r.h = 0; raakDier(r, o, s0, W); r.h = h; } }   // in de boog van het kanon pluk je ballonnen
-    if (r.mode === 'race' && r.inv <= 0 && r.h < 1) {
+    if (r.mode === 'race' && r.inv <= 0 && (r.h < 1 || los)) {
       for (const o of buurt(W, r.path, r.s)) {
         if (o.dier) { if (o.path === r.path && raakDier(r, o, s0, W)) break; continue; }
         if (o.path === r.path && Math.abs(r.s - o.s) < o.r + 0.9 && Math.abs(r.d - o.d) < o.r + 0.55) {
@@ -523,7 +526,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 // Rakelings (22 dec): scheer vlak langs een gevaar en je boost laadt op, hoe dichter hoe voller. Zo is een koe op de baan iets waar je naartoe stuurt.
 // gap = hoeveel meter er tussen jou en het gevaar zat; k = hoe zwaar het telt (een boom minder dan iets wat beweegt)
 function rakelings(r, gap, k = 1) {
-  if (gap <= 0 || gap > RAKEL || r.v < 14 || r.air || r.rakT > r.time) return;
+  if (gap <= 0 || gap > RAKEL || r.v < 14 || (r.air && !r.zwz) || r.rakT > r.time) return;
   const q = 1 - gap / RAKEL; r.rakT = r.time + 0.35; r.rakN = (r.rakN || 0) + 1; r.boost = Math.min(1, Math.max(r.boost, 0.12) + (0.18 + 0.32 * q) * k); r.boostK = Math.max(r.boostK, 1); r.ev.push(q > 0.6 ? 'rakel2' : 'rakel');
 }
 const RAKEL = 1.25;
@@ -535,6 +538,7 @@ function vakken(W) {
   return (W.vak = { van: W.obstacles, los, vol: cel.map((c) => c.map((l) => l.concat(los))) });
 }
 function buurt(W, path, s) { const v = vakken(W); return v.vol[path][Math.max(0, Math.floor(s / 32))] || v.los; }
+const sterkNu = (r) => r.boosting || r.vuur > 0 || r.star > 0;   // met een boost knal je door alles wat niet zwaar is
 // Een dier of ding raken, erover vliegen of er rakelings langs. Geeft true als de slee crasht.
 function raakDier(r, o, s0, W) {
   const q = o.dier; if (q.open && q.gedrag === 'bres' && r.isPlayer && s0 < o.s && r.s >= o.s && Math.abs(r.d - o.d) < 1.5 && !(r.bresT > r.time)) { r.bresT = r.time + 1; r.boost = Math.min(1, r.boost + 0.35); r.ev.push('bres'); }   // door de muur die net openspringt
@@ -545,13 +549,18 @@ function raakDier(r, o, s0, W) {
   if (q.gedrag === 'inslag' && q.u2 < 1) return false;   // hij is nog onderweg
   if (q.gedrag === 'omval') { if (q.u2 < 0.45) return false; if (q.u2 < 0.93) { if (voorbij && r.isPlayer && dwars < 0) { r.rakS = q.soort; rakelings(r, 0.1); } return false; } }   // hij valt nog: net eronderdoor
   if (q.gedrag === 'hef') { if (r.ai) return false; if (q.op > 1.9 + r.h) { if (voorbij && r.isPlayer && dwars < 0 && q.op < 3.6) { r.rakS = q.soort; rakelings(r, 0.1); } return false; } }
-  if ((q.gedrag === 'val' || q.gedrag === 'slinger' || q.gedrag === 'stuit' || q.gedrag === 'boog' || q.gedrag === 'hap') && q.op > 1.7 + r.h) { if (voorbij && r.isPlayer && dwars < 0 && q.op < 5 && !(q.uit > 1)) { r.rakS = q.soort; rakelings(r, 0.1); } return false; }
+  if ((q.gedrag === 'val' || q.gedrag === 'slinger' || q.gedrag === 'stuit' || q.gedrag === 'boog' || q.gedrag === 'hap' || q.gedrag === 'zweef') && q.op > 1.7 + r.h) { if (voorbij && r.isPlayer && dwars < 0 && q.op < 5 && !(q.uit > 1)) { r.rakS = q.soort; rakelings(r, 0.1); } return false; }
   if (q.raak === 'geen') { if (voorbij && r.isPlayer && Math.abs(dd) < q.poten && r.h < 3) { r.boost = Math.min(1, r.boost + 0.35); r.boostK = Math.max(r.boostK, 1); r.dierS = q.soort; r.ev.push('onder'); } return false; }   // onder de buik van een mammoet door
   if (q.gedrag === 'straal' && !q.aan) return false;
+  if (q.raak === 'sluis') {   // het luik: haal je het nog, of was je te laat?
+    if (!voorbij || r.ai) return false; r.dierS = q.soort;
+    if (q.mis) { r.v *= sterkNu(r) ? 0.85 : 0.6; r.wob = 0.4; r.ev.push('dicht'); } else { r.boost = Math.min(1, r.boost + 0.35); r.boostK = Math.max(r.boostK, 1); r.sluisN = (r.sluisN || 0) + 1; r.ev.push('sluis'); }
+    return false;
+  }
   if (r.h > q.h) return false;
   if (Math.abs(ds) >= q.l + 0.85 || dwars >= 0) { if (voorbij && r.isPlayer) { r.rakS = q.soort; rakelings(r, dwars); } return false; }
   if (r.ai && q.raak !== 'zwaar') return false;   // een computer-slee rijdt niet door de kippen: dat zou je alleen maar wegkapen wat jij wilde raken
-  const sterk = r.boosting || r.vuur > 0 || r.star > 0;
+  const sterk = sterkNu(r); if (raakRuimte(r, o, W, sterk)) return false;
   if (q.gedrag === 'gooi' && (q.op > 2.6 + r.h || q.u2 > 1.12)) return false;
   if (q.raak === 'vang') { q.klap = W.t || 0; r.dierS = q.soort; r.boost = Math.min(1, r.boost + 0.45); r.boostK = Math.max(r.boostK, 1); r.vangN = (r.vangN || 0) + 1; r.ev.push('vang'); return false; }   // gevangen, en meteen teruggegooid
   if (q.raak === 'kolk') { if (sterk || r.stuitT > r.time) return false; r.stuitT = r.time + 1.4; r.dierS = q.soort; r.ice = 0.85; r.v *= 0.84; r.ev.push('kolk'); return false; }
@@ -579,6 +588,7 @@ function railRit(r, inp, dt, W, T, P, adv) {
     if (liaanRit(r, inp, dt, q, T, adv)) { P.at(r.s, FJ); r.air = true; r.zweef = true; r.wy = FJ.y + r.h; r.wvy = liaanWeg(r); r.vh = r.wvy + FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.jumpS = r.s; r.railN = null; }
     return;
   }
+  if (q.soort === 'ufo') { if (ufoRit(r, inp, dt, q, adv, railAt, RA)) { P.at(r.s, FJ); ufoLos(r, FJ.y); r.wvy = r.vh - FJ.sl * r.v; } return; }   // in de lichtstraal van een ufo
   if (r.railN == null) { r.railN = 0; r.railI = 0; r.leun = 0; }
   let kant = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); const st = q.sterren || [];
   if (inp.auto) { const n = st[r.railI]; kant = r.ai || !n || n.s - r.s > 16 ? 0 : (r.railI * 7 + Math.round(q.s0)) % 5 ? n.kant : 0; }   // de stuurautomaat pakt er vier op de vijf; computer-sleeën leunen niet
@@ -756,11 +766,11 @@ export function autopilot(r, W, T, o = {}) {
   target = clamp(target, Math.max(G.wl, F.wl) + mg, Math.min(G.wr, F.wr) - mg);   // ook binnen de rand waar de slee nu rijdt: de trechter naar de shortcut gaat pas verderop open
   const fv = clamp(r.v / 8, 0.35, 1);
   const greep = (r.air ? 0 : 1) * (1 - Math.min(1, Math.abs(F.bk || 0) / 0.3) * T.bankGrip) * (r.boosting || r.vuur > 0 ? T.boostGrip : 1);   // 22 dec: in een kombocht, met een boost of in de lucht duwt de bocht veel minder; vroeger stuurde de automaat zich daar in de binnenwand
-  const need = T.drift * r.v * r.v * F.k * greep / (T.steerSpeed * fv);
+  const gat = r.air ? null : zuigOp(W, r), need = (T.drift * r.v * r.v * F.k * greep * (gat ? ZUIG_DRUK : 1) - (gat ? gat.v * Math.sign(F.k) : 0)) / (T.steerSpeed * fv);
   // smal stuk (brug): fijn sturen in plaats van grote uithalen
   const cmd = half < 3.2 ? clamp((target - r.d) / 0.5 - r.vd * 0.45, -1, 1) : need + clamp((target - r.d) / 2.5 - r.vd * 0.15, -1, 1);
   out.l = cmd < -0.3; out.r = cmd > 0.3;
-  if (Math.abs(kA) > 1e-4) {
+  if (Math.abs(kA) > 1e-4 && !gat) {
     const vSafe = Math.sqrt(T.steerSpeed * (o.nerve ?? 0.8) / (W.vBlauw ? Math.max(0.3, 1 - Math.min(1, Math.abs(F.bk || G.bk || 0) / 0.3) * T.bankGrip) : 1) * (F.eL === 1 || F.eR === 1 || G.eL === 1 || G.eR === 1 ? 0.8 : 1) / (T.drift * Math.abs(kA)));
     // In de smalle shortcut gaat sturen voor remmen: wie daar remt, kan niet sturen en glijdt zo de boom in.
     const urgent = r.path === 1 && Math.abs(cmd) > (o.shortSteer ?? 0.5);
@@ -957,7 +967,7 @@ export function stepRace(R, inp, dt, T, S, t) {
   const W = R.W, pl = R.player; R.t = t || 0;
   // pistenbully: steekt heen en weer over, op elk toestel volgens dezelfde raceklok
   for (const o of W.obstacles) if (o.mover) o.d = o.mover.amp * Math.sin((t || 0) * Math.PI * 2 / o.mover.period + (o.mover.phase || 0));
-  W.t = t || 0; for (const o of vakken(W).los) if (o.dier) { zetDier(o, W.t); if (o.dier.lokaal) richt(o, pl, W.t); }
+  W.t = t || 0; for (const o of vakken(W).los) if (o.dier) { zetDier(o, W.t); if (o.dier.lokaal) richt(o, pl, W.t); } if (W.ufos) ufoKleur(W, pl, W.t);
   // Slipstream: wie rijdt er vlak achter een ander (zelfde baan, tot T.draftDist meter erachter, bijna recht erachter)?
   for (const r of R.racers) {
     if (r.remote) continue; r.draftOn = false;

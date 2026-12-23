@@ -21,14 +21,18 @@
 //   stap  (period, phase, uitw)          stapt traag heen en weer; een mammoet heeft vier poten (soort 'poot') die apart tellen
 //   slinger (period, phase, arm, hoek)   zwaait dwars over de piste aan een lange arm (q.op = hoogte, q.schuin)
 //   hap   (period, phase, kant)          staat naast de piste en hapt ernaar (q.hap 0..1, q.op = hoogte van de kop)
+//   zweef (period, phase, d, zwaai)      zweeft traag op en neer en draait om zijn as (q.op = hoogte, q.w = hoek)
 //   draai (period, phase, armen, stralen) een beeld dat ronddraait: het midden is hard, tegen de armen stuiter je opzij
 // En vier die niet op de raceklok lopen maar op jou (q.lokaal, functie richt): elk toestel doet dat voor zijn eigen speler, zodat het altijd vlak voor je neus gebeurt.
 //   omval  (ver, kant, deel)             een boom die over een deel van de piste valt als jij er op `ver` meter vandaan bent
 //   gooi   (ver, kant, goed)             een aap gooit: in de gele ring vang je een banaan (en hij krijgt hem terug), uit de rode ring blijf je weg
 //   inslag (ver, voor, d)                een meteoor slaat `voor` meter voor je in; daarna ligt er een hete krater
 //   bres   (voor)                        een rotsblok dat openspringt als je er op `voor` meter vandaan bent
+//   sluis  (ver)                         een luik over de hele breedte dat zakt terwijl jij eraan komt (ruimte.js; q.op = hoogte van de onderkant)
+//   schuif (ver, dicht, kant, d)         een deur die uit de zijkant schuift; twee samen laten een gat van 4,6 m over op plek d
 // raak: 'zwaar' = crash; 'licht' = het vliegt opzij en je verliest wat vaart; 'zacht' = zelfde, maar je verliest veel vaart (hooi doet geen pijn);
 //       'stuiter' = je botst opzij, zonder crash; 'nat' = een duw opzij; 'pluk' = goed om te raken: boost; 'val' = het gat in; 'breek' = breekt met boost, anders een crash; 'geen' = enkel beeld. Met een boost knal je door alles wat niet zwaar is, zonder vaart te verliezen.
+import { sluisRicht, schuifRicht } from './ruimte.js';
 export const SOORTEN = {
   koe: { r: 1.0, l: 0.75, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 13 },
   stier: { r: 0.9, l: 1.2, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 8 },
@@ -105,7 +109,23 @@ export const SOORTEN = {
   kolk: { r: 1.9, l: 1.9, h: 0.6, raak: 'kolk', gedrag: 'staat' },                                     // een draaikolk: je tolt rond (met een boost schiet je eroverheen)
   inslag: { r: 1.3, l: 1.3, h: 1.0, raak: 'zacht', gedrag: 'inslag', lokaal: true, ver: 130, voor: 38 },
   bres: { r: 1.5, l: 0.9, h: 9, raak: 'zwaar', gedrag: 'bres', lokaal: true, voor: 58 },
+  // Ruimte (23 dec, stap 5): hoos, til en schok staan in ruimte.js
+  hoos: { r: 1.1, l: 1.1, h: 6, raak: 'hoos', gedrag: 'waai', v: 4.2 },                                 // een stofhoos: rij erin en je vliegt
+  rover: { r: 1.1, l: 1.7, h: 2.0, raak: 'zwaar', gedrag: 'rol', v: 14, len: 150, zwaai: 2 },
+  ijsblok: { r: 2.0, l: 2.0, h: 5, raak: 'breek', gedrag: 'steek', period: 17 },                          // zo groot als een huis: enkel met een boost knal je erdoor
+  satelliet: { r: 1.5, l: 0.7, h: 2.4, raak: 'licht', gedrag: 'waai', v: 5 },
+  astro: { r: 0.9, l: 0.9, h: 6, raak: 'pluk', gedrag: 'staat' },                                       // een astronaut die wegdrijft: red hem en je krijgt een boost
+  zuurstof: { r: 0.95, l: 0.9, h: 6, raak: 'pluk', gedrag: 'staat' },
+  schuif: { r: 1, l: 0.4, h: 9, raak: 'zacht', gedrag: 'schuif', lokaal: true, ver: 95, dicht: 26 },
+  sluis: { r: 7, l: 0.5, h: 99, raak: 'sluis', gedrag: 'sluis', lokaal: true, ver: 76 },
+  laser: { r: 2.3, l: 0.3, h: 1.5, raak: 'schok', gedrag: 'straal', period: 2.8, aanDeel: 0.5 },
+  zwerf: { r: 0.8, l: 0.8, h: 6, raak: 'licht', gedrag: 'bots', period: 8, as: 3 },                       // een kist die rondzweeft
+  put: { r: 1.5, l: 1.5, h: 0.35, raak: 'val', gedrag: 'staat' },                                       // een gat in de baan
+  puin: { r: 0.8, l: 0.8, h: 1.5, raak: 'licht', gedrag: 'slang', n: 8, v: 9, len: 120, tussen: 6, zwaai: 3, golf: 19 },
+  ufolicht: { r: 1.9, l: 1.9, h: 9, raak: 'til', gedrag: 'steek', period: 9 },                            // een kleine ufo met een zoeklicht
+  zweefkoe: { r: 0.95, l: 0.9, h: 1.8, raak: 'stuiter', gedrag: 'zweef', period: 5, zwaai: 1.6 },
 };
+const GAT_DEUR = 2.3;   // halve breedte van de opening tussen twee schuifdeuren
 const frac = (x) => x - Math.floor(x), ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 
 // de hindernissen van één regel uit een pistesegment. s = plek langs de baan, hw = halve breedte van de piste daar.
@@ -114,6 +134,7 @@ export function maakDier(soort, s, o, hw) {
   const L = q.gedrag === 'kudde' ? Math.max(n * q.tussen + q.gat, 2 * hw + 6) : 0;
   for (let i = 0; i < n; i++) uit.push({ path: 0, s, d: q.d || 0, r: q.r, dier: { ...q, soort, i, n, s0: s, hw, L, kant: q.kant || 1, phase: q.phase || 0 } });
   if (q.armen) for (let k = 0; k < q.armen; k++) for (const R of q.stralen) uit.push({ path: 0, s, d: q.d || 0, r: SOORTEN.totemarm.r, dier: { ...SOORTEN.totemarm, soort: 'totemarm', period: q.period, phase: q.phase || 0, hoek: k * 6.2832 / q.armen, R, i: 0, n: 1, s0: s, d0: q.d || 0, hw, L: 0, kant: q.kant || 1 } });
+  if (q.gedrag === 'sluis') uit[0].r = uit[0].dier.r = hw; if (q.gedrag === 'schuif') { const o1 = uit[0], w = hw + (q.kant || 1) * -(q.d || 0) - GAT_DEUR; o1.r = o1.dier.r = w / 2; o1.d = (q.kant || 1) * (hw + w / 2); }
   if (q.gedrag === 'hap') uit[0].d = (q.kant || 1) * (hw - q.r - 0.1); if (q.gedrag === 'omval') { const o1 = uit[0], w = hw * 2 * q.deel; o1.r = o1.dier.r = w / 2; o1.d = (q.kant || 1) * (hw - w / 2); }
   if (q.poten) for (const a of [-1, 1]) for (const b of [-1, 1]) uit.push({ path: 0, s: s + b * 0.95, d: (q.d || 0) + a * q.poten, r: SOORTEN[q.pootS || 'poot'].r, dier: { ...SOORTEN[q.pootS || 'poot'], soort: q.pootS || 'poot', voor: a * b > 0, i: 0, n: 1, s0: s + b * 0.95, d: (q.d || 0) + a * q.poten, hw, L: 0, kant: 1, phase: q.phase || 0 } });
   return uit;
@@ -156,6 +177,8 @@ export function zetDier(o, t) {
   } else if (q.gedrag === 'hap') {
     // kijkt rond (0 tot 0,5), haalt uit (je hebt een halve tel), hapt, blijft even beneden, en komt weer omhoog
     const u = frac(t / q.period + q.phase); q.u2 = u; q.hap = u < 0.5 ? 0 : u < 0.63 ? -0.28 * ss((u - 0.5) / 0.13) : u < 0.675 ? -0.28 + 1.28 * (u - 0.63) / 0.045 : u < 0.8 ? 1 : 1 - ss((u - 0.8) / 0.2); q.op = (1 - Math.max(0, q.hap)) * 5.4;
+  } else if (q.gedrag === 'zweef') {
+    const w = t * 6.283 / q.period + q.phase * 6.283; q.op = 2.7 + Math.sin(w) * 2.5; q.w = t * 0.7 + q.phase * 9; o.d = (q.d || 0) + Math.sin(w * 0.5) * q.zwaai;
   } else if (q.gedrag === 'draai') {
     const w = q.kant * t * 6.283 / q.period + q.phase * 6.283 + (q.hoek || 0); q.w = w; if (q.R) { o.s = q.s0 + Math.cos(w) * q.R; o.d = q.d0 + Math.sin(w) * q.R; }
   }
@@ -163,10 +186,12 @@ export function zetDier(o, t) {
 // Alles wat op jou reageert in plaats van op de raceklok (q.lokaal). pl = de speler op dit toestel. x = zo ver is het nog tot daar.
 export function richt(o, pl, t) {
   const q = o.dier, x = pl.path === o.path ? q.s0 - pl.s : 999; q.x = x;
-  if (x > (q.ver || q.voor) + 30) { q.tv = null; q.mik = null; q.klap = null; q.u2 = 0; q.op = 0; if (q.gedrag === 'bres') { q.open = false; o.weg = 0; } q.uit = q.gedrag === 'omval' || q.gedrag === 'bres' ? 0 : 9; return; }   // een nieuwe race, of nog lang niet
+  if (x > (q.ver || q.voor) + 30) { q.tv = null; q.mik = null; q.klap = null; q.u2 = 0; q.op = 0; if (q.gedrag === 'bres') { q.open = false; o.weg = 0; } if (q.gedrag === 'sluis') { q.mis = false; q.weer = null; q.op = 5.2; } if (q.gedrag === 'schuif') o.d = q.kant * (q.hw + q.r); q.uit = q.gedrag === 'omval' || q.gedrag === 'bres' || q.gedrag === 'sluis' || q.gedrag === 'schuif' ? 0 : 9; return; }   // een nieuwe race, of nog lang niet
   if (q.gedrag === 'omval') {
     if (q.tv == null && x < q.ver && x > -4) q.tv = t; q.u2 = q.tv == null ? 0 : Math.max(0, Math.min(1.6, (t - q.tv) / q.duur));
-  } else if (q.gedrag === 'gooi') {
+  } else if (q.gedrag === 'sluis') sluisRicht(o, pl, t, x);
+  else if (q.gedrag === 'schuif') schuifRicht(o, pl, t, x);
+  else if (q.gedrag === 'gooi') {
     // de banaan (of kokosnoot) is precies bij jou op handhoogte: hoe hoog hij hangt, hangt af van hoe ver jij nog bent
     const u = 1 - x / q.ver; q.uit = u > 0 && q.klap == null ? 0 : 9; q.u2 = Math.max(0, u); if (u <= 0) return;
     if (q.mik == null) { const m = q.hw - 1.7, e = q.goed === false ? 0 : pl.d > 0.6 ? -2.7 : pl.d < -0.6 ? 2.7 : q.kant * -2.7; q.mik = Math.max(-m, Math.min(m, pl.d + e)); q.tv = t; }   // een banaan net naast jou (erheen!), een kokosnoot recht op je af (weg daar!)

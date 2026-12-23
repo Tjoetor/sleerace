@@ -3,7 +3,7 @@
 // waar de automaat valt, hoe een kind het doet (plaats en vallen), en wat de binnenweg oplevert. Een ! = nakijken.
 globalThis.localStorage = { getItem() { return null; }, setItem() {} };
 const { buildWorld } = await import('../src/track.js'); const { createRace, gridRace, goRace, stepRace, autopilot } = await import('../src/sim.js'); const { T, S } = await import('../src/tune.js');
-const { kid, PROF, rnd } = await import('./balans/kind.mjs'); const { useItem } = await import('../src/sim.js');
+const { kid, PROF, rnd } = await import('./balans/kind.mjs'); const { useItem } = await import('../src/sim.js'); const { zuigOp } = await import('../src/ruimte.js');
 const DT = 1 / 60, F = {}, G = 180 / Math.PI;
 function rit(W, seed, sc) {
   const R = createRace(W, seed); gridRace(R); goRace(R); const p = R.player, uit = { val: [], leeg: 0, waar: 0, ev: {}, split: 0, p1: false }; let t0 = null, laatst = 0;
@@ -11,7 +11,7 @@ function rit(W, seed, sc) {
   for (let i = 0; i < 60 * 240 && !p.finished; i++) {
     let a = autopilot(p, W, T, { nerve: 0.9, shortcut: sc }); const q = doelen.find((x) => x.path === p.path && x.s > p.s);
     if (p.mode === 'race' && !p.air && q && q.s - p.s < 70 && !(sc && p.path === 0 && p.s > W.sA - 130 && p.s < W.sA) && !W.obstacles.some((o) => o.path === p.path && o.s > p.s && o.s < p.s + 26 && Math.abs(o.d - p.d) < o.r + 1.3)) {
-      W.paths[p.path].at(p.s, F); const b = 0.65 * p.v * p.v * F.k * (1 - Math.min(1, Math.abs(F.bk) / 0.3) * 0.75) * (p.boosting ? 0.3 : 1), u = (q.d - p.d) * 1.4 - p.vd * 0.25 + b; a = { l: u < -1, r: u > 1, auto: true };
+      W.paths[p.path].at(p.s, F); const z = zuigOp(W, p), b = 0.65 * p.v * p.v * F.k * (1 - Math.min(1, Math.abs(F.bk) / 0.3) * 0.75) * (p.boosting ? 0.3 : 1) * (z ? 0.25 : 1) - (z ? z.v * Math.sign(F.k) : 0), u = (q.d - p.d) * 1.4 - p.vd * 0.25 + b; a = { l: u < -1, r: u > 1, auto: true };
     }
     if (sc && p.path === 0 && p.s > W.sA - 118 && p.s < W.sA && !p.rail) { const u = (W.dB0 + 2 - p.d) * 1.2 - p.vd * 0.4; a = { l: u < -1, r: u > 1, auto: true, kort: true }; }   // wie de binnenweg wil, stuurt er vol naartoe
     stepRace(R, a, DT, T, S, i * DT); if (p.path === 1) uit.p1 = true; if (t0 == null && p.path === 0 && p.s > W.sA - 20) t0 = i; if (t0 != null && !uit.split && p.path === 0 && p.s > W.sB + 20) uit.split = (i - t0) * DT;
