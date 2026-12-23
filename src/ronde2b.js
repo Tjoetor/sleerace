@@ -41,9 +41,9 @@ export const ronde2b = () => {
         rood({ len: 150, turn: 24, slope: 0.32, hw: 8, dier: [['vin', 44, { kant: 1 }], ['meeuw', 66, { phase: 0.3 }], ['vin', 98, { kant: -1 }], ['meeuw', 122, { phase: 0.7, kant: -1 }]], pads: [[28, -4], [82, 4], [128, 0]], items: [138], warn: [[2, 0, t('PAS OP, EEN STAART!')]] }),
         rand(), val(100, 0.98),
         // 2. Van schots naar schots, tussen de kwallen
-        zee([[2, 26, 0, 3.2, 'schots'], [30, 24, -3, 2.8, 'schots'], [56, 24, 1, 2.8, 'schots'], [82, 24, 4, 2.8, 'schots'], [108, 24, 0, 3.4, 'schots']], { len: 134, turn: 40, pads: [[40, -3], [92, 4]], dier: [['goudvis', 68, { d: 1 }], ['kwal', 74, { d: -3.4 }], ['kwal', 118, { d: 4.4, phase: 0.5 }]] }),
+        zee([[2, 26, 0, 3.2, 'schots'], [30, 24, -3, 2.8, 'schots'], [56, 24, 1, 2.8, 'schots'], [82, 24, 4, 2.8, 'schots'], [108, 24, 0, 3.4, 'schots']], { len: 134, turn: 40, pads: [[40, -3], [92, 4]], dier: [['goudvis', 68, { d: 1 }], ['kwal', 74, { d: -3.4 }], ['kwal', 118, { d: 4.4, phase: 0.5 }]], warn: [[2, 0, t('IN DE BEK!')]] }),
         // 3. Er is maar één weg: zijn bek in
-        rood({ len: 40, slope: 0.34, hw: 7, pads: [[12, 0], [30, 0]], warn: [[2, 0, t('IN DE BEK!')]] }),
+        rood({ len: 40, slope: 0.34, hw: 7, pads: [[12, 0], [30, 0]] }),
         pijp({ ...BUIK, len: 140, turn: -62, dier: [['goudvis', 34, { d: 0 }], ['kwal', 62, { d: -2.2 }], ['ton', 84, { d: 2.4 }], ['ton', 85, { d: 1.2 }], ['kwal', 112, { d: 1.8, phase: 0.4 }]], pads: [[48, 2.6], [98, -2.6]], items: [128] }),
         pijp({ ...BUIK, len: 130, turn: 84, dier: [['krab', 24, { phase: 0.2 }], ['kwal', 54, { d: 0, phase: 0.2 }], ['goudvis', 82, { d: 2.6 }], ['ton', 104, { d: -1 }]], pads: [[36, -2.6], [70, 2.6]] }),
         // 4. En eruit langs boven
