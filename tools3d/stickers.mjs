@@ -5,12 +5,14 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';
 const rq = createRequire(import.meta.url), { chromium } = rq('playwright'), wortel = new URL('..', import.meta.url).pathname;
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { DIEREN } = await import('../src/stickers.js'), namen = process.argv[2] ? process.argv[2].split(',') : Object.values(DIEREN).flat().map((x) => x[0]).filter((id) => !/^b(sneeuw|boer|tover|ijs|woestijn|zwart|kermis|wereld)$/.test(id));   // de bazen komen uit tools3d/bazen.mjs
+const { DIEREN } = await import('../src/stickers.js'), namen = process.argv[2] ? process.argv[2].split(',') : Object.values(DIEREN).flat().map((x) => x[0]).filter((id) => !/^b(sneeuw|boer|tover|ijs|woestijn|zwart|kermis|wereld|dino|ruimte)$/.test(id));   // de bazen komen uit tools3d/bazen.mjs
 const js = rq('esbuild').buildSync({ stdin: { contents: `import * as THREE from 'three'; import { modellen } from './src/dieren3d.js';
 window.teken = (naam) => { const M = modellen(THREE), r = window.r || (window.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })); r.setSize(440, 440); r.setClearColor(0, 0); const sc = new THREE.Scene();
   sc.add(new THREE.HemisphereLight(0xffffff, 0xc8d0e0, 2.1)); const d = new THREE.DirectionalLight(0xfff0d8, 2.4); d.position.set(3, 5, 4); sc.add(d);
-  const g = M[naam](); g.computeBoundingSphere(); const b = g.boundingSphere; const vk = new THREE.MeshLambertMaterial({ vertexColors: true }); sc.add(new THREE.Mesh(g, vk));
+  const g = M[naam](); if (/^(ptero|papegaai)$/.test(naam)) g.rotateX(0.8);   // vliegers iets van boven, anders zie je enkel een streep
+  g.computeBoundingSphere(); const b = g.boundingSphere; const vk = new THREE.MeshLambertMaterial({ vertexColors: true }); sc.add(new THREE.Mesh(g, vk));
   if (naam === 'mammoet') { for (const x of [-1, 1]) for (const z of [-1, 1]) { const q = new THREE.Mesh(M.poot(), vk); q.position.set(x * 3.1, 0, z * 0.95); sc.add(q); } b.center.y -= 1.6; b.radius *= 1.08; }   // zijn poten zijn in het spel losse modellen
+  if (naam === 'brachio') for (const x of [-3.2, 3]) for (const z of [-1.25, 1.25]) { const q = new THREE.Mesh(M.dpoot(), vk); q.position.set(x, 0, z); sc.add(q); }
   const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 400), v = new THREE.Vector3(1.5, 0.75, 1.7).normalize().multiplyScalar(b.radius * 4.6); cam.position.copy(b.center).add(v); cam.lookAt(b.center); r.render(sc, cam); return r.domElement.toDataURL('image/png'); };`, resolveDir: wortel }, bundle: true, write: false, format: 'iife' }).outputFiles[0].text;
 mkdirSync(wortel + 'docs/assets/stickers', { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('pageerror', (e) => console.log('FOUT', e.message));

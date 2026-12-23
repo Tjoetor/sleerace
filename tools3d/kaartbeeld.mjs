@@ -13,15 +13,16 @@ const WAAR = { boost: ['rail', 0, 1.5], flachau: ['rail', 0, 1.3], bob: ['s', 33
   achtbaan: ['rail', 0, 3.4], botsen: ['s', 240, 0.9], rad: ['s', 352, 0.5], water: ['s', 200, 0.9], paleis: ['s', 390, 0.4], kanon: ['s', 2290, 0.6],
   school: ['s', 296, 0.4], blazer: ['s', 140, 0.6], speel: ['s', 1500, 0.6], wolken: ['s', 1776, 0.6], pinguin: ['s', 1146, 0.3], schots: ['s', 1480, 0.6], mammoet: ['s', 350, 0.3], schans: ['s', 512, 1.1],
   kabel: ['rail', 0, 1.4], mijn: ['rail', 0, 1.2], stad: ['s', 1714, 0.5], viking: ['s', 1640, 0.6], himal: ['s', 566, 0.6],
-  bsneeuw: ['s', 420, 0.4], bboer: ['s', 420, 0.4], btover: ['s', 420, 0.4], bijs: ['s', 420, 0.4], bwoestijn: ['s', 420, 0.4], bzwart: ['s', 420, 0.4], bkermis: ['s', 420, 0.4], bwereld: ['s', 420, 0.4] };   // een baas rijdt vlak voor je
-const BAAS = { bsneeuw: 1, bboer: 1, btover: 1, bijs: 1, bwoestijn: 1, bzwart: 1, bkermis: 1, bwereld: 1 };   // groot en dichtbij: het beeld iets hoger uitsnijden
+  bsneeuw: ['s', 420, 0.4], bboer: ['s', 420, 0.4], btover: ['s', 420, 0.4], bijs: ['s', 420, 0.4], bwoestijn: ['s', 420, 0.4], bzwart: ['s', 420, 0.4], bkermis: ['s', 420, 0.4], bwereld: ['s', 420, 0.4], bdino: ['s', 420, 0.4],
+  trex: ['s', 1862, 0.5], apen: ['s', 340, 0.6], liaan: ['s', 236, 1.3], langnek: ['s', 420, 0.5], piranha: ['s', 1586, 0.6], meteoor: ['s', 322, 0.45] };   // een baas rijdt vlak voor je
+const BAAS = { bsneeuw: 1, bboer: 1, btover: 1, bijs: 1, bwoestijn: 1, bzwart: 1, bkermis: 1, bwereld: 1, bdino: 1 };   // groot en dichtbij: het beeld iets hoger uitsnijden
 const welke = process.argv[2] ? process.argv[2].split(',') : Object.keys(WAAR), root = new URL('../docs', import.meta.url).pathname;
 const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' };
 const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; const f = root + p; if (p.includes('..') || !existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[f.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(f)); }).listen(0);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const c = await b.newContext({ viewport: { width: 640, height: 450 }, deviceScaleFactor: 1, locale: 'nl-BE' }); await c.route(/workers\.dev|supabase/, (r) => r.abort());
 const p = await c.newPage(); p.on('pageerror', (e) => console.log('FOUT', e.message));
-await c.addInitScript(() => { for (const [k, v] of [['sleerace.uitleg', '1'], ['sleerace.coach', '{"n":5}'], ['sleerace.races', '9'], ['sleerace.gast', '1'], ['sleerace.openingen', '2'], ['sleerace.gereden', '{"boost":1}'], ['sleerace.bazen', '{"sneeuw":1,"boer":1,"tover":1,"ijs":1,"woestijn":1,"zwart":1,"kermis":1,"wereld":1}']]) localStorage.setItem(k, v); });
+await c.addInitScript(() => { for (const [k, v] of [['sleerace.uitleg', '1'], ['sleerace.coach', '{"n":5}'], ['sleerace.races', '9'], ['sleerace.gast', '1'], ['sleerace.openingen', '2'], ['sleerace.gereden', '{"boost":1}'], ['sleerace.bazen', '{"sneeuw":1,"boer":1,"tover":1,"ijs":1,"woestijn":1,"zwart":1,"kermis":1,"wereld":1,"dino":1}']]) localStorage.setItem(k, v); });
 for (const id of welke) {
   await p.goto(`http://localhost:${srv.address().port}/?p=${id}&kw=1`);
   await p.waitForFunction(() => window.__game && !document.getElementById('splash') && window.__game.view.quality().modellen !== 'laden', null, { timeout: 60000 });
