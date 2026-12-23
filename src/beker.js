@@ -7,6 +7,7 @@ import { t } from './i18n.js';
 import { starsOf } from './doelen.js';
 import { BAZEN } from './baas.js';
 import { isGoud, gewoon, goudId } from './goud.js';
+import { isLaatst } from './laatst.js';
 export const CUPS = [
   { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp', 'school', 'blazer'] },
   { id: 'boer', naam: t('Boerenberg'), sub: t('koeien, varkens en een boze stier'), kleur: '#7ac943', pistes: ['alm', 'varken', 'schuur', 'mais', 'tractor', 'stier'], open: true },
@@ -37,7 +38,7 @@ export const lengte = (id) => { const c = cup(id); return c ? c.pistes.length : 
 
 // ---- pistes vrijspelen
 export const BERGEN = CUPS.filter((c) => !c.sterren), PISTES = BERGEN.flatMap((c) => c.pistes);
-export const bergVan = (id) => { const piste = gewoon(id); return BERGEN.find((c) => c.pistes.includes(piste) || (BAZEN[c.id] && BAZEN[c.id].piste === piste)) || null; };
+export const bergVan = (id) => { const piste = isLaatst(id) ? id.slice(6) : gewoon(id); return BERGEN.find((c) => c.pistes.includes(piste) || (BAZEN[c.id] && BAZEN[c.id].piste === piste)) || null; };
 const GEREDEN = 'sleerace.gereden';
 export const rijd = (piste) => { const o = get(GEREDEN) || {}; if (o[piste]) return false; o[piste] = 1; put(GEREDEN, o); return true; };
 // ooit uitgereden? Ook van vóór de bergen: een record of een ster telt, zodat niemand een piste kwijtraakt die hij al reed.
@@ -46,6 +47,7 @@ export const sterrenOp = (c) => c.pistes.reduce((n, p) => n + starsOf(p).filter(
 export const nodig = (c) => Math.min(5, Math.ceil(c.pistes.length * 3 / 2));   // 23 dec: de bergen groeiden naar zes pistes, maar wie een berg al open had, raakt hem niet kwijt
 export function pisteOpen(piste) {
   if (isGoud(piste)) return goudOpen(piste);
+  if (isLaatst(piste)) { const c = bergVan(piste); return !!c && (!!c.open || isOpen(c.id)); }   // Laatste Slee: open zodra de berg open is
   const c = bergVan(piste); if (c && !c.pistes.includes(piste)) return baasOpen(c); if (!c || c.open || gereden(piste)) return true;
   const k = c.pistes.indexOf(piste); return isOpen(c.id) && (k === 0 || gereden(c.pistes[k - 1]));
 }

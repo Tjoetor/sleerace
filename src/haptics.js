@@ -19,6 +19,7 @@ const EV = {
   hit: 'bonk', slip: 'bonk', rock: 'bonk',           // sneeuwbal, ijsplek, brok van de lawine
   boost: 'tik', pad: 'tik', veer: 'tik', rail: 'tik', super: 'tik', flits: 'tik', ram: 'tik', surf: 'tik', wissel: 'tik', pluk: 'tik', stuiter: 'bonk', nat: 'bonk', kar: 'boem', vang: 'tik', liaan: 'tik', los2: 'bonk', kolk: 'bonk', nek: 'bonk', zweef: 'tik', ufo: 'bonk', ufoLos: 'bonk', ufoVal: 'bonk', hoos: 'tik', til: 'tik', schok: 'bonk', sluis: 'tik', dicht: 'bonk', bigstar: 'tik',          // één tik als de boost begint, niet zolang hij duurt
   item: 'tik', push: 'tik', pushed: 'tik', bump: 'tik',
+  alarm: 'bonk', nipt: 'goed', gegrepen: 'boem', laatst: 'goed',   // Laatste Slee: de tellen als jij de laatste bent
   rocket: 'goed', finish: 'goed', starline: 'goed',  // raketstart, over de streep, een hele sliert sterren
   fall: 'boem', ravine: 'boem', buried: 'boem',      // de afgrond in, bedolven: één dreun
 };

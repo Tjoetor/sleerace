@@ -3,6 +3,7 @@
 import { progress, railAt, DS, mogulH, shapedAt, pipeH } from './track.js';
 import { zetDier, richt } from './dieren.js';
 import { BRUG, DUIN, KAR, opStuk, duinLanding, wissel, hangBallonnen, windOp, liaanRit, liaanWeg, stroomOp, stroomDuw, STROOM_V } from './stunts.js';
+import { laatstInit, laatstStap, laatstTempo } from './laatst.js';
 import { zweefIn, zweefHoogte, ZWEEF, ufoKleur, ufoRit, ufoLos, zuigOp, ZUIG_DRUK, raakRuimte } from './ruimte.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
@@ -81,9 +82,11 @@ function launch(r, inp, dt, T) {
   r.launch = '';
   if (b > 0) { r.boost = b; r.ev.push('rocket'); }
 }
+// Een getal per slee. In een kamer heten de sleeën 'b0', 'b1' of de naam van een toestel: daarmee rekenen gaf NaN, en die sloeg bij de eerste botsing over op iedereen (23 dec).
+const volgnr = (r) => (typeof r.id === 'number' ? r.id : [...String(r.id)].reduce((a, c) => a + c.charCodeAt(0), 0));
 export function stepRacer(r, inp, dt, W, T, S = NOSET) {
   if (r.tune) T = r.tune;   // onderdelen uit de winkel: eigen waarden voor deze slee (zie shop.js)
-  r.ev.length = 0;
+  r.ev.length = 0; if (r.mode === 'greep' || r.mode === 'weg') return;   // Laatste Slee: in de klauw rijd je niet meer (laatst.js)
   if (!inp.auto) launch(r, inp, dt, T);
   // Lawine: komt een speler de lawinezone binnen, dan vertrekt er een sneeuwmuur achter hem (r.av = waar ze is). Wie ingehaald wordt, is bedolven.
   // Elke slee heeft zijn eigen lawine: zo beslist online elk toestel over zijn eigen slee. Computer-sleeën doen niet mee.
@@ -124,7 +127,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
   if (r.mode === 'crash' && r.lostNew) {
     r.lostNew = false;
-    if (T.buik >= 0.5 && !W.arena && !W.free) r.lost = { t: 0, d0: r.d, dir: r.crashDir || (r.id % 2 ? 1 : -1), x: r.d, gap: 0, ph: (r.s * 0.37) % 6.28, skill: 0.5 + ((r.id * 7) % 5) * 0.1 };
+    if (T.buik >= 0.5 && !W.arena && !W.free) r.lost = { t: 0, d0: r.d, dir: r.crashDir || (volgnr(r) % 2 ? 1 : -1), x: r.d, gap: 0, ph: (r.s * 0.37) % 6.28, skill: 0.5 + ((volgnr(r) * 7) % 5) * 0.1 };
   }
   if (r.mode === 'crash' && r.lost) {
     // Slee kwijt: de slee schiet een paar meter vooruit en zwalkt weg van waar je botste, daarna zakt ze terug tot vlak voor je. Jij glijdt op je buik
@@ -807,7 +810,7 @@ export function kidRank(R, r) {
 }
 // sneeuwstorm: iedereen die voor de gooier rijdt en op dit toestel gesimuleerd wordt, krijgt hem (een ster beschermt)
 export function stormAhead(R, prog, T, owner) {
-  for (const r of R.racers) if (!r.remote && r.id !== owner && r.prog > prog && !r.finished && r.mode !== 'grid' && !(r.star > 0)) r.storm = T.stormTime * (r.stormMul || 1);
+  for (const r of R.racers) if (!r.remote && r.id !== owner && r.prog > prog && !r.finished && !r.weg && r.mode !== 'grid' && !(r.star > 0)) r.storm = T.stormTime * (r.stormMul || 1);
 }
 const JACKETS = [0x2f7de1, 0x23b26d, 0x8e44ad, 0xff8a1f, 0x16a3a3, 0xe91e8c, 0x7f8c8d, 0x1b2a41, 0xb5651d, 0x4caf50, 0x3f51b5, 0xc0392b];
 const HATS = [0xffffff, 0xffc928, 0x16181d, 0xe5352b, 0x39c6f0, 0xff8a1f];
@@ -841,6 +844,7 @@ export const KEYS = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR',
 export function packState(r) { return KEYS.map((k) => (typeof r[k] === 'number' ? Math.round(r[k] * 100) / 100 : r[k])); }
 export function applyRemote(r, arr, W) {
   const m = {}; KEYS.forEach((k, i) => { m[k] = arr[i]; });
+  if (!Number.isFinite(m.s) || !Number.isFinite(m.d) || !Number.isFinite(m.v)) return;   // een ouder toestel in de kamer kan nog onzin sturen: dan liever de vorige stand
   const jump = m.path !== r.path || Math.abs(m.s - r.s) > 25 || r.mode === 'grid';
   if (m.mode === 'crash' && r.mode !== 'crash') r.crashT = 0;
   if (m.finished && !r.finished) r.finishT = m.time;
@@ -852,7 +856,7 @@ function stepRemote(r, dt, W) {
   if (r.ns == null) return;
   // Een computer-slee rijdt bij stilte tot 1,6 s gewoon door op haar snelheid: valt het toestel weg dat haar reed, dan staat ze niet stil tot een ander haar overneemt.
   r.age += dt; const k = 1 - Math.exp(-12 * dt), a = Math.min(r.age, r.bot ? 1.6 : 0.4);
-  r.s += (r.ns + (r.mode === 'race' || r.mode === 'crash' ? r.v * a : 0) - r.s) * k;
+  r.s += (r.ns + (r.mode === 'race' || r.mode === 'crash' || r.mode === 'greep' ? r.v * a : 0) - r.s) * k;
   r.d += (r.nd + r.vd * Math.min(a, 0.15) - r.d) * k;
   if (r.mode === 'crash') r.crashT += dt;
   if (W.arena && r.s >= W.arena.L) { r.s -= W.arena.L; if (r.ns != null) r.ns -= W.arena.L; }   // sneeuwbalfeest: rond de ring
@@ -890,6 +894,7 @@ export function gridRace(R) {
   R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) { b.cd = 0; b.bcd = 0; }
   for (const q of R.stars) q.got = false; R.starN = 0; R.bigN = 0; R.lineN = {}; R.player.stars = 0;
   if (W.baas) baasInit(R); else R.baas = null;
+  if (W.laatst) laatstInit(R); else { R.laatst = null; for (const r of R.racers) r.weg = 0; }
   rank(R, true); R.lastRank = R.player.rank; R.gain = 0; R.gainT = 0;
 }
 // ---- online: een sneeuwbal die op een ander toestel gegooid is (door die speler of door een computer-slee van de starter).
@@ -916,13 +921,13 @@ export function goRace(R) {
   }
 }
 
-function rank(R, vers = false) {
+export function rank(R, vers = false) {
   if (R.W.arena) { R.order = feestOrder(R.racers, !!R.net); R.order.forEach((r, i) => { r.rank = i + 1; }); return; }   // sneeuwbalfeest: de stand is wie het vaakst raakte
   // Wie naast elkaar glijdt, wisselt niet elk beeld van plaats (22 dec): je bent iemand pas voorbij als je een halve slee voorligt.
-  const voor = (a, b) => (a.finished && b.finished ? b.finishT - a.finishT : a.finished ? 99 : b.finished ? -99 : a.prog - b.prog);   // > 0: a ligt voor
+  const voor = (a, b) => (a.weg || b.weg ? (a.weg && b.weg ? a.weg - b.weg : a.weg ? -99 : 99) : a.finished && b.finished ? b.finishT - a.finishT : a.finished ? 99 : b.finished ? -99 : a.prog - b.prog);   // > 0: a ligt voor
   const o = R.order;
   if (o && o.length === R.racers.length && !vers && R.racers.every((r) => o.includes(r))) {
-    for (let i = 1; i < o.length; i++) for (let j = i; j > 0; j--) { const a = o[j - 1], b = o[j], v = voor(b, a); if (v > (a.finished || b.finished ? 0 : 2)) { o[j - 1] = b; o[j] = a; } else break; }
+    for (let i = 1; i < o.length; i++) for (let j = i; j > 0; j--) { const a = o[j - 1], b = o[j], v = voor(b, a); if (v > (a.finished || b.finished || a.weg || b.weg ? 0 : 2)) { o[j - 1] = b; o[j] = a; } else break; }
   } else R.order = R.racers.slice().sort((a, b) => voor(b, a));
   R.order.forEach((r, i) => { r.rank = i + 1; });
 }
@@ -938,7 +943,7 @@ export function useItem(R, r, T) {
     if (R.W.arena) { b.s = wrapS(R.W.arena.L, r.s - 3); (R.thrown || (R.thrown = new Map())).set(b.n, r.id); }
     R.balls.push(b); R.out.push(['b', b]);
   } else if (r.item === 'lawine') {                                            // lawine: rolt van bij jou naar de koploper en bedelft hem
-    const t = R.racers.filter((o) => o !== r && !o.finished && o.mode !== 'grid').sort((a, b) => b.prog - a.prog)[0];
+    const t = R.racers.filter((o) => o !== r && !o.finished && !o.weg && o.mode !== 'grid').sort((a, b) => b.prog - a.prog)[0];
     if (R.W.massa && R.lawT != null && (R.t || 0) - R.lawT < 20) { r.boost = 1; r.item = null; r.itemN = 0; return; }   // massastart: hoogstens één lawine per 20 s (met 30 sleeën zou de koploper er telkens onder liggen)
     if (R.W.massa) R.lawT = R.t || 0;
     if (t && t.prog > r.prog) { const b = { kind: 2, path: r.path, s: r.s, d: r.d, prog: r.prog + 3, v: T.lawV, life: 18, owner: r.id, n: ++R.ballN, tg: t.id }; R.balls.push(b); R.out.push(['b', b]); }
@@ -995,9 +1000,9 @@ export function stepRace(R, inp, dt, T, S, t) {
   }
   // Het veld van de mensen die nog rijden: van de laatste (lo) tot de eerste (hi). Solo is dat één punt: de speler.
   let lo = Infinity, hi = -Infinity;
-  for (const h of R.racers) if (!h.ai && !h.bot && !h.finished && h.mode !== 'grid') { if (h.prog < lo) lo = h.prog; if (h.prog > hi) hi = h.prog; }
+  for (const h of R.racers) if (!h.ai && !h.bot && !h.finished && !h.weg && h.mode !== 'grid') { if (h.prog < lo) lo = h.prog; if (h.prog > hi) hi = h.prog; }
   const live = lo <= hi;
-  const los = !W.massa && !W.arena && !R.net;   // 22 dec: alleen in een gewone solorace rijdt elke slee haar eigen tempo
+  const los = !W.massa && !W.arena && !R.net && !W.laatst;   // 22 dec: alleen in een gewone solorace rijdt elke slee haar eigen tempo
   for (const r of R.racers) {
     if (!r.ai || r.remote) continue;
     if (r.baas && R.baas) { baasStap(R, r, dt, T, (o) => stepRacer(r, autopilot(r, W, T, o), dt, W, T, S)); if (r.ev.includes('finish')) r.finishT = t; continue; }
@@ -1021,6 +1026,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       let w = 0; for (const o of R.racers) if (o !== r && o.path === r.path && o.mode === 'race') { const ds = o.s - r.s, dd = r.d - o.d; if (ds > -1 && ds < 9 && Math.abs(dd) < 2.2) { w = dd >= 0 ? 2.4 : -2.4; break; } }
       r.ai.wijk = w;
     }
+    if (W.laatst) r.spdMul = laatstTempo(R, r, lo, hi, live, lv);   // Laatste Slee: elke slee haar beurt
     r.ai.nerve = r.ai.nerve0 * lv.nerve;
     if (W.arena) { r.spdMul = W.spel === 'koning' || W.spel === 'kroon' ? 0.97 + (r.ai.base - 0.95) / 0.07 * 0.06 : 0.88 + (r.ai.base - 0.95) / 0.07 * 0.2;   // koning: bijna even snel, anders haalt een trage slee de zone nooit meer in
       stepRacer(r, arenaPilot(R, r, T, dt), dt, W, T, S); continue; }   // sneeuwbalfeest: geen elastiek, iedereen glijdt even snel rond
@@ -1087,7 +1093,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     if (pl.rank !== R.lastRank && pl.mode !== 'grid') { R.gain = R.gainT > 0 ? R.gain + (R.lastRank - pl.rank) : R.lastRank - pl.rank; R.gainT = 2.5; R.lastRank = pl.rank; }
     if (R.gainT > 0) R.gainT -= dt;
   }
-  if (W.spel) spelStep(R, dt);
+  if (W.spel) spelStep(R, dt); if (W.laatst) { const k = R.laatst.k; laatstStap(R, dt, W); if (R.laatst.k !== k) rank(R); }
   if (STAGE < 4) return;
   // itemblokken: per speler. Een blok dat jij pakt, is alleen voor jou even weg (b.cd, dat tekent het beeld); een computer-slee of een ander kind
   // neemt jouw blok nooit weg. De computer-sleeën delen onder elkaar een eigen klok (b.bcd), zodat niet het hele veld bij elke rij een item krijgt.

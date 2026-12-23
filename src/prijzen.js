@@ -2,6 +2,7 @@
 // en geen enkele maakt je slee sneller. Bewaard per toestel in localStorage sleerace.prijzen = { won: { id: 1 }, n: { teller: aantal }, p: [pistes] }
 // (de accounts sturen een kopie naar de server, zoals alle sleutels 'sleerace.*').
 import { t } from './i18n.js';
+import { laatstBergen, laatstLees } from './laatst.js';
 
 const KEY = 'sleerace.prijzen';
 export const WERELDEN = ['noord', 'japan', 'vulkaan'];
@@ -31,12 +32,15 @@ export const PRIJZEN = [
   ['munten', 'Geen munt gemist', 'Pak alle munten op een gouden piste.'],
   ['goudberg', 'Gouden berg', 'Finish op alle zes gouden pistes van een berg.', 'goudberg', 1],
   ['goud60', 'Alles wat blinkt', 'Finish op zestig gouden pistes.', 'goud', 60],
+  ['laatst', 'Niemand krijgt je beet', 'Win Laatste Slee.', 'laatst', 1],
+  ['laatst3', 'Glad als een aal', 'Win Laatste Slee drie keer op rij.', 'laatstrij', 3],
+  ['laatst10', 'De allerlaatste slee', 'Win Laatste Slee op tien bergen.', 'laatst', 10],
 ];
 const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o === 'object') return { won: o.won && typeof o.won === 'object' ? o.won : {}, n: o.n && typeof o.n === 'object' ? o.n : {}, p: Array.isArray(o.p) ? o.p : [] }; } catch (e) { /* kapot */ } return { won: {}, n: {}, p: [] }; };
 const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* geen opslag */ } };
 const bazen = () => { try { return Object.values(JSON.parse(localStorage.getItem('sleerace.bazen')) || {}).filter((n) => n > 0).length; } catch (e) { return 0; } };   // hoeveel verschillende bazen je al versloeg (beker.js)
 const goudbergen = () => { try { return Object.keys(JSON.parse(localStorage.getItem('sleerace.goudberg')) || {}).length; } catch (e) { return 0; } };
-const count = (o, k, ids) => (k === 'bazen' ? bazen() : k === 'goud' ? o.p.filter((p) => /^goud/.test(p)).length : k === 'goudberg' ? goudbergen() : k === 'werelden' ? WERELDEN.filter((w) => o.p.includes(w)).length : k === 'pistes' ? o.p.filter((p) => ids.includes(p)).length : o.n[k] || 0);
+const count = (o, k, ids) => (k === 'bazen' ? bazen() : k === 'laatst' ? laatstBergen() : k === 'laatstrij' ? laatstLees().top || 0 : k === 'goud' ? o.p.filter((p) => /^goud/.test(p)).length : k === 'goudberg' ? goudbergen() : k === 'werelden' ? WERELDEN.filter((w) => o.p.includes(w)).length : k === 'pistes' ? o.p.filter((p) => ids.includes(p)).length : o.n[k] || 0);
 
 // raceIds: alle racepistes (voor Pistekenner). Tijdens een race: ev(naam) bij elke gebeurtenis van de speler; aan de finish: einde(ctx).
 export function createPrijzen(raceIds) {

@@ -3,9 +3,11 @@
 //   d<jjmmdd><piste><regel>   de piste van de dag (d261222schuurmini): voor iedereen dezelfde piste met dezelfde gekke regel. Piste en regel staan in het id,
 //                             zo blijft een oude uitdaging kloppen als er later pistes of regels bij komen. Hoogstens 24 tekens (de Worker).
 //   goud<piste>              de gouden versie van een piste (goud.js): in spiegelbeeld, in goudgeel licht, met munten op de baan
+//   laatst<piste>            Laatste Slee (laatst.js): acht sleeën, en om de paar tellen grijpt een klauw de laatste. Eén piste per berg
 import { t } from './i18n.js';
 import { PISTES } from './beker.js';
 import { isGoud, gewoon } from './goud.js';
+import { isLaatst, laatstBerg } from './laatst.js';
 
 // De gekke regels. mul = waarden uit tune.js maal zoveel (voor iedereen in het veld); w = velden op de piste zelf; baan(course) = de baan aanpassen; niet = past niet op deze pistes
 const vrij = (g) => g.len >= 50 && !['zee', 'vlot', 'jump', 'gap', 'val', 'goot', 'zone', 'rail', 'brug', 'bridge', 'lift', 'grot', 'cave', 'dorp', 'trap', 'cliff', 'dier', 'mark', 'ring', 'air', 'mogul', 'moguls', 'tunnel'].some((k) => g[k]) && (g.hw || 6) >= 5 && !(g.slope > 0.6);
@@ -46,5 +48,6 @@ function metRegel(B, r, x) { return { ...B, ...(r.w || {}), ...x, regel: r, cour
 export function virtueel(id, basis) {
   if (isDag(id)) { const x = id.slice(7), r = REGELS.find((q) => x.endsWith(q.id) && Object.hasOwn(basis, x.slice(0, -q.id.length))), p = r && x.slice(0, -r.id.length); return p ? metRegel(basis[p], r, { beeld: p, virtueel: 'dag' }) : null; }
   if (isGoud(id) && PISTES.includes(gewoon(id))) { const p = gewoon(id), B = basis[p]; return B ? { ...B, name: B.name + ' (' + t('goud') + ')', kortNaam: B.name, goud: true, spiegel: true, night: false, licht: 'goud', railKl: [0xffc21a, 0xb87600, 0.7, 0xfff0b0], beeld: p, decor: B.decor || p, virtueel: 'goud' } : null; }
+  if (isLaatst(id) && laatstBerg(id)) { const p = id.slice(6), B = basis[p]; return B ? { ...B, name: t('Laatste Slee'), hook: t('De klauw grijpt telkens wie als laatste rijdt'), laatst: true, beeld: p, decor: B.decor || p, virtueel: 'laatst' } : null; }
   return null;
 }

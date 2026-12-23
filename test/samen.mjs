@@ -27,6 +27,9 @@ await vooruit(a, 100); await vooruit(d, 100); ok(await a.evaluate(() => window._
 await a.evaluate(() => window.__game.setAuto(true, true)); const s0 = await d.evaluate(() => window.__game.R.racers.find((r) => r.remote).s); await vooruit(a, 90); await a.waitForTimeout(2500);
 ok(await d.evaluate((s) => window.__game.R.racers.find((r) => r.remote).s > s + 2, s0), 'B ziet A rijden');
 ok((await a.evaluate(() => window.__game.R.racers.length)) === (await d.evaluate(() => window.__game.R.racers.length)), 'evenveel sleeën bij A en B');
+// een computer-slee die valt, mag de race niet meesleuren (tot 23 dec werd elke slee NaN zodra er in een kamer een computer-slee viel)
+await a.evaluate(() => { const g = window.__game; for (const r of g.R.racers) if (r.bot && !r.remote) { r.mode = 'crash'; r.crashT = 0; r.crashDir = 1; r.crashCause = 'wand'; r.lostNew = true; } }); await vooruit(a, 60); await a.waitForTimeout(600); await vooruit(d, 30);
+for (const [n, p] of [['A', a], ['B', d]]) ok(await p.evaluate(() => window.__game.R.racers.every((r) => Number.isFinite(r.s) && Number.isFinite(r.d) && Number.isFinite(r.prog))), 'na de val van de computer-sleeën rijdt iedereen verder bij ' + n);
 await d.evaluate(() => window.__game.naarMenu()); ok(await wacht(d, () => window.__game.state === 'menu' && document.getElementById('stage').classList.contains('samenAan')), 'B stopt en staat terug in de kamer');
 await d.evaluate(() => window.__game.hubSet('race')); ok(await wacht(d, () => !document.getElementById('stage').classList.contains('samenAan') && window.__game.state === 'menu'), 'B gaat weg en staat weer alleen aan de start');
 ok(await wacht(a, () => !window.__game.R.racers.some((r) => r.remote)), 'A merkt dat B weg is');

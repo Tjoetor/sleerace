@@ -21,6 +21,7 @@ import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } fro
 import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
 import { goudLicht, goudBoom, goudVer, muntBeeld, PAAL, POORT } from './goud3d.js';
+import { grijperBeeld } from './grijper3d.js';
 import { zweeft, zweefbaan } from './zweefbaan.js';
 import { T } from './tune.js';
 import { sleeen } from './sleeen3d.js';
@@ -1684,6 +1685,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const balGeo = new THREE.SphereGeometry(0.3, 18, 14), balStr = new THREE.CylinderGeometry(0.012, 0.012, 1, 4).translate(0, 0.5, 0), balStrM = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }), balMats = {}, balW = new THREE.Vector3();
   const baasV = W.baas ? baasBeeld({ THREE, W, scene, F, bankY, spray, burst, glow: (...a) => glow(...a), riders, RS, blok: (nep) => blokStof(nep), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // een baasgevecht (baas3d.js)
   const muntV = W.munten ? muntBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }) : null;   // de munten van een gouden piste (goud3d.js)
+  const grijpV = W.laatst ? grijperBeeld({ THREE, W, scene, F, bankY, riders, glow: (...a) => glow(...a), burst: (...a) => burst(...a), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // Laatste Slee (grijper3d.js)
   const bfx = maakBoostFx(THREE, scene, camera), glow = bfx.korrel, fxTick = bfx.tick;   // boosts, voetslip en vonken (22 dec)
   function addRider(r) {
     const lookObj = r.look && !Array.isArray(r.look) ? r.look : null, look = lookObj ? [0xd8322a, 0xffc928] : r.look || [0xd8322a, 0xffc928];
@@ -1937,6 +1939,11 @@ export function* bouwView(canvas, W, bezig = {}) {
     o.root.rotation.x = r.kanon && r.wvy != null ? clamp(Math.atan2(r.wvy, Math.max(4, r.v)), -0.8, 1.1) * 0.75 : -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0) + o.grabK * 0.45 + o.lia;   // kanon: de slee volgt de boog (neus omhoog, dan omlaag), niet de klim eronder
     const pg = W.pipes && r.path === 0 && !r.air ? (pipeH(W, r.s, r.d + 0.3) - pipeH(W, r.s, r.d - 0.3)) / 0.6 : 0;   // halfpipe: op de wand ligt de slee schuin
     o.root.rotation.z = (r.rol || 0) * Math.PI * 2 + o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0) + Math.atan(pg) - o.liaZ;
+    const gr = r.mode === 'greep'; o.gu = gr ? (o.gu || 0) + dt : 0;
+    if (gr) {   // Laatste Slee: hij slingert onder de grijper (grijper3d.js), en wie erin hangt, spartelt
+      const u = o.gu, zw = Math.sin(u * 2.7) * (0.13 + 0.42 * Math.exp(-u * 0.7)), kn = 0.1 + Math.sin(u * 2.1) * 0.34 * Math.exp(-u * 0.5); o.root.rotation.z = zw; o.root.rotation.x = kn; o.root.rotation.y = -F.th + (r === pbMe ? 0 : Math.max(0, u - 0.8) * 1.3);
+      o.root.position.x += Math.cos(F.th) * Math.sin(zw) * 3.3; o.root.position.z += Math.sin(F.th) * Math.sin(zw) * 3.3; o.root.position.y += (1 - Math.cos(zw)) * 3.3;
+    }
     if (o.bals) {   // ballonnengevecht: zoveel ballonnen als de slee heeft; wie er een verliest, ziet hem knallen
       const n = r.out > 0 ? 0 : Math.max(0, Math.min(BALLON.MAX, r.bal ?? BALLON.N));
       if (n < o.balN && near) for (let i = n; i < o.balN; i++) { o.bals[i].userData.top.getWorldPosition(balW); for (let k = 0; k < 14; k++) spray(balW.x, balW.y, balW.z, (Math.random() - 0.5) * 7, (Math.random() - 0.2) * 6, (Math.random() - 0.5) * 7, 0); spray(balW.x, balW.y, balW.z, 0, 0.5, 0, 2, 0.8); }
@@ -1969,6 +1976,7 @@ export function* bouwView(canvas, W, bezig = {}) {
         if (r.hitch) want = 'S'; else if (r.lost && o.pose.X) want = r.lost.t < 0.4 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : LIEPOSE[Math.floor(r.crashT / 0.19) % 4]; else
         want = !o.pose.X ? 'S' : fall || u < 0.5 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : u < 0.84 ? LIEPOSE[Math.floor(r.crashT / 0.19) % 4] : 'S';
       }
+      if (gr) { const u = o.gu; want = !o.pose.X ? 'S' : r === pbMe && u > 2.6 ? (o.pose.H ? 'H' : 'S') : CRASH[Math.floor(u / (u < 1.6 ? 0.12 : 0.22)) % 4]; }
       if (want !== o.poseNow) { for (const key in o.pose) o.pose[key].visible = key === want; o.poseNow = want; }
       for (const m of o.ropes) m.visible = r.mode !== 'crash' && !o.geenTouw && want !== 'H';
     }
@@ -2276,6 +2284,12 @@ export function* bouwView(canvas, W, bezig = {}) {
       const k = ss(0, 1, cam.kb), ry = at.y + Math.max(0, r.h);
       camera.position.set(lerp(camera.position.x, at.x - fx * 10, k), lerp(camera.position.y, ry + 4.5, k), lerp(camera.position.z, at.z - fz * 10, k));
       look.set(lerp(look.x, at.x + fx * 40, k), lerp(look.y, ry - 9, k), lerp(look.z, at.z + fz * 40, k));
+    }
+    // Laatste Slee: hang je in de klauw, dan gaat de camera wat verder achteruit en kijkt ze naar beneden, naar wie er nog rijdt
+    cam.gb = r.mode === 'greep' ? Math.min(1, (cam.gb || 0) + dt * 1.1) : 0;
+    if (cam.gb > 0) {
+      const k = ss(0, 1, cam.gb), ry = at.y + Math.max(0, r.h);
+      camera.position.set(lerp(camera.position.x, at.x - fx * 9.5, k), lerp(camera.position.y, ry + 3.4, k), lerp(camera.position.z, at.z - fz * 9.5, k)); look.set(lerp(look.x, at.x + fx * 34, k), lerp(look.y, ry - 11, k), lerp(look.z, at.z + fz * 34, k));
     }
     cam.rail = clamp((cam.rail || 0) + (r.rail ? dt * 3 : -dt * 2), 0, 1);   // op de rail: hoog genoeg om niet door de buizen te kijken
     if (r.rail) { railAt(r.rail, ringS(r.s - back), RL); cam.railUp = Math.max(0, G.y + bankY(G, RL.d) + RL.h + 1.9 - camera.position.y) + 0.9; }
@@ -2589,6 +2603,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     }
     if (baasV) baasV.tik(R, dt, camera);
     if (muntV) { const p = R.racers.find((r) => r.isPlayer); if (p) muntV.tik(W.t || 0, p); }
+    if (grijpV) grijpV.tik(R, dt, camera);
     if (at) for (const r of R.racers) if (r !== player) fadeNear(r);
     if (at && R.ghost) spook(R.ghost, player, dt);
     sky.position.copy(camera.position);
