@@ -147,8 +147,16 @@ export function createHud(W, R) {
     if (!kortEl) return; const ver = W.sA - r.s, aan = kortJa && r.path === 0 && !r.noShort && !r.finished && r.mode !== 'grid' && ver > -2 && ver < 320 ? (ver < 110 ? 2 : 1) : 0;
     if (last.kw !== aan) { last.kw = aan; kortEl.classList.toggle('hide', !aan); kortEl.classList.toggle('dicht', aan === 2); }
   }
+  // Een rail komt eraan (23 dec, Andy: "altijd aangeven"): vanaf 260 m ervoor RAIL met een pijl naar waar hij begint (◀ ▶ of ▲ als je goed zit),
+  // geel de laatste 70 m. Niet voor de geheime rail achter de ijsmuur en niet voor een rail die boven je hangt.
+  const railEl = $('railWijs'), railL = (W.rails || []).filter((q) => !q.geheim && !q.hang && q.soort !== 'liaan' && q.pts && q.pts.length); if (railEl) { railEl.classList.add('hide'); railEl.querySelector('span').textContent = t('RAIL'); }
+  function railWijs(r) {
+    if (!railEl) return; let q = null; if (!r.rail && !r.finished && r.mode !== 'grid') for (const x of railL) if (x.path === r.path && x.s0 > r.s - 1 && x.s0 - r.s < 260) { q = x; break; }
+    const ver = q ? q.s0 - r.s : 0, dd = q ? q.pts[0][0] - r.d : 0, pijl = !q ? '' : dd < -1.2 ? '◀' : dd > 1.2 ? '▶' : '▲', st = q ? pijl + (ver < 70 ? 2 : 1) : '';
+    if (last.rw !== st) { last.rw = st; railEl.classList.toggle('hide', !q); if (q) { railEl.classList.toggle('dicht', ver < 70); railEl.querySelector('b').textContent = pijl; } }
+  }
   function rustigHud(R, r, dt) {
-    kortWijs(r);
+    kortWijs(r); railWijs(r);
     set('kt', $('kTime'), fmtTime(r.time)); plaats(R, r, dt); eindspurt(R, r);
     if ((mapT -= dt) <= 0) {
       mapT = 0.1; const pos = (o) => Math.round(Math.min(1, Math.max(0, (o.prog - W.sStart) / (W.total - W.sStart))) * 1000) / 10;
