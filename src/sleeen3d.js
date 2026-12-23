@@ -3,22 +3,14 @@
 // Maten in het frame van de slee: +x is vooruit (wordt onderaan naar -z gedraaid), het zitvlak ligt op y = 0,27, de voeten van het kind rusten rond x = 0,6.
 // Van achteren zie je je slee het meest: daarom steekt het leukste altijd opzij of achter het kind uit.
 import { modellen } from './dieren3d.js';
+import { vormhulp } from './vormhulp.js';
 
 export function sleeen(THREE, M = modellen(THREE)) {
   const { lijm, zet, bol, doos, rol, kegel, ogen } = M, PI = Math.PI, zwart = 0x16181d, wit = 0xffffff, geel = 0xffc928, rood = 0xe5352b, blauw = 0x2f7de1, groen = 0x2fae5a, goud = 0xf2b01e, roze = 0xff7ab8, hout = 0xa8703a, donker = 0x5a3a20, staal = 0x9aa6b4;
-  const twee = (f) => [-1, 1].flatMap(f);
-  const ring = (R, r, x, y, z, rx = 0, ry = 0, rz = 0, n = 20, boog = PI * 2, m = 8) => zet(new THREE.TorusGeometry(R, r, m, n, boog), x, y, z, rx, ry, rz);
+  const { twee, ring, slurf, plaat, kom, ster } = vormhulp(THREE, M);
   // twee ijzers met een krul vooraan: zo blijft alles een slee
   const ijzers = (k = staal, L = 1.25, z = 0.27, x = 0) => twee((s) => [[doos(L, 0.045, 0.05, x, 0.024, s * z), k], [doos(0.2, 0.045, 0.05, x + L / 2 + 0.07, 0.085, s * z, 0, 0, 0.7), k]]);
-  // een slurf, hals of staart langs punten [x, y, z, r]
-  const slurf = (p, k) => p.slice(1).flatMap(([x, y, z, r], i) => { const [a, b, c, q] = p[i], v = new THREE.Vector3(x - a, y - b, z - c), g = new THREE.CylinderGeometry(r, q, v.length(), 10); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize())); g.translate((x + a) / 2, (y + b) / 2, (z + c) / 2);
-    const kl = Array.isArray(k) ? k[i % k.length] : k; return [[g, kl], [bol(r, x, y, z, 1, 1, 1, 9), kl]]; });
-  // een platte vorm met dikte (vin, vleugel, punt): punten [x, y]
-  const plaat = (pts, d, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const s = new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.018, bevelThickness: 0.018, bevelSegments: 2 }); g.translate(0, 0, -d / 2); return zet(g, x, y, z, rx, ry, rz); };
-  // een kom: buiten- en binnenkant in één draai. profiel = [straal, hoogte] van onder buiten, over de rand, naar onder binnen
-  const kom = (p, x, y, z, sx = 1, sz = 1, n = 26) => { const g = new THREE.LatheGeometry(p.map(([a, b]) => new THREE.Vector2(a, b)), n); return zet(g, x, y, z, 0, 0, 0, sx, 1, sz); };
   const band = (r, b, x, y, z, naaf = 0xd9dee6) => [[zet(new THREE.CylinderGeometry(r, r, b, 20), x, y, z, PI / 2), zwart], [zet(new THREE.CylinderGeometry(r * 0.55, r * 0.55, b + 0.02, 14), x, y, z, PI / 2), naaf], [zet(new THREE.CylinderGeometry(r * 0.2, r * 0.2, b + 0.05, 10), x, y, z, PI / 2), rood]];
-  const ster = (R, r = R * 0.45) => Array.from({ length: 10 }, (_, i) => { const a = PI / 2 + i * PI / 5, q = i % 2 ? r : R; return [Math.cos(a) * q, Math.sin(a) * q]; });
   const schub = (a, b, k = 9) => (x, y, z) => (Math.sin(x * k * 2.1 + Math.floor(z * 7)) * Math.sin(z * k * 1.7) > 0.35 ? b : a);
   const regenboog = [0xff4a4a, 0xff9a2a, 0xffe03a, 0x3ecf6a, 0x3aa0ff, 0x9a5af0];
   const vlam = (x, y, z, r, L) => [[zet(new THREE.ConeGeometry(r, L, 12), x - L / 2, y, z, 0, 0, PI / 2), 0xff8a1f], [zet(new THREE.ConeGeometry(r * 0.62, L * 0.66, 10), x - L * 0.33, y, z, 0, 0, PI / 2), 0xfff27a]];

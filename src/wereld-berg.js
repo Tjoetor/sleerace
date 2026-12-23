@@ -117,7 +117,8 @@ export const POOLZEE = {
 // =============================================================================================== Zwarte Berg: de reuzenschans en de kabelbaan
 export const ZWART = {
   kl: { rock: 0x2c313c, rock2: 0x4a5060, snowLo: 0xccd7e7 }, los: [0xf6faff, 0xd6e2f2], railPaal: 0x5a6474, dicht: 0.75,
-  lucht: { dag: { haze: 0xc4d8ee, mist: 0.0003, hor: 0xdceeff, mid: 0x5fa6ea, zen: 0x1c5cc0, warm: 0.4, pano: [0.82, 0.92, 1.08], zon: 0xfff2da, zonK: 1.0, hemi: 0xb8d4ff, wolk: 1 }, ochtend: { haze: 0xf2ccc0, mist: 0.0004, hor: 0xffc49a, mid: 0xc9b2ea, zen: 0x5a78d8, warm: 1.2, pano: [1.08, 0.88, 0.94], zon: 0xffd2a4, hemi: 0xd8d0ff, grond: 0xe0d2dc, wolk: 1 } },
+  lucht: { dag: { haze: 0xc4d8ee, mist: 0.0003, hor: 0xdceeff, mid: 0x5fa6ea, zen: 0x1c5cc0, warm: 0.4, pano: [0.82, 0.92, 1.08], zon: 0xfff2da, zonK: 1.0, hemi: 0xb8d4ff, wolk: 1 }, ochtend: { haze: 0xf2ccc0, mist: 0.0004, hor: 0xffc49a, mid: 0xc9b2ea, zen: 0x5a78d8, warm: 1.2, pano: [1.08, 0.88, 0.94], zon: 0xffd2a4, hemi: 0xd8d0ff, grond: 0xe0d2dc, wolk: 1 },
+    avond: { haze: 0xe8a48c, mist: 0.0004, hor: 0xff8a4a, mid: 0xc8608c, zen: 0x3a2c78, warm: 1.4, pano: [1.12, 0.7, 0.66], zon: 0xffb478, zonK: 1.05, hemi: 0xdcb8d8, grond: 0xb8a0b4, wolk: 1 } },
   decor(D) {
     const { THREE, W, F, scene, tikken, zet } = D, { M, l, vk, dub } = klaar(D), P = W.main; M.T = THREE;
     if (W.basis === 'schans') {
@@ -147,11 +148,12 @@ export const ZWART = {
 // =============================================================================================== Wereldberg: de Himalaya
 export const HIMAL = {
   kl: { snow: 0xeef3f9, snowLo: 0xbfcfe2, under: 0x9fb2c8, rock: 0x4c4044, rock2: 0x74605c, forest: 0x8a94a4, forestFar: 0x7e8a9c }, los: [0xf2f6fb, 0xccd8e8], leeg: true, dicht: 0.14, railPaal: 0x8a2a22,
-  lucht: { storm: { haze: 0xa9b9d0, mist: 0.0017, hor: 0xd2dcea, mid: 0x7e98c0, zen: 0x36507e, warm: 0.5, pano: [0.72, 0.8, 0.98], zon: 0xfff0da, zonK: 0.85, hemi: 0xbccdec, grond: 0xb8c4d6, hemiK: 1.1, wolk: 1 } },
+  lucht: { avond: { haze: 0xf0b8a0, mist: 0.0005, hor: 0xffa868, mid: 0xd878a0, zen: 0x40388c, warm: 1.3, pano: [1.12, 0.8, 0.78], zon: 0xffc898, zonK: 1.05, hemi: 0xe4c8e4, grond: 0xc8b4c8, wolk: 1 },
+    storm: { haze: 0xa9b9d0, mist: 0.0017, hor: 0xd2dcea, mid: 0x7e98c0, zen: 0x36507e, warm: 0.5, pano: [0.72, 0.8, 0.98], zon: 0xfff0da, zonK: 0.85, hemi: 0xbccdec, grond: 0xb8c4d6, hemiK: 1.1, wolk: 1 } },
   boom: (THREE, { partsGeo, rng }) => (seed) => { const r = rng(seed), parts = []; let y = -0.4; for (let k = 0; k < 7; k++) { const R = (1.5 - k * 0.19) * (0.85 + r() * 0.3), h = 0.62 + r() * 0.3, g = new THREE.CylinderGeometry(R * 0.8, R, h, 6, 1); g.rotateY(r() * 6); g.translate((r() - 0.5) * 0.25, y + h / 2, (r() - 0.5) * 0.25); parts.push([g, (yy, ny) => { const q = 0.6 + 0.4 * (ny * 0.5 + 0.5), s = ny > 0.7 ? 1.5 : 1; return [0.44 * q * s, 0.4 * q * s, 0.42 * q * s]; }]); y += h * 0.97; } return partsGeo(parts); },   // steenmannetjes: platte stenen op elkaar
   decor(D) {
     const { THREE, W, F, scene, zet } = D, { M, l, vk, dub } = klaar(D), P = W.main, G5 = [0x2f7de1, 0xffffff, 0xe5352b, 0x2fae5a, 0xffc928];
-    horizon(D, wolkzee(0xa9b9d0, 0xf6f9ff, 0x8ea4c4), DIEPTE);   // je rijdt boven de wolken
+    horizon(D, W.licht === 'avond' ? wolkzee(0xf0b8a0, 0xffe6d0, 0xb88098) : wolkzee(0xa9b9d0, 0xf6f9ff, 0x8ea4c4), DIEPTE);   // je rijdt boven de wolken
     // gebedsvlaggen: aan touwen langs de baan, en in lange bogen eroverheen
     const doekje = new THREE.PlaneGeometry(0.62, 0.72); doekje.translate(0, -0.36, 0); const stof = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: 0x2a2a2a }), palen = langs(D, 17, 1.8), fl = []; slinger(palen, 3.4, 15, 0.9, (q, ry, i) => fl.push([q[0], q[1], q[2], ry, 1, G5[i % 5]])); zetten(THREE, scene, l([[M.rol(0.08, 4.2, 0, 1.6, 0), 0x6a4526], [M.bol(0.14, 0, 3.7, 0), geel]]), vk, palen.map((q) => [q[0], q[1], q[2], 0, 1]));
     const over = []; for (let s = 90; s < W.sFinish - 30; s += 118) { P.at(s, F); if (F.eL !== 0 || F.eR !== 0 || (s > W.sA - 60 && s < W.sB + 60) || W.rails.some((q) => s > q.s0 - 6 && s < q.s1 + 6)) continue; const w = F.wr - F.wl + 7, n = 30, c = Math.cos(F.th), sn = Math.sin(F.th); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, d = F.wl - 3.5 + w * u; fl.push([F.x + c * d, F.y + 10.6 - Math.sin(u * PI) * 3.2, F.z + sn * d, -F.th, 1.25, G5[i % 5]]); } for (const d of [F.wl - 3.5, F.wr + 3.5]) over.push([F.x + c * d, F.y - 0.5, F.z + sn * d, 0, 1]); } zetten(THREE, scene, l([[M.rol(0.2, 11.4, 0, 5.4, 0, 0, 0, 0, 0.13), 0x8a2a22], ...[2, 4.5, 7, 9.5].map((y) => [M.rol(0.22, 0.3, 0, y, 0), geel]), [M.kegel(0.3, 0.8, 0, 11.5, 0), geel]]), vk, over);
