@@ -75,8 +75,8 @@ export function createSamenHud(h) {
     const l = eerst.map((p, i) => ({ p, was: voor[i], s: stand(p.code) })).sort((a, b) => b.s.klaar - a.s.klaar || nog(a.s) - nog(b.s)), q = l[0] || { p: null, was: stand(''), s: stand('') }; if (!extra && !q.s.klaar) return;
     const toon = (anim) => {
       const s = q.p ? stand(q.p.code) : stand(''), k = Math.min(S.KIST.length, (s.klaar ? s.vol : s.vol + 1)), doel = S.KIST[k - 1].n, van = k > 1 ? S.KIST[k - 2].n : 0, pct = (x) => Math.max(0, Math.min(100, (x - van) / (doel - van) * 100));
-      strook.className = s.klaar ? 'klaar' : ''; strook.innerHTML = `<img class="ekK" src="${beeld('kist/' + k)}" alt=""><span><b>${s.klaar ? t('OPEN DE KIST!') : q.p ? esc(q.p.naam) : t('VUL SAMEN DE KIST')}</b><u><i style="width:${pct(anim ? s.tot - extra : s.tot).toFixed(1)}%"></i><em>${Math.min(s.tot, doel)}/${doel}</em></u></span>${extra ? `<strong><img src="${beeld('exp/' + ding)}" alt="">+${extra}</strong>` : ''}`;
-      if (anim) { clearTimeout(klok); klok = setTimeout(() => { const i = strook.querySelector('i'); if (i) i.style.width = pct(s.tot) + '%'; if (extra) { snd.ev('munt'); hop(strook, 'plof'); } if (s.klaar) snd.ev('starline'); }, 700); }
+      strook.className = s.klaar ? 'klaar' : ''; strook.innerHTML = `<img class="ekK" src="${beeld('kist/' + k)}" alt="">${s.klaar ? `<b>${t('OPEN!')}</b>` : `<u><s style="width:${pct(anim ? s.tot - extra : s.tot).toFixed(1)}%"></s><em>${Math.min(s.tot, doel)}/${doel}</em></u>`}${extra ? `<i><img src="${beeld('exp/' + ding)}" alt="">+${extra}</i>` : ''}`;
+      if (anim) { clearTimeout(klok); klok = setTimeout(() => { const i = strook.querySelector('s'); if (i) i.style.width = pct(s.tot) + '%'; if (extra) { snd.ev('munt'); hop(strook, 'plof'); } if (s.klaar) snd.ev('starline'); }, 700); }
     };
     toon(true);
     strook.onclick = () => { const s = q.p && stand(q.p.code); if (s && s.klaar) { openen(q.p.code, s.w, q.p.naam); toon(false); } else h.naar(); };

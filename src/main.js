@@ -129,7 +129,7 @@ const nBots = () => (ONLINE || W.free || VRIJP || (W.exp && !W.baas) ? 0 : W.are
 // ---- Versla mij (20 dec, uit Sleddor): je beste rit op deze piste delen als link. Wie hem opent, rijdt dezelfde piste met jouw rit als spookslee
 // erbij, met jouw naam erboven. De rit staat op de server (sleddor-worker, /api/duel/) onder een korte code: zo blijft de WhatsApp-link kort.
 const prijs = createPrijzen(() => TRACK_IDS.filter((id) => isRace(id)));   // prijzenkast (prijzen.js)
-const prijsUi = (namen) => { if (!namen.length) return; pil(TROF + (namen.length === 1 ? esc(namen[0]) : t('{0} NIEUWE PRIJZEN!', namen.length))); snd.ev('starline'); };
+const prijsUi = (namen) => { if (!namen.length) return; $('ePrijs').innerHTML = TROF + `<b>+${namen.length}</b>`; $('ePrijs').classList.remove('hide'); snd.ev('starline'); };
 const ASSETS = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/';
 const DUEL_API = Q.get('duelapi') || 'https://sleddor.andy-636.workers.dev/api/duel/';
 let DUEL = null;   // { naam, t, p, k } van de rit die nu meerijdt; k = de uitdaging in duels.js ('' = een rit uit de ranking)
@@ -605,7 +605,7 @@ let naEind = '', pakSlee = '';   // waar de knop VOLGENDE heen gaat ('' = de vol
 function eindLeeg() {
   for (const id of ['resTime', 'resRec', 'resInfo', 'resPts', 'resStats', 'resMed', 'resDoel', 'resPrijs', 'uitPod', 'uitList', 'konf', 'baasUit']) $(id).textContent = '';
   whud.leeg(); $('nextP').textContent = t('VOLGENDE PISTE'); $('nextP').classList.remove('baas'); naEind = pakSlee = ''; $('endScr').classList.toggle('goud', !!W.goud);
-  for (const id of ['baasUit', 'eDag', 'resMed', 'resDoel', 'resPrijs', 'resMunt', 'duelUit', 'duelBtn', 'uit', 'uitBack', 'nextP', 'nextR', 'againR', 'cupNext', 'eKist', 'resComp']) $(id).classList.add('hide'); compNr++;
+  for (const id of ['baasUit', 'eDag', 'resMed', 'resDoel', 'resPrijs', 'resMunt', 'duelUit', 'duelBtn', 'uit', 'uitBack', 'nextP', 'nextR', 'againR', 'cupNext', 'eKist', 'ePrijs', 'resComp']) $(id).classList.add('hide'); compNr++;
   for (const id of ['menu', 'again', 'resTime']) $(id).classList.remove('hide');
   $('resTime').className = $('resRec').className = $('resDoel').className = ''; $('resDoel').classList.add('hide'); $('endScr').classList.remove('uit', 'solo');
   $('again').textContent = t('OPNIEUW'); $('eDoek').textContent = VRIJP ? t('VRIJ') + ' · ' + W.name : W.free ? t('Trickrun') : W.name; $('eDoek').style.setProperty('--k', W.goud ? GOUDKL : (BK.bergVan(PISTE) || {}).kleur || '#2f7de1');
@@ -622,8 +622,8 @@ function compRit(o) {
   if (auto || !comp || raceN() < VANAF_RACE) return; const b = comp.erbij(compPunten(o)), nr = compNr, e = $('resComp'), zet = () => { e.innerHTML = chud.pil(b.n, b.was, comp.stand().plaats); e.classList.remove('hide'); };
   zet(); comp.ververs().then((ja) => { if (ja && nr === compNr) zet(); });
 }
-$('resComp').addEventListener('click', () => rankOpen('', 'comp'));
-const munt = (n) => { $('resMunt').classList.toggle('hide', !n); $('resMunt').innerHTML = COIN + '+' + n; };
+$('resComp').addEventListener('click', () => rankOpen('', 'comp')); $('ePrijs').addEventListener('click', () => prijsOpen());
+const munt = (n) => { $('resMunt').classList.toggle('hide', !n); $('resMunt').innerHTML = COIN + `<b>+${n}</b>`; };
 function pil(html) { const e = $('resPrijs'); if (e.classList.contains('hide')) { e.classList.remove('hide'); e.innerHTML = html; } else e.innerHTML = html; }   // hoogstens één pil: het laatste nieuws telt
 // ---- de dagelijkse laag tijdens en na een race (dag.js, stickers.js)
 const dagTel = DAG.createTeller(); let raket = false, startItem = '', dagNieuw = [];
@@ -632,7 +632,7 @@ function dagEv(ev) {
   const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'onder' || ev === 'vang' || ev === 'hoos' || ev === 'til' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : '';
   if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
 }
-function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.radKlaar() ? miniRad(DAG.radStand().rad.id) + t('DRAAI AAN HET RAD') : $('sDag').querySelector('svg').outerHTML + t('OPDRACHT KLAAR!'); }
+function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.radKlaar() ? miniRad(DAG.radStand().rad.id) + `<b>${t('DRAAI!')}</b>` : $('sDag').querySelector('svg').outerHTML + `<b>${t('KLAAR!')}</b>`; }
 function boekPrijs() { for (const n of ST.volleBladen()) { earn(ST.BLAD_PRIJS); meldMenu(t('Bladzijde vol: {0}! +{1}', n, ST.BLAD_PRIJS), true); } }
 // rad opladen, opdrachten tellen; staat er iets klaar, dan komt de knop op het eindscherm
 function dagEinde() {
@@ -1523,7 +1523,7 @@ podium = createPodium({ $, stage, snd, hap, munt: COIN, pano: ART + 'pano.webp',
 const bekend = (x) => (x.ik ? t('JIJ') : kennissen()[x.dev] || x.naam);
 async function weekUitslag() {
   const u = await comp.uitslag(); if (!u) return null; const naar = t(DIVISIES[u.naar].naam);
-  return { lint: t('DE WEEK IS OM'), kop: t(DIVISIES[u.d].naam), rijen: u.rijen.slice(0, 3).map((x) => ({ ...x, naam: bekend(x), sub: t('{0} punten', x.n) })), r: u.r, n: u.n, munt: u.munt, regel: t(u.z > 0 ? 'NAAR {0}!' : u.z < 0 ? 'TERUG NAAR {0}' : 'JE BLIJFT BIJ {0}', naar), teken: chud.schild(u.naar), feest: u.z > 0,
+  return { look: 'ijs', lint: t('DE WEEK IS OM'), kop: t(DIVISIES[u.d].naam), rijen: u.rijen.slice(0, 3).map((x) => ({ ...x, naam: bekend(x), sub: t('{0} punten', x.n) })), r: u.r, n: u.n, munt: u.munt, regel: t(u.z > 0 ? 'NAAR {0}!' : u.z < 0 ? 'TERUG NAAR {0}' : 'JE BLIJFT BIJ {0}', naar), teken: chud.schild(u.naar), feest: u.z > 0,
     eerst: () => { comp.boek(u); if (u.r === 1 && u.n > 1) prijs.geef('week'); if (u.naar === DIVISIES.length - 1) prijs.geef('yeti'); }, na: () => menu.teken() };
 }
 async function dagUitslag(q) {

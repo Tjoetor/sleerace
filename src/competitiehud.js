@@ -16,11 +16,11 @@ export function createCompetitieHud(h) {
   const tijd = (over) => (over > 0 ? t(over === 1 ? 'NOG 1 DAG' : 'NOG {0} DAGEN', over) : t('LAATSTE DAG!'));
   const knop = () => { const s = h.comp.stand(); return schild(s.d) + (s.plaats ? `<b class="cpN">${s.plaats}</b>` : ''); };
   // de pil op het eindscherm. b = { n, was, nu } uit erbij(); x = de stand als het nieuwe bord binnen is
-  const pil = (n, was, nu) => { const s = h.comp.stand(); return `${schild(s.d)}<b>+${n}</b>${nu ? `<i class="${was && nu < was ? 'op' : ''}">${was && nu < was ? PIJL : ''}${h.ord(nu)}</i>` : ''}`; };
+  const pil = (n, was, nu) => { const s = h.comp.stand(); return `${schild(s.d)}<b>+${n}</b>${nu ? `<i class="${was && nu < was ? 'stijg' : ''}">${was && nu < was ? PIJL : ''}${h.ord(nu)}</i>` : ''}`; };
   function blad() {
     const s = h.comp.stand(), n = s.rijen.length, op = s.d < DIVISIES.length - 1 ? OMHOOG : 0, neer = s.d >= VAST && n >= ZAK_VANAF ? n - OMLAAG : 1e9;
     const streep = (kl, tx) => `<p class="cpL ${kl}">${PIJL}<span>${tx}</span></p>`;
-    const lijst = s.rijen.map((x, i) => `<div class="rk cp${x.ik ? ' me' : ''}${i < op ? ' omhoog' : i >= neer ? ' omlaag' : ''}"><span>${i ? i + 1 : h.ico.kroon}</span><b>${esc(x.ik ? x.naam : h.naam(x.dev, x.naam))}</b><em>${x.n}</em></div>${i === op - 1 && n > op ? streep('groen', t('TOP {0} GAAT OMHOOG', op)) : ''}${i === neer - 1 ? streep('rood', t('DE LAATSTE {0} ZAKKEN', OMLAAG)) : ''}`).join('');
+    const lijst = s.rijen.map((x, i) => `<div class="rk cp${x.ik ? ' me' : ''}${i < op ? ' omhoog' : i >= neer ? ' omlaag' : ''}"><span>${!s.kent ? '…' : i ? i + 1 : h.ico.kroon}</span><b>${esc(x.ik ? x.naam : h.naam(x.dev, x.naam))}</b><em>${x.n}</em></div>${i === op - 1 && n > op ? streep('groen', t('TOP {0} GAAT OMHOOG', op)) : ''}${i === neer - 1 ? streep('rood', t('DE LAATSTE {0} ZAKKEN', OMLAAG)) : ''}`).join('');
     return `<div class="cpR">${DIVISIES.map((q, i) => schild(i, i === s.d ? 'nu' : i > s.d ? 'dicht' : '')).join('')}</div><p class="cpT"><b>${t(DIVISIES[s.d].naam)}</b><span>${tijd(s.over)}</span></p>`
       + (s.n ? lijst + (n <= op ? streep('groen', t('TOP {0} GAAT OMHOOG', op)) : '') : `<p class="leeg">${t('Rij een race. Elke race geeft punten, en de top {0} gaat maandag omhoog.', OMHOOG)}</p>`);
   }

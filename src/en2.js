@@ -15,7 +15,7 @@ export const EN2 = {
   "Tractorrace": "Tractor Race", "Tractor": "Tractor", "in het zog van een tractor, bij zonsondergang": "in a tractor's slipstream, at sunset", "laat je meetrekken": "let it pull you along", "IN ZIJN ZOG!": "IN ITS SLIPSTREAM!", "GANZEN!": "GEESE!", "TRACTORRAIL!": "TRACTOR RAIL!", "DRIE TRACTOREN!": "THREE TRACTORS!", "BALENREGEN!": "RAINING BALES!", "OVER DE TRACTOR!": "OVER THE TRACTOR!",
   "Nacht van de Stier": "Night of the Bull", "Stier": "Bull", "de stier zit achter je aan": "the bull is after you", "ren voor je leven": "run for your life", "SST, ZE SLAPEN!": "SHH, THEY'RE ASLEEP!", "DE STIER IS LOS!": "THE BULL IS LOOSE!", "VUURRAIL!": "FIRE RAIL!", "DOOR DE SCHUUR!": "THROUGH THE BARN!", "OVER DE OMHEINING!": "OVER THE FENCE!",
   // de dagelijkse laag: rad, piste van de dag, opdrachten, kaart en stickers
-  "geheime weg": "secret road", "OPDRACHT KLAAR!": "QUEST DONE!", "NIEUWE STICKER: {0}": "NEW STICKER: {0}", "DRAAI AAN HET RAD": "SPIN THE WHEEL", "Bladzijde vol: {0}! +{1}": "Page complete: {0}! +{1}", "DUBBELE PUNTEN": "DOUBLE POINTS",
+  "geheime weg": "secret road", "OPDRACHT KLAAR!": "QUEST DONE!", "KLAAR!": "DONE!", "NIEUWE STICKER: {0}": "NEW STICKER: {0}", "DRAAI AAN HET RAD": "SPIN THE WHEEL", "Bladzijde vol: {0}! +{1}": "Page complete: {0}! +{1}", "DUBBELE PUNTEN": "DOUBLE POINTS",
   "geheime weg gevonden!": "secret road found!", "breek met een boost door de ijsmuur met de ster": "boost through the ice wall with the star", "nog niet tegengekomen": "not met yet", "VANDAAG": "TODAY", "Vandaag": "Today", "Piste van de dag": "Run of the day",
   "Rij eerst een tijd, dan kan je uitdagen": "Set a time first, then you can challenge", "DRAAI!": "SPIN!", "JACKPOT!": "JACKPOT!",
   "Kemahdhöhe → Altenmarkt": "Kemahdhöhe → Altenmarkt", "Boost": "Boost",
@@ -215,7 +215,7 @@ export const EN2 = {
   "Pak je plaats terug van wie je voorbijging.": "Take your place back from whoever overtook you.",
   // het podium en de weekcompetitie (23 dec)
   "PISTE VAN GISTEREN": "YESTERDAY'S TRACK", "PISTE VAN {0}": "TRACK OF {0}", "ZONDAG": "SUNDAY", "MAANDAG": "MONDAY", "DINSDAG": "TUESDAY", "WOENSDAG": "WEDNESDAY", "DONDERDAG": "THURSDAY", "VRIJDAG": "FRIDAY", "ZATERDAG": "SATURDAY", "VAN {0}": "OF {0}", "JOUW PLAATS": "YOUR PLACE",
-  "DE PINGUÏNS": "THE PENGUINS", "DE ZEEHONDEN": "THE SEALS", "DE YAKS": "THE YAKS", "DE MAMMOETEN": "THE MAMMOTHS", "DE YETI'S": "THE YETIS", "COMPETITIE": "LEAGUE", "PLAATSEN": "PLACES", "NOG 1 DAG": "1 DAY LEFT", "NOG {0} DAGEN": "{0} DAYS LEFT", "LAATSTE DAG!": "LAST DAY!",
+  "DE PINGUÏNS": "THE PENGUINS", "DE ZEEHONDEN": "THE SEALS", "DE YAKS": "THE YAKS", "DE MAMMOETEN": "THE MAMMOTHS", "DE YETI'S": "THE YETIS", "COMPETITIE": "LEAGUE", "PLAATSEN": "PLACES", "NOG 1 DAG": "1 DAY LEFT", "LAATSTE DAG!": "LAST DAY!",
   "TOP {0} GAAT OMHOOG": "TOP {0} MOVE UP", "DE LAATSTE {0} ZAKKEN": "BOTTOM {0} DROP", "Rij een race. Elke race geeft punten, en de top {0} gaat maandag omhoog.": "Ride a race. Every race gives points, and the top {0} move up on Monday.", "DE WEEK IS OM": "THE WEEK IS OVER", "{0} punten": "{0} points", "NAAR {0}!": "UP TO {0}!", "TERUG NAAR {0}": "BACK TO {0}", "JE BLIJFT BIJ {0}": "STAYING WITH {0}",
   "Dagwinnaar": "Winner of the day", "Wees de snelste op de piste van de dag.": "Be the fastest on the track of the day.", "Kampioen van de week": "Champion of the week", "Word eerste in de weekcompetitie.": "Finish first in the weekly league.", "Bij de yeti's": "With the yetis", "Bereik de hoogste divisie.": "Reach the highest division.",
 };

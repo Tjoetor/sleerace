@@ -10,7 +10,7 @@ import { PALETTE, PARTS } from './look.js';
 const TAU = Math.PI * 2, mix = (a, b, u) => a + (b - a) * u, zacht = (u) => u * u * (3 - 2 * u), uit3 = (u) => 1 - (1 - u) ** 3, veer = (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
 const stuit = (u) => { const n = 7.5625, d = 2.75; return u < 1 / d ? n * u * u : u < 2 / d ? n * (u -= 1.5 / d) * u + 0.75 : u < 2.5 / d ? n * (u -= 2.25 / d) * u + 0.9375 : n * (u -= 2.625 / d) * u + 0.984375; };
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-const BLOK = [{ x: 0, h: 1.0, k: 0xf08a00, rand: 0xffe08a, cijfer: '#ffb200' }, { x: -0.87, h: 0.7, k: 0x1c62cc, rand: 0xdfe9f7, cijfer: '#8fa3bd' }, { x: 0.87, h: 0.46, k: 0xcc1f16, rand: 0xffc98f, cijfer: '#c9742f' }];
+const BLOK = [{ x: 0, h: 1.0, k: 0xf5a800, rand: 0xffe79c, cijfer: '#ffb200' }, { x: -0.87, h: 0.7, k: 0x1c62cc, rand: 0xdfe9f7, cijfer: '#8fa3bd' }, { x: 0.87, h: 0.46, k: 0xcc1f16, rand: 0xffc98f, cijfer: '#c9742f' }];
 const SLEE = ['vorm0', 'bad', 'haai', 'banaan', 'vorm0', 'bed', 'eend', 'pizza', 'vorm0', 'raket', 'piraat', 'doos'];   // op welke slee iemand anders zit: hoort bij zijn toestel, dus altijd dezelfde
 const vinger = (s) => { let a = 0x811c9dc5; for (let i = 0; i < s.length; i++) a = Math.imul(a ^ s.charCodeAt(i), 0x01000193); return a >>> 0; };
 export function uiterlijk(dev) { let h = vinger('kleur:' + dev); const l = {}; for (const k of PARTS) { l[k] = PALETTE[k][h % PALETTE[k].length]; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; } return { look: l, vorm: SLEE[h % SLEE.length] }; }
@@ -52,7 +52,7 @@ export function createPodium(h) {
   // waar het podium staat: rechtop midden in beeld, liggend links met de letters rechts
   function maat() {
     if (!R) return; W = stage.clientWidth; H = stage.clientHeight; const s = stage.getBoundingClientRect(), a = $('poTop').getBoundingClientRect(), b = ikEl.getBoundingClientRect(), st = stage.classList.contains('staand');
-    if (st) { const top = a.bottom - s.top, vrij = b.top - s.top - top; r = Math.min(W * 0.36, vrij / 2.62); cx = W / 2; cy = top + vrij * 0.5 - r * 0.46; } else { r = Math.min(H * 0.335, W * 0.18); cx = W * 0.29; cy = H * 0.5 - r * 0.42; }
+    if (st) { const top = a.bottom - s.top, vrij = b.top - s.top - top; r = Math.min(W * 0.36, vrij / 2.72); cx = W / 2; cy = top + vrij * 0.5 - r * 0.46; } else { r = Math.min(H * 0.335, W * 0.18); cx = W * 0.29; cy = H * 0.5 - r * 0.42; }
     R.kader(cx, cy, r, W, H, !st); R.camera(); zetNamen();
   }
   function zetNamen() { for (const e of namen.children) { const i = +e.dataset.i, [x, y] = R.punt(BLOK[i].x * 1.04, R.GROND - 0.02, 0.62); e.style.left = x.toFixed(1) + 'px'; e.style.top = y.toFixed(1) + 'px'; e.style.width = (r * 0.84).toFixed(1) + 'px'; } }
@@ -75,11 +75,11 @@ export function createPodium(h) {
     if (q.fig) tween(0.5, (u) => { q.fig.y = mix(3.2, 0, stuit(u)); }, null, w + 0.3);
     straks(w + 0.3 + 0.5 / 2.75, () => { snd(i === 0 ? 'radplof' : 'goudmunt' + (6 - i * 2)); tril(i === 0 ? 'boem' : 'bonk'); }); straks(w + 0.62, () => { e.style.visibility = ''; e.classList.add('toon'); q.juich = true; q.hopV = 1.9; if (i === 0) kroon(); if (wie.ik) { snd(i === 0 ? 'radjackpot' : 'radwin'); tril('goed'); R.T.flits = 0.6; R.T.straal = 2; R.munten(50, BLOK[i].x, R.GROND + BLOK[i].h + 0.6, 0.4); R.knal(BLOK[i].x, R.GROND + BLOK[i].h + 0.4, 0.5, 0xffe27a, 2.6); } });
   }
-  function kroon() { P.kr.visible = true; tween(0.55, (u) => { P.krY = mix(2.4, 0, stuit(u)); }, () => { snd('goudmunt9'); R.knal(0, R.GROND + BLOK[0].h + 0.95, 0.4, 0xfff0b8, 1.3); }); }
+  function kroon() { P.kr.visible = true; tween(0.55, (u) => { P.krY = mix(2.4, 0, stuit(u)); }, () => { snd('goudmunt9'); R.knal(0, R.GROND + BLOK[0].h + 0.8, 0.4, 0xfff0b8, 1.3); }); }
   // jouw plaats: het grote nieuws van dit scherm
   function uitslag() {
     zetFase('uitslag'); const top = U.r > 0 && U.r <= 3; zegKop(plaatsTxt(), top ? 'gl' : ''); snd(top ? 'radwin' : 'starline'); tril('goed'); if (top && U.r === 1) R.T.straal = 2.2;
-    ikEl.innerHTML = `<img src="${esc(h.kop())}" alt=""><span>${U.teken || ''}<b>${esc(U.regel || t('JOUW PLAATS'))}</b></span><strong>${h.munt}<u>0</u></strong>`; ikEl.className = 'toon'; const g = ikEl.querySelector('u'); let was = 0; if (U.feest) { snd('radjackpot'); R.T.flits = 0.5; R.munten(50, 0, R.GROND + 1.4, 0.6); }
+    ikEl.innerHTML = `${U.teken ? '' : `<img src="${esc(h.kop())}" alt="">`}<span>${U.teken || ''}<b>${esc(U.regel || t('JOUW PLAATS'))}</b></span><strong>${h.munt}<u>0</u></strong>`; ikEl.className = 'toon'; const g = ikEl.querySelector('u'); let was = 0; if (U.feest) { snd('radjackpot'); R.T.flits = 0.5; R.munten(50, 0, R.GROND + 1.4, 0.6); }
     tween(0.7, (u) => { g.textContent = '+' + Math.round(U.munt * uit3(u)); const k = Math.floor(u * 8); if (k !== was) { was = k; snd('munt'); } }, () => { zetFase('pak'); zetKnop(t('PAK!'), 'puls'); }, 0.25);
   }
   function pak() {   // een zwerm munten naar je teller
@@ -98,7 +98,7 @@ export function createPodium(h) {
       q.g.position.y = gy + q.y; if (!q.fig) return; q.hopV -= 9 * dt; q.hop = Math.max(0, q.hop + q.hopV * dt); if (q.hop === 0 && q.juich && Math.sin(tt * 1.3 + i * 2.1) > 0.55) q.hopV = 1.1 + (i === 0 ? 0.35 : 0);
       q.fig.zit.visible = !q.juich || q.fig.zit === q.fig.juich; if (q.fig.juich !== q.fig.zit) q.fig.juich.visible = q.juich; q.fig.o.position.y = q.b.h + 0.06 + q.fig.y + q.hop; q.fig.o.rotation.y = q.fig.a + (q.juich ? Math.sin(tt * 2.2 + i * 2) * 0.12 : 0);
     });
-    if (P.kr.visible) { const q = P.blok[0]; P.kr.position.set(0, gy + q.y + q.b.h + 0.92 + P.krY + q.hop, -0.02); P.kr.rotation.y = tt * 1.1; }
+    if (P.kr.visible) { const q = P.blok[0]; P.kr.position.set(0, gy + q.y + q.b.h + 0.71 + P.krY + q.hop, -0.02); P.kr.rotation.y = tt * 1.1; }
     R.T.straal += (1 - R.T.straal) * Math.min(1, dt * 0.6); R.beeld(dt); R.teken();
   }
   knop.addEventListener('click', () => { if (fase === 'pak') { snel = 1; pak(); } });

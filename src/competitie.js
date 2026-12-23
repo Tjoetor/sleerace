@@ -47,11 +47,11 @@ export function createCompetitie(o) {
       const id = bordId(w, d, s.g), r = rit(s.n), l = await vraag(o.api + id, { dev: o.dev, naam: o.naam(), t: r.t, g: r.g }), ik = bewaar(id, l); s = nu(); if (s.w === w && ik > s.n) { s.n = ik; zet(KEY, s); } return true;   // een ander toestel van jou stond verder
     })().catch(() => false).finally(() => { bezig = null; });
   }
-  // Hoe staat het? rijen = [{ dev, naam, n, ik }], plaats = jouw plaats (0 = nog geen punten), over = zoveel dagen komen er nog na vandaag
+  // Hoe staat het? rijen = [{ dev, naam, n, ik }], plaats = jouw plaats (0 = nog geen punten, of we kennen de groep nog niet), over = zoveel dagen komen er nog na vandaag
   function stand(dag = new Date()) {
-    const s = nu(dag), b = lees(BORD, {}), id = s.g ? bordId(s.w, s.d, s.g) : '', l = (b.id === id && id ? b.r : []).filter((x) => x[0] !== o.dev).map(([dev, naam, n]) => ({ dev, naam, n, ik: false }));
-    if (s.n) l.push({ dev: o.dev, naam: o.naam(), n: s.n, ik: true }); l.sort((a, c) => c.n - a.n || (a.ik ? -1 : 1)); const p = l.findIndex((x) => x.ik) + 1;
-    return { d: s.d, div: DIVISIES[s.d], n: s.n, plaats: p, rijen: l, over: weekVan(dag).over, zone: zone(p, l.length, s.d), wacht: !!s.oud, hoog: s.hoog, win: s.win };
+    const s = nu(dag), b = lees(BORD, {}), id = s.g ? bordId(s.w, s.d, s.g) : '', kent = !!id && b.id === id, l = (kent ? b.r : []).filter((x) => x[0] !== o.dev).map(([dev, naam, n]) => ({ dev, naam, n, ik: false }));
+    if (s.n) l.push({ dev: o.dev, naam: o.naam(), n: s.n, ik: true }); l.sort((a, c) => c.n - a.n || (a.ik ? -1 : 1)); const p = kent ? l.findIndex((x) => x.ik) + 1 : 0;
+    return { d: s.d, div: DIVISIES[s.d], n: s.n, plaats: p, rijen: l, kent, over: weekVan(dag).over, zone: zone(p, l.length, s.d), wacht: !!s.oud, hoog: s.hoog, win: s.win };
   }
   function erbij(n, dag = new Date()) { const s = nu(dag), was = stand(dag).plaats; s.n = Math.min(TOP, s.n + n); zet(KEY, s); return { n, was, nu: stand(dag).plaats }; }
   // de uitslag van vorige week: null = niets te tonen of geen verbinding. Pas na boek() staat je nieuwe divisie vast
