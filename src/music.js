@@ -215,10 +215,10 @@ export function createMusic() {
   const run = () => { if (!timer && typeof setInterval !== 'undefined') timer = setInterval(tickNow, 30); };
   const halt = () => { if (timer) clearInterval(timer); timer = 0; };
   function tickNow() { if (!live() || ctx.state !== 'running') return; if (pend && ctx.currentTime >= pend[1]) { const n = pend[0]; pend = null; go(n); } core.schedule(ctx.currentTime + 0.15); }
-  // Echte muziek (ElevenLabs Music via Higgsfield, Andy koos 23 dec menu A en race B): docs/assets/muziek/*.mp3, geladen na de eerste
+  // Echte muziek (ElevenLabs Music via Higgsfield, Andy koos 23 dec menu A en race B; race daarna in dezelfde stijl verlengd tot 83 s lus): docs/assets/muziek/*.mp3, geladen na de eerste
   // aanraking. Menu en race herhalen naadloos tussen loopStart en loopEnd (de overgang is in het bestand zelf al overgevloeid; de race
   // begint met een rustiger intro die één keer speelt, al tijdens het aftellen). Zolang een bestand er niet is, speelt de oude muziek.
-  const FILES = { menu: { loop: [1.0, 27.0], vol: 1.0 }, race: { loop: [6.5, 26.0], vol: 0.75 }, win: { vol: 0.85 }, conso: { vol: 0.85 } };
+  const FILES = { menu: { loop: [1.0, 27.0], vol: 1.0 }, race: { loop: [4.017, 87.22], vol: 0.7 }, win: { vol: 0.85 }, conso: { vol: 0.85 } };
   const BUF = {}; let filesAsked = false, fileCur = null;
   const fileOf = (name) => (name === 'count' ? 'race' : name);
   function loadFiles() {
