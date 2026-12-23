@@ -1038,7 +1038,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     }
     if (isTover(W)) toverLucht(toverArg);
     // koplamp
-    headlamp = new THREE.SpotLight(0xfff1d6, 260, 130, 0.55, 0.6, 1.4); headlamp.castShadow = false; scene.add(headlamp, headlamp.target);
+    headlamp = new THREE.SpotLight(0xfff1d6, 260 * ((W.wereld && W.wereld.lamp) || 1), 130, 0.55, 0.6, 1.4); headlamp.castShadow = false; scene.add(headlamp, headlamp.target);
     // fakkels: om de 22 m aan beide kanten, om en om verschoven
     const flames = [], poles = [], glowsN = [];
     W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i += 11) for (const side of [0, 1]) {
