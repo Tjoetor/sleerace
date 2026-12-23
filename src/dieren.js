@@ -146,7 +146,7 @@ export function maakDier(soort, s, o, hw) {
   const q = { ...SOORTEN[soort], ...o }, uit = [], n = q.gedrag === 'kudde' || q.gedrag === 'rol' || q.gedrag === 'slang' || q.gedrag === 'duik' ? q.n || 1 : 1;
   const L = q.gedrag === 'kudde' ? Math.max(n * q.tussen + q.gat, 2 * hw + 6) : 0;
   for (let i = 0; i < n; i++) uit.push({ path: 0, s, d: q.d || 0, r: q.r, dier: { ...q, soort, i, n, s0: s, hw, L, kant: q.kant || 1, phase: q.phase || 0 } });
-  if (q.armen) for (let k = 0; k < q.armen; k++) for (const R of q.stralen) uit.push({ path: 0, s, d: q.d || 0, r: SOORTEN.totemarm.r, dier: { ...SOORTEN.totemarm, soort: 'totemarm', period: q.period, phase: q.phase || 0, hoek: k * 6.2832 / q.armen, R, i: 0, n: 1, s0: s, d0: q.d || 0, hw, L: 0, kant: q.kant || 1 } });
+  if (q.armen) for (let k = 0; k < q.armen; k++) for (const R of q.stralen) uit.push({ path: 0, s, d: q.d || 0, r: SOORTEN[q.armS || 'totemarm'].r, dier: { ...SOORTEN[q.armS || 'totemarm'], soort: q.armS || 'totemarm', period: q.period, phase: q.phase || 0, hoek: k * 6.2832 / q.armen, R, i: 0, n: 1, s0: s, d0: q.d || 0, hw, L: 0, kant: q.kant || 1 } });
   if (q.gedrag === 'sluis') uit[0].r = uit[0].dier.r = hw; if (q.gedrag === 'schuif') { const o1 = uit[0], w = hw + (q.kant || 1) * -(q.d || 0) - GAT_DEUR; o1.r = o1.dier.r = w / 2; o1.d = (q.kant || 1) * (hw + w / 2); }
   if (q.rand != null) uit[0].d = (q.kant || 1) * (hw - q.rand);   // hangt aan de kant (een flipper, een barst in de dam)
   if (q.gedrag === 'hap') uit[0].d = (q.kant || 1) * (hw - q.r - 0.1); if (q.gedrag === 'omval') { const o1 = uit[0], w = hw * 2 * q.deel; o1.r = o1.dier.r = w / 2; o1.d = (q.kant || 1) * (hw - w / 2); }

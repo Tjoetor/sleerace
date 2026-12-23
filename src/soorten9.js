@@ -2,7 +2,8 @@
 export const SOORTEN9 = {
   // Vuurwerk
   vuurfontein: { r: 1.0, l: 0.9, h: 3.4, raak: 'licht', gedrag: 'straal', period: 2.8, aanDeel: 0.55 },           // spuit vonken: rij erdoor als hij even uit is
-  zonwiel: { r: 0.55, l: 0.55, h: 9, raak: 'stuiter', gedrag: 'draai', period: 4.6, armen: 3, stralen: [1.7, 2.9] },
+  zonwiel: { r: 0.55, l: 0.55, h: 9, raak: 'stuiter', gedrag: 'draai', period: 4.6, armen: 3, stralen: [1.7, 2.9], armS: 'vonkarm' },
+  vonkarm: { r: 0.5, l: 0.5, h: 1.5, raak: 'stuiter', gedrag: 'draai', period: 4.6 },
   grondbloem: { r: 0.8, l: 0.8, h: 1.1, raak: 'stuiter', gedrag: 'bots', period: 5, as: 5 },                      // tolt vonkend over de piste
   gil: { r: 0.7, l: 0.7, h: 2.6, raak: 'licht', gedrag: 'waai', v: 11 },                                         // een gillende keukenmeid vliegt dwars over
   vonkster: { r: 1.0, l: 1.0, h: 2.6, raak: 'pluk', gedrag: 'staat' },
