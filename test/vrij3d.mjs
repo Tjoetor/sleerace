@@ -1,5 +1,5 @@
 // Doelen in free ride in het spel zelf: de kaart op het startscherm, het kaartje bij het vertrek, het vinkje met de ting onderweg (geen banner),
-// de lijst in de pauze, de grote ster, het eindscherm met punten, stoppen midden in een rit, het gouden spoor en Engels. node test/vrij3d.mjs
+// de lijst in de pauze, het kristal, het eindscherm met punten, stoppen midden in een rit, het gouden spoor en Engels. node test/vrij3d.mjs
 import { createRequire } from 'node:module';
 const require = createRequire('/opt/npm-tools/node_modules/');
 const { chromium } = require('playwright');
@@ -26,13 +26,13 @@ async function device(q, store = {}) {
 }
 const kaart = (p) => p.evaluate(() => [...document.querySelectorAll('.pk.vrij.sel small.dl i')].map((e) => e.textContent.trim()));
 
-// ---- 1. een nieuw toestel: kaart, vertrek, vinkje, pauze, grote ster, eindscherm
+// ---- 1. een nieuw toestel: kaart, vertrek, vinkje, pauze, kristal, eindscherm
 let P = await device('&taal=nl&p=vrij');
 {
   const k = await kaart(P), l = await P.evaluate(() => window.__game.vrij.list().map((g) => g.kort));
-  ok(k.length === 3 && k.join() === l.join() && k[0] === '40 sterren', `startscherm: de kaart van de free ride toont de drie doelen (${k.join(' · ')})`);
+  ok(k.length === 3 && k.join() === l.join() && k[0] === '40 vlokjes', `startscherm: de kaart van de free ride toont de drie doelen (${k.join(' · ')})`);
   const w = await P.evaluate(() => { const g = window.__game; return { groot: g.R.stars.filter((q) => q.big).length, chalets: g.W.chalets.length }; });
-  ok(w.groot === 5 && w.chalets === 3, `de wereld: ${w.groot} grote sterren, ${w.chalets} chalets`);
+  ok(w.groot === 5 && w.chalets === 3, `de wereld: ${w.groot} kristallen, ${w.chalets} chalets`);
   const v = await P.evaluate(() => { const g = window.__game, el = document.getElementById('vrijKaart'); g.setAuto(false, true); g.start(); return { on: el.classList.contains('on'), n: el.children.length, txt: el.textContent, state: g.state, doel: document.getElementById('doel').classList.contains('hide') }; });
   ok(v.on && v.n === 4 && v.state === 'count' && v.txt.includes('6 sneeuwlippen') && v.txt.includes('1 duim = draaien') && v.doel, 'vertrek: tijdens het aftellen staat het kaartje met de trickregel en de drie doelen in beeld');
   await P.evaluate(() => { const g = window.__game; window.__rij(60, () => g.state === 'race' && g.player.time > 4.5); });
@@ -55,14 +55,14 @@ let P = await device('&taal=nl&p=vrij');
   const ps = await P.evaluate(() => { const g = window.__game; g.R.starN = 23; document.getElementById('pauseBtn').click(); const el = document.getElementById('psVrij'); return { hide: el.classList.contains('hide') || document.getElementById('pausePop').classList.contains('hide'), rijen: [...el.children].map((r) => [r.className, r.textContent.trim()]) }; });
   ok(!ps.hide && ps.rijen.length === 3 && ps.rijen[0][1].endsWith('23/40') && ps.rijen[1][0] === 'on' && ps.rijen[1][1].endsWith('+10') && ps.rijen[2][1] === 'Rij vlak langs een chalet links', `pauze: de drie doelen met hoe ver je staat (${ps.rijen.map((r) => r[1]).join(' | ')})`);
   await P.evaluate(() => document.getElementById('psGo').click());
-  // grote ster aan de bosrand
+  // kristal aan de bosrand
   const gs = await P.evaluate(() => {
     const g = window.__game, q = g.R.stars.find((x) => x.big && !x.got), b = document.getElementById('banner'); let ban = '';
     window.__zet(q.s - 8, q.d, 22); g.player.boost = 0;
-    for (let i = 0; i < 120 && !q.got; i++) { g.tick(1 / 120); if (b.textContent === 'GROTE STER!') ban = b.textContent; }
+    for (let i = 0; i < 120 && !q.got; i++) { g.tick(1 / 120); if (b.textContent === 'KRISTAL!') ban = b.textContent; }
     return { got: q.got, n: g.R.bigN, boost: g.player.boost, ban, d: q.d };
   });
-  ok(gs.got && gs.n === 1 && gs.boost > 0.9 && gs.ban === 'GROTE STER!', `grote ster aan de bosrand (${gs.d.toFixed(0)} m uit het midden): gepakt, volle boost, "GROTE STER!"`);
+  ok(gs.got && gs.n === 1 && gs.boost > 0.9 && gs.ban === 'KRISTAL!', `kristal aan de bosrand (${gs.d.toFixed(0)} m uit het midden): gepakt, volle boost, "KRISTAL!"`);
   // chalet links: vlak langs de rand rijden ter hoogte van de chalet
   const ch = await P.evaluate(() => {
     const g = window.__game, c = g.W.chalets[0], F = {}; g.W.paths[0].at(c.s - 20, F); window.__zet(c.s - 20, F.wl + 8, 18);
@@ -82,7 +82,7 @@ let P = await device('&taal=nl&p=vrij');
   ok(e.lijst.join() === 's40,l1,t2' && e.opslag.owe === 0 && e.opslag.done.j6 === 1 && e.opslag.done.ch1 === 1, `de gehaalde doelen zijn vervangen door de volgende van de lijst (${e.lijst.join(', ')})`);
   await P.evaluate(() => document.getElementById('menu').click()); await P.waitForTimeout(200);
   const k2 = await kaart(P);
-  ok(k2.join() === '40 sterren,Een hele sliert,2 tricks', `terug op het startscherm toont de kaart de nieuwe doelen (${k2.join(' · ')})`);
+  ok(k2.join() === '40 vlokjes,Een hele sliert,2 tricks', `terug op het startscherm toont de kaart de nieuwe doelen (${k2.join(' · ')})`);
 
   // ---- 2. tricks in free ride tellen (de fout van vroeger: een trick gaf er geen boost en telde niet)
   const tr = await P.evaluate(() => {

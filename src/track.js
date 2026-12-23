@@ -630,7 +630,7 @@ const MUUR = [
 // ---------------------------------------------------------------------------
 // (17 dec, Andy koos "snelle trickrun": "enkel leuk als het snel gaat") De kom is korter (±2,6 km, ±90 s), overal steiler (geen vlakke rustpauzes
 // meer), heeft brede sneeuwruggen die je niet kan missen (elke 5 tot 8 s een sprong), twee natuurlijke halfpipes en een boslijn.
-const VRIJ_GROOT = [[420, -1], [820, 1], [1330, -1], [1960, 1], [2560, -1]];   // [meter, kant]: grote sterren aan de bosrand (niet in een halfpipe)
+const VRIJ_GROOT = [[420, -1], [820, 1], [1330, -1], [1960, 1], [2560, -1]];   // [meter, kant]: kristallen aan de bosrand (niet in een halfpipe)
 const VRIJ_CHALETS = [[1240, -1, 15, 5], [2180, 1, 15, 5.2]];                   // [meter, kant, meter buiten de rand, grootte]
 const fr = (len, turn, slope, hw, x = {}) => ({ len, turn, c: slope > 0.36 ? 'black' : slope > 0.24 ? 'red' : 'blue', slope, hw, ...x });
 const VRIJ = [
@@ -1161,8 +1161,8 @@ export function buildWorld(id = 'flachau') {
     }
     for (const b of VRIJ_BOS) { k++; for (let i = 0; i < 12; i++) { const s = b[0] + 10 + i * (b[1] - 20) / 11; stars.push({ s, d: bosC(b, s), line: k, up: 0 }); } }
     for (let s = 420; s < end; s += 450 + rnd() * 150) { if (inPipe(s, 10)) continue; main.at(s, F); pads.push({ s, d: (rnd() * 2 - 1) * (F.wr - 14) }); }
-    // vijf grote sterren, verstopt langs de bosrand: om te ontdekken
-    for (const [s, side] of VRIJ_GROOT) { main.at(s, F); stars.push({ s, d: side < 0 ? F.wl + 7 : F.wr - 7, line: 900 + stars.length, up: 0.5, big: true }); }
+    // vijf kristallen, verstopt langs de bosrand: om te ontdekken (nr = welk kristal van de kom het is, kristal.js)
+    VRIJ_GROOT.forEach(([s, side], nr) => { main.at(s, F); stars.push({ s, d: side < 0 ? F.wl + 7 : F.wr - 7, line: 900 + stars.length, up: 0.5, big: true, nr }); });
     // geen boom op een rug, een ster of een plaat, en geen boom vlak na een rug (daar land je)
     const near = (o, q, ds, dd) => q.s - o.s < ds[1] && q.s - o.s > ds[0] && Math.abs(o.d - q.d) < dd;
     for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; if (lips.some((l) => near(l, o, [-10, 55], l.ld + 2)) || stars.some((q) => near(q, o, [-6, 6], 3.2)) || pads.some((q) => near(q, o, [-10, 16], 5.5))) obstacles.splice(i, 1); }
@@ -1200,7 +1200,7 @@ export function buildWorld(id = 'flachau') {
       for (let s = 0; s < L; s += 4) { main.at(s, A); R = Math.max(R, Math.hypot(A.x - x, A.z - z)); }
       return { L, R, hw: 10, x, z, berg: true, lus: true, top: marks.top ?? 0, topLen: LUS_TOP };   // top: waar het plateau bovenaan begint (daar start iedereen)
     })() : (() => { const L = FEEST[0].len, R = L / (2 * Math.PI), A = {}; main.at(0, A); return { L, R, hw: FEEST[0].hw, x: A.x + Math.cos(A.th) * R, z: A.z + Math.sin(A.th) * R }; })()) : null,
-    stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big })),
+    stars: stars.map((q) => ({ path: 0, s: q.s, d: q.d, line: q.line || 0, up: q.up || 0, big: !!q.big, nr: q.nr })),
     chalets: free ? [...VRIJ_CHALETS.map(([s, side, off, size]) => ({ s, side, off, size })), { s: marks.finish - 60, side: -1, off: 19, size: 4.6, vast: true }] : [],   // free ride: twee chalets naast de kom en die aan de finish (view3d zet ze neer, vrij.js maakt er een ontdekdoel van)
     avalanches: !TR.overal && TR.lawine ? avZones(zones).map((z, i, l) => ({ ...z, k: [1.05, 1.2, 1.5][i] || 1, groot: [1, 1.1, 1.35][i] || 1, nr: i, slot: i === l.length - 1 })) : !TR.overal && TR.jachten ? avZones(zones) : [TR.overal ? { path: 0, s0: 260, s1: marks.finish - 60, all: true, v: 75 } : avZone(zones, TR.jager)].filter(Boolean),
     regel: TR.regel || null, spiegel: !!TR.spiegel, schaal: TR.schaal || 1, alleen: TR.alleen || null, beeld: TR.beeld || id, baas: TR.baas || null,   // baas: het gevecht met de baas van deze berg (baas.js)

@@ -404,9 +404,9 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   }
   let avT = 0;
 
-  // ---- items: ijsplek (platte lichtblauwe schijf met een witte rand), lawine-item (grote rollende sneeuwbal met brokken), ster (gouden gloed om de slee)
+  // ---- items: ijsplek (platte lichtblauwe schijf met een witte rand), lawine-item (grote rollende sneeuwbal met brokken). De Komeet hangt aan de slee zelf (boostfx.js)
   // In een wereld zonder sneeuw is dat modder, knikkers, een hooibaal, ... (spullen3d.js)
-  const icePool = [], lawPool = [], starPool = [], SP = SPL, V3 = SP && spullen3d(THREE), plasG = SP && V3.plas(SP.plas), rolG = SP && V3.rol(SP.rol), eigenM = SP && new THREE.MeshLambertMaterial({ vertexColors: true }), rolM = SP && near(new THREE.MeshLambertMaterial({ vertexColors: true })), letopG = SP && V3.letop(), letopM = SP && new THREE.MeshBasicMaterial({ vertexColors: true });
+  const icePool = [], lawPool = [], SP = SPL, V3 = SP && spullen3d(THREE), plasG = SP && V3.plas(SP.plas), rolG = SP && V3.rol(SP.rol), eigenM = SP && new THREE.MeshLambertMaterial({ vertexColors: true }), rolM = SP && near(new THREE.MeshLambertMaterial({ vertexColors: true })), letopG = SP && V3.letop(), letopM = SP && new THREE.MeshBasicMaterial({ vertexColors: true });
   for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
     if (SP) { const m = new THREE.Mesh(plasG, eigenM), tw = new THREE.Mesh(letopG, letopM); m.userData.prop = tw.userData.prop = true; m.receiveShadow = true; tw.position.y = 1.0; g.userData.tw = tw; g.add(m, tw); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g); continue; }
@@ -418,16 +418,6 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     const g = new THREE.Group(), core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 1), near(mat(0xf4f8ff))); core.userData.prop = true; core.castShadow = true; g.add(core);
     for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 + (k % 3) * 0.2, 0), near(mat(k % 2 ? 0xffffff : 0xdfe9f4))); const a = k * 0.9; l.position.set(Math.cos(a) * 1.7, Math.sin(a * 1.7) * 1.2, Math.sin(a) * 1.7); l.userData.prop = true; g.add(l); }
     g.visible = false; g.userData.prop = true; g.rotation.order = 'YXZ'; scene.add(g); lawPool.push(g);
-  }
-  {
-    const shape = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + Math.PI / 2, rr = k % 2 ? 0.13 : 0.3; shape[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
-    const sGeo = new THREE.ShapeGeometry(shape), hGeo = new THREE.SphereGeometry(1.35, 14, 10);
-    for (let i = 0; i < 6; i++) {
-      const g = new THREE.Group(), halo = new THREE.Mesh(hGeo, new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.16, depthWrite: false })), bits = [];
-      halo.userData.prop = true; g.add(halo);
-      for (let k = 0; k < 10; k++) { const m = new THREE.Mesh(sGeo, new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, side: THREE.DoubleSide })); m.userData.prop = true; g.add(m); bits.push(m); }
-      g.userData = { prop: true, halo, bits }; g.visible = false; scene.add(g); starPool.push(g);
-    }
   }
   // ijsplek: een fonkeling erboven, zodat je ze van ver ziet liggen
   if (!SP) for (const g of icePool) { const tw = new THREE.Group(); for (const r of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xffffff })); b.rotation.z = r; b.userData.prop = true; tw.add(b); } tw.position.y = 1.0; tw.userData.prop = true; g.add(tw); g.userData.tw = tw; }
@@ -442,7 +432,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     }
     const pl = R.player; avT += dt;
     // items op de piste
-    let ni = 0, nl = 0, ns = 0;
+    let ni = 0, nl = 0;
     for (const b of R.balls) {
       if (b.kind === 1 && ni < icePool.length) {
         const g = icePool[ni++], P = W.paths[b.path]; P.at(b.s, F);
@@ -453,15 +443,8 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
         const g = lawPool[nl++], p = at(W.paths[b.path], b.s + up * 3, b.d, 1.9 + up * 4.2); g.position.set(p[0], p[1] + Math.abs(Math.sin(avT * 9)) * 0.5 * (1 - up), p[2]); g.rotation.y = -F.th; g.rotation.x = -avT * 9; g.visible = true;   // rolt naar voren, naar haar doel toe
       }
     }
-    for (const r of R.racers) if (r.star > 0 && r.mode !== 'done' && ns < starPool.length) {
-      const g = starPool[ns++], p = at(W.paths[r.path], r.s, r.d, (r.h || 0) + 1.1), u = g.userData; g.position.set(p[0], p[1], p[2]); g.visible = true;
-      const fade = Math.min(1, r.star / 0.6);   // de laatste halve seconde dooft ze uit
-      u.halo.material.opacity = 0.16 * fade; u.halo.scale.setScalar(1 + Math.sin(avT * 12) * 0.08);
-      u.bits.forEach((m, k) => { const a = avT * (k % 2 ? 5 : -4) + k * 0.63, rr = 1.25 + Math.sin(avT * 3 + k) * 0.25; m.position.set(Math.cos(a) * rr, Math.sin(avT * 2.3 + k * 1.3) * 0.9, Math.sin(a) * rr); m.rotation.set(0, avT * 5 + k, Math.sin(avT * 4 + k) * 0.5); m.material.color.setHSL((avT * 0.6 + k / 10) % 1, 1, 0.55); m.material.opacity = fade; m.scale.setScalar(0.8 + Math.abs(Math.sin(avT * 9 + k * 2)) * 0.9); });
-    }
     for (let i = ni; i < icePool.length; i++) icePool[i].visible = false;
     for (let i = nl; i < lawPool.length; i++) lawPool[i].visible = false;
-    for (let i = ns; i < starPool.length; i++) starPool[i].visible = false;
     // sneeuwbrokken en stuifsneeuw van de lawine achter de speler
     {
       const rocks = pl.av != null && pl.rocks ? pl.rocks : [], P = W.paths[pl.path];

@@ -36,7 +36,7 @@ export const PRIJS = {
   sticker: { naam: 'STICKERS', een: 'STICKER', zin: 'voor je stickerboek' },
   kris: { naam: 'KRISTALLEN', een: 'KRISTAL', zin: 'voor je spoor' },
   raket: { naam: 'RAKETSTART', zin: '{0} races lang', zin1: 'in je volgende race' },
-  ster: { naam: 'START MET EEN STER', zin: '{0} races lang', zin1: 'in je volgende race' },
+  ster: { naam: 'START MET EEN KOMEET', zin: '{0} races lang', zin1: 'in je volgende race' },
   schild: { naam: 'START MET EEN SCHILD', zin: '{0} races lang', zin1: 'in je volgende race' },
   dubbel: { naam: 'DUBBELE PUNTEN', zin: '{0} races lang', zin1: 'in je volgende race' },
 };

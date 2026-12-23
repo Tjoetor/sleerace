@@ -72,7 +72,9 @@ function prijsVormen() {
     for (let k = 0; k < 3; k++) { const v = dik(vin, 0.05, 0.015, 1); v.rotateY(k * TAU / 3 + Math.PI / 2 + Math.PI); l.push([v, 0xe5352b]); }
     l.push([Z(new THREE.ConeGeometry(0.13, 0.32, 12), 0, -0.46, 0, Math.PI), 0xff8a1f], [Z(new THREE.ConeGeometry(0.07, 0.24, 10), 0, -0.44, 0.04, Math.PI), 0xfff08a]);
     const g = L(l); g.rotateZ(-0.5); return { verf: g }; };
-  P.ster = () => { const g = dik(sterVorm(0.5, 0.27), 0.12, 0.09, 4); return { goud: g }; };
+  P.ster = () => {   // de Komeet: een ronde kop met drie staarten (het item heet binnenin nog 'ster')
+    const staart = (r, l, x, y, k) => { const g = new THREE.ConeGeometry(r, l, 18, 1); g.translate(0, l / 2, 0); g.scale(1, 1, 0.6); g.rotateZ(Math.PI / 4); return [Z(g, x, y, -0.03), k]; };
+    return { verf: L([[Z(new THREE.SphereGeometry(0.29, 24, 18), 0.19, -0.19, 0), (x, y) => (Math.hypot(x - 0.15, y + 0.15) < 0.15 ? 0xffffff : Math.hypot(x - 0.17, y + 0.17) < 0.24 ? 0xffe23a : 0xff8a14)], staart(0.27, 1.02, 0.12, -0.12, 0xff3f5e), staart(0.15, 0.82, -0.05, -0.29, 0x8a3cff), staart(0.15, 0.82, 0.29, 0.05, 0x1f8dff)]) }; };
   P.schild = () => { const s = new THREE.Shape(); s.moveTo(0, 0.5); s.quadraticCurveTo(0.24, 0.4, 0.42, 0.42); s.quadraticCurveTo(0.46, -0.2, 0, -0.52); s.quadraticCurveTo(-0.46, -0.2, -0.42, 0.42); s.quadraticCurveTo(-0.24, 0.4, 0, 0.5);
     const a = dik(s, 0.1, 0.05, 3), b = dik(s, 0.05, 0.02, 2); b.scale(0.78, 0.78, 1); b.translate(0, 0, 0.1); const l = [[a, 0xf4f8ff], [b, 0x1c86e8]];
     for (let k = 0; k < 3; k++) { l.push([Z(new THREE.BoxGeometry(0.075, 0.56, 0.05), 0, 0, 0.165, 0, 0, k * Math.PI / 3), 0xffffff]); for (const e of [1, -1]) for (const q of [1, -1]) { const t = new THREE.BoxGeometry(0.055, 0.16, 0.05); t.rotateZ(q * 0.8); t.translate(q * 0.055, 0.2 * e, 0.165); if (e < 0) t.rotateZ(0); t.rotateZ(k * Math.PI / 3); l.push([t, 0xffffff]); } }

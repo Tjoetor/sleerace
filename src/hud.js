@@ -2,7 +2,8 @@ import { DS, progress } from './track.js';
 import { feestWoord, koningZone, koningT, ringDs, KONING, kroonX, BOWL } from './feest.js';
 import { STAGE, SLIP } from './tune.js';
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
-import { spullen } from './spullen.js';
+import { spullen, vlokVan } from './spullen.js';
+import { vlokSvg } from './vlokken.js';
 const $ = (id) => document.getElementById(id);
 const CSSCOL = ['var(--blue)', 'var(--red)', 'var(--black)'];
 const NAME = [t('BLAUW'), t('ROOD'), t('ZWART')];
@@ -12,13 +13,13 @@ const ICON = {
   schild: '<svg viewBox="0 0 48 48"><circle cx="24" cy="31" r="13" fill="#fff"/><circle cx="24" cy="13" r="9" fill="#fff"/><circle cx="21" cy="11" r="1.6" fill="#16202e"/><circle cx="27" cy="11" r="1.6" fill="#16202e"/><path d="M24 14l7 2-7 2z" fill="#ff8a1f"/><circle cx="24" cy="27" r="1.6" fill="#16202e"/><circle cx="24" cy="34" r="1.6" fill="#16202e"/></svg>',
   thermos: '<svg viewBox="0 0 48 48"><rect x="16" y="12" width="16" height="30" rx="4" fill="#e5352b"/><rect x="18" y="5" width="12" height="9" rx="2" fill="#fff"/><path d="M27 20l-7 9h5l-3 8 8-10h-5z" fill="#ffc928"/></svg>',
   ijs: '<svg viewBox="0 0 48 48"><ellipse cx="24" cy="30" rx="20" ry="11" fill="#bfe9ff" stroke="#fff" stroke-width="2.5"/><path d="M12 30l8-5M22 34l10-7M30 26l6-3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  ster: '<svg viewBox="0 0 48 48"><path d="M24 4l5.9 12.6 13.6 1.7-10 9.5 2.6 13.6L24 34.7 11.9 41.4l2.6-13.6-10-9.5 13.6-1.7z" fill="#ffe45c" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>',
+  ster: '<svg viewBox="0 0 48 48"><g stroke="#fff" stroke-width="5" stroke-linejoin="round"><path d="M3 3C17 6 32 12 43 24L24 43C12 32 6 17 3 3z" fill="#fff"/></g><path d="M3 3C17 6 32 12 43 24L24 43C12 32 6 17 3 3z" fill="#8b4dff"/><path d="M8 8C19 11 31 16 40 25L25 40C16 31 11 19 8 8z" fill="#ff4a9e"/><path d="M14 14C22 17 31 21 37 27L27 37C21 31 17 22 14 14z" fill="#ffb21f"/><circle cx="32" cy="32" r="11.5" fill="#fff3a8" stroke="#fff" stroke-width="2.500"/><circle cx="32" cy="32" r="8" fill="#ffe04a"/><circle cx="29" cy="28.500" r="2.800" fill="#fff"/></svg>',   // de Komeet: het item heet binnenin nog 'ster' (online en oude toestellen)
   storm: '<svg viewBox="0 0 48 48"><path d="M13 27a8 8 0 0 1 1.5-15.800A11 11 0 0 1 35 13.5 7 7 0 0 1 35 27z" fill="#fff"/><g fill="#fff"><circle cx="14" cy="34" r="2.6"/><circle cx="24" cy="37" r="2.6"/><circle cx="34" cy="34" r="2.6"/><circle cx="19" cy="43" r="2.2"/><circle cx="30" cy="43" r="2.2"/></g></svg>',
   lawine: '<svg viewBox="0 0 48 48"><path d="M3 44L27 8l18 36z" fill="#5b6b7c"/><path d="M27 8l-7 10.5 5 3 4-3 5 3z" fill="#fff"/><circle cx="15" cy="34" r="9" fill="#fff"/><circle cx="28" cy="39" r="6" fill="#fff"/><circle cx="12" cy="31" r="2.5" fill="#e3eefb"/></svg>',
 };
 
 // korte naam boven het itemvak (de lange zinnen vielen rechtop uit het vak); hoe je het gebruikt, leert de coach
-const ITEMNAAM = { bal: t('Sneeuwbal'), bal3: t('Sneeuwbal'), schild: t('Schild'), thermos: t('Thermos'), ijs: t('IJsplek'), ster: t('Ster'), storm: t('Sneeuwstorm'), lawine: t('Lawine') };
+const ITEMNAAM = { bal: t('Sneeuwbal'), bal3: t('Sneeuwbal'), schild: t('Schild'), thermos: t('Thermos'), ijs: t('IJsplek'), ster: t('Komeet'), storm: t('Sneeuwstorm'), lawine: t('Lawine') };
 export function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; }
 
 let pill0 = null;
@@ -107,7 +108,7 @@ export function createHud(W, R) {
   el.pos.classList.toggle('hide', STAGE < 3 || !!W.free); el.meters.classList.toggle('hide', STAGE < 2); el.hint.classList.toggle('hide', STAGE >= 2); el.item.classList.toggle('hide', STAGE < 4 || !!W.free);
   // free ride: geen plaats, geen pistekleur, geen itemvak; wel een sterrenteller
   const starEl = $('stars'), starN = $('starN');
-  if (starEl) starEl.classList.toggle('hide', !W.free);
+  if (starEl) { starEl.classList.toggle('hide', !W.free); if (W.free) starEl.firstElementChild.outerHTML = vlokSvg(vlokVan(W)); }
   
   // rustig beeld (gewone race): een voortgangsbalk in plaats van het kaartje, en de rem en de voetslip als ring rond de voeten
   const rustig = !W.arena && !W.free, pMe = $('progMe'), pSp = $('progSp'), ringL = $('ringL'), ringR = $('ringR'), kleinEl = $('klein'); let kleinT = 0, itemT = 0;
@@ -286,7 +287,7 @@ export function createHud(W, R) {
     // het bordje van wie achter je aan zit: 'LAWINE 24 m'. Komt ze met een stoot, dan staat er even 'ZE KOMT!' (één bordje, geen twee teksten door elkaar)
     achter(naam) { avNaam = naam; avT = 0; $('av').firstChild.nodeValue = naam + ' '; $('av').classList.remove('stoot'); },
     achterRoep(text, secs, rood) { avT = secs; $('av').firstChild.nodeValue = text + ' '; $('av').classList.toggle('stoot', !!rood); },
-    klein(text, secs = 1, cls = '') { if (!kleinEl) return; kleinEl.textContent = text; kleinEl.className = 'on ' + cls; kleinT = Math.max(1, secs); },
+    klein(text, secs = 1, cls = '', ico = '') { if (!kleinEl) return; kleinEl.textContent = text; if (ico) kleinEl.insertAdjacentHTML('afterbegin', ico); kleinEl.className = 'on ' + cls; kleinT = Math.max(1, secs); },
     // tussentijd tegen je spookrijder: een pilletje naast de klok, groen = jij bent sneller, rood = trager. Alleen de tekst en de klasse wisselen.
     split(text, snel, secs = 3) { if (!spk) return; spk.textContent = text; spk.className = 'on' + (snel ? '' : ' traag'); splitT = secs; },
     splitOff() { splitT = 0; if (spk) spk.classList.remove('on'); },

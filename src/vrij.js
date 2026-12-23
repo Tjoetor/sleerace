@@ -2,9 +2,9 @@
 // Drie tegelijk uit een vaste lijst; wat je haalt, wordt bij je volgende vertrek vervangen door het volgende van de lijst. Er is geen "mislukt":
 // een doel dat niet lukt, blijft gewoon staan. Alles telt binnen één rit. Elk doel geeft punten voor de winkel (geen sterren van het pad);
 // wie de hele lijst ooit gehaald heeft, krijgt een gouden spoor achter zijn slee. Daarna komen de doelen terug, alleen nog voor punten.
-// Gemeten met een rijder die sterren volgt en over sneeuwlippen springt (test/vrij.mjs): een nette rijder pakt 100 tot 110 van de 257 sterren,
-// een slordige 57 tot 100 (vandaar 80 als hoogste sterrendoel); 3 tot 6 hele slierten, 11 tot 19 sprongen, 3 tot 8 tricks, langste vlucht 1,4 s,
-// 13 s aan één stuk boven 100 km/u. De vijf grote sterren liggen om en om links en rechts, minstens 500 m uit elkaar: genoeg om over te steken.
+// Gemeten met een rijder die vlokjes volgt en over sneeuwlippen springt (test/vrij.mjs): een nette rijder pakt 100 tot 110 van de 257 vlokjes,
+// een slordige 57 tot 100 (vandaar 80 als hoogste vlokkendoel); 3 tot 6 hele slierten, 11 tot 19 sprongen, 3 tot 8 tricks, langste vlucht 1,4 s,
+// 13 s aan één stuk boven 100 km/u. De vijf kristallen liggen om en om links en rechts, minstens 500 m uit elkaar: genoeg om over te steken.
 // Bewaard per toestel: sleerace.vrij = { act: [id, id, id], klaar: [id…] (gehaald, wacht op vervanging), next, done: { id: aantal keer }, owe: punten, goud }.
 import { t, dec } from './i18n.js';
 
@@ -19,24 +19,25 @@ const SNEL = 100;        // km/u voor het doel "snel"
 const RAND = 6, CHALET = 12, CHALET_S = 45;   // zo dicht bij de bosrand (m); zo dicht bij de rand ter hoogte van de chalet, en zo ver ervoor of erna
 // soort -> [volle zin, kort (voor een smal vakje)]
 const TXT = {
-  ster: ['Pak {0} sterren in één rit', '{0} sterren'], lip: ['Spring over {0} sneeuwlippen', '{0} sneeuwlippen'],
-  sliert: ['Pak {0} hele slierten van 9 sterren', '{0} hele slierten'], sliert1: ['Pak een hele sliert van 9 sterren', 'Een hele sliert'],
+  ster: ['Pak {0} sneeuwvlokjes in één rit', '{0} vlokjes'], lip: ['Spring over {0} sneeuwlippen', '{0} sneeuwlippen'],
+  sliert: ['Pak {0} hele slierten van 9 vlokjes', '{0} hele slierten'], sliert1: ['Pak een hele sliert van 9 vlokjes', 'Een hele sliert'],
   trick: ['Doe {0} tricks op een sneeuwlip', '{0} tricks'], plaat: ['Rij over {0} boostplaten', '{0} boostplaten'],
   snel: ['Blijf {0} seconden boven {1} km/u', '{0} s boven {1}'], rand: ['Raak de bosrand links en rechts', 'Beide bosranden'],
   lucht: ['Blijf {0} seconden in de lucht', '{0} s in de lucht'], heel: ['De hele kom zonder crash', 'Zonder crash'],
-  groot: ['Vind {0} grote sterren aan de bosrand', '{0} grote sterren'],
+  groot: ['Vind {0} kristallen aan de bosrand', '{0} kristallen'],
   chalet0: ['Rij vlak langs een chalet links', 'Chalet links'], chalet1: ['Rij vlak langs de chalet rechts', 'Chalet rechts'],
 };
 const ICO = {   // kleine tekeningetjes, 24 x 24
-  ster: '<path d="M12 2.5l2.9 6.2 6.7.8-4.900 4.700 1.300 6.700L12 17.600 6 20.900l1.300-6.700L2.400 9.500l6.700-.8z"/>',
+  vlok: '<path d="M12 1.800v20.400M3.200 6.900l17.600 10.200M3.200 17.100l17.600-10.200M8.800 3.600L12 6.800l3.200-3.200M8.800 20.400l3.200-3.200 3.200 3.200M3 11.300l4.400-1.200-1.200-4.400M21 12.700l-4.400 1.200 1.200 4.400M6.200 18.300l1.200-4.400L3 12.700M17.800 5.700l-1.200 4.400 4.400 1.200" fill="none" stroke="#c4ecff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>',
+  kris: '<path fill="#5fdcff" d="M12 1.500l7 7.500-7 13.500L5 9z"/>',
   lip: '<path d="M2 20h20v-2.500c-4 0-6.500-2-8.500-6.500-.5 5-4.500 8.500-11.500 9z"/><path d="M15 6.500l5-3-1 5.500z"/>',
   huis: '<path d="M12 3l9.500 8h-2.500v9h-5v-5.500h-4V20H5v-9H2.500z"/>',
   flits: '<path d="M13.500 2L5 13.500h5.500L9.500 22 19 9.500h-6z"/>',
   boom: '<path d="M12 2l5 7h-2.500l4 6h-3l3.500 5H13v2h-2v-2H5l3.500-5h-3l4-6H7z"/>',
   hart: '<path d="M12 21C5 15.500 2.500 12 2.500 8.500 2.500 5.500 4.800 3.500 7.300 3.500c1.900 0 3.700 1 4.700 2.700 1-1.700 2.800-2.700 4.700-2.700 2.500 0 4.800 2 4.800 5 0 3.500-2.500 7-9.500 12.500z"/>',
 };
-const ICON_OF = { ster: 'ster', sliert: 'ster', groot: 'ster', lip: 'lip', trick: 'lip', lucht: 'lip', plaat: 'flits', snel: 'flits', rand: 'boom', chalet: 'huis', heel: 'hart' };
-export const icon = (soort) => `<svg class="vi" viewBox="0 0 24 24" aria-hidden="true">${ICO[ICON_OF[soort]] || ICO.ster}</svg>`;
+const ICON_OF = { ster: 'vlok', sliert: 'vlok', groot: 'kris', lip: 'lip', trick: 'lip', lucht: 'lip', plaat: 'flits', snel: 'flits', rand: 'boom', chalet: 'huis', heel: 'hart' };
+export const icon = (soort) => `<svg class="vi" viewBox="0 0 24 24" aria-hidden="true">${ICO[ICON_OF[soort]] || ICO.vlok}</svg>`;
 const BY = Object.fromEntries(POOL.map((g) => [g[0], g]));
 export function goalText(id, kort) {
   const g = BY[id]; if (!g) return '';

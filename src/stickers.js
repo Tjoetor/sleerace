@@ -1,4 +1,4 @@
-// Het stickerboek (22 dec): per berg een bladzijde. Een ster-sticker krijg je voor de geheime weg van elke piste (geheim.js), een dier krijg je
+// Het stickerboek (22 dec): per berg een bladzijde. Een ronde sticker met een bliksem krijg je voor de geheime weg van elke piste (geheim.js), een dier krijg je
 // door het voor het eerst tegen te komen (rakelings, beuken, erop springen, eraan ontsnappen) of van het Toverrad. Niets verdwijnt, dubbele bestaan niet.
 // Beelden: docs/assets/stickers/<naam>.webp (tools3d/stickers.mjs maakt ze van de modellen uit dieren3d.js).
 import { BERGEN } from './beker.js';
@@ -30,7 +30,7 @@ export function vind(id) { if (!naamVan(id)) return false; const o = lees(KEY); 
 // het Toverrad geeft een sticker die je nog niet hebt; '' = alles al gevonden
 export function willekeurig(x = Math.random()) { const l = ALLE().filter(([id]) => !heeft(id) && !VAN_BAAS.has(id)); if (!l.length) return ''; const id = l[Math.floor(x * l.length)][0]; vind(id); return id; }
 export function bladzijden() {
-  return BERGEN.map((b) => { const s = b.pistes.map((p) => ({ soort: 'ster', id: p, op: geheimGevonden(p) })).concat((DIEREN[b.id] || []).map(([id, naam]) => ({ soort: 'dier', id, naam, op: heeft(id) }))); return { id: b.id, naam: b.naam, kleur: b.kleur, stickers: s, n: s.filter((x) => x.op).length }; });
+  return BERGEN.map((b) => { const s = b.pistes.map((p) => ({ soort: 'weg', id: p, op: geheimGevonden(p) })).concat((DIEREN[b.id] || []).map(([id, naam]) => ({ soort: 'dier', id, naam, op: heeft(id) }))); return { id: b.id, naam: b.naam, kleur: b.kleur, stickers: s, n: s.filter((x) => x.op).length }; });
 }
 // volle bladzijden waarvoor je nog niets kreeg: geeft de namen, en markeert ze
 export function volleBladen() { const o = lees(PRIJS), uit = []; for (const b of bladzijden()) if (b.n === b.stickers.length && !o[b.id]) { o[b.id] = 1; uit.push(b.naam); } if (uit.length) zet(PRIJS, o); return uit; }

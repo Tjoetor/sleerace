@@ -53,8 +53,8 @@ function toestel(aan = true) {
 { const een = (e) => { const d = toestel(); d.h.ev(e, 5); d.loop(0.6); return d.soorten(); };
   ok(een('fall') === 'boem' && een('ravine') === 'boem' && een('buried') === 'boem', 'de afgrond, het ravijn, bedolven: één boem');
   ok(een('hit') === 'bonk' && een('slip') === 'bonk' && een('rock') === 'bonk', 'sneeuwbal, ijsplek, brok van de lawine: bonk');
-  ok(['boost', 'pad', 'bigstar', 'item', 'push', 'pushed', 'bump'].every((e) => een(e) === 'tik'), 'boost, boostplaat, grote ster, item, duw, geduwd, wand: tik');
-  ok(['rocket', 'finish', 'starline'].every((e) => een(e) === 'goed'), 'raketstart, finish, hele sliert sterren: goed');
+  ok(['boost', 'pad', 'bigstar', 'item', 'push', 'pushed', 'bump'].every((e) => een(e) === 'tik'), 'boost, boostplaat, kristal, item, duw, geduwd, wand: tik');
+  ok(['rocket', 'finish', 'starline'].every((e) => een(e) === 'goed'), 'raketstart, finish, hele sliert vlokjes: goed');
   const stil = ['star', 'snow', 'draft', 'gate', 'trick', 'trickland', 'early', 'brakeEmpty', 'throw', 'raak', 'geblokt', 'block', 'shield', 'thermos', 'avalanche', 'avEnd', 'cave', 'caveOut', 'shortcut', 'back', 'jump', 'crest', 'hop', 'cannon', 'use:bal'];
   ok(stil.every((e) => een(e) === ''), `geen trilling bij ${stil.length} andere gebeurtenissen (gewone ster, diepe sneeuw, slipstream, poortje, trick, eigen worp ...)`); }
 { const vlucht = (start, duur, land = 'land') => { const d = toestel(); d.h.ev(start, 10); d.h.ev(land, 10 + duur); d.loop(0.4); return d.soorten(); };
@@ -100,6 +100,6 @@ ok(SET_DEFAULTS.tril === true && WEIGHT.boem > WEIGHT.bonk && WEIGHT.bonk > WEIG
 
 // ---- het kost niets: een miljoen beelden zonder dat er iets wacht, en honderdduizend gebeurtenissen die niet trillen
 { const d = toestel(); const t0 = performance.now(); for (let i = 0; i < 1e6; i++) d.h.frame(); for (let i = 0; i < 1e5; i++) d.h.ev('star', i); const ms = performance.now() - t0;
-  ok(ms < 400 && d.uit.length === 0, `een miljoen beelden en 100.000 sterren: ${ms.toFixed(0)} ms rekenwerk in totaal (per beeld niets)`); }
+  ok(ms < 400 && d.uit.length === 0, `een miljoen beelden en 100.000 vlokjes: ${ms.toFixed(0)} ms rekenwerk in totaal (per beeld niets)`); }
 
 console.log(fout ? `\n${fout} FOUT` : '\nalles ok'); process.exit(fout ? 1 : 0);

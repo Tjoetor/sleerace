@@ -1,7 +1,7 @@
 import { buildWorld, TRACKS, TRACK_IDS } from './track.js';
 import { zweeft } from './zweefbaan.js';
 import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, rank, useItem, packState, applyRemote, addBall, dropBall, stormAhead, scorePoint, popTaken, koningStart, ballonGot, ballonScore, ballonLose, kroonPak, kroonDrop, KEYS } from './sim.js';
-import { spullen } from './spullen.js';
+import { spullen, vlokVan } from './spullen.js'; import { vlokSvg } from './vlokken.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
@@ -340,7 +340,7 @@ function vrijPauze() {   // in de pauze: de drie doelen met hoe ver je staat
 // een browser laat pas geluid toe na een aanraking of toets
 for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { capture: true, passive: true });
 let laatK = 0, laatAt = 0;   // Laatste Slee online: tot welke greep de anderen het weten, en wanneer we dat stuurden
-let feestLeft = 0, feestTel = 0, dubbelGezegd = false;   // sneeuwbalfeest: hoeveel seconden het nog duurt; feestTel = de laatste seconde die groot getoond werd
+let feestLeft = 0, feestTel = 0, dubbelGezegd = false, VLOKJE = '';   // sneeuwbalfeest: hoeveel seconden het nog duurt; feestTel = de laatste seconde die groot getoond werd
 let state = 'menu', countT = 0, endT = 0, last = 0, raceT = 0, usedShort = false, auto = false, paused = false, tuneOpen = false, place = 0;
 // alles wat aan de piste van nu hangt. De speler houdt zijn uiterlijk, onderdelen en naam.
 function maakSpel() {
@@ -348,7 +348,7 @@ function maakSpel() {
   if (oud) for (const k of ['look', 'gear', 'tune', 'pushMul', 'stormMul', 'spoorKl', 'goudSpoor', 'key', 'name']) if (oud[k] !== undefined) player[k] = oud[k];
   for (const r of R.racers) view.addRider(r);
   maakSpook(); view.setBoxes(R.boxes); view.pb.snd = (n) => snd.ev(n);   // de pistebeheerder bij je eigen val: fluitje, gemopper, motor
-  gridRace(R); hud = createHud(W, R); groot = hud.banner;
+  gridRace(R); hud = createHud(W, R); groot = hud.banner; VLOKJE = vlokSvg(vlokVan(W));   // wat er op deze piste langs de rails hangt
   RUSTIG = !W.arena && !W.free; stage.classList.toggle('rustig', RUSTIG); stage.classList.toggle('vrijP', VRIJP);
   if (RUSTIG) hud.banner = (txt, secs, cls, sub) => (GROOT.has(txt) || (W.jager && JAGERS[W.jager].some((x) => t(x) === txt)) || cls === 'count' || state === 'end' ? groot(txt, secs, cls, sub) : hud.klein(txt, secs, cls));
   hud.op = (wat) => {   // je plaats en de laatste meters: ook te horen (en te voelen waar het toestel kan trillen)
@@ -692,7 +692,7 @@ function finish() {
   let pts = auto ? null : racePoints(place);   // de stuurautomaat (tests, demo) verdient niets
   if (pts && !W.arena && newRec && recWas) { pts.rows.push([t('eigen record'), RECORD]); pts.total += RECORD; }
   if (pts && W.arena) { const rows = feestPunten(place, player.pts, W.spel).map(([s, n]) => [t(s, s.includes('plaats') ? ord(place) : player.pts), n]); pts = { rows, total: rows.reduce((a, r) => a + r[1], 0) }; }
-  const nLines = W.free ? Object.values(R.lineN || {}).filter((n) => n >= 9).length : 0;   // hele slierten van 9 sterren
+  const nLines = W.free ? Object.values(R.lineN || {}).filter((n) => n >= 9).length : 0;   // hele slierten van 9 vlokjes
   if (pts && W.free) {   // free ride (22 dec, Andy: een ander beloningssysteem dan de races): geen winkelpunten, wel een kristal per doel en per medaille die je voor het eerst haalt
     const rows = [];
     if (ve && ve.pts) rows.push([t(ve.fresh.length === 1 ? '{0} doel gehaald' : '{0} doelen gehaald', Math.max(1, ve.fresh.length)), ve.pts]);
@@ -823,6 +823,11 @@ function krisPak() {
   const s = KR.SPOREN.find((x) => x.n > voor && x.n <= KR.totaal());
   if (s) { krisSpoor = s.naam; KR.kiesSpoor(s.id); spoorAan(); groot(t('NIEUW SPOOR!'), 1.8, 'go', s.naam); } else hud.klein(t('KRISTAL {0} van {1}', KR.aantal(PISTE), KR.PER), 1.4, 'go');
 }
+// de vijf kristallen aan de bosrand van de kom: ze liggen er elke rit (een doel telt ze per rit), en elk kristal telt één keer mee voor je sporen
+function komKris() {
+  const q = R.stars[R.lastStar], voor = KR.totaal(), vers = q && !auto && KR.pak(PISTE, q.nr), s = vers && KR.SPOREN.find((x) => x.n > voor && x.n <= KR.totaal());
+  if (s) { KR.kiesSpoor(s.id); spoorAan(); groot(t('NIEUW SPOOR!'), 1.8, 'go', s.naam); } else hud.banner(t('KRISTAL!'), 0.9, 'go', vers ? t('{0} van {1}', KR.aantal(PISTE), W.stars.filter((x) => x.big).length) : '');
+}
 function vrijPisteEind() {
   const n = KR.aantal(PISTE);
   eindKop(n + '/' + KR.PER); $('resTime').innerHTML = KR.KRIS.repeat(1); $('resNaam').classList.add('hide'); $('resAcc').classList.add('hide');
@@ -855,9 +860,10 @@ function prijsOpen() {
 }
 // het tweede blad van de prijzenkast: het stickerboek (stickers.js)
 const stickBeeld = (id) => ASSETS + 'stickers/' + id + '.webp';
+const FLITS = '<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 1.500L4 13.500h6L8 22.500 20 9.500h-6.500z" fill="#ffd23a" stroke="#5a3410" stroke-width="2" stroke-linejoin="round"/></svg>';   // dezelfde bliksem als op de muur van de geheime weg
 function boekTeken() {
-  const l = ST.bladzijden(), zeg = (s) => (s.soort === 'ster' ? TRACKS[s.id].name + ': ' + (s.op ? t('geheime weg gevonden!') : t('breek met een boost door de ijsmuur met de ster')) : t(s.naam) + (s.op ? '' : ': ' + t(TRACKS[s.id] ? 'nog niet verslagen' : 'nog niet tegengekomen')));
-  $('boek').innerHTML = l.map((b, i) => `<section style="--k:${b.kleur}"><h4><span>${b.naam}</span><span>${b.n}/${b.stickers.length}</span></h4><div class="bl">${b.stickers.map((s, k) => `<button class="st0${s.op ? ' op' : ''}" data-s="${i}.${k}" aria-label="${s.soort === 'ster' ? TRACKS[s.id].name : t(s.naam)}">${s.soort === 'ster' ? `<span class="sr" style="--f:url(${ASSETS}start/${s.id}-k.webp)"><i></i></span>` : `<img src="${stickBeeld(s.id)}" alt="" loading="lazy">`}</button>`).join('')}</div></section>`).join('');
+  const l = ST.bladzijden(), zeg = (s) => (s.soort === 'weg' ? TRACKS[s.id].name + ': ' + (s.op ? t('geheime weg gevonden!') : t('breek met een boost door de muur met de bliksem')) : t(s.naam) + (s.op ? '' : ': ' + t(TRACKS[s.id] ? 'nog niet verslagen' : 'nog niet tegengekomen')));
+  $('boek').innerHTML = l.map((b, i) => `<section style="--k:${b.kleur}"><h4><span>${b.naam}</span><span>${b.n}/${b.stickers.length}</span></h4><div class="bl">${b.stickers.map((s, k) => `<button class="st0${s.op ? ' op' : ''}" data-s="${i}.${k}" aria-label="${s.soort === 'weg' ? TRACKS[s.id].name : t(s.naam)}">${s.soort === 'weg' ? `<span class="sr" style="--f:url(${ASSETS}start/${s.id}-k.webp)"></span>${FLITS}` : `<img src="${stickBeeld(s.id)}" alt="" loading="lazy">`}</button>`).join('')}</div></section>`).join('');
   const [n, van] = ST.totaal(); $('prijsUitleg').textContent = n + ' / ' + van;
   $('boek').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const [i, k] = b.dataset.s.split('.'); for (const x of $('boek').querySelectorAll('.st0')) x.classList.toggle('kies', x === b); $('prijsUitleg').textContent = zeg(l[i].stickers[k]); };
 }
@@ -1363,7 +1369,7 @@ const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken:
   satelliet: 'PIEP PIEP!', zwerf: 'KLONK!', puin: 'KLETTER!', schuif: 'BONK!', ijsblok: 'KNAL!', ufolicht: 'WIEWIEWIE!',
   curl: 'KLOK!', hockey: 'BODYCHECK!', schaatser: 'ZOEF!', kaasdrager: 'OEPS, KAAS!', kaasje: 'PLOF!', muis: 'PIEP!', muizenval: 'KLAP!', wormpje: 'HAP!', badkuip: 'SPETTER!', doelwit: 'TING!', zebra: 'HIIIH!', struisvogel: 'POK POK!', flamingo: 'FLADDER!', bot: 'KRAK!', schedel: 'KLONK!', raptorbot: 'RAMMEL!', fossiel: 'KRAK!' };
 const BOTSTXT = { zweefkoe: 'MOEOEOE!', keeper: 'REDDING!', boei: 'DING DONG!', kogel: 'KLONK!', tand: 'AU, EEN TAND!' };   // wat er staat als je ervan terugkaatst
-const PLUKTXT = { dinoei: 'EI GEPAKT!', astro: 'ASTRONAUT GERED!', zuurstof: 'ZUURSTOF!', valster: 'STER GEVANGEN!', potgoud: 'EEN POT GOUD!' };
+const PLUKTXT = { dinoei: 'EI GEPAKT!', astro: 'ASTRONAUT GERED!', zuurstof: 'ZUURSTOF!', valster: 'DOE EEN WENS!', potgoud: 'EEN POT GOUD!' };
 const WERELDTXT = ['NAAR HUIS!', 'SNOEPLAND!', 'ONDER WATER!', 'DE DINOTIJD!', 'ONDERSTEBOVEN!', 'DE KERMIS!'];   // Wormgat: achter elke poort een andere wereld
 // de Flipperkast telt mee op het scorebord langs de baan (W.kast, wereld-flipper.js); veel curlingstenen kort na elkaar is een strike
 const kast = (n) => { if (!W.kast) return false; W.kast.n += n; hud.klein('+' + big(n), 0.7, 'go'); return true; };
@@ -1371,8 +1377,8 @@ let steenN = 0, steenT = -9;
 function steen() { if (raceT - steenT > 2.4) steenN = 0; steenT = raceT; steenN++; if (steenN === 5 || steenN === 9) { groot(t(steenN === 5 ? 'STRIKE!' : 'ALLES OMVER!'), 1.1, 'go'); snd.ev('goal'); view.kick && view.kick(); } else hud.klein(steenN > 1 ? 'x' + steenN : t('KLOK!'), 0.7, 'go'); }
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
 const LAWTXT = ['LAWINE!', 'NOG EEN LAWINE!', 'DE GROOTSTE LAWINE!'];   // Lawinevlucht: drie golven
-const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
-const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
+const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('KOMEET!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
+const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('KOMEET!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
 let stormWas = false, incWas = false, spulW = null, spulC = null;
 const spul = () => { if (spulW !== W) { spulW = W; spulC = spullen(W); } return spulC; };   // een wereld zonder sneeuw heeft haar eigen spullen (spullen.js); null = gewoon sneeuw
 function fire() { if (state === 'race' && player.item && player.mode === 'race') { if (!RUSTIG) hud.banner((spul() && spul().gebruikt[player.item]) || ITEM_USE[player.item], 0.7, 'go'); snd.ev('use:' + player.item); useItem(R, player, T); coach.ev('use'); } }
@@ -1753,7 +1759,7 @@ function tick(dt) {
       else if (ev === 'trick') hud.banner(t('TRICK!'), 0.7, 'go');
       else if (ev === 'starline') hud.banner(t('VOLLE BOOST!'), 0.9, 'go');
       else if (ev === 'bigstar' && VRIJP) krisPak();
-      else if (ev === 'bigstar') hud.banner(t('GROTE STER!'), 0.9, 'go');
+      else if (ev === 'bigstar') komKris();
       else if (ev === 'cannon') hud.banner(t('KANON!'), 1.0, 'go');
       else if (ev === 'avalanche') { hud.achter(t(W.jager ? JAGERS[W.jager][0] : 'LAWINE')); hud.banner(t(W.jager ? JAGERS[W.jager][1] : (LAWTXT[(W.avalanches[player.avI || 0] || {}).nr] || 'LAWINE!')), 1.4, 'crash'); if (W.jager) snd.ev('dier:' + W.jager); }
       else if (ev === 'avStoot') hud.achterRoep(t(W.jager ? 'ACHTER JE!' : 'ZE KOMT!'), 2.2, true);
@@ -1819,7 +1825,7 @@ function tick(dt) {
       else if (ev === 'sluis') { hud.klein(t('NET OP TIJD!'), 1, 'go'); view.kick && view.kick(); }
       else if (ev === 'dicht') hud.klein(t('DEUR DICHT!'), 1, 'crash');
       else if (ev === 'geheim') { const nieuw = !auto && geheimVind(PISTE); snd.ev('starline'); hud.banner(t('GEHEIME WEG!'), 1.6, 'go', nieuw ? t('nieuw gevonden') : ''); }
-      else if (ev === 'railster') hud.klein('★ ' + player.railN, 0.6, 'go');
+      else if (ev === 'railster') hud.klein(player.railN, 0.6, 'go', VLOKJE);
       else if (ev === 'railtop') hud.banner(t('PERFECTE RAIL!'), 1.1, 'go', t('dubbele boost'));
       else if (ev === 'kortOk') hud.banner(t('GEDURFD!'), 0.9, 'go', t('volle boost'));
       else if (ev === 'kick') hud.banner(t('ERUIT GEDUWD!'), 1.0, 'crash');   // koning van de heuvel

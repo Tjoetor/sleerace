@@ -23,7 +23,8 @@ import { baasBeeld } from './baas3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
-import { thema, set as spulSet } from './spullen.js';
+import { thema, set as spulSet, vlokVan } from './spullen.js';
+import { VLOKKEN, vlokVorm } from './vlokken.js';
 import { spullen3d, blokGrond, blokTeken, blokGloed } from './spullen3d.js';
 import { goudLicht, goudBoom, goudVer, muntBeeld, PAAL, POORT } from './goud3d.js';
 import { expBeeld, dingBeeld } from './exp3d.js';
@@ -2417,55 +2418,46 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (const b of list) { W.paths[b.path].at(b.s, F); b.w = [F.x + Math.cos(F.th) * b.d, F.y + bankY(F, b.d) + mogulH(W, b.path, b.s, b.d) + 1.45, F.z + Math.sin(F.th) * b.d]; b.th = F.th; const sp = new THREE.Sprite(glowMat); sp.scale.setScalar(3.6); sp.position.set(b.w[0], b.w[1], b.w[2]); scene.add(sp); glows.push(sp); }   // op de sneeuw: ook in een kombocht (Andy, 17 dec: "de boost packs zitten in de sneeuw")
   }
   yield;
-  // ---------- sterren (free ride): gouden sterren die draaien en gloeien; raap je er één, dan spat ze uiteen in gouden vonken ----------
-  let starMesh = null, starGlow = null, starList = null, starK = null, starSeen = null;
-  const sparks = [];   // gouden vonken: { p, v, life }
+  // ---------- free ride: sneeuwvlokjes in slierten (in de kom) en kristallen; ze draaien en gloeien, en spatten uiteen als je ze pakt ----------
+  let vlokMesh = null, krisMesh = null, starGlow = null, starList = null, starK = null, starSeen = null;
+  const VLOK = VLOKKEN[vlokVan(W)], KRISVONK = [0xdff8ff, 0x2fb4ff];
   function setStars(list) {
-    starList = list; if (!list.length) return;
-    const sh = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.3 : 0.7; sh[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } sh.closePath();
-    const kris = !!list[0].kristal;   // freeride op een piste: blauwe kristallen in plaats van gouden sterren
-    const g = kris ? new THREE.OctahedronGeometry(0.55, 0).scale(0.8, 1.35, 0.8) : new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 2, curveSegments: 1 }); if (!kris) g.translate(0, 0, -0.08);
-    starMesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial(kris ? { color: 0x8fe9ff, emissive: 0x1fa8ff, emissiveIntensity: 0.9, roughness: 0.12, metalness: 0.2, flatShading: true } : { color: 0xffd23a, emissive: 0xffa010, emissiveIntensity: 1.1, roughness: 0.25, metalness: 0.55 }), list.length);
-    starMesh.frustumCulled = false; scene.add(starMesh);
-    const N = list.length, NS = 90, aPos = new Float32Array((N + NS) * 3); starK = new Float32Array(N + NS); starSeen = new Uint8Array(N);
-    list.forEach((q, i) => { W.paths[q.path].at(q.s, F); q.w = [F.x + Math.cos(F.th) * q.d, F.y + (kris ? bankY(F, q.d) + mogulH(W, q.path, q.s, q.d) + 0.35 : reliefH(W, q.s, q.d)) + 1.15 + (q.up || 0), F.z + Math.sin(F.th) * q.d]; q.th = F.th; aPos.set(q.w, i * 3); starK[i] = 1; });
-    for (let k = 0; k < NS; k++) sparks.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 });
-    const gg = new THREE.InstancedBufferGeometry(); gg.instanceCount = N + NS;
+    starList = list; const N = list.length; if (!N) return;
+    const nK = list.filter((q) => q.big).length, inst = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); return o; };
+    if (nK < N) vlokMesh = inst(vlokVorm(THREE, vlokVan(W), 0.76, 0.18), new THREE.MeshBasicMaterial({ vertexColors: true }), N - nK);
+    if (nK) krisMesh = inst(new THREE.OctahedronGeometry(0.55, 0).scale(0.8, 1.35, 0.8), new THREE.MeshStandardMaterial({ color: 0x8fe9ff, emissive: 0x1fa8ff, emissiveIntensity: 0.9, roughness: 0.12, metalness: 0.2, flatShading: true }), nK);
+    const aPos = new Float32Array(N * 3), aKl = new Float32Array(N * 3), kl = new THREE.Color(); starK = new Float32Array(N); starSeen = new Uint8Array(N);
+    list.forEach((q, i) => { W.paths[q.path].at(q.s, F); q.w = [F.x + Math.cos(F.th) * q.d, F.y + (q.kristal ? bankY(F, q.d) + mogulH(W, q.path, q.s, q.d) + 0.35 : reliefH(W, q.s, q.d)) + 1.15 + (q.up || 0), F.z + Math.sin(F.th) * q.d]; q.th = F.th; aPos.set(q.w, i * 3); kl.setHex(q.big ? 0x4cbcff : VLOK.gloed).toArray(aKl, i * 3); });
+    const gg = new THREE.InstancedBufferGeometry(); gg.instanceCount = N;
     gg.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0.5, 0.5, 0], 3)); gg.setIndex([0, 1, 2, 1, 3, 2]);
-    gg.setAttribute('aPos', new THREE.InstancedBufferAttribute(aPos, 3).setUsage(THREE.DynamicDrawUsage)); gg.setAttribute('aK', new THREE.InstancedBufferAttribute(starK, 1).setUsage(THREE.DynamicDrawUsage));
+    gg.setAttribute('aPos', new THREE.InstancedBufferAttribute(aPos, 3)); gg.setAttribute('aKl', new THREE.InstancedBufferAttribute(aKl, 3)); gg.setAttribute('aK', new THREE.InstancedBufferAttribute(starK, 1).setUsage(THREE.DynamicDrawUsage));
     starGlow = new THREE.Mesh(gg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } },
-      vertexShader: `attribute vec3 aPos; attribute float aK; uniform float uT; varying vec2 vUv; varying float vK;
-        void main(){ vec4 mv = viewMatrix * vec4(aPos, 1.0); float pulse = 1.0 + 0.12 * sin(uT * 5.0 + aPos.x * 0.7 + aPos.z * 0.5); mv.xy += position.xy * abs(aK) * (aK < 0.0 ? 1.0 : 3.4 * pulse); vUv = position.xy; vK = aK;
+      vertexShader: `attribute vec3 aPos, aKl; attribute float aK; uniform float uT; varying vec2 vUv; varying vec3 vKl;
+        void main(){ vec4 mv = viewMatrix * vec4(aPos, 1.0); float pulse = 1.0 + 0.12 * sin(uT * 5.0 + aPos.x * 0.7 + aPos.z * 0.5); mv.xy += position.xy * aK * 3.4 * pulse; vUv = position.xy; vKl = aKl;
           gl_Position = aK == 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv; }`,
-      fragmentShader: `varying vec2 vUv; varying float vK;
-        void main(){ float r = length(vUv) * 2.0, a = vK < 0.0 ? smoothstep(1.0, 0.0, r) : pow(max(0.0, 1.0 - r), 2.2) * 0.75 + max(0.0, 1.0 - 14.0 * abs(vUv.x)) * max(0.0, 1.0 - r) * 0.25 + max(0.0, 1.0 - 14.0 * abs(vUv.y)) * max(0.0, 1.0 - r) * 0.25;
-          gl_FragColor = vec4(${kris ? 'vec3(0.3, 0.75, 1.0)' : 'vec3(1.0, 0.72, 0.22)'} * a * (vK < 0.0 ? 2.2 : 1.0), a);
+      fragmentShader: `varying vec2 vUv; varying vec3 vKl;
+        void main(){ float r = length(vUv) * 2.0, a = pow(max(0.0, 1.0 - r), 2.2) * 0.75 + max(0.0, 1.0 - 14.0 * abs(vUv.x)) * max(0.0, 1.0 - r) * 0.25 + max(0.0, 1.0 - 14.0 * abs(vUv.y)) * max(0.0, 1.0 - r) * 0.25;
+          gl_FragColor = vec4(vKl * a, a);
           #include <colorspace_fragment>
         }` }));
     starGlow.frustumCulled = false; starGlow.renderOrder = 3; scene.add(starGlow);
   }
   function starFx(dt, player) {
-    if (!starMesh) return;
+    if (!starGlow) return;
     spin += starList && !boxMesh ? dt * 2 : 0;
-    const N = starList.length, a = starGlow.geometry.attributes, cz = camera.position.z;
-    for (let i = 0; i < N; i++) {
-      const q = starList[i];
+    const cz = camera.position.z; let nv = 0, nk = 0;
+    starList.forEach((q, i) => {
       if (q.got && !starSeen[i]) {   // net opgeraapt: vonken
-        starSeen[i] = 1; let n = 0;
+        starSeen[i] = 1; const [licht, donker] = q.big ? KRISVONK : VLOK.vonk;
         W.paths[q.path].at(q.s, F); const fvx = Math.sin(F.th) * (player ? player.v : 0) * 0.7, fvz = -Math.cos(F.th) * (player ? player.v : 0) * 0.7;
-        for (; n < 12; n++) { const an = Math.random() * 6.283, up = Math.random(); glow(q.w[0], q.w[1], q.w[2], Math.cos(an) * 4.5 * (1 - up * 0.5) + fvx, 1.5 + up * 5, Math.sin(an) * 4.5 * (1 - up * 0.5) + fvz, 0.45 + Math.random() * 0.35, 0.13, 0.04, n % 3 ? 0xffc21a : 0xff8a14, 1, 1, 9, 0.05); }
-        glow(q.w[0], q.w[1], q.w[2], fvx, 0, fvz, 0.22, 1.2, 3.4, 0xffc640, 0.8);
+        for (let n = 0; n < 12; n++) { const an = Math.random() * 6.283, up = Math.random(); glow(q.w[0], q.w[1], q.w[2], Math.cos(an) * 4.5 * (1 - up * 0.5) + fvx, 1.5 + up * 5, Math.sin(an) * 4.5 * (1 - up * 0.5) + fvz, 0.45 + Math.random() * 0.35, 0.13, 0.04, n % 3 ? donker : licht, 1, 1, 9, 0.05); }
+        glow(q.w[0], q.w[1], q.w[2], fvx, 0, fvz, 0.22, 1.2, 3.4, q.big ? 0x7fd8ff : VLOK.gloed, 0.8);
       } else if (!q.got && starSeen[i]) starSeen[i] = 0;
-      const on = !q.got && Math.abs(q.w[2] - cz) < 420;
-      starK[i] = on ? (q.big ? 2 : 1) : 0;   // grote ster (verstopt aan de bosrand): twee keer zo groot
-      S.setScalar(on ? (q.big ? 2.1 : 1) : 0.0001); Q.setFromAxisAngle(YAX, spin * 1.4 + i * 0.7 - q.th); M.compose(V.set(q.w[0], q.w[1] + Math.sin(spin * 1.5 + i) * 0.12, q.w[2]), Q, S); starMesh.setMatrixAt(i, M);
-    }
-    sparks.forEach((p, k) => {
-      const o = N + k;
-      if (p.life > 0) { p.life -= dt; p.v.y -= 9 * dt; p.p.addScaledVector(p.v, dt); a.aPos.array[o * 3] = p.p.x; a.aPos.array[o * 3 + 1] = p.p.y; a.aPos.array[o * 3 + 2] = p.p.z; starK[o] = -Math.max(0.001, Math.min(0.5, p.life * 1.2)); }
-      else starK[o] = 0;
+      const on = !q.got && Math.abs(q.w[2] - cz) < 420; starK[i] = on ? (q.big ? 2 : 1) : 0; if (!on) return;   // een kristal is twee keer zo groot
+      Q.setFromAxisAngle(YAX, (q.big ? spin * 1.4 + i * 0.7 : Math.sin(spin * 1.3 + i * 0.7) * 0.8) - q.th); M.compose(V.set(q.w[0], q.w[1] + Math.sin(spin * 1.5 + i) * 0.12, q.w[2]), Q, S.setScalar(q.big ? 2.1 : 1)); if (q.big) krisMesh.setMatrixAt(nk++, M); else vlokMesh.setMatrixAt(nv++, M);
     });
-    a.aPos.needsUpdate = true; a.aK.needsUpdate = true; starMesh.instanceMatrix.needsUpdate = true; starGlow.material.uniforms.uT.value = spin;
+    for (const [m, n] of [[vlokMesh, nv], [krisMesh, nk]]) if (m) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
+    starGlow.geometry.attributes.aK.needsUpdate = true; starGlow.material.uniforms.uT.value = spin;
   }
   const DRAAIT = !SPUL || V3.draait(SPUL.bal), ballGeo = SPUL ? V3.bal(SPUL.bal) : new THREE.IcosahedronGeometry(0.46, 2);
   const ballMat = SPUL ? new THREE.MeshLambertMaterial({ vertexColors: true }) : lam(0xf4f8ff), ballPool = [];

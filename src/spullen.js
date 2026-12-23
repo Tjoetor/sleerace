@@ -3,25 +3,26 @@
 // piste (blok, bal, plek, rollende bal, muur) staat in spullen3d.js. Een wereld die hier niet in staat, heeft gewoon sneeuw.
 import { t } from './i18n.js';
 
-// per wereld (mood): wat je gooit, wat je achterlaat, welke storm, wat er naar de koploper rolt, hoe een plek met los spul heet, en de muur voor de geheime weg [donker, licht]
+// per wereld (mood): wat je gooit, wat je achterlaat, welke storm, wat er naar de koploper rolt, hoe een plek met los spul heet, wat er langs de rails hangt in plaats
+// van sneeuwvlokjes (vlokken.js), en de muur voor de geheime weg [donker, licht]
 const SET = {
-  boer: { bal: 'tomaat', plas: 'modder', storm: 'stro', rol: 'hooi', los: 'HOOI!', muur: [0x9a6a1c, 0xf3cf62] },
-  woestijn: { bal: 'cactus', plas: 'zand', storm: 'zand', rol: 'rots', los: 'MUL ZAND!', muur: [0xa8672c, 0xf0c27c] },
-  kermis: { bal: 'taart', plas: 'knikkers', storm: 'confetti', rol: 'circus', los: 'POPCORN!', muur: [0xa81f3c, 0xff8a9c] },
-  flipper: { bal: 'flipper', plas: 'olie', storm: 'confetti', rol: 'flipper', los: 'KNIKKERS!', muur: [0x5a1fa8, 0xd08aff] },
-  jungle: { bal: 'kokos', plas: 'modder', storm: 'blad', rol: 'ei', los: 'BLADEREN!', muur: [0x5a4a34, 0xb8a982] },
-  botten: { bal: 'bot', plas: 'slijm', storm: 'stof', rol: 'rots', los: 'BEENDEREN!', muur: [0x4a3f6a, 0xb4a8d8] },
-  savanne: { bal: 'meloen', plas: 'modder', storm: 'zand', rol: 'rots', los: 'MUL ZAND!', muur: [0x8a4a22, 0xe09a5c] },
-  ruimte: { bal: 'slijm', plas: 'slijm', storm: 'ster', rol: 'meteoor', los: 'STERRENSTOF!', muur: [0x2a3a7a, 0x9ab4ff] },
-  maan: { bal: 'maan', plas: 'slijm', storm: 'ster', rol: 'meteoor', los: 'MAANSTOF!', muur: [0x4a4f5e, 0xb4bac8] },
-  snoep: { bal: 'tover', plas: 'stroop', storm: 'spikkel', rol: 'tover', los: 'POEDERSUIKER!', muur: [0x5a2c16, 0xb06a3a] },
-  spook: { bal: 'pompoen', plas: 'slijm', storm: 'blad', rol: 'pompoen', los: 'SPINRAG!', muur: [0x3a3048, 0x8c80a4] },
-  speel: { bal: 'stuiter', plas: 'knikkers', storm: 'confetti', rol: 'skippy', los: 'DIK TAPIJT!', muur: [0xb4541c, 0xffb45c] },
-  wolken: { bal: 'water', plas: 'regen', storm: 'regen', rol: 'wolk', los: 'DIKKE WOLK!', muur: [0xc490c8, 0xffeefc] },
-  regenboog: { bal: 'verf', plas: 'verf', storm: 'ster', rol: 'verf', los: 'GLITTER!', muur: [0x8a5cd8, 0xf0d0ff] },
-  mijn: { bal: 'kool', plas: 'olie', storm: 'stof', rol: 'rots', los: 'GRUIS!', muur: [0x4a2f1a, 0xa8743e] },
-  vulkaan: { bal: 'lava', plas: 'lava', storm: 'as', rol: 'lava', los: 'AS!', muur: [0x241a1c, 0x74584e] },
-  water: { bal: 'water', plas: 'sop', storm: 'confetti', rol: 'strand', los: 'POPCORN!', muur: [0x0f7f9a, 0x8ae8f0] },
+  boer: { bal: 'tomaat', plas: 'modder', storm: 'stro', rol: 'hooi', los: 'HOOI!', vlok: 'klaver', muur: [0x9a6a1c, 0xf3cf62] },
+  woestijn: { bal: 'cactus', plas: 'zand', storm: 'zand', rol: 'rots', los: 'MUL ZAND!', vlok: 'zon', muur: [0xa8672c, 0xf0c27c] },
+  kermis: { bal: 'taart', plas: 'knikkers', storm: 'confetti', rol: 'circus', los: 'POPCORN!', vlok: 'lolly', muur: [0xa81f3c, 0xff8a9c] },
+  flipper: { bal: 'flipper', plas: 'olie', storm: 'confetti', rol: 'flipper', los: 'KNIKKERS!', vlok: 'bliksem', muur: [0x5a1fa8, 0xd08aff] },
+  jungle: { bal: 'kokos', plas: 'modder', storm: 'blad', rol: 'ei', los: 'BLADEREN!', vlok: 'bloem', muur: [0x5a4a34, 0xb8a982] },
+  botten: { bal: 'bot', plas: 'slijm', storm: 'stof', rol: 'rots', los: 'BEENDEREN!', vlok: 'schelp', muur: [0x4a3f6a, 0xb4a8d8] },
+  savanne: { bal: 'meloen', plas: 'modder', storm: 'zand', rol: 'rots', los: 'MUL ZAND!', vlok: 'poot', muur: [0x8a4a22, 0xe09a5c] },
+  ruimte: { bal: 'slijm', plas: 'slijm', storm: 'ster', rol: 'meteoor', los: 'STERRENSTOF!', vlok: 'planeet', muur: [0x2a3a7a, 0x9ab4ff] },
+  maan: { bal: 'maan', plas: 'slijm', storm: 'ster', rol: 'meteoor', los: 'MAANSTOF!', vlok: 'aarde', muur: [0x4a4f5e, 0xb4bac8] },
+  snoep: { bal: 'tover', plas: 'stroop', storm: 'spikkel', rol: 'tover', los: 'POEDERSUIKER!', vlok: 'snoepje', muur: [0x5a2c16, 0xb06a3a] },
+  spook: { bal: 'pompoen', plas: 'slijm', storm: 'blad', rol: 'pompoen', los: 'SPINRAG!', vlok: 'geest', muur: [0x3a3048, 0x8c80a4] },
+  speel: { bal: 'stuiter', plas: 'knikkers', storm: 'confetti', rol: 'skippy', los: 'DIK TAPIJT!', vlok: 'puzzel', muur: [0xb4541c, 0xffb45c] },
+  wolken: { bal: 'water', plas: 'regen', storm: 'regen', rol: 'wolk', los: 'DIKKE WOLK!', vlok: 'regenboog', muur: [0xc490c8, 0xffeefc] },
+  regenboog: { bal: 'verf', plas: 'verf', storm: 'ster', rol: 'verf', los: 'GLITTER!', vlok: 'hart', muur: [0x8a5cd8, 0xf0d0ff] },
+  mijn: { bal: 'kool', plas: 'olie', storm: 'stof', rol: 'rots', los: 'GRUIS!', vlok: 'houweel', muur: [0x4a2f1a, 0xa8743e] },
+  vulkaan: { bal: 'lava', plas: 'lava', storm: 'as', rol: 'lava', los: 'AS!', vlok: 'vlam', muur: [0x241a1c, 0x74584e] },
+  water: { bal: 'water', plas: 'sop', storm: 'confetti', rol: 'strand', los: 'POPCORN!', vlok: 'eend', muur: [0x0f7f9a, 0x8ae8f0] },
 };
 // Kleuren die erbij horen, voor zover de wereld (werelden.js) ze niet zelf heeft: stof achter de slee [licht, schaduw], een plek of hoop los spul [licht, donker], de piste,
 // de wand en de rand van een goot, de daken van het dorp in het dal, en een eigen koker (de vorm en de velden staan in werelden.js)
@@ -45,6 +46,7 @@ const PISTE = { water: 'water' };   // deze piste wijkt af van haar wereld: in h
 export const thema = (W) => { const k = PISTE[W.basis] || W.mood; return !W.arena && Object.hasOwn(SET, k) ? k : null; };
 export const zonderSneeuw = (W) => !!thema(W);
 export const set = (W) => SET[thema(W)] || null;
+export const vlokVan = (W) => (set(W) || {}).vlok || 'vlok';   // wat er langs de rails hangt
 
 // ---------- namen ----------
 const BAL = { tomaat: 'Tomaat', cactus: 'Cactusbal', taart: 'Taart', flipper: 'Flipperbal', kokos: 'Kokosnoot', bot: 'Bot', meloen: 'Meloen', slijm: 'Slijmbal', maan: 'Maansteen', tover: 'Toverbal', pompoen: 'Pompoen', stuiter: 'Stuiterbal', water: 'Waterballon', verf: 'Verfbal', kool: 'Steenkool', lava: 'Lavabal' };

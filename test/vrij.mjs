@@ -1,6 +1,6 @@
 // Doelen in free ride, rekentest (alleen node). node test/vrij.mjs
 // 1. de lijst en de opslag (drie tegelijk, vervangen bij het volgende vertrek, punten, gouden spoor als alles gehaald is);
-// 2. haalbaarheid: een rijder die doet wat de doelen vragen (sterren volgen, springen, naar de bosrand) rijdt de hele lijst af.
+// 2. haalbaarheid: een rijder die doet wat de doelen vragen (vlokjes volgen, springen, naar de bosrand) rijdt de hele lijst af.
 import { buildWorld } from '../src/track.js';
 import { createRace, gridRace, goRace, stepRace } from '../src/sim.js';
 import { T, S } from '../src/tune.js';
@@ -13,15 +13,15 @@ const W = buildWorld('vrij'), P = W.paths[0], dt = 1 / 120, F = {};
 // ---- 1. lijst en opslag
 {
   ok(POOL.length >= 15 && new Set(POOL.map((g) => g[0])).size === POOL.length && POOL.every((g) => goalText(g[0]) && goalText(g[0], true) && g[3] >= 10 && g[3] <= 20), `${POOL.length} verschillende doelen, elk met tekst en 10 tot 20 punten`);
-  ok(W.stars.filter((q) => q.big).length === 5 && W.chalets.length === 3 && W.lips.length >= 12, `de wereld heeft wat de doelen vragen: ${W.stars.length} sterren (5 grote aan de bosrand), ${W.lips.length} sneeuwlippen, ${W.chalets.length} chalets, ${W.pads.filter((p) => p.path === 0).length} boostplaten`);
+  ok(W.stars.filter((q) => q.big).length === 5 && W.chalets.length === 3 && W.lips.length >= 12, `de wereld heeft wat de doelen vragen: ${W.stars.length} vlokjes en kristallen (5 kristallen aan de bosrand), ${W.lips.length} sneeuwlippen, ${W.chalets.length} chalets, ${W.pads.filter((p) => p.path === 0).length} boostplaten`);
   const st = mem(), v = createVrij(W, st), a = v.list();
   ok(a.length === 3 && a.map((g) => g.id).join() === POOL.slice(0, 3).map((g) => g[0]).join(), `nieuw toestel: de eerste drie doelen (${a.map((g) => g.kort).join(' · ')})`);
-  // een rit waarin je 40 sterren pakt: doel gehaald, punten, en bij het volgende vertrek staat er een nieuw doel
+  // een rit waarin je 40 vlokjes pakt: doel gehaald, punten, en bij het volgende vertrek staat er een nieuw doel
   const p = { mode: 'race', path: 0, v: 20, d: 0, s: 500, air: false, crashes: 1 }, R = { starN: 0, lineN: {}, bigN: 0 };
   v.start(true); P.at(p.s, F);
   ok(v.step(p, R, F, dt) === null, 'niets gehaald = niets gemeld');
   R.starN = 40; const got = v.step(p, R, F, dt);
-  ok(got && got.join() === 's40' && v.list(p, R)[0].klaar, '40 sterren: het doel is gehaald en staat afgevinkt');
+  ok(got && got.join() === 's40' && v.list(p, R)[0].klaar, '40 vlokjes: het doel is gehaald en staat afgevinkt');
   ok(v.step(p, R, F, dt) === null, 'een gehaald doel wordt maar één keer gemeld');
   const e = v.end(p, true);
   ok(e.fresh.length === 1 && e.pts === goalPts('s40') && !e.goudNu, `einde van de rit: 1 doel, ${e.pts} punten`);

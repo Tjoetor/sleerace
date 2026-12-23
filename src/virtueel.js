@@ -27,7 +27,7 @@ export const REGELS = [
   { id: 'mini', naam: 'KLEINTJESDAG!', zin: 'iedereen is piepklein', w: { schaal: 0.55 } },
   { id: 'ram', naam: 'RAMDAG!', zin: 'duwen doet dubbel zo hard', mul: { pushPower: 1.8, pushTime: 1.4 } },
   { id: 'glad', naam: 'SPEKGLAD!', zin: 'de hele berg is van ijs', mul: { steerResp: 0.5, drift: 1.12, slideCharge: 1.5 }, niet: ['noord', 'duwgraat', 'muur', 'bob', 'schots', 'viking', 'wolken', 'gat', 'regenb'] },
-  { id: 'ster', naam: 'STERRENDAG!', zin: 'in elk blok zit een ster of een turbo', w: { alleen: ['ster', 'thermos'] } },
+  { id: 'ster', naam: 'KOMETENDAG!', zin: 'in elk blok zit een komeet of een turbo', w: { alleen: ['ster', 'thermos'] } },
 ];
 export const regel = (id) => REGELS.find((r) => r.id === id) || null;
 
