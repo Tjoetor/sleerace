@@ -513,6 +513,7 @@ function cupFinish(pts) {
   $('cupNext').textContent = last ? t('KLAAR') : t('VOLGENDE RACE');
   eindToon();
 }
+let rijNr = 0;   // telt elke rij() en elke stap terug naar het menu: een rit die nog laadt, start niet meer als je intussen naar huis ging
 $('cupNext').addEventListener('click', () => {
   if (CUP && CUP.i < BK.lengte(CUP.cup)) { rij(BK.expected(CUP)); return; }   // de volgende race van de beker: meteen
   BK.stop(); CUP = null; naarMenu('beker');
@@ -520,7 +521,7 @@ $('cupNext').addEventListener('click', () => {
 // terug naar het startscherm
 function naarMenu(m) {
   if (ONLINE) { toRoom(); return; } baasH.stop(); expH.stop();
-  $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); $('konf').textContent = ''; state = 'menu'; if (!bouwt) { gridRace(R); view.resetCamera(); }
+  rijNr++; $('endScr').classList.remove('laadt'); $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); $('konf').textContent = ''; state = 'menu'; if (!bouwt) { gridRace(R); view.resetCamera(); }
   hubSet(m || HUB); dagKnop(); if (versWacht) vers();
 }
 // naar een piste en meteen starten: staat de wereld er al, dan zonder tussenstap
@@ -528,7 +529,13 @@ async function naarWereld(id, vr = false) {
   if (id !== PISTE || vr !== VRIJP || bouwt) { menu.wacht(true); $('go').disabled = true; $('startScr').classList.add('vertrek'); const ok = await wissel(id, vr); $('startScr').classList.remove('vertrek'); menu.wacht(false); if (!ok) return false; }
   $('go').disabled = false; return true;
 }
-async function rij(id, vr = false) { if (await naarWereld(id, vr)) start(); }
+// (23 dec, Andy vast na race 2 van de Woestijnbeker) De volgende piste wordt gebouwd terwijl het eindscherm blijft staan; op een iPhone duurt dat
+// soms seconden en zag je niets gebeuren. Nu draait er een wieltje op de knop, en lukt het na 20 s nog niet, dan kan je opnieuw tikken of naar huis.
+async function rij(id, vr = false) {
+  const eind = !$('endScr').classList.contains('hide'), nr = ++rijNr; if (eind) { $('endScr').classList.add('laadt'); setTimeout(() => { if (nr === rijNr) $('endScr').classList.remove('laadt'); }, 20000); }
+  let ok = false; try { ok = await naarWereld(id, vr); } catch (e) { console.error('rij:', e); }
+  if (nr !== rijNr) return; $('endScr').classList.remove('laadt'); if (ok) start();
+}
 
 // ---- pauze (15 dec 2026): knop rechtsboven tijdens de race. Solo staat alles stil; online loopt de race door.
 let held = false, pbWas = false;
