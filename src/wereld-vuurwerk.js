@@ -11,9 +11,9 @@ const hex = (k) => '#' + k.toString(16).padStart(6, '0'), LETTER = (px) => `${px
 
 // de feestvloer: donkerblauwe tegels vol confetti en slingers, met een gouden streep vol lampjes langs elke kant (tegel van 16 bij 16 m)
 const vloer = (g, w, h, gloei) => {
-  const r = toeval(8), m = w / 16; g.fillStyle = gloei ? '#000' : '#4a3fa0'; g.fillRect(0, 0, w, h); const om = (x, y, f) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { if (x + ox < -90 || x + ox > w + 90 || y + oy < -90 || y + oy > h + 90) continue; g.save(); g.translate(x + ox, y + oy); f(); g.restore(); } };
+  const r = toeval(8), m = w / 16; g.fillStyle = gloei ? '#000' : '#5648b4'; g.fillRect(0, 0, w, h); const om = (x, y, f) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { if (x + ox < -90 || x + ox > w + 90 || y + oy < -90 || y + oy > h + 90) continue; g.save(); g.translate(x + ox, y + oy); f(); g.restore(); } };
   if (!gloei) {
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const k = 0.93 + r() * 0.16; g.fillStyle = `rgb(${76 * k | 0},${66 * k | 0},${166 * k | 0})`; g.fillRect(x * w / 8 + 2, y * h / 8 + 2, w / 8 - 4, h / 8 - 4); }
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const k = 0.93 + r() * 0.16; g.fillStyle = `rgb(${90 * k | 0},${78 * k | 0},${190 * k | 0})`; g.fillRect(x * w / 8 + 2, y * h / 8 + 2, w / 8 - 4, h / 8 - 4); }
     for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h, a = r() * 6.3, k = hex(FEEST[i % 6]); om(x, y, () => { g.rotate(a); g.strokeStyle = k; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); for (let q = 0; q < 22; q++) g.lineTo(q * 3.4 - 36, Math.sin(q * 0.8) * 6); g.stroke(); }); }   // slingers
   }
   for (let i = 0; i < 520; i++) { const x = r() * w, y = r() * h, a = r() * 6.3, k = FEEST[Math.floor(r() * 6)], b = 5 + r() * 6, l = r() < 0.4; if (gloei && i % 9) continue; om(x, y, () => { g.rotate(a); g.fillStyle = gloei ? hex(k) : r() < 0 ? '' : hex(k); g.globalAlpha = gloei ? 0.5 : 0.92; if (l) { g.beginPath(); g.arc(0, 0, b * 0.6, 0, 7); g.fill(); } else g.fillRect(-b, -b * 0.55, b * 2, b * 1.1); g.globalAlpha = 1; }); }
@@ -42,7 +42,7 @@ const decor = (D) => {
   const { THREE, W, F, scene, zet, tikken, bankY, plekken, lichtjes, doek } = D, H = klaar(D), { M, l, vk, dub } = H, V = vormhulp(THREE, M), P = W.main, r = toeval(77), nacht = W.licht !== 'dag', licht = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false }); vk.emissive.setHex(0x2a2450); dub.emissive.setHex(0x2a2450);
   P.at(0, F); const x0 = F.x, z0 = F.z; P.at(W.sFinish, F); const xf = F.x, zf = F.z, th = Math.atan2(xf - x0, -(zf - z0)), ver = Math.hypot(xf - x0, zf - z0);
   horizon(D, straten, { ...DIEPTE, orde: -7.1 }); horizon(D, skyline, { w: 4096, h: 512, laag: -0.05, hoog: 0.24, keer: 1, orde: -6.6 });
-  vuurwerk(D, { richting: th, n: 15, per: 150, breed: 1.9, laag: 0.13, hoog: 0.66, maat: 1.1 }); vuurwerk(D, { richting: th + PI, n: 6, per: 110, breed: 2.4, laag: 0.2, hoog: 0.6 });
+  vuurwerk(D, { richting: th, n: 15, per: 130, breed: 1.8, laag: 0.16, hoog: 0.62, maat: 1.35, staart: 5 }); vuurwerk(D, { richting: th + PI, n: 6, per: 100, breed: 2.4, laag: 0.2, hoog: 0.6, maat: 1.2, staart: 4 });
 
   // ---- slingers van gouden lampjes, van paal tot paal
   { const pos = [], kl = [], palen = [], LK = [[1, 0.82, 0.36], [1, 0.95, 0.8], [1, 0.5, 0.78]]; for (const rij of [plekken.filter((p) => !p[4]), plekken.filter((p) => p[4])]) for (let i = 0; i < rij.length; i++) { const a = rij[i], b = rij[i + 1]; palen.push([a[0], a[1], a[2], -a[3], 1]); if (!b || b[5] - a[5] > 50) continue; for (let k = 0; k < 9; k++) { const u = k / 9, zak = Math.sin(u * PI) * 1.1, c = LK[k % 3]; pos.push(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 4.3 - zak, a[2] + (b[2] - a[2]) * u); kl.push(...c); } }
@@ -91,9 +91,9 @@ const decor = (D) => {
 export const VUURWERK = {
   kl: { snow: 0x4f55a8, snowLo: 0x3a3f8c, under: 0x2c2f70, rock: 0x5e4aa0, rock2: 0x7c66bc, forest: 0x2f3b80, forestFar: 0x34428c, field: 0x5c62b6, piste: 0x6a5ab0 },
   los: [0xffe08a, 0xd84a9a], leeg: true, dicht: 0.42, railPaal: 0x5a48c8,
-  baan: () => ({ naam: 'vuurwerk', map: (g, w, h) => vloer(g, w, h, false), gloei: (g, w, h) => vloer(g, w, h, true), ruw: 0.42, sterk: 0.9, tegel: 16 }),
+  baan: () => ({ naam: 'vuurwerk', map: (g, w, h) => vloer(g, w, h, false), gloei: (g, w, h) => vloer(g, w, h, true), ruw: 0.66, sterk: 0.9, tegel: 16 }),
   lucht: {
-    nacht: { haze: 0x35246e, mist: 0.0017, hor: 0x9a4a9a, mid: 0x2c1f70, zen: 0x0a0730, warm: 0.5, pano: null, hemi: 0xc0b0ff, grond: 0x7a64a8, hemiK: 2.4, zon: 0xe0d0ff, zonK: 1.9, wolk: 0 },
+    nacht: { haze: 0x35246e, mist: 0.0017, hor: 0x9a4a9a, mid: 0x2c1f70, zen: 0x0a0730, warm: 0, pano: null, hemi: 0xd4c8ff, grond: 0x7a64a8, hemiK: 1.75, zon: 0xf0e4ff, zonK: 1.7, zonOp: [2.5, 0.9], geenZon: true, wolk: 0 },
     avond: { haze: 0xb06aa4, mist: 0.0007, hor: 0xffa068, mid: 0xa04aa8, zen: 0x2c2088, warm: 1.2, zon: 0xffc49c, zonK: 1.05, hemi: 0xeac8f4, grond: 0x8f78a0, wolk: 0.4 },
     dag: { haze: 0xc8d4f6, hor: 0xe6e0ff, mid: 0x7a9cf0, zen: 0x3a50c8, warm: 0.5, zon: 0xfff0d8, zonK: 1.05, hemi: 0xe0e4ff, grond: 0x8a88c0, wolk: 1 },
   },

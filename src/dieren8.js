@@ -8,6 +8,7 @@ export function stap9(THREE, M) {
   const gok = (i, k = 0) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
   // een vonk: een dun ruitje langs een richting
   const vonk = (x, y, z, dx, dy, dz, L, b) => { const g = new THREE.OctahedronGeometry(1, 0); g.scale(b, L, b); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize())); g.translate(x, y, z); return g; };
+  const stip = (r) => [...Array(16)].map((_, i) => [Math.cos(i * PI / 8) * r, Math.sin(i * PI / 8) * r]);   // een rond schijfje voor plaat()
   const VONK = [0xfff6d0, 0xffe07a, 0xffb83a, 0xff7a3a, 0xff5ab0];
   const banden = (x, y, z, a, b, c, n = 24) => zet(new THREE.SphereGeometry(1, 20, n).rotateZ(PI / 2), x, y, z, 0, 0, 0, a, b, c);   // een ei met de polen naar voor en achter: strepen lopen dan netjes rond het lijf
   const gestreept = (k1, k2, n = 9, v = 2.4) => (x, y, z) => (Math.sin(Math.atan2(z, x) * 1 + y * n * v) > 0 ? k1 : k2);
@@ -39,7 +40,7 @@ export function stap9(THREE, M) {
 
   const D = {
     // ========================================================================= Vuurwerk
-    vuurfontein: () => lijm([[zet(new THREE.CylinderGeometry(0.3, 0.62, 0.95, 20, 8), 0, 0.5, 0), (x, y, z) => (Math.sin(Math.atan2(z, x) * 4 + y * 5) > 0 ? 0xff3a5a : 0xffd23a)], [zet(new THREE.CylinderGeometry(0.7, 0.74, 0.12, 20), 0, 0.06, 0), 0x2a2360], [zet(new THREE.TorusGeometry(0.3, 0.05, 6, 18), 0, 0.98, 0, PI / 2), goud], ...[0, 1, 2, 3].map((i) => [plaat(ster(0.17), 0.05, Math.cos(i * PI / 2) * 0.5, 0.5, Math.sin(i * PI / 2) * 0.5, 0, PI / 2 - i * PI / 2, 0), wit])]),
+    vuurfontein: () => lijm([[zet(new THREE.CylinderGeometry(0.3, 0.62, 0.95, 20, 8), 0, 0.5, 0), (x, y, z) => (Math.sin(Math.atan2(z, x) * 4 + y * 5) > 0 ? 0xff3a5a : 0xffd23a)], [zet(new THREE.CylinderGeometry(0.7, 0.74, 0.12, 20), 0, 0.06, 0), 0x2a2360], [zet(new THREE.TorusGeometry(0.3, 0.05, 6, 18), 0, 0.98, 0, PI / 2), goud], ...[0, 1, 2, 3].map((i) => [plaat(stip(0.13), 0.05, Math.cos(i * PI / 2) * 0.5, 0.5, Math.sin(i * PI / 2) * 0.5, 0, PI / 2 - i * PI / 2, 0), wit])]),
     // de vonken van een fontein: bogen die uit de top spuiten
     vonken: () => { const l = []; for (let i = 0; i < 120; i++) { const u = (i + 0.5) / 120, a = i * 2.39996, w = 0.35 + gok(i) * 1.15, T = 0.1 + (gok(i, 1) ** 0.8) * 1.3, x = w * T * 0.95, y = 0.95 + 5.0 * T - 3.4 * T * T, vy = 5.0 - 6.8 * T; if (y < 0.1) continue; l.push([vonk(Math.cos(a) * x, y, Math.sin(a) * x, Math.cos(a) * w, vy, Math.sin(a) * w, 0.2 + 0.14 * gok(i, 2), 0.035 + 0.02 * gok(i, 3)), VONK[Math.min(4, Math.floor(T / 1.4 * 4 + gok(i, 4) * 1.4))]]); void u; } l.push([zet(new THREE.ConeGeometry(0.34, 2.6, 14, 1, true), 0, 2.1, 0, PI), 0xffb84a], [zet(new THREE.ConeGeometry(0.16, 1.9, 12, 1, true), 0, 1.85, 0, PI), 0xfff6d0]); return lijm(l); },
     // het zonnewiel: ligt plat en draait. Drie pijlen aan drie armen, elk met een sliert vonken erachteraan
@@ -51,8 +52,9 @@ export function stap9(THREE, M) {
     gil: (v = 0) => { const k = [0xff3a5a, 0x2fae8a, 0x8a4af0][v % 3], y = 1.15; return lijm([[zet(new THREE.CapsuleGeometry(0.3, 0.75, 6, 18), 0, y, 0, 0, 0, PI / 2), k], ...[-0.3, -0.05].map((x) => [zet(new THREE.CylinderGeometry(0.308, 0.308, 0.1, 18, 1, true), x, y, 0, 0, 0, PI / 2), wit]), [ei(0.42, y, 0, 0.28, 0.3, 0.3, 16), 0xffdcb8], ...oog(0.6, y + 0.12, 0.14, 0.1), [zet(new THREE.SphereGeometry(0.13, 14, 10), 0.66, y - 0.12, 0, 0, 0, 0, 0.5, 1.15, 0.85), 0x7a1022], [ei(0.69, y - 0.19, 0, 0.05, 0.05, 0.07, 8), 0xff7a8a], ...twee((s) => [[bol(0.06, 0.6, y - 0.05, s * 0.24, 0.5, 1, 1), 0xff9a9a]]),
       ...[...Array(9)].map((_, i) => { const a = -PI / 2 + (i / 8) * PI; return [bol(0.1, 0.36, y + Math.cos(a) * 0.32, Math.sin(a) * 0.33, 1, 1, 1, 8), wit]; }), [ei(0.24, y + 0.26, 0, 0.2, 0.18, 0.24, 12), wit], [rol(0.03, 1.5, -1.1, y - 0.1, 0, 0, 0, PI / 2 + 0.05), 0xc9955a], ...twee((s) => slurf([[0.1, y - 0.05, s * 0.28, 0.07], [0.3, y + 0.1, s * 0.52, 0.06], [0.52, y + 0.3, s * 0.42, 0.06]], [k, 0xffdcb8]))]); },
     gilstaart: () => { const l = []; for (let i = 0; i < 70; i++) { const u = gok(i) ** 0.9, a = i * 2.39996, R = 0.05 + u * 0.42 * gok(i, 1); l.push([vonk(-0.6 - u * 2.9, 1.15 + Math.cos(a) * R - u * u * 0.3, Math.sin(a) * R, -1, Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.14 + 0.24 * (1 - u), 0.03 + 0.05 * (1 - u)), VONK[Math.min(4, Math.floor(u * 4.6))]]); } return lijm(l); },
-    vonkster: () => lijm([[plaat(ster(0.72, 0.34), 0.24, 0, 0, 0, 0, PI / 2, 0), (x, y, z) => (Math.hypot(y, z) < 0.3 ? 0xfff6c8 : 0xffd23a)]]),
-    sterkrans: () => { const l = []; for (let i = 0; i < 34; i++) { const a = i / 34 * 2 * PI, R = 0.85 + (i % 2) * 0.22 + gok(i) * 0.14, L = 0.16 + gok(i, 1) * 0.16; l.push([vonk(0, Math.cos(a) * R, Math.sin(a) * R, 0, Math.cos(a), Math.sin(a), L, 0.04), VONK[i % 3 + (i % 5 === 0 ? 2 : 0)]]); } return lijm(l); },
+    // een vonkenbal om te pakken: een klein stukje vuurwerk dat blijft hangen, met stralen naar alle kanten
+    vonkbal: () => { const l = [[bol(0.34, 0, 0, 0, 1, 1, 1, 14), 0xfffbe6]]; for (let i = 0; i < 52; i++) { const y = 1 - (i + 0.5) / 52 * 2, a = i * 2.39996, q = Math.sqrt(1 - y * y), x = Math.cos(a) * q, z = Math.sin(a) * q, k = i % 3, R = 0.86 + (i % 2) * 0.16; l.push([vonk(x * R * 0.62, y * R * 0.62, z * R * 0.62, x, y, z, R * 0.4, 0.045), [0xffe88a, 0xffc22a, 0xff7ac0][k]], [bol(0.07, x * R, y * R, z * R, 1, 1, 1, 6), [0xfffbe6, 0xffe07a, 0xffc4e4][k]]); } return lijm(l); },
+    vonkkrans: () => { const l = []; for (let i = 0; i < 34; i++) { const a = i / 34 * 2 * PI, R = 1.0 + (i % 2) * 0.22 + gok(i) * 0.14, L = 0.16 + gok(i, 1) * 0.16; l.push([vonk(0, Math.cos(a) * R, Math.sin(a) * R, 0, Math.cos(a), Math.sin(a), L, 0.04), VONK[i % 3 + (i % 5 === 0 ? 2 : 0)]]); } return lijm(l); },
     // een kurk als trampoline: de fles zit in de sneeuw, het schuim borrelt
     kurk: () => lijm([[zet(new THREE.CylinderGeometry(0.86, 0.72, 0.5, 26), 0, 0.42, 0), (x, y, z) => (Math.sin(x * 13 + z * 5) * Math.sin(z * 11 - y * 7) > 0.35 ? 0xb8803e : 0xdba765)], [zet(new THREE.SphereGeometry(0.86, 26, 8, 0, 2 * PI, 0, PI / 2), 0, 0.66, 0, 0, 0, 0, 1, 0.2, 1), 0xe8bb7c], [zet(new THREE.TorusGeometry(0.8, 0.07, 8, 28), 0, 0.2, 0, PI / 2), goud], ...[0, 1, 2, 3].flatMap((i) => slurf([[Math.cos(i * PI / 2 + 0.4) * 0.8, 0.2, Math.sin(i * PI / 2 + 0.4) * 0.8, 0.035], [Math.cos(i * PI / 2 + 0.4) * 0.89, 0.68, Math.sin(i * PI / 2 + 0.4) * 0.89, 0.035], [0, 0.88, 0, 0.035]], goud)), ...[...Array(16)].map((_, i) => { const a = i * 0.3927; return [bol(0.17 + gok(i) * 0.09, Math.cos(a) * 0.98, 0.08 + gok(i, 1) * 0.12, Math.sin(a) * 0.98, 1, 1, 1, 9), i % 3 ? 0xfff6dc : wit]; }), ...oog(0.8, 0.42, 0.26, 0.12), [zet(new THREE.TorusGeometry(0.12, 0.028, 6, 12, PI), 0.84, 0.26, 0, 0, PI / 2, PI), 0x6a3a14]]),
 
@@ -129,7 +131,7 @@ export function erbij9(THREE, M) {
     zonwiel: [['wielvonken', () => M.wielvonken(), () => vuur()], ['wielplek', vlek(4.3), gloed('rgba(255,90,180,0.85)', 0.6)]],
     grondbloem: [['bloemvonken', () => M.bloemvonken(), () => vuur()], ['bloemplek', vlek(2.1), gloed('rgba(120,255,170,0.9)', 0.6)]],
     gil: [['gilstaart', () => M.gilstaart(), () => vuur()]],
-    vonkster: [['sterkrans', () => M.sterkrans(), () => vuur()]],
+    vonkbal: [['vonkkrans', () => M.vonkkrans(), () => vuur()]],
     bij: [['bijvleugel', () => M.bijvleugel(), () => new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, emissive: 0x4a5a5a })]],
     kwintijn: [['kwintarm', () => M.kwintarm()]],
     drasine: [['pomp', () => M.pomp()], ['pompman1', () => M.pompman(0)], ['pompman2', () => M.pompman(1)]],
@@ -137,11 +139,11 @@ export function erbij9(THREE, M) {
 }
 // eigen materialen
 export const MAT9 = (THREE, W) => { const l = (e, o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, emissive: e, ...o }), nacht = W.night || W.licht === 'nacht'; return {
-  vonkster: new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), gil: l(nacht ? 0x5a3a3a : 0x101010), vuurfontein: l(nacht ? 0x3a2a3a : 0), zonwiel: l(nacht ? 0x4a3040 : 0), grondbloem: l(nacht ? 0x3a4a3a : 0),
+  vonkbal: new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), gil: l(nacht ? 0x5a3a3a : 0x101010), vuurfontein: l(nacht ? 0x3a2a3a : 0), zonwiel: l(nacht ? 0x4a3040 : 0), grondbloem: l(nacht ? 0x3a4a3a : 0),
   dauw: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.9, emissive: 0x1a4a6a }), buit: l(0x2a1c08), worst: l(0x3a1408) }; };
 
 // ---------- hoe het beweegt. Geeft true als het hier getekend is ----------
-const EIGEN = new Set(['vuurfontein', 'vonken', 'vuurplek', 'zonwiel', 'wielvonken', 'wielplek', 'vonkarm', 'grondbloem', 'bloemvonken', 'bloemplek', 'gil', 'gilstaart', 'vonkster', 'sterkrans', 'worst', 'ijsvisser', 'wak', 'hondenslee', 'bij', 'bijvleugel', 'rups', 'mier', 'lieveheer', 'dauw', 'beer', 'ridder', 'kwintijn', 'kwintarm', 'wacht', 'valhek', 'harnas', 'bizon', 'bandiet', 'buit', 'drasine', 'pomp', 'pompman1', 'pompman2', 'eland']);
+const EIGEN = new Set(['vuurfontein', 'vonken', 'vuurplek', 'zonwiel', 'wielvonken', 'wielplek', 'vonkarm', 'grondbloem', 'bloemvonken', 'bloemplek', 'gil', 'gilstaart', 'vonkbal', 'vonkkrans', 'worst', 'ijsvisser', 'wak', 'hondenslee', 'bij', 'bijvleugel', 'rups', 'mier', 'lieveheer', 'dauw', 'beer', 'ridder', 'kwintijn', 'kwintarm', 'wacht', 'valhek', 'harnas', 'bizon', 'bandiet', 'buit', 'drasine', 'pomp', 'pompman1', 'pompman2', 'eland']);
 export function teken8({ m, i, o, q, soort, t, F, P, bankY, M4, E, Q, P3, S3, NUL }) {
   if (!EIGEN.has(soort)) return false;
   const niet = () => { m.setMatrixAt(i, NUL); return true; }, hel = -Math.atan(F.sl), k = q.i || 0, kant = q.kant || 1, w = o.weg > t && o.wegT <= t ? t - o.wegT : -1, na = q.klap != null ? t - q.klap : 99;
@@ -159,7 +161,7 @@ export function teken8({ m, i, o, q, soort, t, F, P, bankY, M4, E, Q, P3, S3, NU
     case 'wielplek': return leg(o.d, 0.09, hel, 0, 0, 0.92 + 0.08 * Math.sin(t * 31)); case 'vonkarm': return niet();
     case 'grondbloem': case 'bloemvonken': return leg(o.d, Math.abs(Math.sin(t * 11 + o.s)) * 0.1, 0, -t * 15, 0, soort === 'bloemvonken' ? 0.95 + 0.14 * Math.sin(t * 47) : 1); case 'bloemplek': return leg(o.d, 0.09, hel, 0, 0, 0.9 + 0.12 * Math.sin(t * 29));
     case 'gil': case 'gilstaart': { if (q.uit > 1.4 && q.uit > 5) return niet(); if (w >= 0) return soort === 'gil' ? om(0.4, DWARS) : niet(); const g = Math.sin(t * 23 + o.s) * 0.06; return leg(o.d, (q.op || 0) * 0.6 + Math.sin(t * 9 + o.s) * 0.12, g * 2 + t * 0, DWARS + g, 0.1 + g, 1, 1, soort === 'gilstaart' ? 0.85 + 0.3 * Math.sin(t * 51) : 1); }
-    case 'vonkster': return zweef(q.hang ? 0 : 1.25, 1.05); case 'sterkrans': { if (w >= 0) return w > 0.5 ? niet() : leg(o.d, 1.25 + (q.hang ? (q.op || 0) - 1.25 : 0) + w * 7, 0, NAAR, 0, 1 + w * 5); P3.set(F.x + Math.cos(F.th) * o.d, F.y + bankY(F, o.d) + (q.hang ? q.op || 0 : 1.25) + 0.14 * Math.sin(t * 3 + o.s), F.z + Math.sin(F.th) * o.d); E.set(Math.floor(t * 14) * 0.7, NAAR - F.th, 0, 'YXZ'); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar(0.95 + 0.16 * Math.sin(t * 33 + o.s)))); return true; }
+    case 'vonkbal': return zweef(q.hang ? 0 : 1.25, 1.05); case 'vonkkrans': { if (w >= 0) return w > 0.42 ? niet() : leg(o.d, 1.25 + (q.hang ? (q.op || 0) - 1.25 : 0) + w * 5, 0, NAAR, 0, 1 + w * 2.6); P3.set(F.x + Math.cos(F.th) * o.d, F.y + bankY(F, o.d) + (q.hang ? q.op || 0 : 1.25) + 0.14 * Math.sin(t * 3 + o.s), F.z + Math.sin(F.th) * o.d); E.set(Math.floor(t * 14) * 0.7, NAAR - F.th, 0, 'YXZ'); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar(0.95 + 0.16 * Math.sin(t * 33 + o.s)))); return true; }
     // Huskyrit
     case 'worst': return zweef(1.15, 1.15); case 'dauw': return zweef(1.15, 1); case 'buit': return zweef(1.05, 1.05);
     case 'ijsvisser': return w >= 0 ? om(0, NAAR) : leg(o.d, 0, hel, NAAR, Math.sin(t * 1.4 + o.s) * 0.03, 1, 1 + 0.015 * Math.sin(t * 2.2 + o.s), o.d < 0 ? -1 : 1);   // hij vist aan de kant van zijn wak

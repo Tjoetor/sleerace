@@ -29,27 +29,27 @@ export const ronde2 = () => {
         val(80, 0.98),
         bocht(-62, 100, { items: [80] }),
         // 1. Een laan van fonteinen: om en om aan en uit
-        rood({ len: 130, turn: 18, slope: 0.32, hw: 8, dier: [['vuurfontein', 30, { d: 0, phase: 0 }], ['vuurfontein', 56, { d: -3.4, phase: 0.5 }], ['vuurfontein', 56, { d: 3.4, phase: 0 }], ['vuurfontein', 84, { d: 0, phase: 0.5 }], ['vonkster', 106, { d: 0 }]], pads: [[42, -4.4], [70, 4.4]], items: [120], warn: [[2, 0, t('DOOR DE VONKEN!')]] }),
+        rood({ len: 130, turn: 18, slope: 0.32, hw: 8, dier: [['vuurfontein', 30, { d: 0, phase: 0 }], ['vuurfontein', 56, { d: -3.4, phase: 0.5 }], ['vuurfontein', 56, { d: 3.4, phase: 0 }], ['vuurfontein', 84, { d: 0, phase: 0.5 }], ['vonkbal', 106, { d: 0 }]], pads: [[42, -4.4], [70, 4.4]], items: [120], warn: [[2, 0, t('DOOR DE VONKEN!')]] }),
         // 2. De lont brandt: blijf hem voor tot aan de vuurpijl
         bang(bocht(64, 110, { items: [84] })),
         bang(rand()), bang(val(110, 1.02)),
         bang(rood({ len: 130, turn: -46, slope: 0.35, hw: 8, bank: 0.2, dier: [['gil', 30, { phase: 0.1 }], ['gil', 66, { phase: 0.5, kant: -1 }], ['gil', 100, { phase: 0.8 }]], pads: [[34, -4], [84, 4]], items: [116] })),
         // 3. Erop en eraan: de pijl neemt je mee, en boven alles ontploft ze
-        ...kanonschot(t('OP DE VUURPIJL!'), 236, [[0.2, 0], [0.3, -2.6], [0.4, 0], [0.5, 2.6], [0.62, 0], [0.74, -2.6], [0.86, 1]], { lift: 125, slope: 0.4, schiet: 'pijl', vang: 'vonkster' }),
+        ...kanonschot(t('OP DE VUURPIJL!'), 236, [[0.2, 0], [0.3, -2.6], [0.4, 0], [0.5, 2.6], [0.62, 0], [0.74, -2.6], [0.86, 1]], { lift: 125, slope: 0.4, schiet: 'pijl', vang: 'vonkbal' }),
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({}, { a: { hoop: [[24, 12, 0, 2.6]] }, c: { dier: [['grondbloem', 22, { phase: 0.2 }]] } }),
         // 4. Zonnewielen
         rood({ len: 150, turn: -44, slope: 0.33, hw: 8.5, bank: 0.25, dier: [['zonwiel', 34, { d: -3 }], ['zonwiel', 72, { d: 3, phase: 0.4, kant: -1 }], ['zonwiel', 110, { d: -2.4, phase: 0.2 }]], pads: [[34, 4.6], [72, -4.4], [110, 4.6]], items: [136], warn: [[2, 0, t('ZONNEWIELEN!')]] }),
         // 5. De kurken knallen
         ...spring('kurk', [[-2.6], [2.6], [0, 2.4]], t('DE KURKEN KNALLEN!')), val(120, 0.8),
-        kuip({ len: 130, turn: 76, slope: 0.3, pads: [[44, 5], [94, 5]], dier: [['vonkster', 70, { d: 4.4 }], ['vonkster', 112, { d: 4.4 }]] }),
+        kuip({ len: 130, turn: 76, slope: 0.3, pads: [[44, 5], [94, 5]], dier: [['vonkbal', 70, { d: 4.4 }], ['vonkbal', 112, { d: 4.4 }]] }),
         ...railstuk('lus', -1, -30, t('DE VUURSLANG!')),
         // 6. Gillende keukenmeiden
         rood({ len: 160, turn: -36, slope: 0.34, hw: 8.5, bank: 0.2, dier: [['gil', 26, { phase: 0.2 }], ['gil', 50, { phase: 0.7, kant: -1 }], ['grondbloem', 76, { phase: 0.4 }], ['gil', 98, { phase: 0.45 }], ['gil', 122, { phase: 0.9, kant: -1 }]], pads: [[38, 4.4], [88, -4.4], [138, 4.4]], items: [148], warn: [[2, 0, t('GILLENDE KEUKENMEIDEN!')]] }),
         ketting(110, 'red', 0.38, 3, { turn: 30 }),
         // 7. Aftellen, en dan alles tegelijk
         grote(t('BIJNA TWAALF UUR!')), val(150, 1.06),
-        rood({ len: 100, turn: 10, hw: 8, dier: [['vuurfontein', 30, { d: -4.4, phase: 0 }], ['vuurfontein', 30, { d: 4.4, phase: 0 }], ['vonkster', 44, { d: 0 }], ['vuurfontein', 62, { d: -4.4, phase: 0.3 }], ['vuurfontein', 62, { d: 4.4, phase: 0.3 }], ['vonkster', 78, { d: 0 }]], pads: [[18, 0], [90, 0]] }),
+        rood({ len: 100, turn: 10, hw: 8, dier: [['vuurfontein', 30, { d: -4.4, phase: 0 }], ['vuurfontein', 30, { d: 4.4, phase: 0 }], ['vonkbal', 44, { d: 0 }], ['vuurfontein', 62, { d: -4.4, phase: 0.3 }], ['vuurfontein', 62, { d: 4.4, phase: 0.3 }], ['vonkbal', 78, { d: 0 }]], pads: [[18, 0], [90, 0]] }),
         ...einde({ torii: [20] }),
       ],
       short: kort(),
