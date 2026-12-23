@@ -1713,7 +1713,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const muntV = W.munten && !W.exp ? muntBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a), ...(W.samen ? dingBeeld(THREE, W.samen, 1.32) : {}) }) : null;   // de munten van een gouden piste (goud3d.js), of de dingen voor de kist van je ploeg (samen.js)
   const expV = W.exp ? expBeeld({ THREE, W, scene, F, bankY, RS, glow: (...a) => glow(...a) }) : null;   // een rit van een expeditie (exp3d.js)
   const grijpV = W.laatst ? grijperBeeld({ THREE, W, scene, F, bankY, riders, glow: (...a) => glow(...a), burst: (...a) => burst(...a), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // Laatste Slee (grijper3d.js)
-  const bfx = maakBoostFx(THREE, scene, camera), glow = bfx.korrel, fxTick = bfx.tick;   // boosts, voetslip en vonken (22 dec)
+  const bfx = maakBoostFx(THREE, scene, camera, SPUL && !W.goud ? [LOS[0], LOS[0].clone().lerp(new THREE.Color(0xffffff), 0.3)] : undefined), glow = bfx.korrel, fxTick = bfx.tick;   // boosts, voetslip en vonken (22 dec)
   function addRider(r) {
     const lookObj = r.look && !Array.isArray(r.look) ? r.look : null, look = lookObj ? [0xd8322a, 0xffc928] : r.look || [0xd8322a, 0xffc928];
     const o = { root: new THREE.Group(), sled: new THREE.Group(), fig: new THREE.Group(), look, lookObj, isPlayer: !!r.isPlayer, tint: !(look[0] === 0xd8322a && look[1] === 0xffc928), yaw: 0, lean: 0, pose: null, poseNow: '', ropes: null, tag: null, tagName: '', gear: r.gear ? cleanGear(r.gear) : null, gearMeshes: null, sledBase: null };
