@@ -3,6 +3,7 @@
 // maar tot nu toe overschreef het toestel dat het laatst openging gewoon alles. Nu: per sleutel de nieuwste, en wat je verdiende telt van beide kanten.
 //   a = dit toestel, b = de server, elk { sleutel: tekst }. 'sleerace.tijden' = { sleutel: wanneer laatst veranderd }, ook voor wat gewist werd.
 //   serverNieuwer: de server kreeg intussen iets van een ander toestel; bij gelijke (of onbekende) tijd wint dan de server.
+import { cleanShop, samenShop } from './shop.js';
 export const TIJDEN = 'sleerace.tijden', DUELS = 'sleerace.duels';
 const json = (s) => { try { return JSON.parse(s); } catch (e) { return undefined; } };
 const obj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -38,7 +39,7 @@ export function voegSamen(a, b, serverNieuwer) {
       else if (GETAL.has(k)) v = String(Math.max(Number(va) || 0, Number(vb) || 0));
       else if (k === DUELS) v = JSON.stringify(duelsSamen(ja, jb));
       else if (k === 'sleerace.dev') v = vb;   // één speler = één rij in de ranking
-      else if (k.startsWith('sleerace.winkel.') && obj(ja) && obj(jb) && (ja.t || 0) !== (jb.t || 0)) v = (ja.t || 0) > (jb.t || 0) ? va : vb;   // wie het meest verdiende, heeft de juiste winkel (zoals newest in shop.js)
+      else if (k.startsWith('sleerace.winkel.') && obj(ja) && obj(jb)) { const w = samenShop(cleanShop(ja), cleanShop(jb)); if ((ja.t || 0) !== (jb.t || 0) || w.k.length > Math.max((ja.k || []).length, (jb.k || []).length)) v = JSON.stringify({ ...w, a: cleanShop(v === va ? ja : jb).a }); }   // wie het meest verdiende, heeft de juiste winkel; wat je ergens kocht, blijft (samenShop in shop.js)
     }
     if (v !== undefined) uit[k] = v;
   }

@@ -10,7 +10,7 @@ import { gearCode, gearFromCode, gearKey } from './gear.js';
 import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey, STAR_COLORS, STAR_STEPS, starNeed, GOUD, GOUDEN } from './look.js';
 import { createPreview } from './preview.js';
 import * as BK from './beker.js';
-import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, newest, owns, buy, wear, gear, gearTune, racePoints } from './shop.js';
+import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, samenShop, owns, buy, wear, gear, gearTune, racePoints } from './shop.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView, bouwView } from './view.js';
 import { motor } from './view3d.js';
@@ -334,7 +334,7 @@ maakSpel();
 // ---- winkel (8 dec 2026): punten verdienen en onderdelen kopen voor slee, boots en hoofd (regels en onderdelen: shop.js).
 // De toestand staat op dit toestel (per speler) en bij je account; de kopie die het meest verdiende, telt. Zonder account: alleen op dit toestel.
 const COIN = '<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="19" fill="#b9690a"/><circle cx="20" cy="19" r="18.500" fill="#ffc21f"/><path d="M4.500 16a15.500 15.500 0 0 1 31 0a15.500 12 0 0 0-31 0z" fill="#fff0a0" opacity=".85"/><circle cx="20" cy="19" r="13.600" fill="none" stroke="#fff3bd" stroke-width="1.300" opacity=".9"/><g stroke="#8a4a04" stroke-width="2.700" stroke-linecap="round"><path d="M20 9.500v19M11.800 14.300l16.400 9.400M11.800 23.700l16.400-9.400"/></g></svg>';
-let shop = emptyShop(), shopCat = 'slee', nTricks = 0, nSlides = 0, shopSaving = null, shopDirty = false;
+let shop = emptyShop(), shopCat = 'vorm', nTricks = 0, nSlides = 0, shopSaving = null, shopDirty = false;
 const shopKey = () => 'sleerace.winkel.' + (me ? me.id : 'gast');
 function shopApply() {   // wat je draagt, werkt alleen op je eigen slee
   const g = gear(shop); player.tune = gearTune(TT, g.mul); player.pushMul = g.push; player.stormMul = g.storm;
@@ -345,9 +345,9 @@ function shopApply() {   // wat je draagt, werkt alleen op je eigen slee
 }
 function shopLoad() {   // bij het openen en na inloggen
   let loc = null; try { loc = JSON.parse(localStorage.getItem(shopKey())); } catch (e) { /* geen opslag */ }
-  shop = cleanShop(loc); if (me && me.winkel) shop = newest(shop, cleanShop(me.winkel));
+  shop = cleanShop(loc); if (me && me.winkel) shop = samenShop(shop, cleanShop(me.winkel));
   shopApply();
-  const who = me; if (who && ACC) ACC.loadShop().then((w) => { if (w && me === who && newest(shop, w) === w) { shop = w; shopApply(); if (acMode === 'maak') shopDraw(); } }).catch(() => {});
+  const who = me; if (who && ACC) ACC.loadShop().then((w) => { if (w && me === who) { const s = samenShop(shop, cleanShop(w)); if (s === shop) return; shop = s; shopApply(); if (acMode === 'maak') shopDraw(); } }).catch(() => {});
 }
 async function shopSave() {
   try { localStorage.setItem(shopKey(), JSON.stringify(shop)); } catch (e) { /* geen opslag */ }
@@ -360,21 +360,49 @@ function earn(n) { shop.p += n; shop.t += n; shopApply(); shopSave(); }
 function shopDraw() {
   const base = location.pathname.includes('/grijs/') ? '../assets/winkel/' : 'assets/winkel/';
   $('shTabs').innerHTML = CATS.map((c) => `<button data-c="${c}" class="${mkMode === 'shop' && c === shopCat ? 'on' : ''}">${CAT_LABEL[c]}</button>`).join('');
+  const garage = mkMode === 'shop' && shopCat === 'vorm'; $('acMaak').classList.toggle('garage', garage); if (garage) { garageDraw(base); return; } $('shKoop').classList.add('hide');
   $('shGrid').innerHTML = ITEMS.filter((i) => i.cat === shopCat).map((i) => {
     const on = shop.a[i.cat] === i.id, has = owns(shop, i.id), short = i.prijs - shop.p;
     const btn = on ? `<button class="act" disabled>${t('IN GEBRUIK')}</button>` : has ? `<button class="ghost" data-wear="${i.id}">${t('GEBRUIK')}</button>`
       : short <= 0 ? `<button data-buy="${i.id}">${COIN}${i.prijs}</button>` : `<button class="lock" disabled>${COIN}${i.prijs} · ${t('nog {0}', short)}</button>`;
     const pm = i.plus ? `<div class="pm"><i>+</i>${i.plus}</div><div class="pm min"><i>−</i>${i.min}</div>` : `<div class="pm info">${i.info}</div>`;
-    return `<div class="shCard${on ? ' on' : ''}${has ? '' : ' nog'}${!on && mkTry && mkTry[i.cat] === i.id ? ' pas' : ''}" data-id="${i.id}"><div class="pic"><img src="${base}${i.id}.webp" alt="" draggable="false"></div><b>${i.naam}</b>${pm}${btn}</div>`;
+    return `<div class="shCard${on ? ' on' : ''}${has ? '' : ' nog'}${!on && mkTry && mkTry[i.cat] === i.id ? ' pas' : ''}" data-id="${i.id}"><div class="pic"><img src="${base}${i.beeld || i.id}.webp" alt="" loading="lazy" draggable="false"></div><b>${i.naam}</b>${pm}${btn}</div>`;
   }).join('');
 }
+// de toeter van je gekke slee (toeters.js): bij de start en als je iemand inhaalt, hoogstens om de vier seconden
+let toetT = -9; const toet = () => { const v = player.gear && player.gear.vorm; if (!v || v === 'vorm0' || Math.abs(raceT - toetT) < 4) return; toetT = raceT; snd.ev('toet:' + v); };
+// De garage (23 dec): de gekke sleeën onder elkaar. Tik je er een aan, dan zit je er meteen op in het voorbeeld; heb je hem al, dan rijd je er ook mee.
+// Kopen gaat met de ene knop onderaan (twee tikken, een kind tikt snel mis).
+let koopZeker = '';
+function garageDraw(base) {
+  const nu = (mkTry && mkTry.vorm) || shop.a.vorm, g = $('shGrid'), y = g.scrollTop;
+  g.innerHTML = ITEMS.filter((i) => i.cat === 'vorm').map((i) => {
+    const on = shop.a.vorm === i.id, has = owns(shop, i.id), pr = on ? `<span class="pr aan">${t('IN GEBRUIK')}</span>` : has ? `<span class="pr van">${t('VAN JOU')}</span>` : `<span class="pr${shop.p >= i.prijs ? ' kan' : ''}">${COIN}${i.prijs}</span>`;
+    return `<div class="shCard${on ? ' on' : ''}${has ? '' : ' nog'}${!on && nu === i.id ? ' pas' : ''}" data-id="${i.id}" role="button" tabindex="0" aria-label="${i.naam}"><div class="pic"><img src="${base}${i.beeld || i.id}.webp" alt="" loading="lazy" draggable="false"></div><b>${i.naam}</b>${pr}</div>`;
+  }).join(''); g.scrollTop = y; koopKnop();
+}
+function koopKnop() {
+  const k = $('shKoop'), it = item((mkTry && mkTry.vorm) || shop.a.vorm), wil = shopCat === 'vorm' && mkMode === 'shop' && it && !owns(shop, it.id), kan = wil && shop.p >= it.prijs;
+  k.classList.toggle('hide', !wil); if (!wil) return; k.classList.toggle('nee', !kan);
+  k.innerHTML = !kan ? COIN + t('nog {0}', it.prijs - shop.p) : koopZeker === it.id ? t('ZEKER?') + ' ' + COIN + it.prijs : t('KOPEN') + ' ' + COIN + it.prijs;
+}
+function garageTik(it) {
+  koopZeker = ''; mkTry.vorm = it.id; snd.ev(it.id === 'vorm0' ? 'hop' : 'toet:' + it.id); if (owns(shop, it.id) && shop.a.vorm !== it.id && wear(shop, it.id)) { shopApply(); shopSave(); }
+  if (prev) { prev.setGear(mkTry); prev.focus('vorm', false); } shopDraw();
+}
+$('shKoop').addEventListener('click', () => {
+  const it = item(mkTry && mkTry.vorm); if (!it || owns(shop, it.id)) return;
+  if (shop.p < it.prijs) { snd.ev('brakeEmpty'); return; }
+  if (koopZeker !== it.id) { koopZeker = it.id; koopKnop(); return; }
+  koopZeker = ''; if (buy(shop, it.id)) { shopApply(); shopSave(); mkTry = { ...shop.a }; snd.ev('starline'); hap.ask('goed'); shopDraw(); if (prev) { prev.setGear(mkTry); if (prev.juich) prev.juich(); } }
+});
 // De winkel zit sinds 16 dec in Mijn sleeër (Andy: "In my sledder zou ook de shop moeten komen"): de puntenknop opent dat scherm op de winkel.
 function shopOpen() { openMaker(false, true); $('shMsg').textContent = t('Tik op een onderdeel om het te passen. Je draagt er één per soort.'); if (prev) prev.focus(shopCat, true); }
 $('shGrid').addEventListener('click', (e) => {
   const b = e.target.closest('button'), card = e.target.closest('.shCard');
   // passen: tik op een kaart en je sleeër draagt het meteen in het voorbeeld, ook als je het nog niet hebt (kopen blijft een eigen knop)
   if (card && mkTry && item(card.dataset.id) && !(b && (b.dataset.buy || b.dataset.wear))) {
-    const it = item(card.dataset.id); mkTry[it.cat] = it.id; if (prev) { prev.setGear(mkTry); prev.focus(it.cat, true); }
+    const it = item(card.dataset.id); if (it.cat === 'vorm') { garageTik(it); return; } mkTry[it.cat] = it.id; if (prev) { prev.setGear(mkTry); prev.focus(it.cat, true); }
     $('shMsg').textContent = shop.a[it.cat] === it.id ? t('{0} in gebruik.', it.naam) : owns(shop, it.id) ? t('{0} gepast. Tik op GEBRUIK om ermee te rijden.', it.naam) : t('{0} gepast. Koop het om ermee te rijden.', it.naam);
     for (const c of $('shGrid').querySelectorAll('.shCard')) c.classList.toggle('pas', c === card && shop.a[it.cat] !== it.id);
     return;
@@ -1382,10 +1410,10 @@ function tick(dt) {
       else { spook.step(player); if (state === 'race') { hud.verschil(spook.live(player)); } }
     }
     if (state === 'race' && !W.arena && !W.free) {   // iemand ingehaald (één plaats beter dan net): alleen voor de ho-ho-ho van het kerstmanpak
-      if (player.rank < (player.rankWas || 99) && raceT > 4) snd.ev('inhaal'); player.rankWas = player.rank; prijs.plaats(player.rank, R.racers.length, raceT);
+      if (player.rank < (player.rankWas || 99) && raceT > 4) { snd.ev('inhaal'); toet(); } player.rankWas = player.rank; prijs.plaats(player.rank, R.racers.length, raceT);
     } else player.rankWas = 99;
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
-      snd.ev(ev); coach.ev(ev, player); prijs.ev(ev); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
+      snd.ev(ev); if (ev === 'go') { toetT = -9; toet(); } coach.ev(ev, player); prijs.ev(ev); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
       if (RUSTIG && STIL.has(ev)) { if (ev === 'shortcut') usedShort = true; else if (ev === 'boost') nSlides++; else if (ev === 'trickland') nTricks++; }
       else if (ev === 'super') { const q = SUPERTXT[player.vk]; hud.banner(t(q[0]), 1.4, 'go', t(q[1])); view.kick && view.kick(); }
       else if (ev === 'bevries') hud.klein(t('BEVROREN!'), 1, 'go');

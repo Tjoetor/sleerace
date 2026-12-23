@@ -17,6 +17,7 @@ import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } fro
 import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
 import { T } from './tune.js';
+import { sleeen } from './sleeen3d.js';
 import { PB, pbWanted, pbSeen, isFall, fallDur, pbVariant, pbAct, pbAlpha, pbCurve, pbSigma, pbVeer } from './beheerder.js';
 import { PB_FILE, PB_LOOK, prepareBeheerder, bakeBeheerder } from './beheerder3d.js';
 
@@ -57,6 +58,12 @@ const GL = { renderer: null, level: 2, files: new Map(), tex: new Map(), blijf: 
 export const motor = () => GL.renderer;   // de ene 3D-motor van het spel (het dagelijkse rad tekent ermee, rad.js)
 const bestand = (f, haal) => { let p = GL.files.get(f); if (!p) { p = haal(); GL.files.set(f, p); p.catch(() => GL.files.delete(f)); } return p; };
 const texBlijf = (m) => { for (const k in m) if (m[k] && m[k].isTexture) GL.blijf.add(m[k]); return m; };   // plaatjes uit een model: gedeeld door alle werelden
+// de gekke sleeën: elke vorm één keer gemaakt, pas als iemand erop zit; gedeeld door alle werelden en door het rad
+const GEK = { S: null, geo: new Map(), mat: null };
+function gekkeVorm(id) {
+  if (!id || id === 'vorm0') return null; if (!GEK.S) { GEK.S = sleeen(THREE); GEK.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); GL.blijf.add(GEK.mat); }
+  if (!GEK.S[id]) return null; let g = GEK.geo.get(id); if (!g) { g = GEK.S[id](); GEK.geo.set(id, g); GL.blijf.add(g); } return g;
+}
 // een plaatje uit assets: staat het er al, dan meteen (geen beeld zonder)
 function plaatjeG(url, cb) {
   const t = GL.tex.get(url); if (t && t.klaar) { cb(t.tx); return; }
@@ -1541,8 +1548,10 @@ export function* bouwView(canvas, W, bezig = {}) {
     const set = o.isPlayer ? MODEL.hi : MODEL.lo; if (MODEL.state !== 'klaar' || !set.v2 || !o.pose || !o.sledBase) return;
     const G = GEAR.G, g = (G && o.gear) || NO_GEAR, lk = o.lookObj || (o.tint ? pairLook(o.look) : null);
     const add = (m, parent) => { m.castShadow = true; m.receiveShadow = true; m.userData.gear = true; parent.add(m); o.gearMeshes.push(m); };
-    for (const x of o.sledBase) x.visible = SLED_KEEP[g.slee].test(x.userData.wood.name);
-    if (g.slee !== 'slee0' && G.geo[g.slee]) add(new THREE.Mesh(G.geo[g.slee], gearMat(G.mat, gearTint(g.slee, lk))), o.sled);
+    const gek = gekkeVorm((o.gear || NO_GEAR).vorm); o.geenTouw = !!gek;   // een gekke slee (sleeen3d.js) komt in de plaats van de hele houten slee, ook van het touw
+    for (const x of o.sledBase) x.visible = !gek && SLED_KEEP[g.slee].test(x.userData.wood.name);
+    if (o.ropes) for (const x of o.ropes) x.visible = !gek && !o.simple;
+    if (gek) add(new THREE.Mesh(gek, GEK.mat), o.sled); else if (g.slee !== 'slee0' && G.geo[g.slee]) add(new THREE.Mesh(G.geo[g.slee], gearMat(G.mat, gearTint(g.slee, lk))), o.sled);
     const helm = wearsHelmet(g) && !!G.geo[g.hoofd], K = wearsSanta(g) && GEAR.K, body = K ? kidLookMat(set, kerstLook(lk || LOOK0)) : kidMat(o, set);
     if (K && !o.kmat) o.kmat = kerstMat(K.mat);   // eigen stof per slee: eigen wind voor baard en muts
     for (const k in o.pose) {
@@ -1931,7 +1940,7 @@ export function* bouwView(canvas, W, bezig = {}) {
         want = !o.pose.X ? 'S' : fall || u < 0.5 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : u < 0.84 ? LIEPOSE[Math.floor(r.crashT / 0.19) % 4] : 'S';
       }
       if (want !== o.poseNow) { for (const key in o.pose) o.pose[key].visible = key === want; o.poseNow = want; }
-      for (const m of o.ropes) m.visible = r.mode !== 'crash';
+      for (const m of o.ropes) m.visible = r.mode !== 'crash' && !o.geenTouw;
     }
     // sneeuw: brokjes en poeder waar een voet sleept (meer bij remmen en powerslide), een pluim achter een snelle slee,
     // een wolk bij de landing en een grote bij een crash
@@ -2117,7 +2126,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (w != null) { inst.rope.visible = false; return { E, b }; }
     // de slee hangt aan het touw: zijn plaats komt nu van de weg, niet meer van de val
     C.at(sg.slee, PBC); pbPut(E, PBC, o.root); o.root.updateMatrixWorld(true);
-    if (o.ropes) for (const m of o.ropes) m.visible = true;
+    if (o.ropes) for (const m of o.ropes) m.visible = !o.geenTouw;
     o.sled.rotation.y = 0;
     const f = o.fig;
     if (o.pose && o.seat) {
@@ -2507,7 +2516,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   function simple(o, on) {
     if (!o) return; o.simple = on;   // telkens opnieuw (4x per seconde): gearBuild maakt bij het klaarzetten nieuwe vormen met schaduw
     o.root.traverse((m) => { if (m.isMesh && !m.userData.fx) m.castShadow = !on; });
-    if (o.ropes) for (const m of o.ropes) m.visible = !on;
+    if (o.ropes) for (const m of o.ropes) m.visible = !on && !o.geenTouw;
   }
   function render(R, dt, stil) {
     { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken

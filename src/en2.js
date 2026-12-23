@@ -98,4 +98,13 @@ export const EN2 = {
   "Zeehond": "Seal", "Orka": "Orca", "IJspegel": "Icicle", "Kist": "Crate", "Vleermuis": "Bat", "Dynamiet": "Dynamite",
   "Taxi": "Taxi", "Metro": "Metro", "Duif": "Pigeon", "Drakenschip": "Dragon ship", "Vikingbijl": "Viking axe", "Ton": "Barrel",
   "Yak": "Yak", "DOMINO": "DOMINO", "DE DOMINOSTENEN VALLEN!": "THE DOMINOES ARE FALLING!", "ONDER DE STENEN!": "UNDER THE DOMINOES!", "LONT": "FUSE", "BOEM!": "BOOM!",
+  // de gekke sleeën (23 dec)
+  "GEKKE SLEEËN": "CRAZY SLEDS", "VAN JOU": "YOURS", "ZEKER?": "SURE?", "KOPEN": "BUY", "Gewone slee": "Plain sled", "Je eigen slee, met al zijn onderdelen.": "Your own sled, with all its parts.",
+  "Kartonnen doos": "Cardboard box", "Past altijd, ook met broer of zus.": "Always fits, even with a brother or sister.", "Donutband": "Donut ring", "Niet in bijten tijdens het rijden.": "No biting while riding.", "Banaan": "Banana", "Glijdt vanzelf.": "Slides all by itself.",
+  "Hotdog": "Hot dog", "Met mosterd tegen de kou.": "With mustard against the cold.", "Pizzapunt": "Pizza slice", "Vier kazen, nul remmen.": "Four cheeses, zero brakes.", "Badeend": "Rubber duck", "Kwaak kwaak, opzij!": "Quack quack, move over!",
+  "Badkuip": "Bathtub", "Proper de berg af.": "Down the mountain, squeaky clean.", "Turboslak": "Turbo snail", "De snelste slak ter wereld.": "The fastest snail in the world.", "Bed": "Bed", "Voor wie niet graag opstaat.": "For anyone who hates getting up.",
+  "Haai": "Shark", "Iedereen gaat opzij.": "Everyone moves over.", "Krokodil": "Crocodile", "Handen binnenboord!": "Keep your hands inside!", "Arrenslee": "Santa's sleigh", "Met cadeautjes achterop.": "With presents on the back.",
+  "Raceauto": "Race car", "Vier wielen, geen motor.": "Four wheels, no engine.", "Vleugelpiano": "Grand piano", "Vals, maar snel.": "Out of tune, but fast.", "Raket": "Rocket", "Drie, twee, een... weg!": "Three, two, one... gone!",
+  "Eenhoorn": "Unicorn", "Met een staart als een regenboog.": "With a tail like a rainbow.", "Piratenboot": "Pirate ship", "Schip ahoi, sneeuw vooruit!": "Ship ahoy, snow ahead!", "Monstertruck": "Monster truck", "Past nergens onder.": "Fits under nothing.",
+  "Draak": "Dragon", "Kan vliegen. Bijna.": "Can fly. Almost.", "Koninklijke koets": "Royal coach", "Voor koninklijke billen.": "For royal bottoms.",
 };

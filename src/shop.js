@@ -8,9 +8,32 @@
 // te laat remmen): elk onderdeel zit gemiddeld binnen ±0,7% van "niets aan" (vroeger van -1,6% tot +1,4%) en de meeste zijn op twee of drie pistes duidelijk sneller.
 // Spikeboots, Aero-helm en Skibril werken op de start, in de slipstream en in de sneeuwstorm: dat meet een tijdrit niet. Meten: test/balans/tijdrit.mjs.
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
-export const CATS = ['slee', 'boots', 'hoofd', 'pak'];
-export const CAT_LABEL = { slee: t('SLEE'), boots: t('BOOTS'), hoofd: t('HOOFD'), pak: t('PAK') };
+export const CATS = ['vorm', 'slee', 'boots', 'hoofd', 'pak'];
+export const CAT_LABEL = { vorm: t('GEKKE SLEEËN'), slee: t('SLEE'), boots: t('BOOTS'), hoofd: t('HOOFD'), pak: t('PAK') };
 export const ITEMS = [
+  // De gekke sleeën (23 dec): waar je in plaats van een houten slee op zit. Alleen uiterlijk, dus een dure slee is niet sneller. De vormen: sleeen3d.js, de volgorde voor online: gear.js.
+  // De prijzen: wie elke dag aan het rad draait en een paar races rijdt, haalt ongeveer 3.500 munten in zijn eerste week. Elke dag komt er dus wel een in zicht.
+  { id: 'vorm0', cat: 'vorm', beeld: 'slee0', naam: t('Gewone slee'), info: t('Je eigen slee, met al zijn onderdelen.'), prijs: 0 },
+  { id: 'doos', cat: 'vorm', naam: t('Kartonnen doos'), info: t('Past altijd, ook met broer of zus.'), prijs: 250 },
+  { id: 'donut', cat: 'vorm', naam: t('Donutband'), info: t('Niet in bijten tijdens het rijden.'), prijs: 400 },
+  { id: 'banaan', cat: 'vorm', naam: t('Banaan'), info: t('Glijdt vanzelf.'), prijs: 500 },
+  { id: 'hotdog', cat: 'vorm', naam: t('Hotdog'), info: t('Met mosterd tegen de kou.'), prijs: 600 },
+  { id: 'pizza', cat: 'vorm', naam: t('Pizzapunt'), info: t('Vier kazen, nul remmen.'), prijs: 700 },
+  { id: 'eend', cat: 'vorm', naam: t('Badeend'), info: t('Kwaak kwaak, opzij!'), prijs: 800 },
+  { id: 'bad', cat: 'vorm', naam: t('Badkuip'), info: t('Proper de berg af.'), prijs: 900 },
+  { id: 'slak', cat: 'vorm', naam: t('Turboslak'), info: t('De snelste slak ter wereld.'), prijs: 1000 },
+  { id: 'bed', cat: 'vorm', naam: t('Bed'), info: t('Voor wie niet graag opstaat.'), prijs: 1000 },
+  { id: 'haai', cat: 'vorm', naam: t('Haai'), info: t('Iedereen gaat opzij.'), prijs: 1200 },
+  { id: 'kroko', cat: 'vorm', naam: t('Krokodil'), info: t('Handen binnenboord!'), prijs: 1200 },
+  { id: 'arren', cat: 'vorm', naam: t('Arrenslee'), info: t('Met cadeautjes achterop.'), prijs: 1200 },
+  { id: 'auto', cat: 'vorm', naam: t('Raceauto'), info: t('Vier wielen, geen motor.'), prijs: 1500 },
+  { id: 'piano', cat: 'vorm', naam: t('Vleugelpiano'), info: t('Vals, maar snel.'), prijs: 1800 },
+  { id: 'raket', cat: 'vorm', naam: t('Raket'), info: t('Drie, twee, een... weg!'), prijs: 2000 },
+  { id: 'eenhoorn', cat: 'vorm', naam: t('Eenhoorn'), info: t('Met een staart als een regenboog.'), prijs: 2500 },
+  { id: 'piraat', cat: 'vorm', naam: t('Piratenboot'), info: t('Schip ahoi, sneeuw vooruit!'), prijs: 2500 },
+  { id: 'monster', cat: 'vorm', naam: t('Monstertruck'), info: t('Past nergens onder.'), prijs: 3000 },
+  { id: 'draak', cat: 'vorm', naam: t('Draak'), info: t('Kan vliegen. Bijna.'), prijs: 3500 },
+  { id: 'koets', cat: 'vorm', naam: t('Koninklijke koets'), info: t('Voor koninklijke billen.'), prijs: 5000 },
   { id: 'slee0', cat: 'slee', naam: t('Houten slee'), info: t('De gewone slee. Van alles een beetje.'), prijs: 0 },
   { id: 'slee1', cat: 'slee', naam: t('Gladde glijders'), plus: t('Boost gaat langer mee'), min: t('Remt minder hard'), prijs: 200, mul: { boostDrain: 0.82, brake: 0.8 } },
   { id: 'slee2', cat: 'slee', naam: t('Brede latten'), plus: t('Meer grip in de bocht'), min: t('Trager op zwarte stukken'), prijs: 200, mul: { drift: 0.93, vBlack: 0.95 } },
@@ -43,6 +66,12 @@ export function cleanShop(s) {
 }
 // welke van twee kopieën (toestel en account) is de nieuwste: wie het meest verdiende, daarna wie het meest kocht
 export const newest = (a, b) => (b.t > a.t || (b.t === a.t && b.k.length > a.k.length) ? b : a);
+// twee kopieën samen (23 dec, een slee van 5.000 munten mag nooit verdwijnen): wie het meest verdiende telt, en wat je op het andere toestel kocht blijft
+// van jou; de munten ervoor zijn dan ook uitgegeven.
+export function samenShop(a, b) {
+  const w = newest(a, b), extra = (w === a ? b : a).k.filter((id) => !w.k.includes(id)); if (!extra.length) return w;
+  return { ...w, k: [...w.k, ...extra], p: Math.max(0, w.p - extra.reduce((s, id) => s + ((BY[id] && BY[id].prijs) || 0), 0)) };
+}
 export const owns = (s, id) => BY[id].prijs === 0 || s.k.includes(id);
 export function buy(s, id) { const it = BY[id]; if (!it || owns(s, id) || s.p < it.prijs) return false; s.p -= it.prijs; s.k.push(id); s.a[it.cat] = id; return true; }
 export function wear(s, id) { const it = BY[id]; if (!it || !owns(s, id)) return false; s.a[it.cat] = id; return true; }

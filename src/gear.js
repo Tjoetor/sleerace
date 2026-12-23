@@ -1,20 +1,26 @@
 // Onderdelen uit de winkel die je ziet (17 dec 2026): welke er bestaan, hoe ze over het net gaan en wat de computer-sleeën dragen.
 // Los van three: ook het rekenwerk (sim.js) en de tests gebruiken dit. De vormen zelf staan in gear3d.js.
 export const GEAR_FILE = 'onderdelen.glb';
-export const NO_GEAR = { slee: 'slee0', boots: 'boot0', hoofd: 'hoofd0', pak: 'pak0' };
-const OK = { slee: /^slee[0-3]$/, boots: /^boot[0-3]$/, hoofd: /^hoofd[0-3]$/, pak: /^pak[01]$/ };
+export const NO_GEAR = { slee: 'slee0', boots: 'boot0', hoofd: 'hoofd0', pak: 'pak0', vorm: 'vorm0' };
+// De gekke sleeën (23 dec; vormen: sleeen3d.js). Alleen uiterlijk: wat je slee kan, blijft van het onderdeel dat je draagt.
+// De volgorde ligt vast, want online gaat enkel de plaats in deze rij mee (één letter). Een nieuwe komt altijd achteraan.
+export const VORMEN = ['doos', 'donut', 'banaan', 'hotdog', 'pizza', 'eend', 'bad', 'slak', 'bed', 'haai', 'kroko', 'arren', 'auto', 'piano', 'raket', 'eenhoorn', 'piraat', 'draak', 'monster', 'koets',
+  'skislee', 'kruiwagen', 'ketel', 'ijsblok', 'tapijt', 'hoorn', 'zwaan', 'kampioen', 'bot', 'ufo'];
+const LETTER = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const OK = { slee: /^slee[0-3]$/, boots: /^boot[0-3]$/, hoofd: /^hoofd[0-3]$/, pak: /^pak[01]$/, vorm: new RegExp(`^(vorm0|${VORMEN.join('|')})$`) };
 // alleen geldige onderdelen doorlaten (komt ook van andere toestellen binnen)
 export const cleanGear = (g) => { const o = { ...NO_GEAR }; if (g && typeof g === 'object') for (const k in OK) if (typeof g[k] === 'string' && OK[k].test(g[k])) o[k] = g[k]; return o; };
-export const gearKey = (g) => (g ? g.slee + g.boots + g.hoofd + (g.pak || 'pak0') : '');
+export const gearKey = (g) => (g ? g.slee + g.boots + g.hoofd + (g.pak || 'pak0') + (g.vorm || 'vorm0') : '');
 // kort over het net: drie cijfers ("203" = slee2, boot0, hoofd3), met het kerstpak een vierde ("2031"). Zonder pak blijven het er drie,
-// zodat een toestel met een oudere versie je onderdelen nog ziet.
-export const gearCode = (g) => { const c = cleanGear(g); return c.slee.slice(-1) + c.boots.slice(-1) + c.hoofd.slice(-1) + (c.pak === 'pak1' ? '1' : ''); };
-export const gearFromCode = (s) => (typeof s === 'string' && /^[0-3]{3}[01]?$/.test(s) ? { slee: 'slee' + s[0], boots: 'boot' + s[1], hoofd: 'hoofd' + s[2], pak: 'pak' + (s[3] || '0') } : null);
+// zodat een toestel met een oudere versie je onderdelen nog ziet. Op een gekke slee komt daar nog een letter achter ("2030j" = haai).
+export const gearCode = (g) => { const c = cleanGear(g); const v = VORMEN.indexOf(c.vorm); return c.slee.slice(-1) + c.boots.slice(-1) + c.hoofd.slice(-1) + (v >= 0 ? c.pak.slice(-1) + LETTER[v] : c.pak === 'pak1' ? '1' : ''); };
+export const gearFromCode = (s) => (typeof s === 'string' && /^[0-3]{3}([01][a-zA-Z]?)?$/.test(s) ? { slee: 'slee' + s[0], boots: 'boot' + s[1], hoofd: 'hoofd' + s[2], pak: 'pak' + (s[3] || '0'), vorm: VORMEN[LETTER.indexOf(s[4] || ' ')] || 'vorm0' } : null);
 // computer-sleeën: vast uit hun nummer, zodat elk toestel hetzelfde ziet. Ongeveer de helft heeft iets bijzonders per soort.
+const BOTVORM = ['bad', 'haai', 'banaan', 'bed', 'auto', 'eend', 'doos', 'piraat', 'pizza', 'monster', 'raket'];   // wat je bij de computer-sleeën ziet rijden (lichte vormen), en dus zelf wil hebben
 export function botGear(n) {
   const h = (k) => { let x = Math.imul((n + 1) * 2654435761 >>> 0, k) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return x >>> 0; };
   const pick = (k) => { const x = h(k) % 7; return x < 3 ? x + 1 : 0; };
-  return { slee: 'slee' + pick(3), boots: 'boot' + pick(5), hoofd: 'hoofd' + pick(7), pak: 'pak0' };
+  return { slee: 'slee' + pick(3), boots: 'boot' + pick(5), hoofd: 'hoofd' + pick(7), pak: 'pak0', vorm: n % 3 === 1 ? BOTVORM[Math.floor(n / 3) % BOTVORM.length] : 'vorm0' };
 }
 // welke stukken van de houten slee blijven bij welke slee (naam van de stof in slee.glb): het touw blijft altijd
 export const SLED_KEEP = { slee0: /./, slee1: /rope/i, slee2: /wood|rope/i, slee3: /rope/i };

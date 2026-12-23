@@ -311,6 +311,17 @@
     #acct #shMsg { font-size:.8em; }
   }
   @media (orientation: portrait) { #acct .shCard { flex-basis:11em; } #acct .shCard .pic { flex-basis:6em; } }
+  /* de garage (23 dec): alle gekke sleeën onder elkaar, zoals het stickerboek. Tikken = erop gaan zitten, onderaan één knop om te kopen. */
+  #acMaak.garage.ac { height:100%; min-height:0; } #acMaak.garage .mkPane { flex:1 1 0; min-height:0; } #acMaak.garage .mkPane .grow, #acMaak.garage #shMsg { display:none; }
+  #acMaak.garage #mkShopBox { flex:1 1 0; min-height:0; } #acMaak.garage .mkTop, #acMaak.garage #mkMain, #acMaak.garage .row { flex:none; }
+  #acct .garage .shGrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:min-content; gap:.55em; align-content:start; flex:1 1 0; min-height:0; overflow:hidden auto; scroll-snap-type:none; padding:.2em .2em .8em; touch-action:pan-y; }
+  #acct .garage .shCard { position:relative; align-items:stretch; padding:.3em .3em .5em; gap:.15em; text-align:center; cursor:pointer; }
+  #acct .garage .shCard .pic { flex:none; min-height:0; aspect-ratio:1 / .8; } #acct .garage .shCard .pic img { inset:-3% 0; }
+  #acct .garage .shCard b { font-size:.86em; line-height:1.1; min-height:2.2em; display:grid; place-items:center; }
+  #acct .garage .shCard .pr { align-self:center; display:flex; align-items:center; gap:.3em; padding:.12em .7em .12em .3em; border-radius:2em; background:rgba(20,14,60,.6); font-size:.88em; font-weight:900; font-variant-numeric:tabular-nums; color:#c8c2ee; } #acct .garage .shCard .pr .coin { width:1.35em; height:1.35em; }
+  #acct .garage .shCard .pr.kan { background:linear-gradient(#ffeb96, #ffb41a); color:#3a1d05; } #acct .garage .shCard .pr.van { padding:.12em .8em; background:rgba(20,14,60,.35); color:#fff; } #acct .garage .shCard .pr.aan { padding:.12em .8em; background:linear-gradient(#5fe0a0, #1fae6a); color:#fff; }
+  #acct #shKoop { flex:1.6; display:flex; align-items:center; justify-content:center; gap:.4em; white-space:nowrap; } #acct #shKoop.hide { display:none; } #acct #shKoop .coin { width:1.4em; height:1.4em; } #acct #shKoop.nee { background:rgba(20,14,60,.55); color:#c8c2ee; border-color:rgba(255,255,255,.35); box-shadow:none; }
+  @media (orientation: landscape) { #acct .garage .shGrid { grid-template-columns:repeat(4, minmax(0, 1fr)); } #acMaak.garage #mkShopBox:not(.hide) ~ .grow { display:none; } }
   
   /* iPad en andere hoge liggende schermen: kaarten groeien mee in plaats van lange smalle stroken of lege banden */
   @media (orientation: landscape) and (max-aspect-ratio: 16/10) {
@@ -686,7 +697,7 @@
         <div id="mkShopBox" class="hide"><div class="shGrid" id="shGrid"></div><p class="sm" id="shMsg"></p></div>
         <div class="grow"></div>
         <p class="err" id="mkErr"></p>
-        <div class="row"><button id="mkRnd" class="ghost">WILLEKEURIG</button><button id="mkOk">KLAAR</button></div>
+        <div class="row"><button id="mkRnd" class="ghost">WILLEKEURIG</button><button id="shKoop" class="hide"></button><button id="mkOk">KLAAR</button></div>
       </div></div>
     <div class="ac hide" id="acDraai">
       <div class="logo"><h1 class="lgH"><svg class="lgSvg" viewBox="0 0 518 144" role="img" aria-label="Sleddor"><defs> <linearGradient id="snowcapDr" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#bcdeff"/></linearGradient> <linearGradient id="amberDr" x2="0" y2="1"><stop stop-color="#fff89b"/><stop offset=".38" stop-color="#ffce1d"/><stop offset="1" stop-color="#ff9512"/></linearGradient> <path id="lettersDr" fill-rule="evenodd" d="M79 26H37Q20 26 20 44V61Q20 73 32 76L57 82V92H19V114H61Q81 114 81 96V78Q81 67 69 63L44 57V48H79Z M89 26H114V92H139V114H89Z M146 26H202V47H170V59H197V79H170V93H202V114H146Z M210 26H247Q274 26 274 52V88Q274 114 247 114H210Z M234 48V92H242Q250 92 250 83V57Q250 48 242 48Z M282 26H319Q346 26 346 52V88Q346 114 319 114H282Z M306 48V92H314Q322 92 322 83V57Q322 48 314 48Z M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z M428 26H468Q492 26 492 48V64Q492 77 481 81L498 114H470L456 84H452V114H428Z M452 47V65H463Q469 65 469 59V53Q469 47 463 47Z"/></defs><g transform="translate(14 0) skewX(-10)" stroke-linejoin="round"> <use href="#lettersDr" y="11" stroke="#101f46" stroke-width="15" fill="#101f46"/> <use href="#lettersDr" y="7" stroke="#254571" stroke-width="11" fill="#17315e"/> <use href="#lettersDr" stroke="#192e56" stroke-width="12" fill="#16284d"/> <use href="#lettersDr" y="4" fill="#6ba6de" stroke="#6ba6de" stroke-width="2"/> <use href="#lettersDr" fill="url(#snowcapDr)" stroke="white" stroke-width="1.4"/> <path fill-rule="evenodd" d="M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z" fill="url(#amberDr)" stroke="#fff1a7" stroke-width="2"/> <path d="M362 55Q360 33 385 32" stroke="#fffad5" stroke-width="4" fill="none" stroke-linecap="round"/></g></svg></h1><p class="tagline" id="drHi">Welkom!</p></div>

@@ -43,6 +43,7 @@ import k_winst from './stemmen/kerst-winst.mp3';
 const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, buried: v_buried, crash: v_crash, fall: v_fall, finish: v_finish, hit: v_hit, item: v_item, jump: v_jump, push: v_push, pushed: v_pushed, raak: v_raak, slip: v_slip, trickland: v_trickland, jump2: v_jump2, push2: v_push2, push3: v_push3, raak2: v_raak2, raak3: v_raak3, jump3: v_jump3, push4: v_push4, pushed2: v_pushed2, raak4: v_raak4, slip2: v_slip2, trickland2: v_trickland2, 'kerst-start': k_start, 'kerst-boost': k_boost, 'kerst-inhalen': k_inhalen, 'kerst-winst': k_winst };
 
 import { createMusic } from './music.js';
+import { toeters } from './toeters.js';
 
 const KEY = 'sleerace.geluid';
 
@@ -240,6 +241,7 @@ export function buildSounds(ctx, out) {
   SHOTS['pb:mopper'] = (t, k = V()) => { syl(t, 0.22, [150 * k, 135 * k], ['m', 'o'], 0.5); syl(t + 0.25, 0.18, [170 * k, 120 * k], ['u', 'e'], 0.46, 0.1); syl(t + 0.46, 0.34, [140 * k, 160 * k, 105 * k], ['o', 'a', 'm'], 0.5); };
   SHOTS['pb:motor'] = (t) => { tone(t, 'sawtooth', 62, 118, 0.9, 0.06, 0.08); tone(t, 'square', 31, 59, 0.9, 0.04, 0.08); burst(t, 'lowpass', 300, 700, 0.9, 0.06, 0.7, 0.08); };
   VOICES.ko = VOICES.wraak = VOICES.raak; VOICES.ko3 = VOICES.kortOk = VOICES.boost; VOICES.railtop = VOICES.trickland; VOICES.rakel2 = VOICES.jump; VOICES.pad = VOICES.boost; VOICES.rocket = VOICES.boost; VOICES.cannon = VOICES.jump; VOICES['use:thermos'] = VOICES.boost; VOICES['use:ster'] = VOICES.trickland;
+  { const q = toeters({ tone, burst, notes, syl }); for (const n in q) SHOTS['toet:' + n] = q[n]; }   // de toeters van de gekke sleeën (toeters.js)
   for (const n in VOICES) SHOTS['stem:' + n] = (t) => VOICES[n](t);   // zo rekent test/geluid.mjs ook elk stemmetje na
   return { SHOTS, noiseBuf };
 }
