@@ -32,7 +32,7 @@ export function createPadHud(h) {
   };
   const KIST = (n) => `<img class="kI" src="${h.basis}kist/${n}.webp" alt="">`, soortKist = (n) => (n >= 78 ? 3 : n >= 60 ? 2 : 1);
   function wat(id) {
-    if (PAD.isKist(id)) { const q = PAD.PAD.find((x) => x.id === id); return { id, naam: t('Kist'), lid: t('een kist'), ico: KIST(soortKist(q.n)), kleur: '#ffb21f', munt: q.munt, kist: soortKist(q.n) }; }
+    if (PAD.isKist(id)) { const q = PAD.PAD.find((x) => x.id === id); return { id, naam: t('Kist met munten'), lid: t('een kist'), ico: KIST(soortKist(q.n)), kleur: '#ffb21f', munt: q.munt, kist: soortKist(q.n) }; }
     if (MODI[id]) return { id, lid: MODI[id].naam, knop: t('PROBEREN!'), ...MODI[id] }; const b = h.berg(id), q = h.baas(b.pistes[0]);
     return { id, naam: b.naam, lid: t('de {0}', b.naam), kleur: b.kleur, beeld: `${h.basis}kaart/${id}.webp`, zin: t('{0} nieuwe pistes, en bovenaan wacht {1}.', b.pistes.length, q.naam), knop: t('ERHEEN!'), berg: true };
   }
