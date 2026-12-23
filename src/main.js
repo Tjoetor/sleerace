@@ -58,6 +58,7 @@ import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX, fe
 const MASSA_N = 30;   // massastart: zoveel sleeën (ontwerpcheck: met 30 beginnen, pas naar 50 als het op de iPhone vlot blijft)
 
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
+import { createVandaagKnop, RUST } from './rust.js';
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
 if (STAGE >= 5) loadStored();
@@ -594,7 +595,7 @@ const ptsTxt = (n) => { const [een, veel] = feestWoord(W.spel); return t('{0} ' 
 function feestEind(pts) {
   const field = R.order, n = field.length, mine = field.indexOf(player) + 1, nm = (r) => esc(racerName(r.id)), hits = (r) => ptsTxt(r.pts | 0);
   if (mine === 1) eindKop(t('JIJ WINT!')); else eindPlaats(mine);
-  $('resInfo').textContent = hits(player); if (pts) munt(pts.total);
+  if (mine > 3) $('resInfo').textContent = hits(player); if (pts) munt(pts.total);   // op het podium staan je punten al: niet twee keer
   $('uitPod').innerHTML = field.slice(0, 3).map((h, i) => `<div class="podS p${i}${h === player ? ' me' : ''}"><b>${nm(h)}</b><small>${hits(h)}</small><div class="blk">${MEDAL(i)}</div></div>`).join('');
   $('endScr').classList.add('uit', 'solo'); $('uit').classList.remove('hide');
   if (mine <= 3) party(mine === 1 ? 70 : 40);
@@ -608,7 +609,7 @@ function eindLeeg() {
   for (const id of ['baasUit', 'eDag', 'resMed', 'resDoel', 'resPrijs', 'resMunt', 'duelUit', 'duelBtn', 'uit', 'uitBack', 'nextP', 'nextR', 'againR', 'cupNext', 'eKist', 'ePrijs', 'resComp']) $(id).classList.add('hide'); compNr++;
   for (const id of ['menu', 'again', 'resTime']) $(id).classList.remove('hide');
   $('resTime').className = $('resRec').className = $('resDoel').className = ''; $('resDoel').classList.add('hide'); $('endScr').classList.remove('uit', 'solo');
-  $('again').textContent = t('OPNIEUW'); $('eDoek').textContent = VRIJP ? t('VRIJ') + ' · ' + W.name : W.free ? t('Trickrun') : W.name; $('eDoek').style.setProperty('--k', W.goud ? GOUDKL : (BK.bergVan(PISTE) || {}).kleur || '#2f7de1');
+  $('again').textContent = RUST.nogEens; $('eDoek').textContent = VRIJP ? t('VRIJ') + ' · ' + W.name : W.free ? t('Trickrun') : W.name; $('eDoek').style.setProperty('--k', W.goud ? GOUDKL : (BK.bergVan(PISTE) || {}).kleur || '#2f7de1');
 }
 const eindKop = (txt) => { $('resPlace').textContent = txt; $('resPlace').className = 'lang'; };
 const eindPlaats = (n) => { $('resPlace').innerHTML = n + `<sup>${ordSuf(n)}</sup>`; $('resPlace').className = n === 1 ? 'eerste' : ''; };
@@ -623,7 +624,7 @@ function compRit(o) {
   zet(); comp.ververs().then((ja) => { if (ja && nr === compNr) zet(); });
 }
 $('resComp').addEventListener('click', () => rankOpen('', 'comp')); $('ePrijs').addEventListener('click', () => prijsOpen());
-const munt = (n) => { $('resMunt').classList.toggle('hide', !n); $('resMunt').innerHTML = COIN + `<b>+${n}</b>`; };
+const munt = (n) => { $('resMunt').classList.toggle('hide', !n); $('resMunt').innerHTML = COIN + `<b>+${n}</b>` + RUST.muntUitleg; };
 function pil(html) { const e = $('resPrijs'); if (e.classList.contains('hide')) { e.classList.remove('hide'); e.innerHTML = html; } else e.innerHTML = html; }   // hoogstens één pil: het laatste nieuws telt
 // ---- de dagelijkse laag tijdens en na een race (dag.js, stickers.js)
 const dagTel = DAG.createTeller(); let raket = false, startItem = '', dagNieuw = [];
@@ -632,7 +633,7 @@ function dagEv(ev) {
   const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'bumper' || ev === 'flip' || ev === 'kruis' || ev === 'goal' || ev === 'blij' || ev === 'onder' || ev === 'vang' || ev === 'hoos' || ev === 'til' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : ev === 'portaal' ? 'wormgat' : '';
   if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
 }
-function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.radKlaar() ? miniRad(DAG.radStand().rad.id) + `<b>${t('DRAAI!')}</b>` : $('sDag').querySelector('svg').outerHTML + `<b>${t('KLAAR!')}</b>`; }
+function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.radKlaar() ? miniRad(DAG.radStand().rad.id) + `<b>${t('DRAAI!')}</b>` + RUST.radUitleg : $('sDag').querySelector('svg').outerHTML + `<b>${t('KLAAR!')}</b>` + RUST.dagUitleg; }
 function boekPrijs() { for (const n of ST.volleBladen()) { earn(ST.BLAD_PRIJS); meldMenu(t('Bladzijde vol: {0}! +{1}', n, ST.BLAD_PRIJS), true); } }
 // rad opladen, opdrachten tellen; staat er iets klaar, dan komt de knop op het eindscherm
 function dagEinde() {
@@ -1571,6 +1572,7 @@ const kaart = createKaart({ $, ster: STAR, ico: ICO, nu: () => (HUB === 'race' &
     return !goud ? gewone : gewone.map((q, k) => { const b = BK.BERGEN[k], op = BK.goudBerg(b); return { ...q, naam: t('GOUDEN {0}', b.naam), kleur: GOUDKL, open: op, zin: op ? '' : t('Versla eerst {0}', BAZEN[b.id].naam), baas: op ? null : q.baas, kroon: op ? { n: BK.goudTel(b), van: b.pistes.length, klaar: BK.goudKlaar(b) } : null,
       pistes: b.pistes.map(goudId).map((id) => ({ id, naam: TRACKS[gewoon(id)].name, beeld: kBeeld(id), los: open(id), sterren: starsOf(id), tijd: rec[id] ? fmtTime(rec[id]) : '', nieuw: open(id) && !BK.gereden(id), geheim: false, zin: op ? t('Rij eerst {0} uit', TRACKS[gewoon(id)].name) : t('Versla eerst {0}', BAZEN[b.id].naam) })) }; }); } });
 $('sKaart').addEventListener('click', () => kaart.open());
+createVandaagKnop({ $ });   // rad, opdrachten, goud en kaart samen achter één knop VANDAAG (rust.js, 23 dec)
 dagKnop(); goudTeken();
 function seg(host, label, opts, get, setv) {
   const row = document.createElement('div'); row.className = 'seg';

@@ -13,7 +13,7 @@ await c.addInitScript(() => { for (const [k, v] of Object.entries({ 'sleerace.na
 const p = await c.newPage(); p.on('pageerror', (e) => ok(false, 'fout op de pagina: ' + e.message)); p.setDefaultTimeout(15000);
 await p.goto(`http://localhost:${srv.address().port}/?p=boost&account=nep&kw=1`, { timeout: 60000 });
 const wacht = (f, a) => p.waitForFunction(f, a, { timeout: 25000 }).then(() => true).catch(() => false), foto = (n) => process.env.FOTO && p.screenshot({ path: `${process.env.FOTO}/${bw}-${n}.png` });
-await wacht(() => window.__game && !document.getElementById('splash') && !window.__game.bouwt); const tik = (s) => p.tap(s, { force: true });
+await wacht(() => window.__game && !document.getElementById('splash') && !window.__game.bouwt); const tik = async (s) => { if (['#sDag', '#sRad', '#sKaart', '#sGoud'].includes(s)) { await p.tap('#sVandaag'); await p.waitForSelector(`#vdLijst [data-id=${s.slice(1)}]`); s = `#vdLijst [data-id=${s.slice(1)}]`; } return p.tap(s, { force: true }); };   // sinds 23 dec achter de knop VANDAAG (rust.js)
 const stil = () => p.evaluate(() => { const g = window.__game; g.view.render = () => {}; });
 // een race uitrijden zonder te kijken: de speler vlak voor de streep zetten
 const race = async () => { await wacht(() => window.__game.state !== 'menu' && !window.__game.bouwt); await stil(); await p.evaluate(() => { const g = window.__game; g.pauze(true); for (let i = 0; i < 200; i++) g.tick(1 / 30); const r = g.player; Object.assign(r, { path: 0, s: g.W.sFinish - 60, prog: g.W.sFinish - 60, d: 0, v: 30, mode: 'race', rail: null }); for (let i = 0; i < 300; i++) g.tick(1 / 30); g.pauze(false); }); return wacht(() => !document.getElementById('endScr').classList.contains('hide')); };
