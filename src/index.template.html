@@ -826,6 +826,15 @@
   .kbTus span { position:relative; display:flex; align-items:center; gap:.25em; padding:.2em .7em .2em .45em; border-radius:1em; font-size:1.35em; font-weight:800; color:#fff; background:var(--lijn); border:.12em solid rgba(255,255,255,.7); }
   .kbTus span.kist::before { content:""; width:1.6em; height:1.4em; margin-right:.2em; background:url(assets/kist/1.webp) center / contain no-repeat; } .kbTus span.kist.aan { color:var(--lijn); background:#ffd23a; } .kbTus span.kist.leeg { opacity:.55; }
   #stage:not(.staand) section.kb { max-width:64em; } #stage:not(.staand) .kb > header { min-height:5.4em; } #stage:not(.staand) .kbP { grid-template-columns:repeat(auto-fill, minmax(7.4em, 1fr)); }
+  /* EÉN PAD MET STERREN, DEEL 3 (23 dec): kisten en volle bergen op de kaart, de momenten (volle berg, trofee), tricks en sporen in Mijn sleeër, en de ene prijzenkast */
+  .kbTus span.kist { gap:.5em; padding:.3em .9em .3em .5em; border-radius:1.1em; background:#fff; color:var(--lijn); border:.16em solid var(--lijn); box-shadow:0 .2em 0 var(--diep); } .kbTus span.kist::before { display:none; }
+  .kist img { width:3.4em; height:2.7em; object-fit:contain; } .kist b, .kist small { display:flex; align-items:center; gap:.15em; font-size:1em; font-weight:800; } .kist .coin { width:1.15em; height:1.15em; margin:0; }
+  .kbTus span.kist.aan, .kbKi .kist.aan { background:#ffe27a; } .kbTus span.kist.leeg { opacity:1; background:#c6d3e8; } .kist.leeg small { opacity:.55; }
+  .kbK > header { min-height:0; padding:1em 1em .8em; background:#2a1c5e; } .kbKi { display:grid; grid-template-columns:repeat(auto-fill, minmax(7.3em, 1fr)); gap:.6em; padding:.9em; }
+  .kbKi .kist { display:grid; justify-items:center; gap:.1em; padding:.5em .2em .45em; border-radius:.9em; color:var(--lijn); background:#eef3fa; border:.14em solid #c9d6ea; } .kbKi .kist img { width:5em; height:3.6em; } .kbKi .kist b { font-size:1.25em; } .kbKi .kist small { font-size:1.1em; } .kbKi .kist.leeg { opacity:.6; } .kbKi .kist .ster { width:1.1em; height:1.1em; fill:#ffc928; stroke:var(--lijn); stroke-width:3.5; }
+  #sPad .kI, .kI { width:78%; height:78%; object-fit:contain; } .nB > .kI { width:15em; height:15em; }
+  .nB.los { border:0; background:none; box-shadow:none; border-radius:0; } .nB.los img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 .8em 1em rgba(6,14,40,.5)); } .nB.goud { border-color:#ffc21a; box-shadow:0 0 0 .35em #a86a00, 0 0 3em rgba(255,214,90,.8); }
+  .nM { display:flex; align-items:center; gap:.3em; margin:-.2em 0 .5em; font-size:2.6em; font-weight:900; color:#fff; text-shadow:0 .06em 0 var(--diep); } .nM .coin { width:1.2em; height:1.2em; }
 </style>
 </head>
 <body>

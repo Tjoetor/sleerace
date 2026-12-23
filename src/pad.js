@@ -6,10 +6,17 @@
 //   sleerace.pad = { v: 1, oud: 1 (speelde al voor het pad), berg: { berg: 1 stond open | 2 met al haar pistes }, ster: 1 (de Sterrenbeker stond open),
 //                    d1: de dag van je eerste race, zag: [wat je al als NIEUW zag], mis: { piste: zoveel races na elkaar zonder nieuwe ster } }
 // Dit bestand kent geen pistes en geen bekers (beker.js gebruikt het), alleen de volgorde en de getallen.
+// KISTEN (deel 3): waar tussen twee bergen geen manier van spelen opengaat, ligt een kist met munten, en na de laatste berg om de zes sterren nog een, tot je alles hebt.
+// Wat erin zit, ligt vast en staat vooraf op de kaart: geen pakjes met toeval.
+const kist = (n, munt) => ({ id: 'kist' + n, n, munt });
 export const PAD = [
   { id: 'beker', n: 3, modus: true }, { id: 'boer', n: 6 }, { id: 'vrij', n: 9, modus: true }, { id: 'tover', n: 12 }, { id: 'feest', n: 15, modus: true }, { id: 'ijs', n: 18 }, { id: 'week', n: 21, modus: true },
-  { id: 'woestijn', n: 24 }, { id: 'zwart', n: 30 }, { id: 'kermis', n: 36 }, { id: 'wereld', n: 42 }, { id: 'dino', n: 48 }, { id: 'ruimte', n: 54 }, { id: 'ster', n: 72, modus: true },
+  { id: 'woestijn', n: 24 }, kist(27, 100), { id: 'zwart', n: 30 }, kist(33, 100), { id: 'kermis', n: 36 }, kist(39, 100), { id: 'wereld', n: 42 }, kist(45, 100), { id: 'dino', n: 48 }, kist(51, 100), { id: 'ruimte', n: 54 },
+  kist(57, 100), kist(60, 150), kist(63, 150), kist(66, 150), kist(69, 150), { id: 'ster', n: 72, modus: true },
 ];
+export function kistenTot(top) { for (let n = PAD[PAD.length - 1].n + 6; n <= top; n += 6) PAD.push(kist(n, 200)); }   // beker.js: tot alle sterren die er te halen zijn (drie per piste), dus nieuwe pistes geven vanzelf meer kisten
+export const isKist = (id) => /^kist\d+$/.test(id || '');
+export const VOL = 200;   // munten voor een volle berg: alle sterren van al haar pistes
 const KEY = 'sleerace.pad';
 let tekst = null, nu = null;   // de laatst gelezen stand: elke keer opnieuw ontleden is zonde
 const leeg = () => ({ v: 1, berg: {}, zag: [], mis: {} });

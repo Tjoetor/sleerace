@@ -7,8 +7,9 @@ const P = PAD.PAD, bergen = BK.BERGEN.map((b) => b.id), sterren = (n) => { const
 
 // het pad zelf
 ok(P.every((q, i) => !i || q.n > P[i - 1].n), 'elke stap kost meer sterren dan de vorige'); ok(bergen.slice(1).every((id) => P.some((q) => q.id === id)) && !P.some((q) => q.id === bergen[0]), 'elke berg staat op het pad, behalve de eerste: die is er altijd');
-ok(String(P.filter((q) => !q.modus).map((q) => q.id)) === String(bergen.slice(1)), 'de bergen gaan open in de volgorde van de kaart'); ok(P.every((q) => q.n % 3 === 0) && P.filter((q) => !q.modus).every((q, i) => q.n === (i + 1) * 6), 'makkelijk te onthouden: om de drie sterren iets nieuws, elke zes sterren een berg');
-ok(P.every((q, i) => q.n <= (1 + P.slice(0, i).filter((x) => !x.modus).length) * 7 || q.id === 'ster'), 'met alleen podiums kom je er ook: hoogstens zeven sterren per berg die al open is');
+const B = P.filter((q) => !q.modus && !q.munt), K = P.filter((q) => q.munt); ok(String(B.map((q) => q.id)) === String(bergen.slice(1)), 'de bergen gaan open in de volgorde van de kaart'); ok(P.every((q) => q.n % 3 === 0) && B.every((q, i) => q.n === (i + 1) * 6), 'makkelijk te onthouden: om de drie sterren iets nieuws, elke zes sterren een berg');
+ok(P.filter((q) => q.n <= 72).length === 24, 'tot de Sterrenbeker is er om de drie sterren iets'); ok(K.length > 20 && K.every((q) => PAD.isKist(q.id)) && P[P.length - 1].n === BK.PISTES.length * 3, `daarna kisten tot je alles hebt (${K.length} kisten, samen ${K.reduce((n, q) => n + q.munt, 0)} munten)`);
+ok(P.every((q, i) => q.n <= (1 + P.slice(0, i).filter((x) => !x.modus && !x.munt).length) * 7 || q.n > 70), 'met alleen podiums kom je er ook: hoogstens zeven sterren per berg die al open is');
 
 // een nieuwe speler
 zet({}); ok(vanOud((k) => lees(k.slice(9))) === null, 'nog nooit gespeeld: geen oude stand'); ok(!PAD.padOpen('beker', 0) && !BK.bergOpen('boer') && BK.bergOpen('sneeuw'), 'begint met één berg'); ok(BK.pisteOpen('boost') && !BK.pisteOpen('flachau') && !BK.pisteOpen('alm'), 'en met één piste');
@@ -29,6 +30,7 @@ zet({}); ok(PAD.mild('boost', 0) < PAD.mild('boost', 10) && PAD.mild('boost', 40
 const oud = (o) => { zet(o); return vanOud((k) => lees(k.slice(9))); };
 let v = oud({ gereden: { boost: 1 } }); PAD.zet(v); ok(['boer', 'tover', 'woestijn', 'kermis', 'dino', 'ruimte'].every((b) => BK.bergOpen(b) && BK.cup(b).pistes.every(BK.pisteOpen)), 'oude speler: de zes bergen die altijd open waren, blijven helemaal open'); ok(['beker', 'vrij', 'feest', 'week'].every((m) => PAD.padOpen(m, 0)) && PAD.vandaagOpen(20260101), 'en alle manieren van spelen en VANDAAG'); ok(!BK.bergOpen('ijs') && !BK.pisteOpen('bob'), 'wat toen dicht was, gaat open met sterren');
 v = oud({ gereden: { boost: 1 }, doelen: { boost: [1, 1, 1], flachau: [1, 0, 1] } }); PAD.zet(v); ok(BK.bergOpen('ijs'), 'oude speler met vijf sterren op de Sneeuwberg: de IJsberg blijft open'); ok(!PAD.nieuw(D.totalStars()).length, 'en hij krijgt geen rij schermen NIEUW');
+v = oud({ gereden: { boost: 1 }, doelen: Object.fromEntries(BK.PISTES.slice(0, 14).map((p) => [p, [1, 1, 1]])) }); PAD.zet(v); ok(String(PAD.nieuw(D.totalStars())) === 'kist27,zwart,kist33,kist39,wereld', 'oude speler met 42 sterren: drie kisten staan klaar, en de twee bergen die nog dicht waren'); ok(BK.bergVol(BK.cup('sneeuw')) && BK.bergVol(BK.cup('boer')) && !BK.bergVol(BK.cup('tover')), 'en twee volle bergen');
 ok(oud({ bekers: { sneeuw: 3 } }).berg.ijs === 1, 'oude speler met een podium in de beker: ook'); ok(oud({ doelen: Object.fromEntries(BK.PISTES.slice(0, 8).map((p) => [p, [1, 1, 1]])) }).ster === 1, 'met 24 sterren blijft de Sterrenbeker open');
 zet({ doelen: { boost: [1, 1, 0] } }); ok(String(D.starsOf('boost')) === 'true,false,true', 'een oud pistedoel telt nu als de derde ster');
 

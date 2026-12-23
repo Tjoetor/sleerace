@@ -1,4 +1,4 @@
-// Het scherm waarop de kist van je ploeg opengaat (samen-doel, samen.js). De kist valt in de sneeuw, iedereen die meehielp gooit zijn deel erin, jij opent ze, en de munten
+// Het scherm waarop een kist opengaat: die van je ploeg (samen-doel, samen.js), en die op het pad met sterren (padhud.js: geen leden, wel een eigen roep). De kist valt in de sneeuw, iedereen die meehielp gooit zijn deel erin, jij opent ze, en de munten
 // vliegen eruit. Bij de derde kist klimt er de eerste keer ook een slee uit die je alleen samen kan winnen.
 // De lucht, de sneeuw en de munten komen van het dagelijkse rad (rad3d.js, zonder het rad). Alles beweegt op beeld(dt): main.js roept dat bij elk beeld op, een test kan de tijd zelf zetten.
 import * as THREE from 'three';
@@ -39,7 +39,7 @@ export function createKist(h) {
     R.kader(cx, cy, r, W, H, !st); R.camera(); const st2 = uitEl.style; if (st) { st2.left = '50%'; st2.top = cy + r * 1.42 + 'px'; } else { st2.left = (a.left + a.right) / 2 - s.left + 'px'; st2.top = H * 0.36 + 'px'; }
   }
 
-  // ---------- openen: u = { naam (van de ploeg), kist (1 tot 3), munt, slee, leden: [{ naam, n, ik }] } ----------
+  // ---------- openen: u = { naam (van de ploeg), kist (1 tot 3), munt, slee, leden: [{ naam, n, ik }], roep } ----------
   function open(u) {
     if (fase) return; U = u; acts = []; hoek = hop = hopV = schud = 0; toon = h.munten(); telToon(); klaarMet = null;
     // meteen geboekt: ook wie nu het spel sluit, heeft zijn munten en zijn slee. Op het scherm komen ze straks
@@ -58,7 +58,7 @@ export function createKist(h) {
       const e = document.createElement('b'); e.className = 'kiN' + (x.ik ? ' ik' : ''); e.innerHTML = `${x.ik ? t('JIJ') : esc(x.naam)}<i>${x.n}</i>`; lucht.appendChild(e); const kant = i % 2 ? 1 : -1, van = [cx + kant * Math.min(W * 0.62, r * 2.6), cy - r * (0.9 + (i % 3) * 0.22)]; e.style.opacity = 0;
       tween(0.62, (u) => { const z = zacht(u), [kx, ky] = R.punt(0, R.GROND + 0.95 * MAAT, 0.1); e.style.opacity = Math.min(1, u * 5); e.style.transform = `translate(${mix(van[0], kx, z).toFixed(1)}px, ${(mix(van[1], ky, u * u) - Math.sin(u * Math.PI) * r * 0.55).toFixed(1)}px) translate(-50%, -50%) scale(${(u < 0.72 ? 1.15 : mix(1.15, 0.15, (u - 0.72) / 0.28)).toFixed(3)}) rotate(${(kant * -14 * (1 - u)).toFixed(1)}deg)`; }, () => { e.remove(); hopV = 2.3; snd('goudmunt' + Math.min(9, i * 2)); tril('bonk'); R.knal(0, R.GROND + 0.95, 0.7, 0xffe27a, 1.1); }, 0.1 + i * stapT);
     });
-    straks(0.1 + (l.length - 1) * stapT + 0.95, () => { tween(0.16, (u) => { K.open = 0.38 * (1 - u); }, () => { snd('radstempel'); tril('bonk'); hopV = 1.2; zegKop(t('SAMEN GELUKT!'), 'gl'); zetKnop(t('OPEN!'), 'puls'); zetFase('klaar'); }); });
+    straks(0.1 + (l.length - 1) * stapT + 0.95, () => { tween(0.16, (u) => { K.open = 0.38 * (1 - u); }, () => { snd('radstempel'); tril('bonk'); hopV = 1.2; zegKop(U.roep || t('SAMEN GELUKT!'), 'gl'); zetKnop(t('OPEN!'), 'puls'); zetFase('klaar'); }); });
   }
   function maakOpen() {
     if (fase !== 'klaar') return; zetFase('open'); zetKnop(''); snd('radtrek');

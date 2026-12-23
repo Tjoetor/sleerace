@@ -5,7 +5,7 @@
 // De stand staat in localStorage (sleerace.beker), want een andere piste kiezen laadt de pagina opnieuw.
 import { t } from './i18n.js';
 import { starsOf, totalStars } from './doelen.js';
-import { padOpen, oudBerg } from './pad.js';
+import { padOpen, oudBerg, kistenTot } from './pad.js';
 import { BAZEN } from './baas.js';
 import { isGoud, gewoon, goudId } from './goud.js';
 import { isLaatst } from './laatst.js';
@@ -39,6 +39,7 @@ export const lengte = (id) => { const c = cup(id); return c ? Math.min(VAST, c.p
 
 // ---- pistes vrijspelen
 export const BERGEN = CUPS.filter((c) => !c.sterren), PISTES = BERGEN.flatMap((c) => c.pistes);
+kistenTot(PISTES.length * 3);
 export const bergVan = (id) => { const piste = isLaatst(id) ? id.slice(6) : gewoon(id); return BERGEN.find((c) => c.pistes.includes(piste) || (BAZEN[c.id] && BAZEN[c.id].piste === piste)) || null; };
 const GEREDEN = 'sleerace.gereden';
 export const rijd = (piste) => { const o = get(GEREDEN) || {}; if (o[piste]) return false; o[piste] = 1; put(GEREDEN, o); return true; };
@@ -46,6 +47,7 @@ export const rijd = (piste) => { const o = get(GEREDEN) || {}; if (o[piste]) ret
 export const gereden = (piste) => !!((get(GEREDEN) || {})[piste] || (get('sleerace.records2') || {})[piste] || (get('sleerace.records') || {})[piste] || starsOf(piste).some(Boolean));
 export const sterrenOp = (c) => c.pistes.reduce((n, p) => n + starsOf(p).filter(Boolean).length, 0);   // van de drie per piste
 export const bergOpen = (id) => padOpen(id, totalStars());
+export const bergVol = (c) => sterrenOp(c) >= c.pistes.length * 3;   // alle sterren van deze berg: een gouden rand op de kaart en 200 munten (padhud.js)
 export function pisteOpen(piste) {
   if (isGoud(piste)) return goudOpen(piste);
   const c = bergVan(piste); if (isLaatst(piste)) return !!c && bergOpen(c.id);   // Laatste Slee: open zodra de berg open is
