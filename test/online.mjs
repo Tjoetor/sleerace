@@ -1,4 +1,4 @@
-// Online verloop met twee tabbladen via ?lokaal=1 (BroadcastChannel in plaats van Supabase):
+// Online verloop met twee tabbladen via ?lokaal=1 (BroadcastChannel in plaats van de server):
 // lobby, starterrol, gezamenlijke start, elkaars slee zien rijden, en remmen met twee voeten die niet precies gelijk landen.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -8,10 +8,10 @@ const { chromium } = require('playwright');
 const html = readFileSync(process.cwd() + '/dist/index.html');
 const srv = createServer((q, s) => { s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(html); }).listen(0);
 // node test/online.mjs 150  = dezelfde test met 150 ms vertraging tussen de tabbladen
-// node test/online.mjs echt = dezelfde test over het echte netwerk: via Supabase, in een eigen testkamer (niet de gezinskamer)
+// node test/online.mjs echt = dezelfde test over het echte netwerk: via de kamers op Cloudflare, in een eigen testkamer (niet de gezinskamer)
 const REAL = process.argv[2] === 'echt', LAG = REAL ? 400 : Number(process.argv[2]) || 0;
 const url = `http://localhost:${srv.address().port}/?k=` + (REAL ? 'TEST' + Math.random().toString(36).slice(2, 10).toUpperCase() : 'TEST&lokaal=1' + (LAG ? '&vertraging=' + LAG : ''));
-if (REAL) console.log('over het echte netwerk (Supabase)'); else if (LAG) console.log(`met ${LAG} ms vertraging`);
+if (REAL) console.log('over het echte netwerk'); else if (LAG) console.log(`met ${LAG} ms vertraging`);
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', ...(REAL && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
 const ctx = await browser.newContext({ viewport: { width: 900, height: 560 } });
 await ctx.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); } catch (e) {} });   // uitleg al gezien: het welkomvenster dekt anders de knoppen af
