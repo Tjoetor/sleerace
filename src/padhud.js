@@ -15,7 +15,7 @@ const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => '&#' + 
 const sec = (d) => dec(d) + ' s';
 
 //   h: { $, basis, snd, hap, ico, munt (svg), fmt, berg(id) -> { id, naam, kleur, pistes } of null, bergVan(piste), vol(berg) -> alle sterren?, bergen(), baas(piste) -> { id, naam }, feest(n), meld(tekst), kaart(),
-//        naar(id), vandaag() -> de dag van vandaag, verdien(n), kist(o), bezig() -> staat er al een ander scherm open? }
+//        naar(id), vandaag() -> de dag van vandaag, tricks() -> hoeveel tricks er open zijn, verdien(n), kist(o), bezig() -> staat er al een ander scherm open? }
 export function createPadHud(h) {
   const { $, snd, hap } = h;
   // alles wat op het pad ligt: hoe het heet, hoe het eruitziet, en wat het is in één zin
@@ -26,6 +26,7 @@ export function createPadHud(h) {
     week: { naam: t('DEZE WEEK'), ico: h.ico.week, kleur: '#8a6bff', zin: t('Elke week een expeditie en een competitie. Je vindt ze bij VANDAAG.') },
     ster: { naam: t('Sterrenbeker'), ico: h.ico.beker, kleur: '#ffb21f', grond: '#5b46c9', zin: t('De geheime beker, tegen de snelste sleeën.') },
     vandaag: { naam: t('VANDAAG'), ico: h.ico.vandaag, kleur: '#e5352b', zin: t('Elke dag een rad, een nieuwe piste en drie opdrachten.') },
+    truc: { naam: t('TRICKS'), ico: `<img class="tk" src="${h.basis}trucs/salto.webp" alt="">`, kleur: '#2fb8ff', zin: t('Met kristallen uit VRIJ krijg je nieuwe tricks en sporen. Kies ze in Mijn sleeër.') },
     uitleg: { naam: t('JE EERSTE STER!'), ico: STAR(true), kleur: '#2f8cf0', zin: t('Elke piste heeft er drie. Met sterren open je nieuwe bergen en spellen.'), knop: 'OK' },
     oud: { naam: t('STERREN OPENEN HET PAD'), ico: STAR(true), kleur: '#2f8cf0', zin: t('Elke piste heeft er drie: het podium, winnen en de gouden tijd. Alles wat je had, blijft open.'), knop: 'OK' },
   };
@@ -80,7 +81,7 @@ export function createPadHud(h) {
   function toon() {
     nu = rij.shift() || ''; if (!nu) { dicht(); if (kistOpen()) { klaar = null; return; } const k = klaar; klaar = null; if (k) k(); return; }
     const los = typeof nu !== 'string', q = los ? nu : wat(nu), geen = nu === 'uitleg' || nu === 'oud'; if (los) { if (q.zag) PAD.zag(...q.zag); if (q.munt) h.verdien(q.munt); } else PAD.zag(nu); pop.style.setProperty('--k', q.kleur); pop.style.setProperty('--g', q.grond || q.kleur);
-    pop.querySelector('.nI').innerHTML = `${geen ? '' : `<span class="doek">${los ? q.doek : t('NIEUW')}</span>`}<div class="nB${q.beeld ? ' beeld' : ''}${q.img ? ' los' : ''}${q.goud ? ' goud' : ''}"${q.beeld ? ` style="background-image:url(${q.beeld})"` : ''}>${q.img ? `<img src="${q.img}" alt="">` : q.beeld ? '' : q.ico}<em>${SLOT}</em></div><h2>${esc(q.naam)}</h2><p>${esc(q.zin)}</p>${q.munt ? `<div class="nM">${h.munt}<b>+${q.munt}</b></div>` : ''}<button class="groot" data-n="ja">${q.knop}</button>${los || q.knop === 'OK' ? '' : `<button class="nL" data-n="nee">${t('Later')}</button>`}`;
+    pop.querySelector('.nI').innerHTML = `${geen ? '' : `<span class="doek">${los ? q.doek : t('NIEUW')}</span>`}<div class="nB${q.beeld ? ' beeld' : ''}${q.img ? ' los' : ''}${q.goud ? ' goud' : ''}"${q.beeld ? ` style="background-image:url(${q.beeld})"` : ''}>${q.img ? `<img src="${q.img}" alt="">` : q.beeld ? '' : q.ico}<em>${SLOT}</em></div><h2 style="--w:${Math.max(9, ...q.naam.replace(/-/g, '- ').split(' ').map((x) => x.length))}">${esc(q.naam)}</h2><p>${esc(q.zin)}</p>${q.munt ? `<div class="nM">${h.munt}<b>+${q.munt}</b></div>` : ''}<button class="groot" data-n="ja">${q.knop}</button>${los || q.knop === 'OK' ? '' : `<button class="nL" data-n="nee">${t('Later')}</button>`}`;
     pop.classList.toggle('open', geen || los); pop.classList.remove('hide'); pop.style.animation = 'none'; pop.getBoundingClientRect(); pop.style.animation = '';
     snd.ev('starline'); hap.ask('goed'); const wie = nu; setTimeout(() => { if (nu === wie && !pop.classList.contains('hide')) { snd.ev(q.munt ? 'radjackpot' : 'radwin'); hap.ask('boem'); if (los) h.feest(q.munt ? 90 : 60); } }, 620);
   }
@@ -90,6 +91,7 @@ export function createPadHud(h) {
     if (!pop.classList.contains('hide') || h.bezig()) return true; const st = totalStars(), o = PAD.lees(), l = PAD.nieuw(st), vol = h.bergen().filter((b) => h.vol(b) && !PAD.gezien('vol-' + b.id)); rij = l.filter((id) => !PAD.isKist(id)); kisten = l.filter(PAD.isKist);
     if (!PAD.gezien('uitleg') && (o.oud || st > 0)) { rij.unshift(o.oud ? 'oud' : 'uitleg'); PAD.zag('uitleg'); }
     if (!o.oud && !PAD.gezien('vandaag') && PAD.vandaagOpen(h.vandaag())) rij.push('vandaag');
+    if (!PAD.gezien('truc') && h.tricks() > 1) rij.push('truc');   // wie al kristallen had toen de tricks erbij kwamen
     if (vol.length) rij.push({ doek: t('VOLLE BERG'), naam: vol.length > 1 ? t('{0} volle bergen', vol.length) : vol[0].naam, kleur: vol[0].kleur, beeld: `${h.basis}kaart/${vol[0].id}.webp`, goud: true, munt: PAD.VOL * vol.length, zag: vol.map((b) => 'vol-' + b.id), knop: t('PAK!'),
       zin: vol.length > 1 ? t('Al hun sterren zijn van jou. Ze staan nu met een gouden rand op de kaart.') : t('Alle {0} sterren zijn van jou. De berg staat nu met een gouden rand op de kaart.', vol[0].pistes.length * 3) });
     if (!rij.length) return kistOpen(); klaar = na; toon(); return true;
