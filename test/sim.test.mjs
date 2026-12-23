@@ -198,7 +198,7 @@ if (W.id === 'flachau') {
 }
 
 // Items (30 nov): ijsplek, ster, sneeuwstorm en lawine-item naast thermos, sneeuwbal, sneeuwbal x3 en schild.
-if (W.id !== 'maan' && W.id !== 'snoep') {   // op vaste meters gemeten, en daar liggen op die twee pistes een vlucht en een trampoline; de regels zijn overal gelijk
+if (!['maan', 'snoep', 'station'].includes(W.id)) {   // op vaste meters gemeten, en daar liggen op die drie pistes een vlucht, een trampoline en een gewichtloos stuk; de regels zijn overal gelijk
   const bad = [], out = [], none = { l: false, r: false };
   // een kleine race op het rechte stuk voor en op de tweede kam: de speler en twee computer-sleeën, geen itemblokken
   const mk = (pos, v = 18) => { S.ai = 1; const R = createRace(W, 2); gridRace(R); goRace(R); R.racers.forEach((r, i) => { Object.assign(r, { mode: 'race', delay: 0, path: 0, s: pos[i], d: 0, v, item: null, shield: false }); r.prog = r.s; }); for (const b of R.boxes) b.cd = 999; return R; };

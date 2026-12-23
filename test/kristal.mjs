@@ -1,5 +1,5 @@
 // Kristallen (freeride op een gewone piste): liggen er 10 op elke piste, en is elk kristal te halen? node test/kristal.mjs [piste]
-// Is een piste veranderd? node test/kristal.mjs --maak zoekt nieuwe plekken en schrijft src/kristallen.js.
+// Is een piste veranderd? node test/kristal.mjs --maak [piste piste] zoekt nieuwe plekken en schrijft src/kristallen.js.
 import { writeFileSync, readFileSync } from 'node:fs';
 // Een rijder mikt per rit op één kristal (en neemt voor dat in de shortcut de splitsing); hij mag het een paar keer proberen met een andere snelheid.
 globalThis.localStorage = { getItem() { return null; }, setItem() {} };
@@ -51,7 +51,8 @@ function haalbaar(W, k) {
 }
 if (process.argv[2] === '--maak') {
   let u = '// Gemaakt door test/kristal.mjs --maak: per piste 10 kristallen [baan (1 = shortcut), meter, zijwaarts, hoogte]. Niet met de hand aanpassen.\nexport const PLEK = {\n';
-  for (const id of PISTES) { const W = buildWorld(id); W.itemRows = []; W.avalanches = []; const plek = zoek(W, vluchten(W));
+  const enkel = process.argv.slice(3), oud = enkel.length ? (await import('../src/kristallen.js')).PLEK : {};   // --maak mars gat: enkel die pistes, de rest blijft precies zoals ze is
+  for (const id of PISTES) { if (enkel.length && !enkel.includes(id) && oud[id]) { u += `  ${id}: ${JSON.stringify(oud[id])},\n`; continue; } const W = buildWorld(id); W.itemRows = []; W.avalanches = []; const plek = zoek(W, vluchten(W));
     // niet te halen (een val, een kombocht): opschuiven tot het wel lukt
     for (let n = 0; n < 24; n++) {
       W.stars = leg(W, plek.map((q) => [q.path, q.s, q.d, q.up])); const mis = W.stars.filter((k) => !haalbaar(W, k)); if (!mis.length) break;

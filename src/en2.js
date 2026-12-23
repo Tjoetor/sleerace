@@ -138,6 +138,11 @@ export const EN2 = {
   "Van de Sneeuwheks geweest.": "Used to belong to the Snow Witch.", "IJsblok": "Block of ice", "Van de Yeti geweest.": "Used to belong to the Yeti.", "Vliegend tapijt": "Flying carpet",
   "Van de Kamelenkoning geweest.": "Used to belong to the Camel King.", "Hoornslee": "Horn sled", "Van de Gekke Berggeit geweest.": "Used to belong to the Mad Mountain Goat.", "Kermiszwaan": "Carousel swan",
   "Van de Kermisdirecteur geweest.": "Used to belong to the Ringmaster.", "Kampioensslee": "Champion's sled", "Van de Wereldkampioen geweest.": "Used to belong to the World Champion.",
+  // de Alien, baas van de Ruimte
+  "De Alien": "The Alien", "versla de baas van de Ruimte": "beat the boss of Outer Space", "hij laat de zwaartekracht kantelen": "he tips gravity over", "Ufo-slee": "UFO sled", "Van de Alien geweest.": "Used to belong to the Alien.",
+  "IK KOM IN VREDE. NIET!": "I COME IN PEACE. NOT!", "MIJN ANTENNE!": "MY ANTENNA!", "AUW! MIJN DERDE OOG!": "OW! MY THIRD EYE!", "WIEP WIEP WIEP!": "WEEP WEEP WEEP!", "NU ZIE IK GROEN!": "NOW I'M SEEING GREEN!", "MIJN UFO IS SNELLER!": "MY UFO IS FASTER!", "NAAR HUIIIS!": "PHONE HOOOME!", "STUUR TEGEN!": "STEER AGAINST IT!",
+  "VLIEG, KLEINTJES!": "FLY, LITTLE ONES!", "ALLES KANTELT!": "TILT TIME!", "EN WEER TERUG!": "AND BACK AGAIN!", "LASER!": "LASER!", "PIEUW PIEUW!": "PEW PEW!", "VLIEGENDE KOEIEN!": "FLYING COWS!",
+  "Baas boven baas": "Boss of bosses", "Versla tien bazen.": "Beat ten bosses.",
   // de T-rex, baas van de Dinojungle
   "De T-rex": "The T-rex", "versla de baas van de Dinojungle": "beat the boss of the Dino Jungle", "hij heeft honger, en jij bent het toetje": "he is hungry, and you are dessert", "SPRING UIT ZIJN MUIL!": "JUMP OUT OF HIS JAWS!", "Bottenslee": "Bone sled", "Van de T-rex geweest.": "Used to belong to the T-rex.",
   "VANG JE BOT!": "CATCH THIS BONE!", "BOTTENREGEN!": "BONE RAIN!", "KINDEREN, ETEN!": "KIDS, DINNER!", "DE HELE FAMILIE!": "THE WHOLE FAMILY!", "VAN ONDEREN!": "TIMBER!", "JIJ BENT HET TOETJE!": "YOU'RE DESSERT!", "STUUR WEG!": "STEER AWAY!",

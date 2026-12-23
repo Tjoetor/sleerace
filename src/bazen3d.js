@@ -202,7 +202,9 @@ export function bazen(THREE, M = modellen(THREE)) {
     },
     // ---------- Ruimte: de Alien. Drie ogen, vier armen, een veel te grote kraag en een afstandsbediening voor de zwaartekracht ----------
     ruimte: () => {
-      const a = 0x86e84a, b = 0x4fb82e, mantel = 0x6a35d8, mantel2 = 0x48209a, roze = 0xff5ac8, zilver = 0xd8e0ea, donker = 0x262a44, vel = (x, y, z) => (Math.sin(x * 12 + 1) * Math.sin(y * 10 + z * 8) > 0.6 ? b : a);
+      const a = 0x86e84a, b = 0x4fb82e, mantel = 0x6a35d8, mantel2 = 0x48209a, roze = 0xff5ac8, zilver = 0xd8e0ea, donker = 0x262a44;
+      // donkere vlekken op zijn schedel: platte schijfjes die net boven het vel uitkomen
+      const vlekken = [[-0.5, 0.75, 0.5, 0.11], [-0.75, 0.55, -0.45, 0.13], [0.1, 0.95, 0.35, 0.07], [0.15, 0.9, -0.5, 0.085], [-0.9, 0.1, 0.3, 0.12], [-0.6, 0.0, -0.8, 0.1], [-0.35, 0.95, -0.05, 0.08], [-0.3, 0.2, 0.95, 0.09]].map(([x, y, z, r]) => { const L = Math.hypot(x, y, z), n = new THREE.Vector3(x / L, y / L, z / L), q = new THREE.SphereGeometry(r, 14, 8); q.scale(1, 0.16, 1); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n)); q.translate(-0.04 + n.x * 0.315, 0.42 + n.y * 0.305, n.z * 0.365); return [q, b]; });
       const g = gezicht({ x: 0.235, y: 0.3, z: 0.165, r: 0.105, m: [0.235, 0.09, 0.105], R: 0.3, wenk: 0x2f7a1a, iris: 0x4a1a9a, dik: 0.9 }), o3 = [0.262, 0.545, 0], R3 = 0.1;
       const oog3 = { gewoon: () => [[bol(R3, ...o3, 0.6, 1.1, 1, 14), wit], [bol(R3 * 0.56, o3[0] + R3 * 0.46, o3[1], 0, 0.42, 1, 1, 10), 0x4a1a9a], [bol(R3 * 0.18, o3[0] + R3 * 0.7, o3[1] + R3 * 0.25, 0.02, 0.5, 1, 1, 6), wit]],
         lach: () => [[zet(new THREE.TorusGeometry(R3 * 0.8, R3 * 0.24, 7, 14, PI), o3[0] + R3 * 0.3, o3[1] - R3 * 0.3, 0, 0, PI / 2), zwart]],
@@ -217,10 +219,10 @@ export function bazen(THREE, M = modellen(THREE)) {
           // het tweede paar armen: in zijn zij
           ...twee((s) => [...slurf([[0, 0.86, s * 0.28, 0.062], [-0.03, 0.72, s * 0.5, 0.055], [0.09, 0.62, s * 0.33, 0.05]], a), [bol(0.075, 0.11, 0.61, s * 0.31, 1, 1, 1, 9), a]]),
           // de kraag: een waaier rond zijn achterhoofd, van binnen roze, en een cape
-          ...[[0.5, 0.0, mantel2], [0.485, 0.012, roze]].map(([R, dx, k], i) => { const q = new THREE.CylinderGeometry(R, 0.2, 0.5, 26, 1, true, PI * 0.72 + (i ? 0.03 : 0), PI * 1.06 - (i ? 0.06 : 0)); q.scale(0.8, 1, 1.06); q.rotateY(PI); q.translate(dx - 0.05, 1.27, 0); return [q, k]; }),
+          ...[[0.5, 0.0, mantel2], [0.485, 0.012, roze]].map(([R, dx, k], i) => { const q = new THREE.CylinderGeometry(R, 0.2, 0.56, 26, 1, true, PI * 0.9 + (i ? 0.03 : 0), PI * 1.2 - (i ? 0.06 : 0)); q.scale(0.92, 1, 1.16); q.translate(dx - 0.05, 1.3, 0); return [q, k]; }),
           [zet(new THREE.CylinderGeometry(0.27, 0.6, 0.86, 18, 4, true, PI * 1.12, PI * 0.76), -0.06, 0.62, 0, 0, 0, 0, 0.72, 1, 1), mantel2]],
         hals: [0.02, 1.13, 0],
-        kop: [[rol(0.09, 0.14, 0, -0.01, 0), a], [ei(-0.04, 0.42, 0, 0.32, 0.31, 0.37, 26), vel], [ei(0.05, 0.16, 0, 0.215, 0.17, 0.235, 22), a], ...twee((s) => [[ei(0.17, 0.13, s * 0.15, 0.05, 0.035, 0.05, 9), 0xb8ff7a], ...slurf([[-0.05, 0.66, s * 0.16, 0.032], [-0.07, 0.84, s * 0.25, 0.026], [0.02, 0.97, s * 0.31, 0.022]], b), [bol(0.075, 0.04, 1.03, s * 0.33, 1, 1, 1, 12), roze], [bol(0.026, 0.09, 1.06, s * 0.35, 1, 1, 1, 7), wit]])],
+        kop: [[rol(0.09, 0.14, 0, -0.01, 0), a], [ei(-0.04, 0.42, 0, 0.32, 0.31, 0.37, 26), a], ...vlekken, [ei(0.05, 0.16, 0, 0.215, 0.17, 0.235, 22), a], ...twee((s) => [[ei(0.17, 0.13, s * 0.15, 0.05, 0.035, 0.05, 9), 0xb8ff7a], ...slurf([[-0.05, 0.66, s * 0.16, 0.032], [-0.07, 0.84, s * 0.25, 0.026], [0.02, 0.97, s * 0.31, 0.022]], b), [bol(0.075, 0.04, 1.03, s * 0.33, 1, 1, 1, 12), roze], [bol(0.026, 0.09, 1.06, s * 0.35, 1, 1, 1, 7), wit]])],
         gezicht: { gewoon: () => [...g.gewoon(), ...oog3.gewoon()], lach: () => [...g.lach(), ...oog3.lach()], au: () => [...g.au(), ...oog3.au()], boos: () => [...g.boos(), ...oog3.boos()] },
         schouder: [0, 1.0, 0.33],
         // rechts de afstandsbediening met de grote rode knop, links zijn straalpistool

@@ -542,7 +542,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   if (!ZWEEFT) {
     const rockM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true, side: THREE.DoubleSide });
     const iceM = new THREE.MeshStandardMaterial({ color: 0xbfe3f7, roughness: 0.25, metalness: 0, transparent: true, opacity: 0.85, flatShading: true });
-    const deep = C(wereldVan(W.mood, W.basis).warm ? 0x2a0c08 : 0x050a14), ice = C(0x9fd0ee), strata = C(0x2e323b), warm = C(0x5a4f48);
+    const deep = C(WARM ? 0x2a0c08 : 0x050a14), ice = C(0x9fd0ee), strata = C(0x2e323b), warm = C(0x5a4f48);
     const DEP = 58, ROWS = 26, icicles = [], ir = rng(23), sh = {};
     const addMesh = (pos, col, idx, mat, flat) => {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -2235,6 +2235,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const RL = {};
   const cam = { th: 0, sl: 0.06, init: false };
   const look = new THREE.Vector3();
+  let kantelRol = 0;   // de Alien kantelt de zwaartekracht: de camera rolt mee (radialen)
   function follow(r, at, dt) {
     // ring (feestspellen, ballonnenberg): vooruit en achteruit kijken loopt rond de ring, niet de uitrijweg op of voor de start
     const ringS = (sv) => (W.arena && r.path === 0 ? wrapS(W.arena.L, sv) : Math.max(0, sv));
@@ -2277,7 +2278,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (cam.rail > 0) camera.position.y += (cam.railUp || 0) * cam.rail;
     camera.lookAt(look);
     // achtbaan (22 dec): in een kuip en op de rail kantelt het beeld mee
-    cam.rol = (cam.rol || 0) + ((r.rail ? Math.sin(r.rol * Math.PI * 2) * 0.3 : W.vBlauw && !r.air ? Math.atan(at.bk || 0) * 0.45 : 0) + (R.baas && R.baas.kantel ? R.baas.kantel.kant * (R.baas.kantel.k || 0) * 0.42 : 0) - (cam.rol || 0)) * (1 - Math.exp(-4 * dt)); if (Math.abs(cam.rol) > 0.002) camera.rotateZ(cam.rol);
+    cam.rol = (cam.rol || 0) + ((r.rail ? Math.sin(r.rol * Math.PI * 2) * 0.3 : W.vBlauw && !r.air ? Math.atan(at.bk || 0) * 0.45 : 0) + kantelRol - (cam.rol || 0)) * (1 - Math.exp(-4 * dt)); if (Math.abs(cam.rol) > 0.002) camera.rotateZ(cam.rol);
     // snelheidsgevoel (7 dec): breder beeld, vanaf ±90 km/u een lichte tril en witte strepen aan de randen
     const fast = clamp((r.v * 3.6 - 85) / 50, 0, 1);
     if (fast > 0 && !r.air) { const tt = performance.now() / 1000; camera.position.y += Math.sin(tt * 53) * 0.05 * fast; camera.position.x += Math.sin(tt * 41) * 0.04 * fast; }
@@ -2569,6 +2570,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       for (const [, r] of R.racers.filter((r) => r !== player).map((r) => [Math.abs(r.prog - player.prog), r]).sort((a, b) => a[0] - b[0])) simple(riders.get(r.id), k++ >= LOD_FULL);
     }
     for (const p of pbPool) if (p.owner && p.seen !== pbFrame) pbFree(p);   // die slee is uit beeld (of weg)
+    kantelRol = R.baas && R.baas.kantel ? R.baas.kantel.kant * (R.baas.kantel.k || 0) * 0.42 : 0;
     if (at) follow(player, at, dt);
     if (pub.im.length) pubTick(player, dt);
     // staand op het startscherm hangt de titel precies voor het gezicht van een baas: het beeld schuift daar een stuk naar beneden (meer lucht), en bij het aftellen terug
