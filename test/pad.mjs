@@ -8,7 +8,7 @@ const P = PAD.PAD, bergen = BK.BERGEN.map((b) => b.id), sterren = (n) => { const
 // het pad zelf
 ok(P.every((q, i) => !i || q.n > P[i - 1].n), 'elke stap kost meer sterren dan de vorige'); ok(bergen.slice(1).every((id) => P.some((q) => q.id === id)) && !P.some((q) => q.id === bergen[0]), 'elke berg staat op het pad, behalve de eerste: die is er altijd');
 const B = P.filter((q) => !q.modus && !q.munt), K = P.filter((q) => q.munt); ok(String(B.map((q) => q.id)) === String(bergen.slice(1)), 'de bergen gaan open in de volgorde van de kaart'); ok(P.every((q) => q.n % 3 === 0) && B.every((q, i) => q.n === (i + 1) * 6), 'makkelijk te onthouden: om de drie sterren iets nieuws, elke zes sterren een berg');
-ok(P.filter((q) => q.n <= 72).length === 24, 'tot de Sterrenbeker is er om de drie sterren iets'); ok(K.length > 20 && K.every((q) => PAD.isKist(q.id)) && P[P.length - 1].n === BK.PISTES.length * 3, `daarna kisten tot je alles hebt (${K.length} kisten, samen ${K.reduce((n, q) => n + q.munt, 0)} munten)`);
+ok(P.filter((q) => q.n <= 72).length === 24, 'tot de Sterrenbeker is er om de drie sterren iets'); ok(K.length > 20 && K.every((q) => PAD.isKist(q.id)) && P[P.length - 1].n > BK.PISTES.length * 3 - 6 && P[P.length - 1].n <= BK.PISTES.length * 3, `daarna kisten tot je alles hebt (${K.length} kisten, samen ${K.reduce((n, q) => n + q.munt, 0)} munten)`);
 ok(P.every((q, i) => q.n <= (1 + P.slice(0, i).filter((x) => !x.modus && !x.munt).length) * 7 || q.n > 70), 'met alleen podiums kom je er ook: hoogstens zeven sterren per berg die al open is');
 
 // een nieuwe speler

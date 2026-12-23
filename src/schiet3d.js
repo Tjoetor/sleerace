@@ -109,5 +109,14 @@ export function schietBeeld({ THREE, W, scene, F, bankY, glow }) {
       for (let i = 0; i < 22; i++) { const a = i * 2.4 + t * 3, r = (1.4 + (i % 4) * 0.8) * br * (0.6 + hoog / 40), h = hoog + Math.sin(t * 9 + i * 1.7) * 0.7 - (i % 3) * 0.8; Q.identity(); kop.setMatrixAt(i, M4.compose(P3.set(x + Math.cos(a) * r, y + h, z + Math.sin(a) * r), Q, S3.setScalar((0.5 + (i % 5) * 0.16) * br))); } kop.instanceMatrix.needsUpdate = true;
     });
   }
+  // ---------- wie een vonkenbal pakt, rijdt door een klein vuurwerk ----------
+  const ballen = W.obstacles.filter((o) => o.dier && o.dier.soort === 'vonkbal'), gehad = new Map();
+  if (ballen.length) tikken.push((R) => {
+    const pl = R.player, t = W.t; for (const o of ballen) {
+      if (o.wegT == null || !(o.weg > t) || gehad.get(o) === o.wegT || t < o.wegT) continue; gehad.set(o, o.wegT); if (t - o.wegT > 0.2 || Math.abs(o.s - pl.s) > 70) continue;
+      const q = o.dier; P.at(o.s, F); plek(o.s, o.d, q.hang ? q.op || 0 : 1.25); const f = Math.abs(o.s - pl.s) < 8 ? pl.v : 24, sn = Math.sin(F.th) * f, cs = -Math.cos(F.th) * f, vy = q.hang ? pl.wvy || 0 : -F.sl * f;
+      for (let i = 0; i < 34; i++) { const a = i * 2.39996, h = 1 - (i + 0.5) / 34 * 2, z = Math.sqrt(1 - h * h), v = 5 + Math.random() * 6; glow(P3.x, P3.y, P3.z, sn * 0.95 + Math.cos(a) * z * v, vy * 0.9 + h * v + 1.5, cs * 0.95 + Math.sin(a) * z * v, 0.45 + Math.random() * 0.4, 0.13, 0.03, [0xffe07a, 0xffb02a, 0xff7ac0, 0xffffff][i % 4], 1, 1, 6, 0.05); }
+    }
+  });
   return (R, t, dt) => { for (const f of tikken) f(R, t, dt); };
 }

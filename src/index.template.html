@@ -813,6 +813,9 @@
   .kt.dicht > span { filter:grayscale(.85) brightness(.85); } .kt.dicht > b { color:#8a9bb8; } .kt > span svg.slot { width:2.4em; height:2.5em; filter:none; }
   .kt > span > i { position:absolute; left:50%; top:-.7em; transform:translateX(-50%); padding:.05em .45em; border-radius:.5em; font-style:normal; font-size:.95em; font-weight:800; white-space:nowrap; color:var(--lijn); background:var(--yellow); border:.12em solid var(--lijn); } .kt > span > i.bs { color:#fff; background:#e5352b; }
   .kt.baas > span { border-color:#e5352b; background-size:cover; background-position:center 20%; } .kt.baas.klaar > span > i.bs { background:#1b8a44; }
+  /* acht pistes op een berg: dan valt de baas alleen op een rij, en wordt hij een balk over de hele breedte */
+  #stage.staand .kt.baas:nth-child(4n + 1):last-child { grid-column:1 / -1; flex-direction:row; gap:1em; margin-top:.2em; padding:.7em .8em; border-radius:1.1em; background:#eef3fa; border:.14em solid #c9d6ea; }
+  #stage.staand .kt.baas:nth-child(4n + 1):last-child > span { flex:none; width:8em; } #stage.staand .kt.baas:nth-child(4n + 1):last-child > b { font-size:1.6em; font-weight:800; }
   .kt.nu > span { border-color:#ffc21a; box-shadow:0 0 0 .2em #ffc21a, 0 .3em 0 .2em var(--diep); } .kt.kies > span { outline:.22em solid #2f7de1; outline-offset:.15em; }
   .kt .kIk { position:absolute; right:-.6em; bottom:-.6em; width:2.6em; height:2.6em; border-radius:50%; border:.15em solid #fff; background:#bfe0f7; box-shadow:0 .1em .3em rgba(0,0,0,.35); }
   .kbB { display:flex; flex-wrap:wrap; gap:.5em; padding:0 .9em 1em; } .kbB span { display:flex; align-items:center; gap:.35em; padding:.3em .7em .3em .35em; border-radius:1em; font-size:1.15em; font-weight:800; background:#eef3fa; color:#4a628d; border:.12em solid #c9d6ea; }

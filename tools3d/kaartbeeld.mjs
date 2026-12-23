@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const { chromium } = createRequire(import.meta.url)('playwright');
 // waar: [soort, nummer of meter, seconden rijden, om]: rail, veer (springveer), val, of s = meter vanaf het begin
-// om = { ver, op, zij, gat, naar, duur }: de camera rijdt voor je uit en kijkt achterom, zo zie je wie je achternazit (zoveel meter ervoor, omhoog en opzij; de jager zoveel meter achter je; kijkpunt zo hoog; zoveel beelden rijden, want sommige jagers komen er pas na een tel bij). ver < 0 = achter je, gewoon vooruit
+// om = { ver, op, zij, gat, naar, duur }: de camera rijdt voor je uit en kijkt achterom, zo zie je wie je achternazit (zoveel meter ervoor, omhoog en opzij; de jager zoveel meter achter je; kijkpunt zo hoog; zoveel beelden rijden, want sommige jagers komen er pas na een tel bij). ver < 0 = achter je, gewoon vooruit; lucht: 1 = omhoog en kijkpunt tellen vanaf je slee, voor wie door de lucht vliegt
 const WAAR = { boost: ['rail', 0, 1.5], flachau: ['rail', 0, 1.3], bob: ['s', 330, 0.8], dorp: ['s', 650, 0.6], ijsgrot: ['rail', 0, 1.2], nacht: ['rail', 0, 1.4], vlieg: ['val', 1, 1.2], duwgraat: ['rail', 0, 1.2], lawine: ['rail', 0, 1.4], muur: ['val', 0, 0.9],
   noord: ['rail', 0, 1.4], japan: ['s', 470, 0.6], vulkaan: ['rail', 0, 1.4], kerst: ['s', 30, 0.6], maan: ['rail', 0, 1.3], snoep: ['s', 345, 0.9], spook: ['s', 1562, 0.5],
   alm: ['s', 330, 0.4], varken: ['veer', 0, 0.6], schuur: ['s', 1770, 0.9], mais: ['s', 300, 0.5], tractor: ['rail', 0, 1.3], stier: ['s', 1160, 0.8],
@@ -18,11 +18,12 @@ const WAAR = { boost: ['rail', 0, 1.5], flachau: ['rail', 0, 1.3], bob: ['s', 33
   trex: ['s', 1862, 0.5], apen: ['s', 340, 0.6], liaan: ['s', 236, 1.3], langnek: ['s', 420, 0.5], piranha: ['s', 1586, 0.6], meteoor: ['s', 322, 0.45],
   mars: ['s', 372, 0.6], saturn: ['s', 372, 0.35], station: ['s', 520, 0.6], regen: ['s', 640, 0.8], ontvoer: ['s', 366, 0.45], gat: ['s', 1700, 0.8], bruimte: ['s', 420, 0.4],   // een baas rijdt vlak voor je
   spelen: ['s', 366, 0.4], regenb: ['s', 800, 1], flipper: ['s', 326, 0.6], safari: ['s', 740, 0.7], botten: ['s', 356, 0.5], wormgat: ['s', 214, 0.2],
+  vuurwerk: ['s', 790, 3.6, { ver: -9, op: -1.5, zij: -3, gat: 20, naar: 6, duur: 24, lucht: 1 }],
   kaas: ['s', 700, 0.5, { ver: 7, op: 1.5, zij: 1.8, gat: 24, naar: 3.4, duur: 24 }], stuwdam: ['s', 480, 0.5, { ver: 7, op: 2.2, zij: 1.8, gat: 14, naar: 2.6, duur: 24 }],
   breker: ['s', 690, 0.5, { ver: -7, op: 2.8, zij: 1.2, gat: 11, naar: 2.2, duur: 66 }], zandworm: ['s', 610, 0.5, { ver: 9, op: 1.8, zij: 2.2, gat: 18, naar: 4.6, duur: 100 }] };
 const BAAS = { bsneeuw: 1, bboer: 1, btover: 1, bijs: 1, bwoestijn: 1, bzwart: 1, bkermis: 1, bwereld: 1, bdino: 1, bruimte: 1 };   // groot en dichtbij: het beeld iets hoger uitsnijden
 // een andere plek uitproberen: UIT=/tmp/k node tools3d/kaartbeeld.mjs saturn=s:420:0.6 (of achterom: kaas=s:736:0.5:7:2.4:1.6:13:2.2)
-const welke = process.argv[2] ? process.argv[2].split(',').map((x) => { const [id, w] = x.split('='); if (w) { const [q, n, t, ver, op, zij, gat, naar, duur] = w.split(':'); WAAR[id] = [q, +n, +t, ver ? { ver: +ver, op: +op, zij: +zij, gat: +gat, naar: +naar, duur: +duur || 24 } : null]; } return id; }) : Object.keys(WAAR), root = process.env.ROOT || new URL('../docs', import.meta.url).pathname, uit = process.env.UIT || root + '/assets';   // ROOT = een andere kopie van het spel, UIT = een andere map voor de beelden (om te proberen)
+const welke = process.argv[2] ? process.argv[2].split(',').map((x) => { const [id, w] = x.split('='); if (w) { const [q, n, t, ver, op, zij, gat, naar, duur, lucht] = w.split(':'); WAAR[id] = [q, +n, +t, ver ? { ver: +ver, op: +op, zij: +zij, gat: +gat, naar: +naar, duur: +duur || 24, lucht: +lucht || 0 } : null]; } return id; }) : Object.keys(WAAR), root = process.env.ROOT || new URL('../docs', import.meta.url).pathname, uit = process.env.UIT || root + '/assets';   // ROOT = een andere kopie van het spel, UIT = een andere map voor de beelden (om te proberen)
 const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' };
 const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; const f = root + p; if (p.includes('..') || !existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[f.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(f)); }).listen(0);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -47,7 +48,7 @@ for (const id of welke) {
       for (let i = 0, N = om.duur || 24; i < N; i++) {
         g.tick(1 / 60); if (r.av != null) r.av = r.s - om.gat; dicht.forEach((x, k) => Object.assign(x, { path: 0, mode: 'race', s: r.s + (om.ver > 0 ? -2.5 - k * 3.5 : 12 + k * 9), d: r.d + (k ? -2.6 : 2.7) * (om.zij > 0 ? 1 : -1), v: r.v, air: false, h: 0, rail: null, av: null }));
         P.at(r.s + om.ver, A); P.at(r.s + (om.ver > 0 ? -9 : 16), B); const dA = r.d + om.zij, dB = r.d * 0.6;
-        g.view.camOver([A.x + Math.cos(A.th) * dA, A.y + om.op, A.z + Math.sin(A.th) * dA, B.x + Math.cos(B.th) * dB, B.y + om.naar, B.z + Math.sin(B.th) * dB]); g.view.render(g.R, 1 / 60, i < N - 1);
+        const yA = om.lucht ? r.wy : A.y, yB = om.lucht ? r.wy : B.y; g.view.camOver([A.x + Math.cos(A.th) * dA, yA + om.op, A.z + Math.sin(A.th) * dA, B.x + Math.cos(B.th) * dB, yB + om.naar, B.z + Math.sin(B.th) * dB]); g.view.render(g.R, 1 / 60, i < N - 1);
       }   // de camera blijft zo staan: het spel tekent door tot de foto genomen is
     }
   }, [id, WAAR[id]]);
