@@ -1,5 +1,5 @@
 // Andy's testpunten van 17 dec (rekentest, alleen node): schild op tijd, item kwijt bij een val van de piste,
-// van de berg geduwd tellen (en punten), langste sprong, en remmen met twee voeten = rechtdoor. node test/testpunten.mjs
+// van de berg geduwd tellen, langste sprong, en remmen met twee voeten = rechtdoor. node test/testpunten.mjs
 import { buildWorld } from '../src/track.js';
 import { createRacer, resetRacer, stepRacer, createRace, gridRace, goRace, stepRace, useItem } from '../src/sim.js';
 import { racePoints } from '../src/shop.js';
@@ -29,8 +29,7 @@ const rnd = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^
     while (!p.finished && t < 300) { stepRace(R, null, 1 / 120, T, S, t); t += 1 / 120; if (p.ev.includes('pushOff')) ev++; }
     tot += R.racers.reduce((a, r) => a + (r.pushOff || 0), 0); mine += p.pushOff || 0; }
   ok(tot > 0 && mine === ev, `Rode Duwgraat, 3 races: ${tot} keer iemand van de berg geduwd (jij ${mine}, ${ev} keer gemeld)`);
-  const a = racePoints(3, 0, 0, 0), b = racePoints(3, 0, 0, 2), c = racePoints(3, 0, 0, 9);
-  ok(b.total - a.total === 10 && c.total - a.total === 25 && b.rows.some((r) => r[0].includes('van de berg geduwd')), `punten: +5 per keer van de berg geduwd, hoogstens +25 (${b.total - a.total}, ${c.total - a.total})`); }
+  const m = [1, 2, 3, 4, 12].map((k) => racePoints(k).total); ok(String(m) === '50,35,25,15,5' && racePoints(3).rows.length === 1, `munten volgens je plaats, en niets anders: ${m.join(', ')}`); }
 
 // 4. langste sprong
 { const W = buildWorld('flachau'), j = W.jumps.find((q) => q.path === 0); Math.random = rnd(5);

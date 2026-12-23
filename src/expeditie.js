@@ -38,7 +38,7 @@ export const EXPEDITIES = {
     { p: 'bwoestijn', naam: 'De Kamelenkoning', taak: 'baas', ding: 'kever', zeg: 'Niemand ontsnapt aan de koning!', uit: 'Neem het goud. Ik wil alleen nog slapen.' },
   ] },
   ei: { id: 'ei', naam: 'Het Gestolen Ei', kleur: '#2f8f4a', wie: 'dino', vriend: true, slee: 'dinoei', ritten: [
-    { p: 'apen', naam: 'De dief', taak: 'vang', ding: 'aapei', n: 3, kop: 'boos', zeg: 'Een aap heeft mijn ei gestolen!', uit: 'Hebbes! Maar pas op, het beweegt.' },
+    { p: 'apen', naam: 'De dief', taak: 'vang', ding: 'aapei', n: 5, kop: 'boos', zeg: 'Een aap heeft mijn ei gestolen!', uit: 'Hebbes! Maar pas op, het beweegt.' },
     { p: 'langnek', naam: 'Een warm nest', taak: 'raap', ding: 'blad', n: 20, van: 30, kop: 'gewoon', zeg: 'Een ei moet warm liggen. Raap bladeren!', uit: 'Zacht en warm. Goed zo.' },
     { p: 'trex', naam: 'Mama is boos', taak: 'vlucht', ding: 'trex', n: 3, kop: 'au', zeg: 'Mijn vrouw denkt dat jíj de dief bent!', uit: 'Ik heb het haar uitgelegd. Bijna.' },
     { p: 'piranha', naam: 'Hou het droog', taak: 'heel', ding: 'ei', n: 3, kop: 'gewoon', zeg: 'Voorzichtig! Er zit iemand in!', uit: 'KRAK... Hoorde je dat?' },
