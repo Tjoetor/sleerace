@@ -9,17 +9,20 @@ import { SNEEUW, POOLZEE, ZWART, HIMAL } from './wereld-berg.js';
 import { SPEEL, WOLKEN } from './wereld-speel.js';
 import { STAD, MIJN, VIKING } from './wereld-stad.js';
 import { JUNGLE } from './wereld-dino.js';
+import { RUIMTE } from './wereld-ruimte.js';
 
 
 // ---------- lucht ----------
 // L: haze, mist (dichtheid), hor/mid/zen (lucht van horizon tot boven), warm (gloed aan de kant van de zon), pano (tint van de Alpen, of null),
-// berg [soort 1..3, ver, dicht, kleur], zon, zonK, hemi, grond, hemiK, wolk
+// berg [soort 1..3, ver, dicht, kleur, top], zon, zonK, hemi, grond, hemiK, wolk
+// zonOp [links/rechts, hoogte] in rad: waar de zon staat (anders laag, schuin links voor je); geenZon: er is geen zon te zien, enkel haar licht
 export function wereldLucht({ THREE, sky, scene, HAZE, sun, hemi, richting, sunDir }, L) {
   const u = sky.material.uniforms, c = (h) => new THREE.Color(h);
+  if (L.zonOp) { const [a, e] = L.zonOp; sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize(); }
   if (L.haze != null) { HAZE.setHex(L.haze); scene.fog.color.copy(HAZE); } if (L.mist) scene.fog.density = L.mist;
   if (L.hor != null) u.cHor.value = c(L.hor); if (L.mid != null) u.cMid.value.setHex(L.mid); if (L.zen != null) u.cZen.value.setHex(L.zen); if (L.warm != null) u.uWarm.value = L.warm; if (L.wolk != null) u.uCloud.value = L.wolk;
   if (L.pano) u.uPanoTint.value.setRGB(...L.pano);
-  if (L.berg) { const [soort, ver, dicht, berg] = L.berg; u.uWorld.value = soort; u.uLmAz.value = richting - 0.12; u.cVer.value.setHex(ver); u.cDicht.value.setHex(dicht); if (berg != null) u.cBerg.value.setHex(berg); }
+  if (L.berg) { const [soort, ver, dicht, berg, top] = L.berg; if (top != null) u.cTop.value.setHex(top); u.uWorld.value = soort; u.uLmAz.value = richting - 0.12; u.cVer.value.setHex(ver); u.cDicht.value.setHex(dicht); if (berg != null) u.cBerg.value.setHex(berg); }
   if (L.zon != null) sun.color.setHex(L.zon); if (L.zonK) sun.intensity *= L.zonK; if (L.hemi != null) hemi.color.setHex(L.hemi); if (L.grond != null) hemi.groundColor.setHex(L.grond); if (L.hemiK) hemi.intensity *= L.hemiK;
 }
 
@@ -36,6 +39,7 @@ export const WERELDEN = {
   woestijn: WOESTIJN,
   kermis: KERMIS,
   jungle: JUNGLE,   // stap 5
+  ruimte: { per: (basis) => (RUIMTE[basis] || RUIMTE.saturn)() },   // hier is elke piste een andere plek in het heelal
   sneeuw: SNEEUW, speel: SPEEL, wolken: WOLKEN, poolzee: POOLZEE, zwart: ZWART, mijn: MIJN, stad: STAD, viking: VIKING, himal: HIMAL,   // stap 4: de nieuwe pistes op de vijf oude bergen
   // ------------------------------------------------------------------------------------------- Boerenberg
   boer: {
@@ -84,3 +88,5 @@ export const WERELDEN = {
     },
   },
 };
+// de wereld van een piste; een wereld met `per` ziet er op elke piste (basis) anders uit
+export const wereldVan = (mood, basis) => { const w = WERELDEN[mood]; return w ? (w.per ? w.per(basis) : w) : null; };

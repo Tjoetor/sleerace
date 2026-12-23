@@ -14,11 +14,13 @@ import { dierenBeeld } from './dieren3d.js';
 import { kicksBeeld } from './kicks3d.js';
 import { stuntsBeeld } from './stunts3d.js';
 import { kickBeeld, huidVan } from './kick3d.js';
+import { ruimteBeeld } from './ruimte3d.js';
 import { LIAAN, liaanOp } from './stunts.js';
 import { baasBeeld } from './baas3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
+import { zweeft, zweefbaan } from './zweefbaan.js';
 import { T } from './tune.js';
 import { sleeen } from './sleeen3d.js';
 import { PB, pbWanted, pbSeen, isFall, fallDur, pbVariant, pbAct, pbAlpha, pbCurve, pbSigma, pbVeer } from './beheerder.js';
@@ -107,6 +109,8 @@ export function* bouwView(canvas, W, bezig = {}) {
   // zee en lucht (stunts.js, vlotten): 1 = water, 2 = niets dan lucht. De piste zelf is daar weg: je rijdt over ijsschotsen, schepen of wolken (stunts3d.js)
   const ZEENR = { zee: 1, lucht: 2, kloof: 3, dal: 4 };   // 3 = een kloof (Lianenbaan), 4 = een ondiep dal waar een langnek in staat (Langnekrug)
   const zeeAt = (pi, i) => { if (pi || !W.zeeen || !W.zeeen.length) return 0; const s = i * DS + 0.1; for (const z of W.zeeen) if (s >= z.s0 && s < z.s1) return ZEENR[z.soort] || 1; return 0; }, DIEP = [0, 0, -30, -30, -13.5];   // DIEP: zo ver ligt het land onder de baan
+  // Meteorenregen: waar losse tegels liggen, tekent ruimte3d.js de baan. Er is daar dus geen dek en geen rand
+  const tegelAt = (pi, i) => pi === 0 && W.jager === 'tegels' && (W.planken || []).some((z) => i * DS >= z.s0 - 0.1 && (i + 1) * DS <= z.s1 + 0.1), leegAt = (pi, i) => gapAt(pi, i) || tegelAt(pi, i);
   W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) if (!airAt(pi, i)) SMP.push({ pi, i, zee: zeeAt(pi, i), x: P.x[i], y: P.y[i], z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); });
   const CELL = 50, cells = new Map();
   const ckey = (cx, cz) => cx * 100003 + cz;
@@ -499,7 +503,7 @@ export function* bouwView(canvas, W, bezig = {}) {
           else if (hex < 0) col.push(sh, sh, sh); else { bandC.setHex(hex); const k = !GOUD ? 1 : hex === WARN ? 0.6 : 0; col.push(lerp(sh, bandC.r, k), lerp(sh, bandC.g, k), lerp(sh, bandC.b, k)); }   // gouden-uur-look: de kleurband is een zweem in de sneeuw, geen geverfde streep
         }
       });
-      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { if (gapAt(pi, rings[r][0]) || zeeAt(pi, rings[r][0])) continue; const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); }
+      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < KP - 1; k++) { if (leegAt(pi, rings[r][0]) || zeeAt(pi, rings[r][0])) continue; const a = r * KP + k, b = a + 1, c = a + KP, d = c + 1; idx.push(a, b, c, b, d, c); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       const m = new THREE.Mesh(g, pisteMat); m.receiveShadow = true; splitMesh(m, (x, z) => bandOf(z), 'piste');
     }
@@ -530,7 +534,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       const m = new THREE.Mesh(g, W.free ? powderMat : snowMat); m.receiveShadow = true; m.castShadow = true; splitMesh(m, (x, z) => bandOf(z), 'pisterand');
     }
   });
-  if (ZWEEFT) zweefbaan({ THREE, W, scene, pt, gapAt, zeeAt, apronW, splitMesh, bandOf }, BAAN);
+  if (ZWEEFT) zweefbaan({ THREE, W, scene, pt, gapAt: leegAt, zeeAt, apronW, splitMesh, bandOf }, BAAN);
 
   yield;
   // ---------- ravijn: rotswanden met sneeuwrand en ijspegels, naar onder donker (zo lijkt het bodemloos) ----------
@@ -874,9 +878,9 @@ export function* bouwView(canvas, W, bezig = {}) {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(24000, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { sunDir: { value: sunDir }, cHor: { value: GOUD ? new THREE.Color(0xffc49a) : HAZE }, cMid: { value: new THREE.Color(GOUD ? 0x8fb0f0 : 0x5ea2ea) }, cZen: { value: new THREE.Color(GOUD ? 0x2f58c4 : 0x0e3f9e) }, uWarm: { value: 1 },
-        tPano: { value: null }, uPano: { value: 0 }, uPanoTint: { value: new THREE.Color(0xffffff) }, cMist: { value: HAZE }, tNoise: { value: null }, uCloud: { value: GOUD && !W.night ? 1 : 0 }, uWorld: { value: 0 }, uLmAz: { value: 0 }, cVer: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.78 : 0.3, W.mood === 'japan' ? 0.66 : 0.1, W.mood === 'japan' ? 0.86 : 0.12) }, cDicht: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.56 : 0.1, W.mood === 'japan' ? 0.48 : 0.04, W.mood === 'japan' ? 0.74 : 0.06) }, cBerg: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.42 : 0.08, W.mood === 'japan' ? 0.42 : 0.035, W.mood === 'japan' ? 0.7 : 0.045) } },   // bergkleuren per wereld: ver, dichtbij, de grote berg
+        tPano: { value: null }, uPano: { value: 0 }, uPanoTint: { value: new THREE.Color(0xffffff) }, cMist: { value: HAZE }, tNoise: { value: null }, uCloud: { value: GOUD && !W.night ? 1 : 0 }, uWorld: { value: 0 }, uLmAz: { value: 0 }, cVer: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.78 : 0.3, W.mood === 'japan' ? 0.66 : 0.1, W.mood === 'japan' ? 0.86 : 0.12) }, cDicht: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.56 : 0.1, W.mood === 'japan' ? 0.48 : 0.04, W.mood === 'japan' ? 0.74 : 0.06) }, cTop: { value: new THREE.Color().setRGB(0.98, 0.95, 1.0) }, cBerg: { value: new THREE.Color().setRGB(W.mood === 'japan' ? 0.42 : 0.08, W.mood === 'japan' ? 0.42 : 0.035, W.mood === 'japan' ? 0.7 : 0.045) } },   // bergkleuren per wereld: ver, dichtbij, de grote berg
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec3 vDir; uniform vec3 sunDir, cHor, cMid, cZen, uPanoTint, cMist, cVer, cDicht, cBerg; uniform float uWarm, uPano, uCloud, uWorld, uLmAz; uniform sampler2D tPano, tNoise;
+      fragmentShader: `varying vec3 vDir; uniform vec3 sunDir, cHor, cMid, cZen, uPanoTint, cMist, cVer, cDicht, cBerg, cTop; uniform float uWarm, uPano, uCloud, uWorld, uLmAz; uniform sampler2D tPano, tNoise;
         float cl(vec2 p) { return texture2D(tNoise, p).r * 0.55 + texture2D(tNoise, p * 2.17 + 0.37).r * 0.3 + texture2D(tNoise, p * 4.9 + 0.11).r * 0.15; }
         void main(){ vec3 d = normalize(vDir); float h = d.y;
           // heldere nevel aan de horizon, diep blauw naar boven; aan de kant van de zon een warme gloed laag bij de horizon
@@ -916,7 +920,7 @@ export function* bouwView(canvas, W, bezig = {}) {
             if (el < lm && uWorld < 2.5) {
               vec3 body = cBerg;
               body = mix(mix(cHor, cFar, 0.6), body, smoothstep(0.0, 0.07, el));
-              if (J > 0.5) { float sn = lm - 0.05 - 0.018 * sin(da * 90.0) * smoothstep(0.0, 0.2, da) - 0.012 * sin(da * 37.0); body = mix(body, vec3(0.98, 0.95, 1.0), smoothstep(sn - 0.004, sn + 0.004, el)); }
+              if (J > 0.5) { float sn = lm - 0.05 - 0.018 * sin(da * 90.0) * smoothstep(0.0, 0.2, da) - 0.012 * sin(da * 37.0); body = mix(body, cTop, smoothstep(sn - 0.004, sn + 0.004, el)); }
               else { float cr = smoothstep(top * 0.97, top, pk), st = pow(max(0.0, sin(da * 90.0 + sin(el * 160.0) * 0.8 + 1.0)), 40.0) * smoothstep(lm - 0.07, lm, el) * smoothstep(0.14, 0.03, da) + smoothstep(lm - 0.01, lm, el) * cr;
                 body += vec3(1.0, 0.36, 0.08) * st * 1.6; }
               c = body;
@@ -978,7 +982,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     u.uWorld.value = W.mood === 'japan' ? 1 : 2; u.uLmAz.value = Math.atan2(B.z - A.z, B.x - A.x) - 0.12;
   }
   const toverArg = isTover(W) && (() => { const P = W.paths[0], A = {}, B = {}; P.at(0, A); P.at(P.len - 1, B); return { THREE, W, scene, sky, HAZE, sun, hemi, sunDir, rng, richting: Math.atan2(B.z - A.z, B.x - A.x) }; })();
-  if (toverArg && !W.night) toverLucht(toverArg);   // 's nachts na de gewone nacht, zie verder
+  if (toverArg && !W.night) { toverLucht(toverArg); lightR.crossVectors(sunDir, new THREE.Vector3(0, 1, 0)).normalize(); lightU.crossVectors(lightR, sunDir).normalize(); }   // 's nachts na de gewone nacht, zie verder. Een wereld mag haar zon verzetten (zonOp): de schaduwkaart kijkt mee
+  const GEENZON = !!(W.wereld && luchtVan(W).geenZon);
   if (W.mood === 'japan') {   // Japan: een roze ochtend
     HAZE.setHex(0xf2cbd9); scene.fog.color.copy(HAZE); const u = sky.material.uniforms;
     u.cHor.value = new THREE.Color(0xffb9c9); u.cMid.value.setHex(0xf0a8d2); u.cZen.value.setHex(0x7a6fd2); u.uPanoTint.value.setRGB(1.0, 0.84, 0.92); sun.color.setHex(0xffddd2);
@@ -1203,7 +1208,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     };
     return new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xe8e4ff });
   })() : null;
-  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
+  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
   for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan' && z.soort !== 'ufo')) {   // een reuzenrad heeft geen rail (stunts3d.js)
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -2547,7 +2552,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   function render(R, dt, stil) {
     { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken
-    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt);
+    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera);
     if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; const st = nat ? [[0.92, 0.98, 1.0], [0.35, 0.68, 0.86]] : (W.wereld && W.wereld.stof) || [[1.0, 0.97, 0.92], [0.5, 0.6, 0.8]]; puffU.uLit.value.setRGB(...st[0]); puffU.uShade.value.setRGB(...st[1]); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
@@ -2663,8 +2668,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     const du = dust.material.uniforms; du.uT.value = (du.uT.value + dt) % 2000; du.uPx.value = renderer.getPixelRatio(); du.uK.value = 1 - caveK; dust.visible = caveK < 0.98;
     glare.position.copy(camera.position).addScaledVector(sunDir, 20000); glare.scale.setScalar(W.night ? 4000 : 13000);
     camera.getWorldDirection(SUNV); const face = clamp((SUNV.dot(sunDir) - 0.55) / 0.4, 0, 1);
-    glare.material.opacity = (W.night ? 0.35 : 0.6 + face * 0.4) * (1 - caveK); glare.visible = caveK < 0.98;
-    const vk = face * face * (1 - caveK) * (W.night ? 0 : 1); veil.visible = vk > 0.01; veil.material.uniforms.uK.value = vk;
+    glare.material.opacity = (W.night ? 0.35 : 0.6 + face * 0.4) * (1 - caveK); glare.visible = caveK < 0.98 && !GEENZON;
+    const vk = face * face * (1 - caveK) * (W.night || GEENZON ? 0 : 1); veil.visible = vk > 0.01; veil.material.uniforms.uK.value = vk;
     if (shadowClear) { sun.position.y += 1e5; sun.target.position.y += 1e5; }   // schaduwkaart leeg: de zon kijkt één beeld naar een plek waar niets staat
     if (!noDraw && !stil) { if (warmDue) warm(); if (spiegelTik && riders.get(player.id)) spiegelTik(riders.get(player.id).root, player); renderer.render(scene, camera); }
     if (shadowClear && !noDraw) { shadowClear = false; sun.position.y -= 1e5; sun.target.position.y -= 1e5; }

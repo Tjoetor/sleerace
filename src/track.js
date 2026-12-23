@@ -3,7 +3,7 @@
 import { t, ord, ordSuf, dec, LANG, setLang } from './i18n.js';
 import { toverPistes } from './toverpistes.js';
 import { maakDier } from './dieren.js';
-import { WERELDEN } from './werelden.js';
+import { wereldVan } from './werelden.js';
 import { val, kuip, ketting, splits, wig } from './bouwstenen.js';
 import { virtueel } from './virtueel.js';
 import { geheimeWeg } from './geheim.js';
@@ -1181,7 +1181,7 @@ export function buildWorld(id = 'flachau') {
     vallen: vallen.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), rails: railsW, trek: dieren.filter((o) => o.dier.soort === 'tractor'), hopen: hopen.map((z) => ({ path: 0, ...z })), vBlauw: TR.vBlauw || 0, railKl: TR.railKl || null,
     stairs: stairs.map((z) => ({ path: 0, s0: z.s0, s1: z.s1, step: 1.2 })),
     village: dorp.map((z) => ({ path: 0, s0: z.s0, s1: z.s1 })), overpasses: overpasses.map((o) => ({ path: 0, s: o.s })),
-    geheim: geheim ? geheim.muur : null, mood: TR.mood || null, wereld: WERELDEN[TR.mood] || null, licht: TR.licht || 'dag', jager: TR.jager || null, jagerMaat: TR.jagerMaat || 0, mais: zones.filter((z) => z.kind === 'mais'), grav: TR.grav || 1,   // grav: op de maan weeg je de helft
+    geheim: geheim ? geheim.muur : null, mood: TR.mood || null, wereld: wereldVan(TR.mood, TR.decor || TR.beeld || id), licht: TR.licht || 'dag', jager: TR.jager || null, jagerMaat: TR.jagerMaat || 0, mais: zones.filter((z) => z.kind === 'mais'), grav: TR.grav || 1,   // grav: op de maan weeg je de helft
     torii: zones.filter((z) => z.kind === 'torii').map((z) => z.s0), lava: zones.filter((z) => z.kind === 'lava').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),
     aurora: !!TR.aurora, ijs: zones.filter((z) => z.kind === 'ijs').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),   // bevroren meren: weinig grip
     // eigen kicks (stunts.js): duinvelden en water als aaneengesloten stukken, schijnbruggen, een houten brug die achter je instort, en een zandstorm

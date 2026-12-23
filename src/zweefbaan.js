@@ -1,7 +1,7 @@
 // Een piste die los in de ruimte hangt (23 dec, stap 5): geen berg, geen sneeuwwal, maar een lichtgevende rand, een romp eronder en een dicht einde bij elke kloof.
 // view3d.js slaat voor zo'n wereld (W.wereld.zweef) het terrein, de wallen, de bomen en de paaltjes over en roept dit op.
 // kleuren: { rand, rand2, romp, romp2 } = de twee kleuren van de lichtrand (om en om, zo zie je hoe snel je gaat) en de lichte en donkere kant van de romp.
-import { DS } from './track.js';
+export const zweeft = (W) => !!(W.wereld && W.wereld.zweef && W.wereld.zweef(W));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function zweefbaan({ THREE, W, scene, pt, gapAt, zeeAt, apronW, splitMesh, bandOf }, { rand, rand2, romp, romp2 }) {
   const C = (h) => new THREE.Color(h), R1 = C(rand), R2 = C(rand2), H1 = C(romp), H2 = C(romp2), WIT = C(0xffffff), GEEL = C(0xffd22e), c = new THREE.Color(), mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
