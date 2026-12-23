@@ -10,7 +10,9 @@ const WAAR = { boost: ['rail', 0, 1.5], flachau: ['rail', 0, 1.3], bob: ['s', 33
   noord: ['rail', 0, 1.4], japan: ['s', 470, 0.6], vulkaan: ['rail', 0, 1.4], kerst: ['s', 30, 0.6], maan: ['rail', 0, 1.3], snoep: ['s', 345, 0.9], spook: ['s', 1562, 0.5],
   alm: ['s', 330, 0.4], varken: ['veer', 0, 0.6], schuur: ['s', 1770, 0.9], mais: ['s', 300, 0.5], tractor: ['rail', 0, 1.3], stier: ['s', 1160, 0.8],
   duin: ['s', 560, 0.9], cactus: ['s', 640, 0.6], piramide: ['s', 640, 0.8], canyon: ['s', 700, 0.6], oase: ['s', 560, 0.7], fata: ['s', 420, 0.6],
-  achtbaan: ['rail', 0, 3.4], botsen: ['s', 240, 0.9], rad: ['s', 352, 0.5], water: ['s', 200, 0.9], paleis: ['s', 390, 0.4], kanon: ['s', 2290, 0.6] };
+  achtbaan: ['rail', 0, 3.4], botsen: ['s', 240, 0.9], rad: ['s', 352, 0.5], water: ['s', 200, 0.9], paleis: ['s', 390, 0.4], kanon: ['s', 2290, 0.6],
+  school: ['s', 296, 0.4], blazer: ['s', 140, 0.6], speel: ['s', 1500, 0.6], wolken: ['s', 1776, 0.6], pinguin: ['s', 1146, 0.3], schots: ['s', 1480, 0.6], mammoet: ['s', 350, 0.3], schans: ['s', 512, 1.1],
+  kabel: ['rail', 0, 1.4], mijn: ['rail', 0, 1.2], stad: ['s', 1714, 0.5], viking: ['s', 1640, 0.6], himal: ['s', 566, 0.6] };
 const welke = process.argv[2] ? process.argv[2].split(',') : Object.keys(WAAR), root = new URL('../docs', import.meta.url).pathname;
 const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' };
 const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; const f = root + p; if (p.includes('..') || !existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[f.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(f)); }).listen(0);

@@ -6,6 +6,11 @@ import { geheimGevonden } from './geheim.js';
 const KEY = 'sleerace.stickers', PRIJS = 'sleerace.boekprijs';
 export const BLAD_PRIJS = 500;   // punten voor een volle bladzijde
 export const DIEREN = {
+  sneeuw: [['skier', 'Kleine skiër'], ['pion', 'Kegel'], ['blazer', 'Sneeuwkanon']],
+  tover: [['stuitbal', 'Stuiterbal'], ['robot', 'Robot'], ['speeltrein', 'Speelgoedtrein'], ['blok', 'Letterblok'], ['donder', 'Onweerswolk'], ['wolk', 'Springwolk']],
+  ijs: [['pinguin', 'Pinguïn'], ['zeehond', 'Zeehond'], ['orka', 'Orka'], ['mammoet', 'Mammoet'], ['pegel', 'IJspegel']],
+  zwart: [['kist', 'Kist'], ['vleer', 'Vleermuis'], ['dynamiet', 'Dynamiet']],
+  wereld: [['taxi', 'Taxi'], ['metro', 'Metro'], ['duif', 'Duif'], ['drakar', 'Drakenschip'], ['bijl', 'Vikingbijl'], ['ton', 'Ton'], ['yak', 'Yak']],
   boer: [['koe', 'Koe'], ['schaap', 'Schaap'], ['varken', 'Varken'], ['kip', 'Kip'], ['gans', 'Gans'], ['pop', 'Vogelverschrikker'], ['tractor', 'Tractor'], ['stier', 'Stier']],
   woestijn: [['kameel', 'Kameel'], ['cactus', 'Cactus'], ['tuimel', 'Tuimelkruid'], ['koets', 'Postkoets'], ['mummie', 'Mummie'], ['schorp', 'Schorpioen'], ['gier', 'Gier'], ['kroko', 'Krokodil'], ['kokos', 'Kokosnoot'], ['steen', 'Reuzensteen']],
   kermis: [['botsauto', 'Botsauto'], ['ballon', 'Ballonnen'], ['clown', 'Clown'], ['spiegel', 'Lachspiegel'], ['stam', 'Boomstam'], ['straal', 'Waterkanon'], ['schip', 'Piratenschip'], ['blik', 'Blikken']],

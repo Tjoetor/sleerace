@@ -1,6 +1,6 @@
 // De Toverberg (22 dec): lucht, licht en decor van Kerstnacht, de Maanpiste, de Snoepberg en het Spookbos. view3d.js roept dit aan tijdens de bouw;
 // op een gewone piste gebeurt hier niets. Alles is geïnstantieerd of één puntenwolk, zodat een iPhone er weinig van merkt.
-import { wereldLucht } from './werelden.js';
+import { wereldLucht, luchtVan } from './werelden.js';
 import { bankY } from './track.js';
 const MOODS = ['kerst', 'maan', 'snoep', 'spook'];
 export const isTover = (W) => MOODS.includes(W.mood) || !!W.wereld;   // W.wereld: de werelden uit werelden.js (Boerenberg, ...)
@@ -51,7 +51,7 @@ export function toverBoom(THREE, W, { limb, partsGeo, rng }) {
 
 // ---------- lucht en licht ----------
 export function toverLucht({ THREE, W, scene, sky, HAZE, sun, hemi, sunDir, rng, richting }) {
-  if (W.wereld) { wereldLucht({ THREE, sky, scene, HAZE, sun, hemi, richting, sunDir }, W.wereld.lucht[W.licht] || W.wereld.lucht.dag); return; }
+  if (W.wereld) { wereldLucht({ THREE, sky, scene, HAZE, sun, hemi, richting, sunDir }, luchtVan(W)); return; }
   const u = sky.material.uniforms, hor = (h) => { u.cHor.value = new THREE.Color(h); };
   const wereld = (soort, ver, dicht, berg) => { u.uWorld.value = soort; u.uLmAz.value = richting - 0.12; u.cVer.value.setHex(ver); u.cDicht.value.setHex(dicht); if (berg != null) u.cBerg.value.setHex(berg); };
   if (W.mood === 'snoep') {   // suikerspin: munt boven, roze onder, en voor je uit een berg van aardbeienijs met slagroom

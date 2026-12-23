@@ -15,6 +15,7 @@ import { kicksBeeld } from './kicks3d.js';
 import { stuntsBeeld } from './stunts3d.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
+import { luchtVan } from './werelden.js';
 import { T } from './tune.js';
 import { PB, pbWanted, pbSeen, isFall, fallDur, pbVariant, pbAct, pbAlpha, pbCurve, pbSigma, pbVeer } from './beheerder.js';
 import { PB_FILE, PB_LOOK, prepareBeheerder, bakeBeheerder } from './beheerder3d.js';
@@ -917,7 +918,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); skyRef = sky;
     { const nt = canvasTex(256, 256, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, n = tileNoise(x / w, y / h, 5) * 0.6 + tileNoise(x / w, y / h, 11) * 0.4; img.data[o] = img.data[o + 1] = img.data[o + 2] = n * 255; img.data[o + 3] = 255; } g.putImageData(img, 0, 0); }, { srgb: false });
       nt.wrapS = nt.wrapT = THREE.RepeatWrapping; sky.material.uniforms.tNoise.value = nt; }
-    if (GOUD && !['japan', 'vulkaan', 'maan', 'snoep'].includes(W.mood) && !(W.wereld && !(W.wereld.lucht[W.licht] || W.wereld.lucht.dag).pano)) plaatje('assets/art/pano.webp', (tx) => { tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; sky.material.uniforms.tPano.value = tx; sky.material.uniforms.uPano.value = 1; });
+    if (GOUD && !['japan', 'vulkaan', 'maan', 'snoep'].includes(W.mood) && !(W.wereld && !luchtVan(W).pano)) plaatje('assets/art/pano.webp', (tx) => { tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; sky.material.uniforms.tPano.value = tx; sky.material.uniforms.uPano.value = 1; });
   }
   const sky = skyRef;
 

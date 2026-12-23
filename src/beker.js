@@ -6,17 +6,17 @@
 import { t } from './i18n.js';
 import { starsOf } from './doelen.js';
 export const CUPS = [
-  { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp'] },
+  { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp', 'school', 'blazer'] },
   { id: 'boer', naam: t('Boerenberg'), sub: t('koeien, varkens en een boze stier'), kleur: '#7ac943', pistes: ['alm', 'varken', 'schuur', 'mais', 'tractor', 'stier'], open: true },
   // de Toverberg (22 dec): voor iedereen meteen helemaal open, ook wie de andere bergen nog niet haalde.
   // Ze staat naast de Sneeuwberg zodat je haar vindt, maar telt niet mee in de keten van bergen die elkaar openen
-  { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook'], open: true },
-  { id: 'ijs', naam: t('IJsberg'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'nacht', 'vlieg'] },
+  { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook', 'speel', 'wolken'], open: true },
+  { id: 'ijs', naam: t('IJsberg'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'nacht', 'vlieg', 'pinguin', 'schots', 'mammoet'] },
   { id: 'woestijn', naam: t('Woestijn'), sub: t('duinen, mummies en een reuzensteen'), kleur: '#ffb02a', pistes: ['duin', 'cactus', 'piramide', 'canyon', 'oase', 'fata'], open: true },
-  { id: 'zwart', naam: t('Zwarte Berg'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'lawine', 'muur'] },
+  { id: 'zwart', naam: t('Zwarte Berg'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'lawine', 'muur', 'schans', 'kabel', 'mijn'] },
   { id: 'kermis', naam: t('Kermis'), sub: t('achtbanen, spiegels en een kanon'), kleur: '#ff5a9e', pistes: ['achtbaan', 'botsen', 'rad', 'water', 'paleis', 'kanon'], open: true },
   // de vierde beker (21 dec): de drie werelden uit Sleddor (Lapland, Japan, de vulkaan)
-  { id: 'wereld', naam: t('Wereldberg'), sub: t('Lapland, Japan en de vulkaan'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan'] },
+  { id: 'wereld', naam: t('Wereldberg'), sub: t('de hele wereld rond'), kleur: '#ff7a59', pistes: ['noord', 'japan', 'vulkaan', 'stad', 'viking', 'himal'] },
   // de geheime vierde beker (17 dec): gaat open met sterren (doelen.js), de vier zwaarste pistes tegen de snelste computer-sleeën
   { id: 'ster', naam: t('Sterrenbeker'), sub: t('tegen de snelste sleeën'), kleur: '#ffc928', pistes: ['flachau', 'duwgraat', 'lawine', 'muur'], snel: true, sterren: 24 },
 ];
@@ -39,7 +39,7 @@ export const rijd = (piste) => { const o = get(GEREDEN) || {}; if (o[piste]) ret
 // ooit uitgereden? Ook van vóór de bergen: een record of een ster telt, zodat niemand een piste kwijtraakt die hij al reed.
 export const gereden = (piste) => !!((get(GEREDEN) || {})[piste] || (get('sleerace.records2') || {})[piste] || (get('sleerace.records') || {})[piste] || starsOf(piste).some(Boolean));
 export const sterrenOp = (c) => c.pistes.reduce((n, p) => n + starsOf(p).filter(Boolean).length, 0);
-export const nodig = (c) => Math.ceil(c.pistes.length * 3 / 2);
+export const nodig = (c) => Math.min(5, Math.ceil(c.pistes.length * 3 / 2));   // 23 dec: de bergen groeiden naar zes pistes, maar wie een berg al open had, raakt hem niet kwijt
 export function pisteOpen(piste) {
   const c = bergVan(piste); if (!c || c.open || gereden(piste)) return true;
   const k = c.pistes.indexOf(piste); return isOpen(c.id) && (k === 0 || gereden(c.pistes[k - 1]));

@@ -545,7 +545,7 @@ function pil(html) { const e = $('resPrijs'); if (e.classList.contains('hide')) 
 const dagTel = DAG.createTeller(); let raket = false, startItem = '', dagNieuw = [];
 function dagEv(ev) {
   const klaar = dagTel.ev(ev); if (klaar) { hud.klein(t('OPDRACHT KLAAR!'), 1.6, 'go'); snd.ev('starline'); }
-  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' ? player.dierS : ev === 'avEnd' ? W.jager : '';
+  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'onder' ? player.dierS : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? W.jager : '';
   if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
 }
 function eDag(op) { $('eDag').classList.toggle('hide', !op); if (op) $('eDag').innerHTML = DAG.radKlaar() ? miniRad(DAG.radStand().rad.id) + t('DRAAI AAN HET RAD') : $('sDag').querySelector('svg').outerHTML + t('OPDRACHT KLAAR!'); }
@@ -1165,9 +1165,10 @@ let kontoOpen = () => {}, kontoPaint = null;
   }); }
 
 // in een gewone race zeggen het beeld en het geluid genoeg: hier komt geen tekst meer bij
-const VELTXT = { varken: 'KNOR!', kroko: 'HAP!' };   // wat er staat als je op een levende trampoline springt
+const VELTXT = { varken: 'KNOR!', kroko: 'HAP!', blazer: 'OMHOOG!', wolk: 'BOING!', taxi: 'TAXI!', schild: 'BOING!' };   // wat er staat als je op een levende trampoline springt
 const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken: 'KNOR!', bus: 'KLETTER!', pop: 'ZOEF!', mais: 'KRAAK!',
-  cactus: 'AU!', tuimel: 'RITSEL!', mummie: 'BOEHOE!', schorp: 'PRIK!', gier: 'KRAAA!', kokos: 'TOK!', clown: 'TOET!', spiegel: 'RINKEL!', blik: 'KLETTER!' };
+  cactus: 'AU!', tuimel: 'RITSEL!', mummie: 'BOEHOE!', schorp: 'PRIK!', gier: 'KRAAA!', kokos: 'TOK!', clown: 'TOET!', spiegel: 'RINKEL!', blik: 'KLETTER!',
+  skier: 'PARDON!', pion: 'TOK!', stuitbal: 'BOING!', robot: 'BIEP BIEP!', speeltrein: 'TUUT TUUT!', blok: 'BONK!', donder: 'KRAAAK!', pinguin: 'KWAAK!', zeehond: 'ARF ARF!', orka: 'SPLASH!', poot: 'STAMP!', pegel: 'TING!', kist: 'KRAK!', vleer: 'FLADDER!', dynamiet: 'KABOEM!', duif: 'ROEKOE!', metro: 'TRING TRING!', bijl: 'ZWIEP!', ton: 'BONK!', yak: 'MOEEE!' };
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
 const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
 const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
@@ -1447,7 +1448,10 @@ function tick(dt) {
       else if (ev === 'plof') hud.klein(t('PLOF!'), 0.8, 'crash');
       else if (ev === 'brug') hud.klein(t('GOED GEZIEN!'), 1, 'go');
       else if (ev === 'wissel') hud.klein(t(player.wisselK ? 'NAAR RECHTS!' : 'NAAR LINKS!'), 0.8, 'go');
-      else if (ev === 'kar') { hud.banner(t('BOEM! EEN KARRETJE'), 1.1, 'crash'); view.kick && view.kick(); }
+      else if (ev === 'plons') hud.klein(t(W.zeeen.some((z) => z.soort === 'lucht') ? 'ERNAAST!' : 'PLONS!'), 0.9, 'crash');
+      else if (ev === 'vlot') hud.klein(t('HOP!'), 0.6, 'go');
+      else if (ev === 'onder') { hud.banner(t('ERONDERDOOR!'), 1.1, 'go', t('je boost laadt op')); view.kick && view.kick(); }
+      else if (ev === 'kar') { hud.banner(t(W.basis === 'kabel' ? 'BOEM! EEN GONDEL' : 'BOEM! EEN KARRETJE'), 1.1, 'crash'); view.kick && view.kick(); }
       else if (ev === 'stuiter') hud.klein(t('BOTS!'), 0.7, 'crash');
       else if (ev === 'nat') hud.klein(t('NAT!'), 0.9, 'crash');
       else if (ev === 'pluk') hud.klein(t('BALLONNEN!'), 0.8, 'go');

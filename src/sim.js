@@ -310,6 +310,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     let hoop = null; if (!r.air && r.h < 0.6) for (const z of W.hopen || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1 && Math.abs(r.d - z.d) < z.hw + 0.25) { hoop = z; break; }
     const door = r.boosting || r.vuur > 0 || r.star > 0;
     if (hoop && hoop !== r.hoop) r.ev.push(hoop.wal ? 'wal' : hoop.soort === 'zee' || hoop.soort === 'lucht' ? 'plons' : door ? 'hoopOk' : 'hoop');
+    if (r.isPlayer && r.path === 0 && !r.air && W.vlot && W.vlot.length) { const k = W.vlot.findIndex((v) => r.s > v.s0 && r.s < v.s1 && Math.abs(r.d - v.d) < v.hw + 0.3); if (k >= 0 && k !== r.vlotK) { r.vlotK = k; r.vlotS = W.vlot[k].beeld; r.boost = Math.min(1, r.boost + 0.12); r.ev.push('vlot'); } }   // op de volgende schots, het volgende schip of de volgende wolk: een beetje boost
     r.hoop = hoop; const vHoop = hoop && !door ? (hoop.wal ? T.walV : T.hoopV) / 3.6 : 0;
     if (vHoop) vT = Math.min(vT, vHoop);
     const g = 0.6 + F.sl * 2.8;   // hoe steiler, hoe harder de piste je meetrekt

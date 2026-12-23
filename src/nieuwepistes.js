@@ -195,7 +195,7 @@ export const nieuwePistes = () => {
         { len: 110, turn: -60, c: 'red', bank: 0.4, dier: [['orka', 60, { phase: 0.2 }]], pads: [[64, -3.9]] },
         // 4. De lange oversteek
         { len: 40, c: 'red', pads: [[20, 0]], items: [30], warn: [[4, 0, t('DE LANGE OVERSTEEK!')]] },
-        zee('zee', [[2, 22, 0, 3, 'schots'], [26, 20, 3.4, 2.4, 'schots'], [48, 20, 0, 2.4, 'schots'], [70, 20, -3.4, 2.4, 'schots'], [92, 20, -5, 2.4, 'schots'], [114, 20, -1.6, 2.4, 'schots'], [136, 20, 2, 2.4, 'schots'], [158, 30, 0, 3.4, 'schots']], { len: 190, turn: 45, bank: 0.15, pads: [[36, 3.4], [80, -3.4], [146, 2]], dier: [['orka', 100, { phase: 0.6 }]] }),
+        zee('zee', [[2, 22, 0, 3, 'schots'], [26, 20, 3.4, 2.4, 'schots'], [48, 20, 0, 2.4, 'schots'], [70, 20, -3.4, 2.4, 'schots'], [92, 20, -5, 2.4, 'schots'], [114, 20, -1.6, 2.4, 'schots'], [136, 20, 2, 2.4, 'schots'], [158, 30, 0, 3.4, 'schots']], { len: 190, turn: 45, pads: [[36, 3.4], [80, -3.4], [146, 2]], dier: [['orka', 100, { phase: 0.6 }]] }),
         bocht(-45, 90, { items: [70] }),
         grote(t('OVER DE ORKA!')), val(130, 1.05, { dier: [['orka', 60, { phase: 0.1, period: 3.6 }]] }),
         { len: 90, turn: 20, c: 'red', pads: [[20, -3], [56, 3]], items: [74], dier: [['zeehond', 40, { d: -2.6 }]] },
@@ -330,7 +330,7 @@ export const nieuwePistes = () => {
         { len: 100, turn: 10, c: 'red', pads: [[20, -3], [60, 3]], items: [84] },
         ...einde(),
       ],
-      short: kort({ trees: [] }),
+      short: kort({ trees: [], snow: [[236, 268]] }),
     },
     // =========================================================================================== Wereldberg
     stad: {

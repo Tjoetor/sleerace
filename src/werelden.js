@@ -22,6 +22,12 @@ export function wereldLucht({ THREE, sky, scene, HAZE, sun, hemi, richting, sunD
   if (L.zon != null) sun.color.setHex(L.zon); if (L.zonK) sun.intensity *= L.zonK; if (L.hemi != null) hemi.color.setHex(L.hemi); if (L.grond != null) hemi.groundColor.setHex(L.grond); if (L.hemiK) hemi.intensity *= L.hemiK;
 }
 
+// de lucht van een piste. Kent de wereld dit moment van de dag niet (de dagregel LICHT UIT!), dan wordt haar gewone lucht donkerblauw
+const donker = (h, k) => [16, 8, 0].reduce((s, q, i) => s | (Math.round([6, 10, 30][i] * (1 - k) + ((h >> q) & 255) * k) << q), 0);
+export function luchtVan(W) {
+  const l = W.wereld.lucht, L = l[W.licht]; if (L) return L; const B = l.dag || Object.values(l)[0]; if (W.licht !== 'nacht') return B;
+  return { ...B, haze: donker(B.haze, 0.17), mist: Math.max(0.002, B.mist || 0), hor: B.hor == null ? null : donker(B.hor, 0.2), mid: donker(B.mid, 0.16), zen: donker(B.zen, 0.08), warm: 0.1, pano: B.pano && B.pano.map((q, i) => q * [0.1, 0.13, 0.22][i]), hemi: 0x9ab0ee, grond: 0x5a6a90, hemiK: 1.5, zon: 0xb8ccff, zonK: 1.3, wolk: 0 };
+}
 // planken met kieren waar het licht door valt: de binnenkant van een schuur
 const planken = (g, w, h) => { const r = toeval(5); for (let i = 0; i < 16; i++) { const k = 0.78 + r() * 0.35; g.fillStyle = `rgb(${134 * k | 0},${82 * k | 0},${42 * k | 0})`; g.fillRect(i * w / 16, 0, w / 16 + 1, h); g.fillStyle = 'rgba(40,20,8,0.75)'; g.fillRect(i * w / 16, 0, 3, h); if (r() < 0.3) { g.fillStyle = 'rgba(255,226,150,0.9)'; g.fillRect(i * w / 16 + 1, h * r() * 0.6, 2, h * 0.35); } g.fillStyle = 'rgba(60,30,12,0.5)'; g.fillRect(i * w / 16, h * r(), w / 16, 3); } };
 

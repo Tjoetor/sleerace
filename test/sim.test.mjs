@@ -201,7 +201,7 @@ if (W.id === 'flachau') {
 if (W.id !== 'maan' && W.id !== 'snoep') {   // op vaste meters gemeten, en daar liggen op die twee pistes een vlucht en een trampoline; de regels zijn overal gelijk
   const bad = [], out = [], none = { l: false, r: false };
   // een kleine race op het rechte stuk voor en op de tweede kam: de speler en twee computer-sleeën, geen itemblokken
-  const mk = (pos) => { S.ai = 1; const R = createRace(W, 2); gridRace(R); goRace(R); R.racers.forEach((r, i) => { Object.assign(r, { mode: 'race', delay: 0, path: 0, s: pos[i], d: 0, v: 18, item: null, shield: false }); r.prog = r.s; }); for (const b of R.boxes) b.cd = 999; return R; };
+  const mk = (pos, v = 18) => { S.ai = 1; const R = createRace(W, 2); gridRace(R); goRace(R); R.racers.forEach((r, i) => { Object.assign(r, { mode: 'race', delay: 0, path: 0, s: pos[i], d: 0, v, item: null, shield: false }); r.prog = r.s; }); for (const b of R.boxes) b.cd = 999; return R; };
   const run = (R, sec, stop) => { const evs = new Map(R.racers.map((r) => [r, []])); let t = 0; for (let i = 0; i < sec * 120; i++) { for (const r of R.racers) if (r.ai) r.item = null; stepRace(R, none, 1 / 120, T, S, t); t += 1 / 120; for (const r of R.racers) for (const e of r.ev) evs.get(r).push(e); if (stop && stop(R)) break; } return evs; };
   const use = (R, r, item) => { r.item = item; useItem(R, r, T); };
   // kansen: vooraan nooit een lawine of (op kop) een sneeuwstorm; achteraan wel een lawine
@@ -222,8 +222,10 @@ if (W.id !== 'maan' && W.id !== 'snoep') {   // op vaste meters gemeten, en daar
     if (!(ev2.includes('block') && !ev2.includes('slip') && !a2.shield)) bad.push(`ijsplek op een schild: ${ev2.join(',')}`);
     out.push('ijsplek: wie erover rijdt glijdt uit, een schild houdt ze tegen'); }
   // ster: onkwetsbaar (een sneeuwbal doet niets) en sneller
-  { const R = mk([1700, 1690, 1500]), [p, a] = R.racers; use(R, p, 'ster'); use(R, a, 'bal'); const ev = run(R, 1.5).get(p);
-    const R0 = mk([1700, 1500, 1400]); run(R0, 1.5);
+  // (op een stuk waar zonder ster niets gebeurt, en vertrokken aan de snelheid die je daar zonder ster haalt)
+  { let s0 = 1700, v0 = 18; for (let i = 0; i < 60; i++) { const s = 1700 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 20, Rs = mk([s, s - 200, s - 300], 27); let los = false; const ev = run(Rs, 1.8, (q) => { los = los || q.player.mode !== 'race' || q.player.air || q.player.boosting; return los; }).get(Rs.player); if (!los && !ev.length && Rs.player.v < 33) { s0 = s; v0 = Rs.player.v; break; } }
+    const R = mk([s0, s0 - 10, s0 - 200], v0), [p, a] = R.racers; use(R, p, 'ster'); use(R, a, 'bal'); const ev = run(R, 1.5).get(p);
+    const R0 = mk([s0, s0 - 200, s0 - 300], v0); run(R0, 1.5);
     if (!(p.star > 0 && !ev.includes('hit') && p.v > R0.player.v + 2)) bad.push(`ster: star ${p.star.toFixed(1)}, ${ev.join(',')}, ${(p.v * 3.6).toFixed(0)} tegen ${(R0.player.v * 3.6).toFixed(0)} km/u`);
     run(R, 4); if (p.star > 0) bad.push('ster houdt niet op');
     out.push(`ster: een sneeuwbal doet niets, ${(T.starTime)} s lang ${T.starV} km/u sneller`); }
