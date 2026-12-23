@@ -20,6 +20,10 @@ for (const b of BERGEN) { wil(b.naam, 'beker'); wil(b.name, 'beker'); }
 for (const r of [...REGELS, ...Object.values(PRIJS)]) for (const k of ['naam', 'een', 'zin', 'zin1']) wil(r[k], 'dag');
 for (const o of POOL) wil(o[1], 'opdracht'); for (const [, n] of Object.values(DIEREN).flat()) wil(n, 'sticker'); for (const j of Object.values(JAGERS)) { wil(j[0], 'jager'); wil(j[1], 'jager'); wil(j[2], 'jager'); }
 for (const x of Object.values(TRUC)) wil(x.roep, 'baas');
+// de expedities (expeditie.js) en de opdrachten op het lint (exphud.js)
+const { EXPEDITIES } = await import('../src/expeditie.js');
+for (const X of Object.values(EXPEDITIES)) { wil(X.naam, 'expeditie'); for (const q of X.ritten) for (const k of ['naam', 'zeg', 'uit']) wil(q[k], 'expeditie ' + X.id); }
+{ const m = readFileSync(d + 'exphud.js', 'utf8').match(/const OPDRACHT = (\{[\s\S]*?\n\});/); for (const v of Object.values(new Function('return ' + m[1])())) wil(v, 'exphud'); }
 // wat de dieren roepen (main.js) en de pistedoelen (doelen.js): losse tabellen, dus uit de broncode gelezen
 { const uit = (f, naam) => { const x = readFileSync(d + f, 'utf8').match(new RegExp('const ' + naam + ' = (\\{[\\s\\S]*?\\n?\\});\\s')); return x ? new Function('return ' + x[1])() : (need.set(naam + ' niet gevonden', f), {}); };
   for (const n of ['DIERTXT', 'VELTXT', 'PLUKTXT']) for (const v of Object.values(uit('main.js', n))) wil(v, n); for (const v of Object.values(uit('doelen.js', 'TXT')).flat()) wil(v, 'doel'); }

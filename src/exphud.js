@@ -32,7 +32,7 @@ export function createExpHud({ $, stage, basis, doe }) {   // doe = { snd, hap, 
     },
     start(E) {
       if (!q) return; half = false; plak = 0; doos.className = ''; toon(E); lint.innerHTML = `<b class="doek" style="--k:${E.kleur || '#e5352b'}">${t(OPDRACHT[q.ding] || '', E.n)}</b>`; speel(lint, 'toon');
-      if (q.boef) { ballon.zeg(t(q.zeg), 3.6); doe.snd('baas:lach:' + q.wie); }
+      if (q.boef) { ballon.zeg(t(q.zeg), 2.95); doe.snd('baas:lach:' + q.wie); }
     },
     stop() { ballon.stop(); lint.className = ''; },
     // één gebeurtenis uit expspel.js; geeft true als main.js er niets meer mee hoeft te doen
@@ -56,7 +56,7 @@ export function createExpHud({ $, stage, basis, doe }) {   // doe = { snd, hap, 
 
 // ---- het verhaal in zeven stappen: groen = uitgereden, geel = deze rit. Achteraan de slee die je wint. Op het startscherm kan je op een stap tikken om die rit (nog eens) te rijden
 export function wegHtml({ basis, exp, nr, klaar, nieuw = 0, slee, kan = () => false }) {
-  return Array.from({ length: 7 }, (_, i) => { const k = i + 1, d = k <= klaar; return `<i class="${d ? 'd' : ''}${k === nr && !nieuw ? ' n' : ''}${k === nieuw ? ' nu' : ''}"${kan(k) ? ` data-rit="x${exp}${k}"` : ''}>${d && (nieuw || k !== nr) ? '✓' : k}</i>`; }).join('') + `<img class="${klaar >= 7 ? '' : 'nog'}" src="${basis}winkel/${slee}.webp" alt="">`;
+  return Array.from({ length: 7 }, (_, i) => { const k = i + 1, d = k <= klaar; return `<i class="${d ? 'd' : ''}${k === nr && !nieuw ? ' n' : ''}${k === nieuw ? ' nu' : ''}"${kan(k) ? ` data-rit="x${exp}${k}"` : ''}>${d && (nieuw || k !== nr) ? '✓' : k}</i>`; }).join('') + `<img src="${basis}winkel/${slee}.webp" alt="">`;
 }
 // het eindscherm: zijn kop, wat hij zegt, en waar je staat in het verhaal
 export function eindHtml({ basis, kleur, wie, gezicht, zegt, weg }) {

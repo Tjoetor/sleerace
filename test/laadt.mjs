@@ -1,15 +1,15 @@
 // Laadt elke virtuele versie van een piste zonder fouten? Een piste met een ander licht (goud, LICHT UIT!) of andere regels bouwt haar hele wereld opnieuw op,
 // en één kleur die ontbreekt, is genoeg om op het startscherm te blijven hangen. Rijdt ook een stukje, met één beeld halverwege.
-//   node test/laadt.mjs goud|nacht|<regel>|gewoon|laatst [deel/van] [piste,piste]       bv. node test/laadt.mjs goud 1/2
+//   node test/laadt.mjs goud|nacht|<regel>|gewoon|laatst|exp [deel/van] [piste,piste]       bv. node test/laadt.mjs goud 1/2, of node test/laadt.mjs exp 1/1 kst
 // Neemt docs/ (of ROOT=...): eerst bouwen.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const { PISTES } = await import('../src/beker.js'), { REGELS } = await import('../src/virtueel.js'), { LAATST_PISTES } = await import('../src/laatst.js');
+const { PISTES } = await import('../src/beker.js'), { REGELS } = await import('../src/virtueel.js'), { LAATST_PISTES } = await import('../src/laatst.js'), { EXPEDITIES, expId } = await import('../src/expeditie.js');
 const [, , soort = 'goud', deel = '1/1', welke = ''] = process.argv, [d, n] = deel.split('/').map(Number), regel = REGELS.find((r) => r.id === soort);
-const alle = (welke ? welke.split(',') : soort === 'laatst' ? Object.values(LAATST_PISTES) : PISTES.filter((p) => !regel || !(regel.niet || []).includes(p))).filter((_, i) => i % n === d - 1);
-const ids = alle.map((p) => (soort === 'gewoon' ? p : soort === 'goud' || soort === 'laatst' ? soort + p : 'd261224' + p + soort));
+const alle = (soort === 'exp' ? (welke ? welke.split(',') : Object.keys(EXPEDITIES)).flatMap((e) => EXPEDITIES[e].ritten.map((q, i) => expId(e, i + 1))) : welke ? welke.split(',') : soort === 'laatst' ? Object.values(LAATST_PISTES) : PISTES.filter((p) => !regel || !(regel.niet || []).includes(p))).filter((_, i) => i % n === d - 1);
+const ids = alle.map((p) => (soort === 'gewoon' || soort === 'exp' ? p : soort === 'goud' || soort === 'laatst' ? soort + p : 'd261224' + p + soort));
 const root = process.env.ROOT || new URL('../docs', import.meta.url).pathname, type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' };
 const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; const f = root + p; if (p.includes('..') || !existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[f.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(f)); }).listen(0);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

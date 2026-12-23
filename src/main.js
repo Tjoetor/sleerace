@@ -11,7 +11,7 @@ import { gearCode, gearFromCode, gearKey } from './gear.js';
 import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey, STAR_COLORS, STAR_STEPS, starNeed, GOUD, GOUDEN } from './look.js';
 import { createPreview } from './preview.js';
 import * as BK from './beker.js';
-import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, samenShop, owns, buy, wear, win as winSlee, gear, gearTune, racePoints } from './shop.js';
+import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, samenShop, owns, buy, wear, win as winSlee, teWinnen as wintJe, gear, gearTune, racePoints } from './shop.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView, bouwView } from './view.js';
 import { motor } from './view3d.js';
@@ -37,7 +37,7 @@ import { createKaart } from './kaart.js';
 import { geheimVind } from './geheim.js';
 import { BAZEN, MUNT } from './baas.js';
 import { createBaasHud, lachZin } from './baashud.js';
-import { EXPEDITIES, isExp, expId, expVan, nrVan, expNu, expOpen, expKlaar, expMis, expHulp, stand, week } from './expeditie.js';
+import { EXPEDITIES, isExp, expId, expVan, nrVan, expNu, expOpen, expKlaar, expMis, expHulp, stand, week, alles as expAlles } from './expeditie.js';
 import { expLeg, expStart, expStap, expGelukt } from './expspel.js';
 import { createExpHud, wegHtml, eindHtml } from './exphud.js';
 import { MEDALS, medalOf, trickName } from './trick.js';
@@ -391,16 +391,17 @@ let toetT = -9; const toet = () => { const v = player.gear && player.gear.vorm; 
 let koopZeker = '';
 function garageDraw(base) {
   const nu = (mkTry && mkTry.vorm) || shop.a.vorm, g = $('shGrid'), y = g.scrollTop;
-  const teWinnen = ITEMS.filter((i) => i.baas), rij = ITEMS.filter((i) => i.cat === 'vorm' && !i.baas).flatMap((i, k) => (k % 3 === 2 && teWinnen.length ? [i, teWinnen.shift()] : [i])).concat(teWinnen);   // de sleeën van de bazen tussen die uit de winkel
+  const nuExp = week().exp, teWinnen = [...ITEMS.filter((i) => i.exp === nuExp), ...ITEMS.filter((i) => i.baas), ...ITEMS.filter((i) => i.exp && i.exp !== nuExp)], rij = ITEMS.filter((i) => i.cat === 'vorm' && !wintJe(i)).flatMap((i, k) => (k % 3 === 2 && teWinnen.length ? [i, teWinnen.shift()] : [i])).concat(teWinnen);   // de sleeën van de bazen en de expedities tussen die uit de winkel; die van deze week eerst
   g.innerHTML = rij.map((i) => {
-    const on = shop.a.vorm === i.id, has = owns(shop, i.id), pr = !has && i.baas ? `<span class="pr baas"><img src="${ASSETS}bazen/${i.baas}-lach.webp" alt="">${t('BAAS')}</span>` : on ? `<span class="pr aan">${t('IN GEBRUIK')}</span>` : has ? `<span class="pr van">${t('VAN JOU')}</span>` : `<span class="pr${shop.p >= i.prijs ? ' kan' : ''}">${COIN}${i.prijs}</span>`;
+    const on = shop.a.vorm === i.id, has = owns(shop, i.id), pr = !has && i.baas ? `<span class="pr baas"><img src="${ASSETS}bazen/${i.baas}-lach.webp" alt="">${t('BAAS')}</span>` : !has && i.exp ? `<span class="pr baas"><img src="${ASSETS}bazen/${EXPEDITIES[i.exp].wie}-lach.webp" alt="">${t('EXPEDITIE')}</span>` : on ? `<span class="pr aan">${t('IN GEBRUIK')}</span>` : has ? `<span class="pr van">${t('VAN JOU')}</span>` : `<span class="pr${shop.p >= i.prijs ? ' kan' : ''}">${COIN}${i.prijs}</span>`;
     return `<div class="shCard${on ? ' on' : ''}${has ? '' : ' nog'}${!on && nu === i.id ? ' pas' : ''}" data-id="${i.id}" role="button" tabindex="0" aria-label="${i.naam}"><div class="pic"><img src="${base}${i.beeld || i.id}.webp" alt="" loading="lazy" draggable="false"></div><b>${i.naam}</b>${pr}</div>`;
   }).join(''); g.scrollTop = y; koopKnop();
 }
 function koopKnop() {
   const k = $('shKoop'), it = item((mkTry && mkTry.vorm) || shop.a.vorm), wil = shopCat === 'vorm' && mkMode === 'shop' && it && !owns(shop, it.id), kan = wil && shop.p >= it.prijs;
-  k.classList.toggle('hide', !wil); k.classList.toggle('baas', !!(wil && it.baas)); if (!wil) return; k.classList.toggle('nee', !kan);
+  k.classList.toggle('hide', !wil); k.classList.toggle('baas', !!(wil && wintJe(it))); if (!wil) return; k.classList.toggle('nee', !kan);
   if (it.baas) { k.innerHTML = `<img src="${ASSETS}bazen/${it.baas}-boos.webp" alt="">` + t('VERSLA DE BAAS!'); return; }   // niet te koop: je wint hem van de baas
+  if (it.exp) { k.innerHTML = `<img src="${ASSETS}bazen/${EXPEDITIES[it.exp].wie}-lach.webp" alt="">` + t(week().exp === it.exp ? 'NAAR DE EXPEDITIE!' : 'KOMT LATER TERUG!'); return; }
   k.innerHTML = !kan ? COIN + t('nog {0}', it.prijs - shop.p) : koopZeker === it.id ? t('ZEKER?') + ' ' + COIN + it.prijs : t('KOPEN') + ' ' + COIN + it.prijs;
 }
 function garageTik(it) {
@@ -410,6 +411,7 @@ function garageTik(it) {
 $('shKoop').addEventListener('click', () => {
   const it = item(mkTry && mkTry.vorm); if (!it || owns(shop, it.id)) return;
   if (it.baas) { const naam = nameOk($('mkName').value); $('mkOk').click(); if (!naam || ONLINE) return; if (state === 'end') naarMenu('race'); kaart.open(BAZEN[it.baas].piste); return; }
+  if (it.exp) { if (week().exp !== it.exp) { snd.ev('brakeEmpty'); return; } const naam = nameOk($('mkName').value); $('mkOk').click(); if (!naam || ONLINE) return; if (state === 'end') naarMenu('race'); keuze.race = expNu(); hubSet('race'); return; }
   if (shop.p < it.prijs) { snd.ev('brakeEmpty'); return; }
   if (koopZeker !== it.id) { koopZeker = it.id; koopKnop(); return; }
   koopZeker = ''; if (buy(shop, it.id)) { shopApply(); shopSave(); mkTry = { ...shop.a }; snd.ev('starline'); hap.ask('goed'); shopDraw(); if (prev) { prev.setGear(mkTry); if (prev.juich) prev.juich(); } }
@@ -732,7 +734,7 @@ function baasEind(pts, prijzenNu) {
 // waar je na een baas heen gaat: wat je op deze berg nog niet reed, dan de volgende berg
 function naBaas(c) { const nog = (l) => l.find((p) => BK.pisteOpen(p) && !BK.gereden(p)); return nog(c.pistes) || nog(BK.BERGEN.slice(BK.BERGEN.indexOf(c) + 1).flatMap((x) => x.pistes)) || nog(BK.PISTES) || c.pistes[0]; }
 // een slee die je won maar die op dit toestel nog niet in de garage staat (een ouder toestel kende ze nog niet)
-function baasSleeen() { let n = 0; for (const b in BAZEN) if (BK.baasWinst(b) && winSlee(shop, BAZEN[b].slee)) n++; if (n) shopSave(); }
+function baasSleeen() { let n = 0; for (const b in BAZEN) if (BK.baasWinst(b) && winSlee(shop, BAZEN[b].slee)) n++; for (const e of expAlles()) if (winSlee(shop, EXPEDITIES[e].slee)) n++; if (n) shopSave(); }
 // ---- bergen en freeride (22 dec)
 // een piste voor het eerst uitgereden: geeft de piste terug die daardoor opengaat ('' = geen)
 function pisteVrij() { if (W.goud) BK.rijd(PISTE); if (TRACKS[PISTE].virtueel) return ''; const dicht = BK.PISTES.filter((p) => !BK.pisteOpen(p)); BK.rijd(PISTE); return dicht.find((p) => BK.pisteOpen(p)) || ''; }
@@ -1348,7 +1350,7 @@ const ICO = {
   spoor: () => { const s = KR.gekozenSpoor(), kl = s ? s.kl.map((c) => '#' + c.toString(16).padStart(6, '0')) : ['#ffffff', '#cfe6ff']; return `<svg viewBox="0 0 24 24" fill="none" stroke-width="3.600" stroke-linecap="round" aria-hidden="true"><path d="M8 21C4 14 13 11 9 3" stroke="${kl[0]}"/><path d="M16 21c-4-7 5-10 1-18" stroke="${kl[1] || kl[0]}"/></svg>`; },
 };
 const VIAP = TRACKS[Q.get('p')] ? Q.get('p') : '';   // een piste uit het adres mag altijd
-const open = (id) => BK.pisteOpen(id) || id === VIAP || isDag(id) || (isExp(id) && expOpen(id));
+const open = (id) => id === VIAP || (isExp(id) ? expOpen(id) : BK.pisteOpen(id) || isDag(id));
 const keuze = { race: '', beker: '', vrij: '', feest: '', samen: isExp(PISTE) ? 'boost' : PISTE };   // wat er per manier van spelen gekozen is
 { const los = RACE_IDS.filter(open), v = store('sleerace.race'); keuze.race = isRace(PISTE) && (open(PISTE) || isExp(PISTE)) && !VRIJP && !CUP ? PISTE : los.includes(v) || (isGoud(v) && open(v)) ? v : los.filter((x) => !TRACKS[x].baas).pop(); }
 { const v = store('sleerace.feest'); keuze.feest = isFeest(PISTE) ? PISTE : isFeest(v) && (TRACK_IDS.includes(v) || (isLaatst(v) && open(v))) ? v : laatstIds()[0]; }
@@ -1562,8 +1564,8 @@ function tick(dt) {
     } else player.rankWas = 99;
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
       snd.ev(ev); if (ev === 'go') { toetT = -9; toet(); } coach.ev(ev, player); prijs.ev(ev); if (!auto) { goals.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
-      if (ev[0] === 'x' && R.exp && expH.ev(ev, R.exp, R)) { if (ev === 'xhart' && view.exp) view.exp.verlies(); }
-      else if (ev === 'xmis') { if (state !== 'race') continue; state = 'end'; endAt = performance.now(); endT = 1.9; player.mode = 'done'; $('item').classList.add('hide'); groot(t({ tijd: 'TE LAAT!', vlucht: 'GEVANGEN!', heel: 'ALLES STUK!' }[W.exp.taak] || 'NET NIET!'), 1.9, 'crash'); if (view.exp) view.exp.verlies(); }
+      if (ev[0] === 'x' && R.exp && expH.ev(ev, R.exp, R)) { if (ev === 'xhart' && view.exp && W.exp.taak === 'heel') view.exp.verlies(); }
+      else if (ev === 'xmis') { if (state !== 'race') continue; state = 'end'; endAt = performance.now(); endT = 1.9; player.mode = 'done'; $('item').classList.add('hide'); groot(t({ tijd: 'TE LAAT!', vlucht: 'GEVANGEN!', heel: 'ALLES STUK!' }[W.exp.taak] || 'NET NIET!'), 1.9, 'crash'); if (view.exp && W.exp.taak === 'heel') view.exp.verlies(); }
       else if (RUSTIG && STIL.has(ev)) { if (ev === 'shortcut') usedShort = true; else if (ev === 'boost') nSlides++; else if (ev === 'trickland') nTricks++; }
       else if (ev === 'super') { const q = SUPERTXT[player.vk]; hud.banner(t(q[0]), 1.4, 'go', t(q[1])); view.kick && view.kick(); }
       else if (ev === 'bevries') hud.klein(t('BEVROREN!'), 1, 'go');
