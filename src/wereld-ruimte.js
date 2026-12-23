@@ -194,9 +194,9 @@ function strooi({ W, F }, punten, { stap, van, tot, laag, hoog, maat, zaad, s0 =
   return uit;
 }
 // lichtbogen over de baan, in de bochten en op het rechte stuk: ze gaan een voor een aan, van jou weg, dus je voelt hoe hard je gaat
-function bogen(D, { rand, rand2, romp }) {
+function bogen(D, { rand, rand2, romp }, stap = 34, van = 70) {
   const { THREE, W, F, scene, bankY, tikken } = D, P = W.main, druk = (s) => (W.gaps || []).some((q) => s > q.s0 - 12 && s < q.s1 + 95) || (W.rails || []).some((q) => s > q.s0 - 26 && s < q.s1 + 34) || (W.zeeen || []).some((q) => s > q.s0 - 8 && s < q.s1 + 8) || (W.tunnels || []).some((q) => q.path === 0 && s > q.s0 - 14 && s < q.s1 + 8) || (s > W.sA - 40 && s < W.sB + 60) || (W.torii || []).some((q) => Math.abs(q - s) < 26) || (W.hopen || []).some((q) => Math.abs(q.s0 - s) < 24) || (W.vallen || []).some((q) => s > q.s0 - 6 && s < q.s1 + 6) || (W.jumps || []).some((j) => j.path === 0 && s > j.s - 16 && s < j.s + 70);
-  const l = [[], [], []]; let n = 0; for (let s = 70; s < W.sFinish - 40; s += 34) { if (druk(s)) continue; P.at(s, F); const mid = (F.wl + F.wr) / 2, d = (F.wr - F.wl) / 2 + 2.5; l[n++ % 3].push([F.x + Math.cos(F.th) * mid, F.y + bankY(F, mid) - 0.4, F.z + Math.sin(F.th) * mid, -F.th, [d, d * 1.02, d]]); }
+  const l = [[], [], []]; let n = 0; for (let s = van; s < W.sFinish - 40; s += stap) { if (druk(s)) continue; P.at(s, F); const mid = (F.wl + F.wr) / 2, d = (F.wr - F.wl) / 2 + 2.5; l[n++ % 3].push([F.x + Math.cos(F.th) * mid, F.y + bankY(F, mid) - 0.4, F.z + Math.sin(F.th) * mid, -F.th, [d, d * 1.02, d]]); }
   const g = new THREE.TorusGeometry(1, 0.03, 5, 14, PI + 0.5); g.rotateZ(-0.25); const h = new THREE.TorusGeometry(1.042, 0.036, 5, 14, PI + 0.5); h.rotateZ(-0.25); const hm = new THREE.MeshBasicMaterial({ color: romp });
   const ms = l.map((q, i) => { const m = new THREE.MeshBasicMaterial({ color: i % 2 ? rand2 : rand }); zetten(THREE, scene, g, m, q, false); zetten(THREE, scene, h, hm, q, false); return [m, m.color.clone()]; }), wit = new THREE.Color(0xffffff);
   tikken.push((t) => ms.forEach(([m, c], i) => { const u = Math.max(0, Math.sin((t * 1.5 - i / 3) * 2 * PI)) ** 2; m.color.copy(c).lerp(wit, u * 0.75); }));
@@ -373,4 +373,4 @@ function gangwand(g, w, h) {
   for (const kant of [0, 1]) { const X = (u) => (kant ? w * (1 - u) : w * u); g.fillStyle = '#ff8a2a'; g.fillRect(X(0.075) - 5, 0, 10, h); g.fillStyle = '#5a6a90'; g.fillRect(X(0.11) - 4, 0, 8, h); g.fillStyle = '#16204a'; g.beginPath(); g.ellipse(X(0.205), h * 0.5, w * 0.042, h * 0.3, 0, 0, 6.3); g.fill(); g.strokeStyle = '#e8eefc'; g.lineWidth = 7; g.stroke(); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(255,255,255,${0.4 + r() * 0.6})`; const a = r() * 6.3, d = Math.sqrt(r()) * 0.85; g.fillRect(X(0.205) + Math.cos(a) * d * w * 0.042, h * 0.5 + Math.sin(a) * d * h * 0.3, 2, 2); } g.fillStyle = '#2ff0d8'; g.fillRect(X(0.3) - 6, 0, 12, h); }
   g.fillStyle = '#7f8cab'; g.fillRect(w * 0.42, 0, w * 0.16, h); g.fillStyle = '#d8fff8'; for (const y of [0.1, 0.6]) g.fillRect(w * 0.485, h * y, w * 0.03, h * 0.3); g.fillStyle = 'rgba(47,240,216,0.6)'; for (const x of [0.43, 0.56]) g.fillRect(w * x, 0, w * 0.01, h);
 }
-export { STIJL, HEMEL, DEK, nevel, planeet, aardkaart };
+export { STIJL, HEMEL, DEK, nevel, planeet, aardkaart, rgb, meng, rond, achter, stip, volg, sterren, schijf, bolkap, damprand, baanpunten, strooi, bogen, sterrenregen, sterrenstof, kristalboom, toeschouwers };

@@ -100,7 +100,7 @@ export const ronde1 = () => {
     },
     // =========================================================================================== Toverberg
     regenb: {
-      railKl: [0xff5ac8, 0xb04aff, 0.8, 0xffffff], vBlauw: 110, super: 'vleugels', mood: 'regenboog', licht: 'nacht', night: true, grav: 0.85,
+      railKl: [0xff5ac8, 0xb04aff, 0.8, 0xffffff], vBlauw: 110, super: 'vleugels', mood: 'regenboog', licht: 'nacht', grav: 0.85,
       name: t('Regenboog'), btn: t('Regenboog'), sub: t('zeven kleuren tussen de sterren'), hook: t('vang een vallende ster'),
       course: [
         start(),
@@ -237,7 +237,7 @@ export const ronde1 = () => {
     },
     // =========================================================================================== Kermis
     flipper: {
-      railKl: [0xe8f0ff, 0x9ab4ff, 0.7, 0xff3a7a], vBlauw: 114, super: 'bliksem', mood: 'flipper', licht: 'nacht', night: true,
+      railKl: [0xe8f0ff, 0x9ab4ff, 0.7, 0xff3a7a], vBlauw: 114, super: 'bliksem', mood: 'flipper', licht: 'nacht',
       name: t('Flipperkast'), btn: t('Flipper'), sub: t('jij bent de bal'), hook: t('bots tegen alles wat oplicht'),
       course: [
         // de veer schiet je de kast in
@@ -342,7 +342,7 @@ export const ronde1 = () => {
     },
     // =========================================================================================== Ruimte
     wormgat: {
-      railKl: [0x5affd0, 0x1ac8ff, 0.9, 0xc8a0ff], vBlauw: 112, super: 'vleugels', mood: 'wormgat', licht: 'nacht', night: true,
+      railKl: [0x5affd0, 0x1ac8ff, 0.9, 0xc8a0ff], vBlauw: 112, super: 'vleugels', mood: 'wormgat', licht: 'nacht',
       name: t('Wormgat'), btn: t('Wormgat'), sub: t('elke poort is een andere wereld'), hook: t('duik van wereld naar wereld'),
       course: [
         start(),

@@ -351,9 +351,9 @@ export function* bouwView(canvas, W, bezig = {}) {
   toverKleuren(W, COL); const LOS = W.wereld && W.wereld.los ? W.wereld.los.map(C) : [COL.snow, COL.snowLo]; if (W.wereld && W.wereld.kl.piste) pisteMat.color.copy(COL.piste); if (BAAN) wegdek(pisteMat, BAAN);   // losse sneeuw op de baan (hopen, spoor): op de Boerenberg wit, al is het land groen
     // de Toverberg: maanstof of suikerglazuur in plaats van sneeuw
   const tmpC = new THREE.Color(), _rk = new THREE.Color();
-  // een eigen wegdek in plaats van sneeuw: map en gloei tekenen één tegel van 16 bij `tegel` meter (gloei = wat licht geeft)
+  // een eigen wegdek in plaats van sneeuw: map en gloei tekenen één tegel van `breed` (16) bij `tegel` (16) meter, met het midden van de piste op de naad (gloei = wat licht geeft)
   function wegdek(m, b) {
-    const tx = (f, k) => { const t = canvasTex(b.maat || 1024, b.maat || 1024, f, { k: k && 'dek' + k }); t.repeat.set(1, 32 / (b.tegel || 16)); return t; };
+    const tx = (f, k) => { const t = canvasTex(b.maat || 1024, b.maat || 1024, f, { k: k && 'dek' + k }); t.repeat.set(16 / (b.breed || 16), 32 / (b.tegel || 16)); return t; };
     m.color.setHex(b.kleur ?? 0xffffff); m.normalMap = null; m.map = tx(b.map, b.naam); m.roughness = b.ruw ?? 0.55; m.metalness = b.metaal ?? 0; if (b.gloei) { m.emissive.setHex(0xffffff); m.emissiveMap = tx(b.gloei, b.naam && b.naam + 'g'); m.emissiveIntensity = b.sterk ?? 1; } m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => 'wegdek'; m.needsUpdate = true;
   }
 
@@ -503,7 +503,7 @@ export function* bouwView(canvas, W, bezig = {}) {
         for (const [d, hex] of cols) {
           const v = pt(P, i, d, rel ? reliefH(W, i * DS, d) : 0.0); pos.push(v[0], v[1], v[2]); uv.push(d / 16, i * DS / 32);
           const sh = 0.94 + 0.06 * vnoise(v[0] / 11, v[2] / 11);
-          if (hex < 0 && STROOK) { const q = STROOK(i * DS, W); col.push(sh * q[0], sh * q[1], sh * q[2]); }   // de kermis: banen in twee kleuren, zoals een loper
+          if (hex < 0 && STROOK) { const q = STROOK(i * DS, W, pi); col.push(sh * q[0], sh * q[1], sh * q[2]); }   // de kermis: banen in twee kleuren, zoals een loper
           else if (hex < 0) col.push(sh, sh, sh); else { bandC.setHex(hex); const k = !GOUD ? 1 : hex === WARN ? 0.6 : 0; col.push(lerp(sh, bandC.r, k), lerp(sh, bandC.g, k), lerp(sh, bandC.b, k)); }   // gouden-uur-look: de kleurband is een zweem in de sneeuw, geen geverfde streep
         }
       });
@@ -773,7 +773,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   })();
   const obstacleSpots = [], treeLod = [], lichtBomen = [];   // lichtBomen: vlak naast de piste, krijgen op Kerstnacht lampjes
   {
-    const DICHT = (W.wereld && W.wereld.dicht) || 1, r = rng(3), near = [], far = [], s = {}, step = 6.2, stepF = 8.6, HERO_E = 30;
+    const DICHT = (W.wereld && W.wereld.dicht) || 1, TINT = W.wereld && W.wereld.tint, r = rng(3), near = [], far = [], s = {}, step = 6.2, stepF = 8.6, HERO_E = 30;
     // free ride: rond elke chalet naast de kom een open plek met een inham bergop, zodat je hem van ver ziet staan (een doel in free ride, vrij.js)
     const open = [], ruim = [];
     if (W.free) for (const c of W.chalets) { if (c.vast) continue; const pt = (sAt) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = c.side < 0 ? F0.wl - c.off : F0.wr + c.off; return [F0.x + Math.cos(F0.th) * d, F0.z + Math.sin(F0.th) * d]; }; open.push([pt(c.s), pt(c.s - 45)]); }
@@ -798,7 +798,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const inCave = (o) => (W.tunnels || []).some((z) => z.cave && z.path === o.path && o.s > z.s0 && o.s < z.s1);
     for (const o of W.obstacles) { if (o.mover || o.dier || inCave(o)) continue; const P = W.paths[o.path]; P.at(o.s, F0); const x = F0.x + Math.cos(F0.th) * o.d, z = F0.z + Math.sin(F0.th) * o.d; if (W.free && o.path === 0) { const q = hash2(Math.round(x * 7), Math.round(z * 7)); freeTrees.push([x, F0.y + reliefH(W, o.s, o.d) - 0.35, z, 0.55 + q * 0.55, q * 6.283, 0.86 + q * 0.2]); continue; } pisteTrees.push([x, F0.y - 0.2, z, 0.72, 1.3, 0.95]); obstacleSpots.push([x, F0.y, z, o.r]); }
     const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    const fill = (im, t, i) => { Qn.setFromAxisAngle(YA, t[4]); Sc.set(t[3], t[3] * (0.9 + (i % 7) * 0.04), t[3]); M.compose(V.set(t[0], t[1], t[2]), Qn, Sc); im.setMatrixAt(i, M); im.setColorAt(i, c.setRGB(t[5], t[5], Math.min(1, t[5] * 1.03))); };
+    const fill = (im, t, i) => { Qn.setFromAxisAngle(YA, t[4]); Sc.set(t[3], t[3] * (0.9 + (i % 7) * 0.04), t[3]); M.compose(V.set(t[0], t[1], t[2]), Qn, Sc); im.setMatrixAt(i, M); if (TINT) { const q = TINT(hash2(Math.round(t[0] * 7), Math.round(t[2] * 7))); im.setColorAt(i, c.setRGB(t[5] * q[0], t[5] * q[1], t[5] * q[2])); } else im.setColorAt(i, c.setRGB(t[5], t[5], Math.min(1, t[5] * 1.03))); };
     const hb = instancedBands(heroGeo, treeMat, near, (t) => t[2], fill, true, 'bomen dichtbij'), ib = instancedBands(impostorGeo, impostorMat, near, (t) => t[2], fill, false, 'bomen ver');
     for (const [k, m] of hb) treeLod.push([k, m, ib.get(k)]);     // dezelfde bomen in twee versies: dichtbij de echte, verderop het plaatje
     instancedBands(impostorGeo, impostorMat, far, (t) => t[2], fill, false, 'bomen ver');
