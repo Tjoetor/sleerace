@@ -31,7 +31,7 @@ const rit = async (p, n) => { await wacht(p, () => __game.state !== 'menu' && !_
 const rust = (p, aan) => p.evaluate((v) => { window.rust = v; }, aan);   // een toestel dat even niet kijkt, tekent bijna niet (vier werelden op één processor)
 const terug = (p) => p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });   // de app komt weer in beeld
 const kaart = (p) => p.evaluate(() => [...document.querySelectorAll('#shDuels .du')].map((e) => [e.className.replace('du dr ', ''), e.querySelector('.drT small').textContent.replace('· ', ''), 'Jij', e.querySelector('.drB u').textContent === '?' ? '?' : e.querySelector('.drT b').firstChild.textContent.trim()].join('|')));   // 23 dec: één rij per uitdaging (naam · piste)
-const oud = { 'sleerace.uitleg': '1', 'sleerace.coach': '{"n":5}', 'sleerace.openingen': '2', 'sleerace.gereden': '{"boost":1}', 'sleerace.look': '{"jas":"#2f7de1","muts":"#ffc928"}' };
+const oud = { 'sleerace.pad': '{"v":1,"oud":1,"berg":{"boer":2,"tover":2,"ijs":2,"woestijn":2,"zwart":2,"kermis":2,"wereld":2,"dino":2,"ruimte":2},"zag":["uitleg","vandaag","beker","boer","vrij","tover","feest","ijs","week","woestijn","zwart","kermis","wereld","dino","ruimte"],"mis":{}}', 'sleerace.uitleg': '1', 'sleerace.coach': '{"n":5}', 'sleerace.openingen': '2', 'sleerace.gereden': '{"boost":1}', 'sleerace.look': '{"jas":"#2f7de1","muts":"#ffc928"}' };
 
 const a = await toestel('Andy', 'p=boost', { ...oud, 'sleerace.naam': 'Andy', 'sleerace.kamer': 'GEZINTEST', 'sleerace.kamers': '[{"naam":"Gezin","code":"GEZINTEST"}]' });
 if (deel.includes('duel')) {

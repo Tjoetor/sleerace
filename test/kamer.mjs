@@ -12,7 +12,7 @@ let fout = 0; const ok = (v, wat) => { console.log(v ? 'ok   ' : 'FOUT ', wat); 
 const tab = async (naam, q) => {
   const c = await b.newContext({ viewport: { width: 215, height: 466 }, hasTouch: true, isMobile: true, deviceScaleFactor: 0.5 }); await c.route(/workers\.dev|supabase/, (r) => r.abort());
   await c.addInitScript((naam) => {
-    for (const [k, v] of Object.entries({ 'sleerace.races': '9', 'sleerace.uitleg': '1', 'sleerace.gast': '1', 'sleerace.openingen': '2', 'sleerace.naam': naam })) localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries({ 'sleerace.races': '9', 'sleerace.pad': '{"v":1,"oud":1,"berg":{"boer":2,"tover":2,"ijs":2,"woestijn":2,"zwart":2,"kermis":2,"wereld":2,"dino":2,"ruimte":2},"zag":["uitleg","vandaag","beker","boer","vrij","tover","feest","ijs","week","woestijn","zwart","kermis","wereld","dino","ruimte"],"mis":{}}', 'sleerace.uitleg': '1', 'sleerace.gast': '1', 'sleerace.openingen': '2', 'sleerace.naam': naam })) localStorage.setItem(k, v);
     window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 60);
     window.__ws = []; const W = window.WebSocket; window.WebSocket = class extends W { constructor(...a) { super(...a); window.__ws.push(this); } };   // om de verbinding hieronder te kunnen breken
   }, naam);
