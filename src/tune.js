@@ -49,6 +49,7 @@ export const DEFAULTS = {
   lift: 1, liftTime: 2.2, liftKick: 3,   // achterop een andere slee: 1 = aan, zo lang lift je mee (s), zoveel sneller spring je over (m/s)
   buik: 1, buikV: 11, buikSteer: 5.5, buikDrift: 2.4, buikGap: 5, buikFrom: 0.8, buikReach: 0.9, buikExtra: 0.6,
   jumpK: 0.3, jumpBoost: 1.5, grav: 16, airSteer: 0.3,
+  airHoog: 3, airTrek: 6, airZak: 15,   // vliegen (vlucht.js): vanaf zoveel meter boven de baan trekt ze je naar zich toe, zoveel m/s² per meter hoger, tot je zo snel zakt (m/s)
   crestAir: 1,        // 1 = wie snel over een kam rijdt, komt vanzelf los; 0 = alleen een schans laat je vliegen
   assist: 0.6,        // sterkte van de stuurhulp (0..1)
   rubber: 0.12,       // elastiek: hoe sterk tegenstanders ver voor je vertragen en ver achter je versnellen (22 dec: was 0,3; je plaats hangt nu af van hoe je rijdt)
@@ -83,10 +84,9 @@ export const DEFAULTS = {
   cannonV: 40,        // kanon: snelheid waarmee je wegschiet (m/s)
   cannonUp: 24,       // kanon: hoe steil omhoog (m/s)
   liftV: 25,         // optakeling (IJsgrot): zo traag word je omhoog getrokken (km/u)
-  avSpeed: 100,        // lawine: snelheid (km/u)
   avLead: 28,         // lawine: zoveel meter achter je begint ze
-  avGap: 30,          // lawine: verder dan dit raak je niet van haar weg (m)
-  avRockEvery: 1.0,   // lawine: om de zoveel seconden gooit ze een sneeuwbrok voor je uit (0 = geen brokken)
+  avGap: 32,          // lawine: verder dan dit raak je niet van haar weg (m)
+  avRockEvery: 2.8,   // lawine: om de zoveel seconden gooit ze een sneeuwbrok voor je uit (0 = geen brokken)
   avRockFall: 0.9,    // lawine: zo lang zie je de schaduw voor de brok neerkomt (s)
   ballSpeed: 28,      // sneeuwbal vliegt zoveel m/s sneller dan de gooier
   wobbleTime: 1.3,    // zo lang wiebel je na een treffer
@@ -127,7 +127,7 @@ export const FIELDS = [
   ['jumpK', 'Spronghoogte', 0.1, 0.6, 0.02], ['crestAir', 'Loskomen op een kam (1 = aan)', 0, 1, 1],
   ['shortBack', 'Shortcut: crash = terug naar de splitsing (1 = aan)', 0, 1, 1],
   ['boxTime', 'Itemblok: komt terug na (s)', 0.5, 6, 0.1],
-  ['bankGrip', 'Kombocht: houvast (1 = geen duw naar buiten)', 0, 1, 0.05], ['cannonUp', 'Kanon: hoogte', 10, 40, 1], ['avSpeed', 'Lawine: snelheid (km/u)', 50, 110, 1], ['avLead', 'Lawine: voorsprong voor jou (m)', 15, 90, 5], ['avGap', 'Lawine: grootste voorsprong (m)', 10, 60, 1], ['avRockEvery', 'Lawine: sneeuwbrok om de … s (0 = geen)', 0, 3, 0.1],
+  ['bankGrip', 'Kombocht: houvast (1 = geen duw naar buiten)', 0, 1, 0.05], ['cannonUp', 'Kanon: hoogte', 10, 40, 1], ['avLead', 'Lawine: voorsprong voor jou (m)', 15, 90, 5], ['avGap', 'Lawine: grootste voorsprong (m)', 10, 60, 1], ['avRockEvery', 'Lawine: sneeuwbrok om de … s (0 = geen)', 0, 3, 0.1],
   ['rocketWin', 'Raketstart: venster na GO (s)', 0.1, 0.6, 0.05], ['padBoost', 'Boostplaat: sterkte', 0.1, 1, 0.05], ['gateBoost', 'Poortje: boost', 0, 0.5, 0.05],
   ['snowV', 'Diepe sneeuw: snelheid zonder boost (km/u)', 10, 80, 5], ['draftV', 'Slipstream: extra snelheid (km/u)', 0, 30, 1], ['trickBoost', 'Trick: boost bij de landing', 0, 1, 0.05],
   ['camSlope', 'Camera: kantelt mee met de helling (1 = helemaal)', 0, 1, 0.05],

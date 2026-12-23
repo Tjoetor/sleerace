@@ -13,9 +13,9 @@ export const PRIJZEN = [
   ['comeback', 'Van laatste naar eerste', 'Lig ergens laatste en win toch.'],
   ['schoon', 'Foutloos', 'Win zonder één crash.'],
   ['raket', 'Raket', 'Haal 150 km/u.'],
-  ['vlieger', 'Vliegenier', 'Spring 100 meter ver.'],
+  ['vlieger', 'Vliegenier', 'Spring 90 meter ver.'],
   ['duwer', 'Bergbewaker', 'Duw 10 sleeën van de berg.', 'duw', 10],
-  ['werper', 'Scherpschutter', 'Raak 10 sleeën met een sneeuwbal.', 'raak', 10],
+  ['werper', 'Scherpschutter', 'Raak 10 sleeën met een bal.', 'raak', 10],
   ['vanger', 'Sleevanger', 'Pak 5 keer je weggeschoten slee terug.', 'gepakt', 5],
   ['lifter', 'Liftje', 'Lift 3 keer mee achterop een andere slee.', 'achterop', 3],
   ['durfal', 'Durfal', 'Neem 10 keer de shortcut.', 'short', 10],
@@ -67,7 +67,7 @@ export function createPrijzen(raceIds) {
       if (c.short) o.n.short = (o.n.short || 0) + 1;
       if (c.finished && c.piste && !o.p.includes(c.piste)) o.p.push(c.piste);
       const won = c.finished && c.place === 1 && c.of > 1;
-      const now = { eerste: c.finished, winst: won, comeback: won && r.laatst, schoon: won && !c.crashes, raket: c.topKmh >= 150, vlieger: c.jump >= 100,
+      const now = { eerste: c.finished, winst: won, comeback: won && r.laatst, schoon: won && !c.crashes, raket: c.topKmh >= 150, vlieger: c.jump >= 90,
         spook: !!(c.spook && c.spook.versla && !c.spook.duel), duel: !!(c.spook && c.spook.versla && c.spook.duel), beker: !!c.cupWon, munten: !!c.alleMunten };
       for (const [id, naam, , k, g] of PRIJZEN) {
         if (o.won[id]) continue;

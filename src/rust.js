@@ -4,10 +4,10 @@
 import { LANG } from './i18n.js';
 const tt = (nl, en) => (LANG === 'en' ? en : nl);
 const RIJ = [
-  ['sRad', tt('Rad van de dag', 'Wheel of the day'), tt('Elke dag één keer draaien voor munten. Een dag gemist = terug naar dag 1.', 'Spin once a day for coins. Miss a day and you start over.')],
-  ['sDag', tt('Opdrachten', 'Quests'), tt('Drie klusjes per dag en de piste van de dag. Klaar = beloning.', 'Three small jobs a day and the slope of the day. Done = reward.')],
-  ['sGoud', tt('Gouden pistes', 'Golden slopes'), tt('Elke piste die je won, bestaat ook in goud: sneller en moeilijker.', 'Every slope you won also comes in gold: faster and harder.')],
-  ['sKaart', tt('Kaart', 'Map'), tt('Alle bergen en pistes, en wat er nog dicht is.', 'All mountains and slopes, and what is still locked.')],
+  ['sRad', tt('Rad', 'Wheel'), tt('Elke dag draaien', 'Spin every day')],
+  ['sDag', tt('Opdrachten', 'Quests'), tt('3 per dag', '3 a day')],
+  ['sGoud', tt('Goud', 'Gold'), tt('Gouden pistes', 'Golden slopes')],
+  ['sKaart', tt('Kaart', 'Map'), tt('Alle pistes', 'All slopes')],
 ];
 export function createVandaagKnop({ $ }) {
   const scr = $('startScr'), knop = document.createElement('button'), pop = document.createElement('div');
@@ -26,7 +26,7 @@ export function createVandaagKnop({ $ }) {
       if (em) n++;
       return `<button class="vdRij${id === 'sRad' ? ' rad' : ''}" data-id="${id}"><span class="vdIco">${ico}</span><span class="vdTxt"><b>${naam}${sub ? ` <i>${sub}</i>` : ''}</b><small>${zin}</small></span>${em ? `<em>${em}</em>` : ''}</button>`;
     }).join('');
-    knop.querySelector('em').textContent = n || '';
+    knop.querySelector('em').textContent = n || ''; knop.classList.toggle('klaar', n > 0);
   }
   knop.addEventListener('click', () => { teken(); pop.classList.remove('hide'); });
   pop.querySelector('.sluit').addEventListener('click', dicht);
@@ -45,5 +45,9 @@ export const RUST = {
   kop: tt('JE VERDIENDE', 'YOU EARNED'),
   muntUitleg: `<small>${tt('munten: koop sleeën en onderdelen in Mijn sleeër', 'coins: buy sleds and parts in My rider')}</small>`,
   radUitleg: `<small>${tt('Het rad van vandaag staat klaar', 'Today’s wheel is ready')}</small>`,
+  uitdagingen: tt('UITDAGINGEN', 'CHALLENGES'), aanZet: tt('JIJ AAN ZET', 'YOUR TURN'), stuurTerug: tt('STUUR JE TIJD TERUG', 'SEND YOUR TIME BACK'), wachten: tt('WACHTEN', 'WAITING'),
+  teKloppen: tt('te kloppen', 'to beat'), jijWon: tt('jij won met', 'you won with'), jouwTijd: tt('jouw tijd', 'your time'), nogNiemand: tt('Nog niemand', 'Nobody yet'),
+  nAanZet: (n) => tt(n + ' aan zet', n + ' your turn'), alle: (n) => tt('ALLE ' + n + ' ›', 'ALL ' + n + ' ›'),
+  nietsAanZet: tt('Je bent nergens aan zet. Daag iemand uit!', 'It is not your turn anywhere. Challenge someone!'), niemandWacht: tt('Niemand wacht op jou.', 'Nobody is waiting on you.'),
   dagUitleg: `<small>${tt('Opdracht van vandaag klaar. Je beloning wacht bij Vandaag.', 'Today’s quest done. Your reward waits under Today.')}</small>`,
 };

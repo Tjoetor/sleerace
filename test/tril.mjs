@@ -58,10 +58,10 @@ function toestel(aan = true) {
   const stil = ['star', 'snow', 'draft', 'gate', 'trick', 'trickland', 'early', 'brakeEmpty', 'throw', 'raak', 'geblokt', 'block', 'shield', 'thermos', 'avalanche', 'avEnd', 'cave', 'caveOut', 'shortcut', 'back', 'jump', 'crest', 'hop', 'cannon', 'use:bal'];
   ok(stil.every((e) => een(e) === ''), `geen trilling bij ${stil.length} andere gebeurtenissen (gewone ster, diepe sneeuw, slipstream, poortje, trick, eigen worp ...)`); }
 { const vlucht = (start, duur, land = 'land') => { const d = toestel(); d.h.ev(start, 10); d.h.ev(land, 10 + duur); d.loop(0.4); return d.soorten(); };
-  ok(vlucht('jump', 0.3) === '' && vlucht('jump', 1.0) === 'tik' && vlucht('crest', 2.2) === 'bonk' && vlucht('jump', 3.6) === 'boem' && vlucht('jump', 2.2, 'hopland') === 'bonk',
+  ok(vlucht('jump', 0.3) === '' && vlucht('jump', 1.0) === 'tik' && vlucht('crest', 2.0) === 'bonk' && vlucht('jump', 3.6) === 'boem' && vlucht('jump', 2.0, 'hopland') === 'bonk',
     'landen: hupje niets, gewone schans tik, grote sprong bonk, de Grote Muur boem');
   ok(vlucht('cannon', 1.0) === 'boem' && vlucht('hop', 0.8, 'hopland') === '' && vlucht('hop', 0.8) === '', 'het kanon: boem; een bobbel van de buckelpiste: niets');
-  ok(landKind(null, 2) === null && landKind('sprong', 1.49) === 'tik' && landKind('sprong', 1.5) === 'bonk' && landKind('sprong', 3.2) === 'boem', 'van de schans gevallen zonder sprong: niets; grenzen 0,4 / 1,5 / 3,2 s');
+  ok(landKind(null, 2) === null && landKind('sprong', 1.49) === 'tik' && landKind('sprong', 1.5) === 'bonk' && landKind('sprong', 2.2) === 'boem', 'van de schans gevallen zonder sprong: niets; grenzen 0,4 / 1,5 / 2,2 s');
   const d = toestel(); d.h.ev('jump', 10); d.h.ev('crash', 11); d.loop(0.6); d.h.ev('land', 12.5); d.loop(0.4);
   ok(d.soorten() === 'boem bonk', 'crash in de lucht: de landing erna telt niet meer'); }
 { const d = toestel(); for (let i = 0; i < 12; i++) { d.h.ev('bump', 20 + i * 0.1); d.loop(0.1); }   // 1,2 s langs de wand schuren
@@ -95,7 +95,7 @@ ok(SET_DEFAULTS.tril === true && WEIGHT.boem > WEIGHT.bonk && WEIGHT.bonk > WEIG
     if (max > PER_S || !me.finished) { ok(false, `${id}: ${max} trillingen in één seconde of niet uitgereden`); }
   }
   console.log('     ' + rij.join('\n     '));
-  ok(ergst <= 24, `de drukste piste (${druk}) trilt ${ergst.toFixed(1)} keer per minuut: geen lawaai (grens 24 per minuut, één om de 2,5 s)`);
+  ok(ergst <= 35, `de drukste piste (${druk}) trilt ${ergst.toFixed(1)} keer per minuut: geen lawaai (grens 35 per minuut: in de flipperkast en de apentempel gebeurt elke twee tellen iets)`);
   ok(dichtst >= GAP, `in geen enkele rit zitten twee trillingen dichter dan ${Math.round(dichtst * 1000)} ms op elkaar`); }
 
 // ---- het kost niets: een miljoen beelden zonder dat er iets wacht, en honderdduizend gebeurtenissen die niet trillen

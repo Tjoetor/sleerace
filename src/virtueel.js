@@ -16,14 +16,14 @@ const vrij = (g) => g.len >= 50 && !['zee', 'vlot', 'jump', 'gap', 'val', 'goot'
 const erbij = (maak) => (course) => { let s = 0, n = 0; return course.map((g) => { const van = s; s += g.len; if (van < 180 || !vrij(g)) return g; return maak(g, n++) || g; }); };
 export const REGELS = [
   { id: 'koe', naam: 'KOEIENDAG!', zin: 'overal koeien op de piste', baan: erbij((g, n) => ({ ...g, dier: [['koe', Math.round(g.len * 0.6), { phase: (n * 0.37) % 1, d0: ((n % 3) - 1) * 2.5 }]] })), niet: ['alm', 'stier'] },
-  { id: 'maan', naam: 'LICHT ALS EEN VEER!', zin: 'halve zwaartekracht', w: { grav: 0.5 }, niet: ['maan', 'wolken', 'schans', 'mars', 'regenb', 'wormgat'] },
+  { id: 'maan', naam: 'LICHT ALS EEN VEER!', zin: 'halve zwaartekracht', w: { grav: 0.5, hoog: 1.8 }, niet: ['maan', 'wolken', 'schans', 'mars', 'regenb', 'wormgat'] },
   { id: 'turbo', naam: 'TURBODAG!', zin: 'iedereen rijdt veel sneller', mul: { vBlue: 1.3, vRed: 1.22, vBlack: 1.15, accel: 1.4, accelMax: 1.3, steerSpeed: 1.12 } },
   { id: 'stier', naam: 'DE STIER IS LOS!', zin: 'hij zit de hele weg achter je aan', w: { jager: 'stier', jagerMaat: 1.7, overal: true }, niet: ['stier', 'lawine', 'speel', 'mijn', 'regen', 'piramide', 'trex', 'kaas', 'breker', 'zandworm', 'stuwdam', 'safari', 'botten'] },
   { id: 'spiegel', naam: 'SPIEGELPISTE!', zin: 'links is rechts en rechts is links', w: { spiegel: true } },
   { id: 'reus', naam: 'REUZENDAG!', zin: 'iedereen is reusachtig', w: { schaal: 1.7 }, mul: { pushPower: 1.4 } },
   { id: 'platen', naam: 'PLATENDAG!', zin: 'dubbel zoveel boostplaten', baan: erbij((g) => (g.pads ? null : { ...g, pads: [[Math.round(g.len * 0.35), -3], [Math.round(g.len * 0.75), 3]] })), mul: { padBoost: 1.5 } },
   { id: 'nacht', naam: 'LICHT UIT!', zin: 'alleen je koplamp brandt', w: { night: true, licht: 'nacht' }, niet: ['nacht', 'noord', 'kerst', 'spook', 'stier', 'maan', 'blazer', 'stad', 'mijn', 'saturn', 'station', 'regen', 'ontvoer', 'gat', 'regenb', 'flipper', 'botten', 'wormgat'] },
-  { id: 'bal', naam: 'SNEEUWBALLENDAG!', zin: 'in elk blok zitten sneeuwballen', w: { alleen: ['bal3', 'bal3', 'bal'] } },
+  { id: 'bal', naam: 'BALLENDAG!', zin: 'in elk blok zitten ballen om te gooien', w: { alleen: ['bal3', 'bal3', 'bal'] } },
   { id: 'mini', naam: 'KLEINTJESDAG!', zin: 'iedereen is piepklein', w: { schaal: 0.55 } },
   { id: 'ram', naam: 'RAMDAG!', zin: 'duwen doet dubbel zo hard', mul: { pushPower: 1.8, pushTime: 1.4 } },
   { id: 'glad', naam: 'SPEKGLAD!', zin: 'de hele berg is van ijs', mul: { steerResp: 0.5, drift: 1.12, slideCharge: 1.5 }, niet: ['noord', 'duwgraat', 'muur', 'bob', 'schots', 'viking', 'wolken', 'gat', 'regenb'] },

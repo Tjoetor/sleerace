@@ -1,6 +1,7 @@
 import { buildWorld, TRACKS, TRACK_IDS } from './track.js';
 import { zweeft } from './zweefbaan.js';
 import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, rank, useItem, packState, applyRemote, addBall, dropBall, stormAhead, scorePoint, popTaken, koningStart, ballonGot, ballonScore, ballonLose, kroonPak, kroonDrop, KEYS } from './sim.js';
+import { spullen } from './spullen.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
 import { nameOk, cleanName } from './account.js';
@@ -16,7 +17,7 @@ import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js
 import { createView, bouwView } from './view.js';
 import { motor } from './view3d.js';
 import { createInput } from './input.js';
-import { createHud, fmtTime } from './hud.js';
+import { createHud, fmtTime } from './hud.js'; import { bedolven } from './lawine.js';
 import { createCoach } from './coach.js';
 import { createMenu } from './menu.js';
 import { createSpook, trackKey, bewaard, ritOk } from './spook.js';
@@ -208,18 +209,37 @@ async function duelShare(b, p, k, terug) {
   catch (x) { if (x && x.name === 'NotAllowedError') zeg(t('TIK OM TE DELEN'), 0); else { b.disabled = false; terug(); } }   // iPhone: duurde het maken van de link te lang, dan mag delen pas na een nieuwe tik (de link staat dan klaar)
 }
 // ---- SAMEN: om de beurt (iemand uitdagen) of tegelijk (een kamer), met de lopende uitdagingen erboven (22 dec, Andy)
-const duelKaart = (d) => { const b = DU.beurt(d), wie = esc(d.tegen.toUpperCase());
-  return `<div class="du ${b}" data-k="${esc(d.k)}" style="--f:url(${ASSETS}start/${beeldVan(d.p).p}-k.webp)"><span class="duN">${TRACKS[d.p].name}</span><button class="duX" aria-label="${t('Weghalen')}">${ICO.weg}</button>
-    <div class="duV">${vsStand(d.mijnT, d.hunT, d.tegen)}</div>${b === 'wacht' ? `<span class="duW">${d.tegen ? t('{0} IS AAN ZET', wie) : t('WACHT OP ANTWOORD')}</span><button class="duG deel" aria-label="${t('DEEL LINK')}">${ICO.deel}</button>` : `<button class="duG">${b === 'race' ? t('RACE') : ICO.deel + t('STUUR')}</button>`}</div>`; };
+// 23 dec (Andy: "Waar je de tijd van vrienden probeert te verbeteren: dat moet apart gezet worden. Als dat er 20 zijn..."): elke uitdaging is één korte rij
+// met de naam, de piste, de tijd die telt en één knop. SAMEN toont de eerste drie (wie aan zet is eerst), ALLE opent de volledige lijst met twee tabs.
+const DRKL = ['#e5352b', '#2f7de1', '#1b8a44', '#d4561a', '#7a4fd6'], drKl = (s) => DRKL[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % DRKL.length];
+const duelKaart = (d) => { const b = DU.beurt(d), tijd = b === 'race' ? d.hunT : d.mijnT, wie = d.tegen ? esc(d.tegen) : RUST.nogNiemand;
+  const st = b === 'race' ? `<i class="aan">${RUST.aanZet}</i>` : b === 'stuur' ? `<i class="aan">${RUST.stuurTerug}</i>` : `<i>${d.tegen ? t('{0} IS AAN ZET', esc(d.tegen.toUpperCase())) : t('WACHT OP ANTWOORD')}</i>`;
+  return `<div class="du dr ${b}" data-k="${esc(d.k)}"><span class="drB" style="background-image:url(${ASSETS}start/${beeldVan(d.p).p}-k.webp)"><u style="background:${drKl(d.tegen || '?')}">${esc((d.tegen || '?').slice(0, 1).toUpperCase())}</u></span>
+    <span class="drT"><b>${wie} <small>· ${TRACKS[d.p].name}</small></b><span>${b === 'race' ? RUST.teKloppen : b === 'stuur' ? RUST.jijWon : RUST.jouwTijd} <em>${tijd ? fmtTime(tijd) : '–'}</em></span>${st}</span>
+    ${b === 'race' ? `<button class="duG">${t('RACE')}</button>` : `<button class="duG deel" aria-label="${t('DEEL LINK')}">${ICO.deel}</button>`}<button class="duX" aria-label="${t('Weghalen')}">${ICO.weg}</button></div>`; };
+const duelLijst = () => DU.alle().filter((d) => TRACKS[d.p]).sort((x, y) => (DU.beurt(x) === 'wacht') - (DU.beurt(y) === 'wacht') || (y.at || 0) - (x.at || 0));
+let duTab = 'aan';
 function duelsUi() {   // de lijst, en het getal op de knop SAMEN
   const n = DU.aanZet() + (samen ? samen.aantal() : 0), b = document.querySelector('#mModi [data-m=samen]'); if (b) { let e = b.querySelector('em'); if (!e) { e = document.createElement('em'); b.append(e); } e.textContent = n || ''; }
-  $('shDuels').innerHTML = DU.alle().filter((d) => TRACKS[d.p]).sort((x, y) => (DU.beurt(x) === 'wacht') - (DU.beurt(y) === 'wacht')).map(duelKaart).join('');
+  const l = duelLijst(), aan = DU.aanZet();
+  $('shDuels').innerHTML = l.length ? `<div class="drKop"><b>${RUST.uitdagingen}</b>${aan ? `<em>${RUST.nAanZet(aan)}</em>` : ''}${l.length > 3 ? `<button class="drAl">${RUST.alle(l.length)}</button>` : ''}</div>` + l.slice(0, 3).map(duelKaart).join('') : '';
+  if (!$('duPop').classList.contains('hide')) duelPop();
 }
-$('shLijst').addEventListener('click', (ev) => {
+function duelPop(tab = duTab) {   // alle uitdagingen: JIJ AAN ZET of WACHTEN, de lijst scrollt
+  duTab = tab; const l = duelLijst(), aan = l.filter((d) => DU.beurt(d) !== 'wacht'), wacht = l.filter((d) => DU.beurt(d) === 'wacht'), nu = tab === 'aan' ? aan : wacht;
+  $('duPop').classList.remove('hide'); $('duKop').textContent = RUST.uitdagingen;
+  for (const b of document.querySelectorAll('#duPop .tabs button')) { b.classList.toggle('on', b.dataset.t === tab); b.textContent = (b.dataset.t === 'aan' ? RUST.aanZet : RUST.wachten) + ' · ' + (b.dataset.t === 'aan' ? aan : wacht).length; }
+  $('duLijst').innerHTML = nu.map(duelKaart).join('') || `<p class="leeg">${tab === 'aan' ? RUST.nietsAanZet : RUST.niemandWacht}</p>`;
+}
+function duelKlik(ev) {
+  if (ev.target.closest('.drAl')) { duelPop(DU.aanZet() ? 'aan' : 'wacht'); return; }
   const c = ev.target.closest('.du'), b = ev.target.closest('button'), d = c && DU.zoek(c.dataset.k); if (!d || !b) return;
   if (b.classList.contains('duX')) { if (c.classList.contains('zeker')) { DU.weg(d.k); duelsUi(); } else { c.classList.add('zeker'); setTimeout(() => c.classList.remove('zeker'), 2500); } return; }   // tweede tik haalt weg
-  if (DU.beurt(d) === 'race' || (d.hunId && !bewaard(d.p))) duelOpen(d.hunId, true); else duelShare(b, d.p, d.tegen ? d.k : '', duelsUi);
-});
+  if (DU.beurt(d) === 'race' || (d.hunId && !bewaard(d.p))) { $('duPop').classList.add('hide'); duelOpen(d.hunId, true); } else duelShare(b, d.p, d.tegen ? d.k : '', duelsUi);
+}
+$('shLijst').addEventListener('click', duelKlik); $('duLijst').addEventListener('click', duelKlik);
+$('duOk').addEventListener('click', () => $('duPop').classList.add('hide'));
+document.querySelector('#duPop .tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-t]'); if (b) duelPop(b.dataset.t); });
 // iemand uitdagen: kies een van je eigen tijden, of rij eerst een andere piste
 function daagPop() {
   const l = RACE_IDS.map((p) => [p, bewaard(p)]).filter((x) => x[1]); $('daagPop').classList.remove('hide');
@@ -1340,10 +1360,12 @@ const kast = (n) => { if (!W.kast) return false; W.kast.n += n; hud.klein('+' + 
 let steenN = 0, steenT = -9;
 function steen() { if (raceT - steenT > 2.4) steenN = 0; steenT = raceT; steenN++; if (steenN === 5 || steenN === 9) { groot(t(steenN === 5 ? 'STRIKE!' : 'ALLES OMVER!'), 1.1, 'go'); snd.ev('goal'); view.kick && view.kick(); } else hud.klein(steenN > 1 ? 'x' + steenN : t('KLOK!'), 0.7, 'go'); }
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
+const LAWTXT = ['LAWINE!', 'NOG EEN LAWINE!', 'DE GROOTSTE LAWINE!'];   // Lawinevlucht: drie golven
 const ITEM_USE = { bal: t('GOOI!'), bal3: t('GOOI!'), thermos: t('TURBO!'), schild: t('SCHILD AAN!'), ijs: t('IJSPLEK GELEGD!'), ster: t('STER!'), storm: t('SNEEUWSTORM LOS!'), lawine: t('LAWINE LOS!') };
 const ITEM_GOT = { bal: t('SNEEUWBAL!'), bal3: t('SNEEUWBAL x3!'), thermos: t('THERMOS!'), schild: t('SCHILD!'), ijs: t('IJSPLEK!'), ster: t('STER!'), storm: t('SNEEUWSTORM!'), lawine: t('LAWINE!') };
-let stormWas = false, incWas = false;
-function fire() { if (state === 'race' && player.item && player.mode === 'race') { if (!RUSTIG) hud.banner(ITEM_USE[player.item], 0.7, 'go'); snd.ev('use:' + player.item); useItem(R, player, T); coach.ev('use'); } }
+let stormWas = false, incWas = false, spulW = null, spulC = null;
+const spul = () => { if (spulW !== W) { spulW = W; spulC = spullen(W); } return spulC; };   // een wereld zonder sneeuw heeft haar eigen spullen (spullen.js); null = gewoon sneeuw
+function fire() { if (state === 'race' && player.item && player.mode === 'race') { if (!RUSTIG) hud.banner((spul() && spul().gebruikt[player.item]) || ITEM_USE[player.item], 0.7, 'go'); snd.ev('use:' + player.item); useItem(R, player, T); coach.ev('use'); } }
 $('item').addEventListener('pointerdown', (e) => { e.preventDefault(); fire(); });
 // Veeg omhoog of omlaag op het speelveld (input.js) = item gebruiken, zonder je duim naar het vakje te brengen. Alleen als je er een hebt:
 // anders blijft de duim een gewone voet. De stuurautomaat veegt niet.
@@ -1695,7 +1717,7 @@ function tick(dt) {
       else if (ev === 'early') hud.banner(t('TE VROEG!'), 0.9, 'crash');
       else if (ev === 'pad' || (ev === 'trickland' && !W.free)) { if (ev === 'trickland') nTricks++; hud.banner(t('BOOST!'), 0.7, 'go'); }
       else if (ev === 'gate') hud.banner(t('POORTJE!'), 0.5, 'go');
-      else if (ev === 'snow') hud.banner(t('DIEPE SNEEUW!'), 1.0, 'crash');
+      else if (ev === 'snow') hud.banner(spul() ? spul().losTekst : t('DIEPE SNEEUW!'), 1.0, 'crash');
       else if (ev === 'hoopOk') hud.banner(t('ERDOOR!'), 0.6, 'go');
       else if (ev === 'draft') hud.banner(t('SLIPSTREAM!'), 0.8, 'go');
       else if (ev === 'trick') hud.banner(t('TRICK!'), 0.7, 'go');
@@ -1703,14 +1725,17 @@ function tick(dt) {
       else if (ev === 'bigstar' && VRIJP) krisPak();
       else if (ev === 'bigstar') hud.banner(t('GROTE STER!'), 0.9, 'go');
       else if (ev === 'cannon') hud.banner(t('KANON!'), 1.0, 'go');
-      else if (ev === 'avalanche') { $('av').firstChild.nodeValue = t(W.jager ? JAGERS[W.jager][0] : 'LAWINE') + ' '; hud.banner(t(W.jager ? JAGERS[W.jager][1] : 'LAWINE!'), 1.4, 'crash'); if (W.jager) snd.ev('dier:' + W.jager); }
-      else if (ev === 'avEnd') hud.banner(t('ONTSNAPT!'), 1.0, 'go');
-      else if (ev === 'buried') hud.banner(t(W.jager ? JAGERS[W.jager][2] : 'BEDOLVEN!'), 1.4, 'crash');
+      else if (ev === 'avalanche') { hud.achter(t(W.jager ? JAGERS[W.jager][0] : 'LAWINE')); hud.banner(t(W.jager ? JAGERS[W.jager][1] : (LAWTXT[(W.avalanches[player.avI || 0] || {}).nr] || 'LAWINE!')), 1.4, 'crash'); if (W.jager) snd.ev('dier:' + W.jager); }
+      else if (ev === 'avStoot') hud.achterRoep(t(W.jager ? 'ACHTER JE!' : 'ZE KOMT!'), 2.2, true);
+      else if (ev === 'drukgolf') hud.achterRoep(t(W.jager ? 'SPRINT!' : 'DRUKGOLF!'), 1.3, false);
+      else if (ev === 'avEnd') { const n = W.jager ? 0 : bedolven(R, player); hud.banner(t('ONTSNAPT!'), 1.2, 'go', n ? t(n > 1 ? '{0} sleeën bedolven' : '1 slee bedolven', n) : t('op {0} meter', Math.max(1, Math.round(player.avMin || 1)))); }
+      else if (ev === 'uitgespuwd') hud.banner(t('UITGESPUWD!'), 1.1, 'go');
+      else if (ev === 'buried') { hud.banner(t(W.jager && player.crashCause !== 'rol' ? JAGERS[W.jager][2] : 'JE ROLT MEE!'), 1.3, 'crash'); view.kick && view.kick(); }
       else if (ev === 'rock') hud.banner(t('SNEEUWBROK!'), 0.9, 'crash');
       else if (ev === 'ravine') hud.banner(t(zweeft(W) ? 'DE RUIMTE IN!' : 'IN HET RAVIJN!'), 1.6, 'crash');
       else if (ev === 'cave') hud.banner(t('DE GROT IN!'), 1.1, 'go');
       else if (ev === 'caveOut') hud.banner(t('BUITEN!'), 1.0, 'go');
-      else if (ev === 'item') hud.banner(ITEM_GOT[player.item], 0.8, 'go');
+      else if (ev === 'item') hud.banner((spul() && spul().kreeg[player.item]) || ITEM_GOT[player.item], 0.8, 'go');
       else if (ev === 'block') hud.banner(t('GEBLOKT!'), 1.0, 'go');
       else if (ev === 'geblokt') hud.banner(t('AFGEKETST!'), 0.9, 'crash');
       // K.O. (22 dec): iemand van de berg geduwd. Een halve tel vertraagd beeld, en wraak of drie op rij krijgen hun eigen tekst
@@ -1823,9 +1848,9 @@ function tick(dt) {
   }
   R.out.length = 0;
   // Sneeuwstorm en een lawine die naar je toe rolt kunnen ook van een ander toestel komen, buiten de simulatiestap om: daarom op de toestand letten, niet op een event.
-  const stormOn = player.storm > 0, ZAND = !!(W.wereld && W.wereld.warm), inc = R.balls.some((b) => b.kind === 2 && b.tg === player.id);
-  if (state === 'race' && stormOn && !stormWas) { hud.banner(t(W.wereld && W.wereld.storm === 'blad' ? 'BLADERSTORM!' : W.wereld && W.wereld.storm === 'ster' ? 'STERRENSTORM!' : ZAND ? 'ZANDSTORM!' : W.mood === 'kermis' ? 'CONFETTI!' : 'SNEEUWSTORM!'), 1.2, 'crash'); snd.ev('storm'); }
-  if (state === 'race' && inc && !incWas) { hud.banner(t('LAWINE KOMT!'), 1.6, 'crash'); snd.ev('incoming'); }
+  const stormOn = player.storm > 0, inc = R.balls.some((b) => b.kind === 2 && b.tg === player.id);
+  if (state === 'race' && stormOn && !stormWas) { hud.banner(spul() ? spul().kreeg.storm : t('SNEEUWSTORM!'), 1.2, 'crash'); snd.ev('storm'); }
+  if (state === 'race' && inc && !incWas) { groot(spul() ? spul().komt : t('LAWINE KOMT!'), 1.6, 'crash'); snd.ev('incoming'); }
   stormWas = stormOn; incWas = inc;
 }
 

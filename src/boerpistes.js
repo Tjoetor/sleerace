@@ -140,7 +140,7 @@ export const boerPistes = () => {
     },
     // -------------------------------------------------------------------------------------------
     mais: {
-      railKl: [0x74a838, 0x2f6a10, 0.4, 0xffc928], vBlauw: 100, super: 'ijs', mood: 'boer', licht: 'dag',
+      railKl: [0x74a838, 0x2f6a10, 0.4, 0xffc928], vBlauw: 100, super: 'bliksem', mood: 'boer', licht: 'dag',
       name: t('Maïsdoolhof'), btn: t('Maïs'), sub: t('drie wegen door het hoge maïs'), hook: t('waar is de snelste weg?'),
       course: [
         start({ zone: 'mais' }),

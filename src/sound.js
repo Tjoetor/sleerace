@@ -239,6 +239,9 @@ export function buildSounds(ctx, out) {
     incoming: (t) => { for (let i = 0; i < 3; i++) tone(t + i * 0.22, 'square', 740, 520, 0.16, 0.1); },
     avalanche: (t) => { burst(t, 'lowpass', 200, 800, 1.2, 0.5, 0.6, 0.4); for (let i = 0; i < 2; i++) tone(t + i * 0.25, 'square', 620, 440, 0.18, 0.09); },
     avEnd: (t) => notes(t, 'triangle', [G5, C6, E6], 0.08, 0.22, 0.14),
+    avStoot: (t) => { burst(t, 'lowpass', 120, 700, 1.1, 0.5, 0.6, 0.35); tone(t, 'sine', 42, 78, 1.0, 0.34, 0.3); tone(t + 0.05, 'sawtooth', 92, 138, 0.7, 0.07, 0.2); },   // ze komt: een dreun die aanzwelt
+    drukgolf: (t) => { burst(t, 'bandpass', 260, 2600, 0.6, 0.4, 0.9, 0.05); tone(t, 'sine', 90, 260, 0.4, 0.2, 0.04); },
+    uitgespuwd: (t) => { burst(t, 'bandpass', 1800, 420, 0.22, 0.5, 0.8); tone(t, 'sine', 160, 620, 0.18, 0.34); notes(t + 0.12, 'triangle', [G5, C6, E6], 0.05, 0.12, 0.12); },   // plop!
     shield: (t) => SHOTS['use:schild'](t),
     block: (t) => { tone(t, 'triangle', 1400, 1400, 0.25, 0.16); tone(t, 'triangle', 2100, 2100, 0.2, 0.1); burst(t, 'highpass', 3000, 3000, 0.1, 0.12); },
     geblokt: (t) => notes(t, 'square', [330, 262], 0.1, 0.14, 0.12),

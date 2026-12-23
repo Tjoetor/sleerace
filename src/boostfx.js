@@ -27,7 +27,7 @@ const RUIS = `float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 4
   float ruis(vec2 p, float per){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float x0 = mod(i.x, per), x1 = mod(i.x + 1.0, per), y = mod(i.y, 64.0), y1 = mod(i.y + 1.0, 64.0);
     return mix(mix(h2(vec2(x0, y)), h2(vec2(x1, y)), f.x), mix(h2(vec2(x0, y1)), h2(vec2(x1, y1)), f.x), f.y); }`;
 
-export function maakBoostFx(THREE, scene, camera) {
+export function maakBoostFx(THREE, scene, camera, los = [0xe4f1ff, 0xf4f9ff]) {   // los = de kleuren van wat de slee opgooit (sneeuw, zand, stro ...)
   const rnd = (a) => (Math.random() * 2 - 1) * a, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), kleur = (h) => new THREE.Color(h);
   const KL = BOOSTKL.map((q) => q.map(kleur)), SK = SUPERKL.map((q) => q.map(kleur));
 
@@ -201,11 +201,11 @@ export function maakBoostFx(THREE, scene, camera) {
     if (rijdt && r.rail && Math.random() < dt * 80) for (const sd of [-1, 1]) korrel(x + cx * sd * 0.34 - bx * 0.4, y + 0.05, z + cz * sd * 0.34 - bz * 0.4, bx * r.v * 0.66 + rnd(2.5) + cx * sd * 1.5, 0.6 + Math.random() * 2.6, bz * r.v * 0.66 + rnd(2.5) + cz * sd * 1.5, 0.32, 0.075, 0.02, 0xffb21a, 1, 1, 9, 0.06);   // vonken van de rail
     // voetslip: een golf sneeuw die van de buitenste glijder wegspat, met de kleur van je niveau; bij een nieuw niveau een schokgolf op de sneeuw
     if (rijdt && r.sliding && !r.air) {
-      const niv = r.boost < 0.3 ? 0 : r.boost < 0.6 ? 1 : r.boost < 0.95 ? 2 : 3, c = niv ? KL[niv][1] : 0xe4f1ff, uitw = -r.slideDir || 1;
+      const niv = r.boost < 0.3 ? 0 : r.boost < 0.6 ? 1 : r.boost < 0.95 ? 2 : 3, c = niv ? KL[niv][1] : los[0], uitw = -r.slideDir || 1;
       if (niv > q.slip) { ring(x, y + 0.08, z, F.th, F.sl, r.v, KL[niv][1], true, 0.7, 2.9 + niv * 0.5, 0.4, 0.95); for (let i = 0; i < (o.isPlayer ? 10 + niv * 4 : 5); i++) { const a = Math.random() * 6.283; korrel(x - bx * 0.3, y + 0.2, z - bz * 0.3, bx * r.v * 0.9 + Math.cos(a) * 4.5, 1.2 + Math.random() * 2.4, bz * r.v * 0.9 + Math.sin(a) * 4.5, 0.3, 0.08, 0.02, c, 1, 1, 6, 0.06); } }
       q.slip = niv;
       const n = Math.floor(dt * (70 + niv * 22) * me + Math.random());
-      for (let i = 0; i < n; i++) { const ac = 0.5 - Math.random() * 1.3, kr = Math.random(), h = 1.0 + kr * 2.1 + niv * 0.25, f = r.v * (0.8 + Math.random() * 0.1); korrel(x + bx * ac + cx * uitw * 0.42, y + 0.05, z + bz * ac + cz * uitw * 0.42, bx * f + cx * uitw * (1.6 + kr * 2.6), h, bz * f + cz * uitw * (1.6 + kr * 2.6), 0.36 + Math.random() * 0.16, 0.3, 0.95 + niv * 0.12, i % 4 ? c : 0xf4f9ff, 1, 4, 6); }
+      for (let i = 0; i < n; i++) { const ac = 0.5 - Math.random() * 1.3, kr = Math.random(), h = 1.0 + kr * 2.1 + niv * 0.25, f = r.v * (0.8 + Math.random() * 0.1); korrel(x + bx * ac + cx * uitw * 0.42, y + 0.05, z + bz * ac + cz * uitw * 0.42, bx * f + cx * uitw * (1.6 + kr * 2.6), h, bz * f + cz * uitw * (1.6 + kr * 2.6), 0.36 + Math.random() * 0.16, 0.3, 0.95 + niv * 0.12, i % 4 ? c : los[1], 1, 4, 6); }
       if (niv) for (let i = Math.floor(dt * 34 * niv * me + Math.random()); i > 0; i--) { const sd = Math.random() < 0.7 ? uitw : -uitw; korrel(x - bx * 0.45 + cx * sd * 0.36, y + 0.06, z - bz * 0.45 + cz * sd * 0.36, bx * r.v * 0.7 + cx * uitw * (1 + Math.random() * 3.5), 0.5 + Math.random() * 2.2, bz * r.v * 0.7 + cz * uitw * (1 + Math.random() * 3.5), 0.2 + Math.random() * 0.12, 0.06 + niv * 0.012, 0.02, KL[niv][1 + (i % 2)], 1, 1, 7, 0.05); }
     } else q.slip = 0;
   }

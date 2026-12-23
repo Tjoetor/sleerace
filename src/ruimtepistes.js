@@ -22,7 +22,7 @@ export const ruimtePistes = () => {
   const P = {
     // -------------------------------------------------------------------------------------------
     mars: {
-      railKl: [0xff8a3a, 0xc2401a, 0.6, 0xaab2bc], vBlauw: 106, super: 'raket', mood: 'ruimte', licht: 'dag', grav: 0.5, jager: 'rover', jagerMaat: 1.7,
+      railKl: [0xff8a3a, 0xc2401a, 0.6, 0xaab2bc], vBlauw: 106, super: 'raket', mood: 'ruimte', licht: 'dag', grav: 0.5, hoog: 1.6, jager: 'rover', jagerMaat: 1.7,
       name: t('Marsbaan'), btn: t('Mars'), sub: t('reuzensprongen over rode kraters'), hook: t('laat je optillen door een stofhoos'),
       course: [
         start(),

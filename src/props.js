@@ -4,6 +4,9 @@
 // buildProps(THREE, scene, W, mat) -> { update(R, dt) }   mat(hex) geeft een materiaal van de tekenlaag terug.
 import { bankY, mogulH, MOG } from './track.js';
 import { spookGeo, spookMat } from './toverdecor.js';
+import { LAW } from './lawine.js';
+import { set as spulSet } from './spullen.js';
+import { spullen3d } from './spullen3d.js';
 
 // Boostvlam: twee straalmotoren achter de slee, één boven elke glijder. Van achter gezien (zo kijkt de camera) zie je per motor een blauwe ring
 // met een geelwitte kern en een oranje mantel; de staarten wijzen schuin omhoog en naar buiten en flakkeren, met vonken die wegspatten.
@@ -101,7 +104,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   };
   const floorY = (R, d) => R.y + bankY(R, Math.min(R.wr, Math.max(R.wl, d)));
   // Elke wereld haar eigen koker (22 dec): ijs, een houten schuur met een puntdak, een gang van steen, ... De kleuren en de vorm staan in werelden.js.
-  const AU = W.goud, KOKER = W.wereld && W.wereld.koker, HUID = (typeof KOKER === 'function' ? KOKER(W) : KOKER) || {};
+  const AU = W.goud, SPL = spulSet(W), KOKER = (W.wereld && W.wereld.koker) || (SPL && SPL.koker), HUID = (typeof KOKER === 'function' ? KOKER(W) : KOKER) || {}, GOOT = !AU && SPL && SPL.goot;
   const VORMEN = { schuur: [[-1, 0], [-1, 0.62], [-0.55, 0.9], [0, 1.12], [0.55, 0.9], [1, 0.62], [1, 0]], blok: [[-1, 0], [-1, 0.72], [-0.92, 0.8], [0, 0.8], [0.92, 0.8], [1, 0.72], [1, 0]] };
   const profiel = (R, f, off) => { const l = VORMEN[HUID.vorm], n = l.length - 1, i = Math.min(n - 1, Math.floor(f * n)), u = f * n - i, a = l[i], b = l[i + 1], H = Math.max(7.4, R.rad * 0.82); return [R.mid + (a[0] + (b[0] - a[0]) * u) * (R.rad - off), (a[1] + (b[1] - a[1]) * u) * (H - off)]; };
   // punt k op de boog van ring R, 'off' meter naar binnen; k = -1 en SEG + 1 zijn de voeten (diep de kloof in aan een open rand)
@@ -124,8 +127,8 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   };
   // bobsleegoot: aan elke rand een ijswand die als een kwartpijp omhoog buigt (straal = de marge van de ring, op de wal tussen twee goten kleiner),
   // met een vlakke rand bovenop. De slee botst onderaan tegen de wand (sim.js), dus ze rijdt er nooit doorheen.
-  const iceWall = new THREE.MeshStandardMaterial({ color: AU ? 0xffd05a : 0xbfe2f6, roughness: 0.18, metalness: 0.05, side: THREE.DoubleSide });
-  const lipMat = mat(AU ? 0xd98a00 : 0x2f7de1); lipMat.side = THREE.DoubleSide;
+  const iceWall = new THREE.MeshStandardMaterial({ color: AU ? 0xffd05a : GOOT ? GOOT[0] : 0xbfe2f6, roughness: GOOT ? 0.55 : 0.18, metalness: 0.05, side: THREE.DoubleSide });   // ijs, of het spul van de wereld
+  const lipMat = mat(AU ? 0xd98a00 : GOOT ? GOOT[1] : 0x2f7de1); lipMat.side = THREE.DoubleSide;
   function chuteWalls(rs) {
     const K = 6;
     for (const sd of [-1, 1]) {
@@ -147,7 +150,8 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     }
   }
   const RS = new Map();
-  const iceOut = mat(AU ? 0xffd98a : 0xcfe6f4); iceOut.side = THREE.DoubleSide;
+  const GROT = !AU && SPL && SPL.muur.map((c) => new THREE.Color(c)), GK = new THREE.Color();   // een grot zonder ijs: de steen van de wereld
+  const iceOut = mat(AU ? 0xffd98a : GROT ? SPL.muur[1] : 0xcfe6f4); iceOut.side = THREE.DoubleSide;
   const caveIn = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   for (const pc of pieces) {
     const { t } = pc, P = W.paths[t.path], rs = rings(pc); RS.set(pc, rs);
@@ -165,7 +169,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     else {
       // grot: binnenkant van gloeiend ijs, lichter onderaan, dieper blauw bovenaan (kleur per hoekpunt, geen licht nodig)
       const g = tubeGeo(rs, t, 0.25), cols = [], pa = g.getAttribute('position');
-      for (let i = 0; i < pa.count; i++) { const kk = (i % RING) - 1, k = Math.min(SEG, Math.max(0, kk)), up = kk < 0 || kk > SEG ? 0.9 : Math.sin(Math.PI * k / SEG), n = Math.sin(i * 12.9898) * 0.5 + 0.5; AU ? cols.push(1.0 - up * 0.2, 0.7 - up * 0.42 + n * 0.12, 0.2 - up * 0.16 + n * 0.05) : cols.push(0.35 - up * 0.25 + n * 0.1, 0.75 - up * 0.35 + n * 0.1, 0.98 - up * 0.2); }   // op een gouden piste is de grot van goud
+      for (let i = 0; i < pa.count; i++) { const kk = (i % RING) - 1, k = Math.min(SEG, Math.max(0, kk)), up = kk < 0 || kk > SEG ? 0.9 : Math.sin(Math.PI * k / SEG), n = Math.sin(i * 12.9898) * 0.5 + 0.5; if (GROT) { GK.copy(GROT[0]).lerp(GROT[1], 0.75 - up * 0.5 + n * 0.3); cols.push(GK.r, GK.g, GK.b); } else AU ? cols.push(1.0 - up * 0.2, 0.7 - up * 0.42 + n * 0.12, 0.2 - up * 0.16 + n * 0.05) : cols.push(0.35 - up * 0.25 + n * 0.1, 0.75 - up * 0.35 + n * 0.1, 0.98 - up * 0.2); }   // op een gouden piste is de grot van goud
       g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
       add(new THREE.Mesh(g, caveIn), false);
       // ijspegels aan het plafond en kristallen langs de wand. Een pegel hangt nooit lager dan 4,3 m boven de sneeuw
@@ -192,7 +196,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
           dm.position.set(R.x + R.cx * d, floorY(R, d) + 0.3, R.z + R.sx * d); dm.rotation.set(tilt, rot, -sd * lean); dm.scale.set(k, k, k); dm.updateMatrix(); kris.push(dm.matrix.clone());
         }
       }
-      for (const [geo, list, m] of [[peg, pegs, new THREE.MeshBasicMaterial({ color: AU ? 0xffedb0 : 0xd9f6ff })], [kri, kris, new THREE.MeshBasicMaterial({ color: AU ? 0xffc21a : 0x7fe3ff })]]) {
+      for (const [geo, list, m] of [[peg, pegs, new THREE.MeshBasicMaterial({ color: AU ? 0xffedb0 : GROT ? SPL.muur[1] : 0xd9f6ff })], [kri, kris, new THREE.MeshBasicMaterial({ color: AU ? 0xffc21a : GROT ? SPL.goot[1] : 0x7fe3ff })]]) {
         if (!list.length) continue;
         const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.frustumCulled = false; add(im, false);
       }
@@ -231,7 +235,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
       const tri = THREE.ShapeUtils.triangulateShape(flat, []), pos = [];
       for (const [a, b, c] of tri) pos.push(...P3[a], ...P3[b], ...P3[c]);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x5f9fd0, side: THREE.DoubleSide })), false);
+      add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: GROT ? SPL.muur[0] : 0x5f9fd0, side: THREE.DoubleSide })), false);
     };
     if (main.length === 3 && sc) {
       const [a, m, b] = main.map((pc) => RS.get(pc)), s = RS.get(sc);
@@ -373,13 +377,6 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.userData.prop = true; } }); g.userData.prop = true; scene.add(g);
   }
 
-  // ---- lawine: een rollende muur van sneeuwbrokken achter de speler
-  const av = new THREE.Group(), lumps = [];
-  {
-    const geo = new THREE.IcosahedronGeometry(1, 1), white = near(mat(0xf7fbff)), grey = near(mat(0xdbe6f2));
-    for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(geo, i % 3 ? white : grey); m.userData.prop = true; av.add(m); lumps.push({ m, u: (i * 0.618) % 1, r: 1.6 + (i * 37 % 10) / 10 * 2.6, ph: i * 1.7, back: (i * 53 % 10) / 10 * 7 }); }
-    av.visible = false; av.userData.prop = true; scene.add(av);
-  }
   // sneeuwbrokken die de lawine voor de speler uit gooit (r.rocks): een rode ring en een schaduw waar er een neerkomt, dan de brok zelf
   const rockPool = [];
   {
@@ -402,22 +399,25 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64;
     { const c = cv.getContext('2d'), gr = c.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); }
-    const pm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0.75, depthWrite: false });
+    const pm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0.6, depthWrite: false });
     for (let i = 0; i < 20; i++) { const m = new THREE.Sprite(pm); m.userData.prop = true; m.visible = false; scene.add(m); puffs.push({ m, u: (i * 0.618) % 1, ph: (i * 0.377) % 1, h: 0.3 + (i * 29 % 10) / 10 * 2.2, r: 1.1 + (i * 13 % 10) / 10 * 1.6 }); }
   }
-  let avT = 0, tailS = null, tailT = 0;
+  let avT = 0;
 
   // ---- items: ijsplek (platte lichtblauwe schijf met een witte rand), lawine-item (grote rollende sneeuwbal met brokken), ster (gouden gloed om de slee)
-  const icePool = [], lawPool = [], starPool = [];
+  // In een wereld zonder sneeuw is dat modder, knikkers, een hooibaal, ... (spullen3d.js)
+  const icePool = [], lawPool = [], starPool = [], SP = SPL, V3 = SP && spullen3d(THREE), plasG = SP && V3.plas(SP.plas), rolG = SP && V3.rol(SP.rol), eigenM = SP && new THREE.MeshLambertMaterial({ vertexColors: true }), rolM = SP && near(new THREE.MeshLambertMaterial({ vertexColors: true })), letopG = SP && V3.letop(), letopM = SP && new THREE.MeshBasicMaterial({ vertexColors: true });
   for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
+    if (SP) { const m = new THREE.Mesh(plasG, eigenM), tw = new THREE.Mesh(letopG, letopM); m.userData.prop = tw.userData.prop = true; m.receiveShadow = true; tw.position.y = 1.0; g.userData.tw = tw; g.add(m, tw); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g); continue; }
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.05, 22), new THREE.MeshBasicMaterial({ color: 0xffffff })), ice = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 0.08, 22), new THREE.MeshBasicMaterial({ color: 0x7fd4ff }));
     rim.userData.prop = ice.userData.prop = true; g.add(rim, ice); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g);
   }
   for (let i = 0; i < 3; i++) {
+    if (SP) { const g = new THREE.Group(), m = new THREE.Mesh(rolG, rolM); m.userData.prop = true; m.castShadow = true; g.add(m); g.visible = false; g.userData.prop = true; g.rotation.order = 'YXZ'; scene.add(g); lawPool.push(g); continue; }
     const g = new THREE.Group(), core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 1), near(mat(0xf4f8ff))); core.userData.prop = true; core.castShadow = true; g.add(core);
     for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 + (k % 3) * 0.2, 0), near(mat(k % 2 ? 0xffffff : 0xdfe9f4))); const a = k * 0.9; l.position.set(Math.cos(a) * 1.7, Math.sin(a * 1.7) * 1.2, Math.sin(a) * 1.7); l.userData.prop = true; g.add(l); }
-    g.visible = false; g.userData.prop = true; scene.add(g); lawPool.push(g);
+    g.visible = false; g.userData.prop = true; g.rotation.order = 'YXZ'; scene.add(g); lawPool.push(g);
   }
   {
     const shape = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + Math.PI / 2, rr = k % 2 ? 0.13 : 0.3; shape[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
@@ -430,7 +430,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
     }
   }
   // ijsplek: een fonkeling erboven, zodat je ze van ver ziet liggen
-  for (const g of icePool) { const tw = new THREE.Group(); for (const r of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xffffff })); b.rotation.z = r; b.userData.prop = true; tw.add(b); } tw.position.y = 1.0; tw.userData.prop = true; g.add(tw); g.userData.tw = tw; }
+  if (!SP) for (const g of icePool) { const tw = new THREE.Group(); for (const r of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xffffff })); b.rotation.z = r; b.userData.prop = true; tw.add(b); } tw.position.y = 1.0; tw.userData.prop = true; g.add(tw); g.userData.tw = tw; }
 
   function update(R, dt) {
     for (const b of bullies) {
@@ -450,7 +450,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
         g.userData.tw.rotation.y = avT * 3; g.userData.tw.scale.setScalar(0.8 + Math.abs(Math.sin(avT * 4 + ni)) * 0.7);
       } else if (b.kind === 2 && nl < lawPool.length) {
         const up = b.hang ? Math.min(1, b.hang / 0.5) : 0;   // boven haar doel springt ze op, zodat wie voorop rijdt ze ziet komen
-        const g = lawPool[nl++], p = at(W.paths[b.path], b.s + up * 3, b.d, 1.9 + up * 4.2); g.position.set(p[0], p[1] + Math.abs(Math.sin(avT * 9)) * 0.5 * (1 - up), p[2]); g.rotation.y = -F.th; g.rotation.z = -avT * 14; g.visible = true;
+        const g = lawPool[nl++], p = at(W.paths[b.path], b.s + up * 3, b.d, 1.9 + up * 4.2); g.position.set(p[0], p[1] + Math.abs(Math.sin(avT * 9)) * 0.5 * (1 - up), p[2]); g.rotation.y = -F.th; g.rotation.x = -avT * 9; g.visible = true;   // rolt naar voren, naar haar doel toe
       }
     }
     for (const r of R.racers) if (r.star > 0 && r.mode !== 'done' && ns < starPool.length) {
@@ -471,25 +471,14 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
         o.rock.visible = true; o.rock.position.set(x, y + 1.0 + fall * fall * 22, z); o.rock.rotation.set(avT * 4 + i, i, avT * 3);
         if (fall > 0) { for (const m of [o.ring, o.sh]) { m.visible = true; m.position.set(x, y + 0.09, z); m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); } o.sh.scale.setScalar(1 - fall * 0.6); o.ring.scale.setScalar(1 + (Math.sin(avT * 16) + 1) * 0.08); }
       });
-      const gap = pl.av != null ? pl.s - pl.av : 99, near = pl.av != null && !W.jager ? Math.min(1, Math.max(0.3, 1 - (gap - 6) / 28)) : 0, n = Math.round(puffs.length * near);
+      const gap = pl.av != null ? pl.s - pl.av : 99, near = pl.av != null && !W.jager ? Math.min(1, Math.max(0, 1 - (gap - 5) / (LAW.druk - 2))) : 0, n = Math.round(puffs.length * near);   // de drukgolf: hoe dichter ze zit, hoe meer er langs je heen jaagt
       puffs.forEach((q, i) => {
         q.m.visible = i < n; if (i >= n) return;
-        const f = (avT * 0.9 + q.ph) % 1, s = pl.s + 1 + f * 40; P.at(Math.max(0, s), F);
-        let d = F.wl + 0.5 + q.u * (F.wr - F.wl - 1); if (Math.abs(d - pl.d) < 2.2) d = pl.d + (d < pl.d ? -2.2 : 2.2);   // niet in het spoor van de speler: daar moeten de brokken te zien zijn
+        const f = (avT * 1.5 + q.ph) % 1, s = pl.s + 1 + f * 44; P.at(Math.max(0, s), F);
+        let d = F.wl + 0.5 + q.u * (F.wr - F.wl - 1); if (Math.abs(d - pl.d) < 3) d = pl.d + (d < pl.d ? -3 : 3);   // niet in het spoor van de speler: daar moeten de brokken te zien zijn
         const sc = q.r * Math.min(1, f * 6) * (1.4 - f);
         q.m.position.set(F.x + Math.cos(F.th) * d, F.y + q.h + Math.sin(avT * 3 + i) * 0.4 + bankY(F, d), F.z + Math.sin(F.th) * d); q.m.scale.setScalar(sc);
       });
-    }
-    // na het bedelven rolt de lawine nog even door, over de speler heen
-    if (pl.mode === 'crash' && pl.crashCause === 'lawine') { if (tailS == null) { tailS = pl.s - 2; tailT = 0; } tailT += dt; tailS += 24 * dt; } else if (pl.av == null) tailS = null;
-    const s = pl.av != null ? pl.av : tailS != null && tailT < 2.2 ? tailS : null;
-    av.visible = s != null && !W.jager;
-    if (av.visible) {
-      const P = W.paths[pl.path];
-      for (const l of lumps) {
-        P.at(Math.max(0, s - l.back), F); const d = F.wl + l.u * (F.wr - F.wl), hop = Math.abs(Math.sin(avT * 5 + l.ph)) * 1.6;
-        l.m.position.set(F.x + Math.cos(F.th) * d, F.y + l.r * 0.7 + hop, F.z + Math.sin(F.th) * d); l.m.scale.setScalar(l.r); l.m.rotation.set(avT * 3 + l.ph, l.ph, avT * 2);
-      }
     }
   }
   return { update };
