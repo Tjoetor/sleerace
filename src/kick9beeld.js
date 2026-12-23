@@ -1,9 +1,11 @@
-// Het beeld van het hondenspan (Huskyrit, 23 dec; de regels staan in kick9.js): zes husky's in drie paren aan een touw voor je slee, en de haas die oversteekt.
+// Het beeld van de nieuwe dingen uit ronde 2 (23 dec; de regels staan in kick9.js; de arend staat in arend3d.js).
+// Het hondenspan (Huskyrit): zes husky's in drie paren aan een touw voor je slee, en de haas die oversteekt.
 // De sleeën van de anderen krijgen vier honden. Aan het einde van het stuk laten ze los en rennen ze links en rechts het bos in.
 import { opStuk } from './stunts.js';
 import { SPAN, haasPlek } from './kick9.js';
 import { modellen } from './dieren3d.js';
 import { baanhulp } from './baanhulp.js';
+import { arendBeeld } from './arend3d.js';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export function kick9Beeld({ THREE, W, scene, F, bankY, glow }) {
@@ -48,5 +50,6 @@ export function kick9Beeld({ THREE, W, scene, F, bankY, glow }) {
     for (const z of W.banden) { const m = ms[z.k > 0 ? 0 : 1]; lint(z.s0, z.s1, () => z.d - z.hw, () => z.d + z.hw, 0.045, m, { uvS: 3, NW: 2 }).receiveShadow = true; for (const k of [-1, 1]) lint(z.s0, z.s1, () => z.d + k * z.hw - 0.16, () => z.d + k * z.hw + 0.16, 0.09, new THREE.MeshLambertMaterial({ color: 0xffc928 }), { NW: 1 }); }
     tikken.push((R, t) => { tx[0].offset.y = -t * 3.4; tx[1].offset.y = t * 3.4; });
   }
+  if (W.arenden) tikken.push(arendBeeld({ THREE, W, scene, F, bankY, glow }));
   return tikken.length ? (R, t, dt) => { for (const f of tikken) f(R, t, dt); } : null;
 }

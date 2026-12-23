@@ -2340,6 +2340,9 @@ export function* bouwView(canvas, W, bezig = {}) {
     cam.rail = clamp((cam.rail || 0) + (r.rail ? dt * 3 : -dt * 2), 0, 1);   // op de rail: hoog genoeg om niet door de buizen te kijken
     if (r.rail) { railAt(r.rail, ringS(r.s - back), RL); cam.railUp = Math.max(0, G.y + bankY(G, RL.d) + RL.h + 1.9 - camera.position.y) + 0.9; }
     if (cam.rail > 0) camera.position.y += (cam.railUp || 0) * cam.rail;
+    // Arendsnest: aan haar klauwen gaat de camera twee meter achteruit, dan zie je de arend boven je en de ringen voor je
+    cam.ab = clamp((cam.ab || 0) + (r.rail && r.rail.soort === 'arend' ? dt * 1.4 : -dt * 1.8), 0, 1);
+    if (cam.ab > 0) { const k = ss(0, 1, cam.ab) * 2.3; camera.position.x -= fx * k; camera.position.z -= fz * k; camera.position.y += cam.sl * k; }
     camera.lookAt(look);
     // achtbaan (22 dec): in een kuip en op de rail kantelt het beeld mee
     cam.rol = (cam.rol || 0) + ((r.rail ? Math.sin(r.rol * Math.PI * 2) * 0.3 : W.vBlauw && !r.air ? Math.atan(at.bk || 0) * 0.45 : 0) + kantelRol - (cam.rol || 0)) * (1 - Math.exp(-4 * dt)); if (Math.abs(cam.rol) > 0.002) camera.rotateZ(cam.rol);
