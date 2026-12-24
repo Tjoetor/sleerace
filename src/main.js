@@ -64,6 +64,7 @@ import { createLaatstHud, overTxt } from './laatsthud.js';
 import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX, feestVeld, KROON, kroonStart, kroonX, BOWL } from './feest.js';
 const MASSA_N = 30;   // massastart: zoveel sleeën (ontwerpcheck: met 30 beginnen, pas naar 50 als het op de iPhone vlot blijft)
 
+import { createTel } from './tel.js';
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
 import { createVandaagKnop, RUST } from './rust.js';
 import { IK, ik, ikDefs, ikZet } from './iconen.js';
@@ -74,6 +75,10 @@ if (STAGE >= 5) loadStored();
 // Openen = altijd het startscherm. Een link met ?k=CODE bij een koude start (icoon, gedeelde link) wordt onthouden als kamer
 // en uit de adresbalk gehaald; "Online spelen" brengt je er dan met één tik heen.
 const Q = new URLSearchParams(location.search);
+// anoniem tellen waar het hapert, vastloopt of waar spelers afhaken (tel.js). Niet op een gewone http-server en niet in de testen, behalve met ?telapi=
+const tel = createTel({ api: Q.get('telapi') || 'https://sleddor.andy-636.workers.dev/api/tel', aan: Q.has('telapi') || (!navigator.webdriver && location.protocol !== 'http:' && !navigator.globalPrivacyControl), versie: typeof __BUILD__ !== 'undefined' ? __BUILD__ : '',
+  hoe: window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? 'app' : navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'icoon' : 'web', bekend: (() => { try { return ['coach', 'uitleg', 'records2', 'naam'].some((k) => localStorage.getItem('sleerace.' + k)); } catch (e) { return false; } })() });
+for (const [k, w] of [['duel', 'duel'], ['k', 'kamer'], ['ploeg', 'ploeg'], ['rk', 'rit']]) if (Q.has(k)) tel.n('link.' + w);   // via een gedeelde link binnengekomen
 let LINKROOM = '';   // kamer uit een gedeelde link die net geopend werd (koude start): een gast gaat er meteen heen
 { let inApp = false; try { inApp = !!sessionStorage.getItem('sleerace.nav'); sessionStorage.removeItem('sleerace.nav'); } catch (e) { /* geen opslag */ }
   const k0 = roomOf((Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16));
@@ -131,7 +136,7 @@ view = createView($('c'), W);
     try { sessionStorage.setItem('sleerace.herlaad', String(Date.now())); } catch (e) { /* geen opslag */ }
     location.reload();
   };
-  $('c').addEventListener('webglcontextlost', () => { weg = true; setTimeout(opnieuw, 600); });
+  $('c').addEventListener('webglcontextlost', () => { weg = true; tel.n('beeldweg.' + tel.toestel); setTimeout(opnieuw, 600); });
   $('c').addEventListener('webglcontextrestored', opnieuw);
   document.addEventListener('visibilitychange', opnieuw); }
 const feet = createInput(stage);
@@ -219,7 +224,7 @@ async function duelShare(b, p, k, terug) {
   b.disabled = true; if (!rond) b.textContent = t('Even geduld…'); let id;
   try { const j = await ritId(p, o, e && e.hunId); id = j.id; DU.verstuurd(k, p, id, o.t, !!j.op); } catch (x) { zeg(t('NIET GELUKT')); return; }
   const root = location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://tjoetor.github.io/sleddor/sleerace/', text = duelTekst(e, p, o.t) + ' ' + root + '?p=' + p + '&duel=' + id + ' ';
-  const klaar = () => { DU.verstuurd(k, p, id, o.t, true); duelsUi(); if (!dagMag()) return; dagTel.los('daag'); const q = opdrachtLoon(); if (q) meldMenu(t('Dagopdracht klaar: +{0}', q.munten), true); };
+  const klaar = () => { tel.n('deel.duel'); DU.verstuurd(k, p, id, o.t, true); duelsUi(); if (!dagMag()) return; dagTel.los('daag'); const q = opdrachtLoon(); if (q) meldMenu(t('Dagopdracht klaar: +{0}', q.munten), true); };
   if (!navigator.share) { try { await navigator.clipboard.writeText(text); klaar(); zeg(t('GEKOPIEERD!')); } catch (x) { zeg(t('NIET GELUKT')); } return; }
   try { await navigator.share({ title: 'Sleddor', text }); klaar(); b.disabled = false; terug(); }
   catch (x) { if (x && x.name === 'NotAllowedError') zeg(t('TIK OM TE DELEN'), 0); else { b.disabled = false; terug(); } }   // iPhone: duurde het maken van de link te lang, dan mag delen pas na een nieuwe tik (de link staat dan klaar)
@@ -493,7 +498,7 @@ $('shKoop').addEventListener('click', () => {
   if (it.exp) { if (week().exp !== it.exp) { snd.ev('brakeEmpty'); return; } const naam = nameOk($('mkName').value); $('mkOk').click(); if (!naam || ONLINE) return; if (state === 'end') naarMenu('race'); keuze.race = expNu(); hubSet('race'); return; }
   if (shop.p < it.prijs) { snd.ev('brakeEmpty'); return; }
   if (koopZeker !== it.id) { koopZeker = it.id; koopKnop(); return; }
-  koopZeker = ''; if (buy(shop, it.id)) { shopApply(); shopSave(); mkTry = { ...shop.a }; snd.ev('starline'); hap.ask('goed'); shopDraw(); if (prev) { prev.setGear(mkTry); if (prev.juich) prev.juich(); } }
+  koopZeker = ''; if (buy(shop, it.id)) { tel.dag('doe.koop'); shopApply(); shopSave(); mkTry = { ...shop.a }; snd.ev('starline'); hap.ask('goed'); shopDraw(); if (prev) { prev.setGear(mkTry); if (prev.juich) prev.juich(); } }
 });
 // De winkel zit sinds 16 dec in Mijn sleeër (Andy: "In my sledder zou ook de shop moeten komen"): de puntenknop opent dat scherm op de winkel.
 function shopOpen() { if (KRTAB[shopCat]) shopCat = 'vorm'; openMaker(false, true); $('shMsg').textContent = t('Tik op een onderdeel om het te passen. Je draagt er één per soort.'); if (prev) prev.focus(shopCat, true); }
@@ -1183,7 +1188,7 @@ async function kamerDeel() {
   const url = kort ? root + kort : root + '?k=' + ROOM;   // kamer met een korte naam: de korte link (…/VANLAER)   // in de app (Capacitor) is de pagina capacitor://localhost: deel dan de weblink
   // De link staat in de tekst zelf, niet in een apart url-veld: iPhone en iPad geven een url met ?k=... soms zonder dat stuk door
   // aan WhatsApp of Berichten, en dan komt de vriend niet in de kamer uit. De spatie na de link: anders knipt Berichten soms het eind eraf.
-  try { if (navigator.share) { await navigator.share({ title: 'Sleddor', text: t('Race mee in mijn kamer!') + ' ' + url + ' ' }); return; } await navigator.clipboard.writeText(url); meldMenu(t('GEKOPIEERD!'), true); }
+  tel.n('deel.kamer'); try { if (navigator.share) { await navigator.share({ title: 'Sleddor', text: t('Race mee in mijn kamer!') + ' ' + url + ' ' }); return; } await navigator.clipboard.writeText(url); meldMenu(t('GEKOPIEERD!'), true); }
   catch (e) { /* weggetikt */ }
 }
 
@@ -1292,7 +1297,7 @@ function lookLaad() {
 let versWacht = false;
 function vers() { if (state !== 'menu' || acMode) { versWacht = true; return; } versWacht = false; lookLaad(); menu.teken(); duelsUi(); dagKnop(); padH.teken(); vandaagK.teken(); if (rad) rad.ververs(); }
 function asGuest(naam) {
-  guest = true; me = null; lsSet('sleerace.gast', '1'); lsSet('sleerace.naam', cleanName(naam));
+  guest = true; me = null; lsSet('sleerace.gast', '1'); lsSet('sleerace.naam', cleanName(naam)); tel.een('naam');
   $('meChip').classList.remove('hide');
   lookLaad();
   $('drHi').textContent = t('Hoi {0}!', cleanName(naam));
@@ -1405,6 +1410,7 @@ let kontoOpen = () => {}, kontoPaint = null;
   kontoOpen = (m, fromGame, msg) => { $('setPop').classList.add('hide'); ks.open(m, fromGame, msg); acMode = 'konto'; acRender(); };
   const back = () => { acMode = ''; acRender(); layout(); if (kontoPaint) kontoPaint(); };
   ks.onDone = (r, inGame) => {
+    tel.een('account');
     if (r.reload) { location.reload(); return; }
     if (kontoPaint) kontoPaint();
     if (!$('eerst').classList.contains('hide')) eerst(true);   // ingelogd op het eerste scherm: de knop "ik heb al een account" weg
@@ -1655,7 +1661,7 @@ rad = createRad({ $, stage, snd, hap, munt: COIN, pano: ART + 'pano.webp', rende
 // ---- het samen-doel (23 dec): de kist van je ploegen
 samen = createSamenHud({ $, basis: ASSETS, snd, hap, ico: ICO.deel, api: RANK_API, dev: DEV, naam: mijnNaam, net: () => !navigator.webdriver || Q.has('rankapi'), favs, setFavs, meld: meldMenu,
   vraag: (kop, hint, klaar) => ask(kop, hint, '', false, klaar), wortel: () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : 'https://tjoetor.github.io/sleddor/sleerace/'),
-  deel: async (tekst, link) => { try { if (navigator.share) { await navigator.share({ title: 'Sleddor', text: tekst + ' ' + link + ' ' }); return; } await navigator.clipboard.writeText(tekst + ' ' + link + ' '); meldMenu(t('GEKOPIEERD!'), true); } catch (e) { /* weggetikt */ } },
+  deel: async (tekst, link) => { tel.n('deel.ploeg'); try { if (navigator.share) { await navigator.share({ title: 'Sleddor', text: tekst + ' ' + link + ' ' }); return; } await navigator.clipboard.writeText(tekst + ' ' + link + ' '); meldMenu(t('GEKOPIEERD!'), true); } catch (e) { /* weggetikt */ } },
   naar: () => { if (state === 'end') naarMenu('samen'); else hubSet('samen'); }, open: (r) => kist.open(r) });
 // ---- het podium (23 dec): de uitslag van de piste van gisteren en van de weekcompetitie
 podium = createPodium({ $, stage, snd, hap, munt: COIN, pano: ART + 'pano.webp', renderer: motor, munten: () => shop.p, verdien: earn, kop: () => $('meAv').getAttribute('src') || '',
@@ -2110,7 +2116,12 @@ const val = (() => {
   };
 })();
 stage.addEventListener('pointerdown', () => val.stop());
+// wat tel.js wil weten over de rit: welke piste, welke soort rit, en hoe ze eindigde. Een rit van de stuurautomaat telt niet
+const telRit = () => ({ eigen: !auto || autoZelf, id: W.baas ? PISTE.slice(0, 8) : W.exp ? 'exp' : W.laatst ? 'laatst' : W.goud ? 'goud' : isDag(PISTE) ? (/^d\d{6}mk/.test(PISTE) ? 'dagmk' : 'dag') : VRIJP ? 'vrij' : PISTE.slice(0, 8),
+  soort: ONLINE ? 'kamer' : W.baas ? 'baas' : W.exp ? 'exp' : W.laatst ? 'laatst' : W.arena ? 'feest' : W.free || VRIJP ? 'vrij' : CUP ? 'beker' : DUEL ? 'duel' : W.goud ? 'goud' : isDag(PISTE) ? 'dag' : 'race',
+  uit: player.finished || !!W.arena, plaats: place, tijd: player.time, val: player.crashes || 0, kw: view.quality ? view.quality().level : 9 });
 function frame(t) {
+  tel.beeld(t, state, bouwt, player.prog / W.sFinish, telRit);
   if (kist.aan) { kist.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); requestAnimationFrame(frame); return; }
   if (podium.aan) { podium.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); requestAnimationFrame(frame); return; }
   if (rad.aan) { rad.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); requestAnimationFrame(frame); return; }   // het dagelijkse rad heeft de motor even voor zich alleen
@@ -2138,7 +2149,7 @@ function frame(t) {
   if (vkOn && (state !== 'count' && (state !== 'race' || player.time > 4))) vrijKaart(false);   // het kaartje met de doelen: weg na de eerste tellen
   if (W.baas || W.exp) view.menu(state === 'menu'); view.render(R, stop ? 0 : dt); if (W.baas) baasH.frame(R, stop ? 0 : dt, view, state, auto); else if (W.exp) expH.frame(R.exp, stop ? 0 : dt, view);
   if (splashN === 0 && view.quality().modellen !== 'laden') view.warm();   // onder het laadscherm: alle shaders vooraf
-  if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
+  if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; tel.klaar(); const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
   snd.frame(player, state === 'race' && !stop);
   hap.frame();
   snd.music.update(state === 'val' ? 'end' : state, player.rank, W.arena ? 1 - feestLeft / FEEST_DUR : player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)
@@ -2151,4 +2162,4 @@ if (KAMER0) { const c = KAMER0; setTimeout(() => goRoom(c)); }   // ?k= in het a
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { TRACK_IDS, pad: PAD, padH, vandaagK, wereld, whud, ladder: LADDER, comp, chud, dagstand: DAGSTAND, get podium() { return podium; }, uitslag: () => { uitWacht = 0; toonNu = false; }, get kist() { return kist; }, get samen() { return samen; }, pauze(aan) { paused = !!aan; }, get PISTE() { return PISTE; }, get W() { return W; }, T, S, get R() { return R; }, get player() { return player; }, start, tick, get view() { return view; }, STAGE, remotes, bots, baasH, get ONLINE() { return ONLINE; }, menu, keuze, wissel, get bouwt() { return !!bouwt; }, get modus() { return HUB; }, hubSet, kamerIn, kamerUit, naarMenu, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, get spook() { return spook; }, rad, feet, fire, snd, hap, get cup() { return CUP; }, finish, coach, get klus() { return klus; }, get vrij() { return vrij; }, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };
+window.__game = { TRACK_IDS, tel, pad: PAD, padH, vandaagK, wereld, whud, ladder: LADDER, comp, chud, dagstand: DAGSTAND, get podium() { return podium; }, uitslag: () => { uitWacht = 0; toonNu = false; }, get kist() { return kist; }, get samen() { return samen; }, pauze(aan) { paused = !!aan; }, get PISTE() { return PISTE; }, get W() { return W; }, T, S, get R() { return R; }, get player() { return player; }, start, tick, get view() { return view; }, STAGE, remotes, bots, baasH, get ONLINE() { return ONLINE; }, menu, keuze, wissel, get bouwt() { return !!bouwt; }, get modus() { return HUB; }, hubSet, kamerIn, kamerUit, naarMenu, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, get spook() { return spook; }, rad, feet, fire, snd, hap, get cup() { return CUP; }, finish, coach, get klus() { return klus; }, get vrij() { return vrij; }, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };
