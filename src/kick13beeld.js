@@ -46,7 +46,7 @@ export function kick13Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
 
   // =============================================================================================== het dynamiet
   if (W.tnt) {
-    const plank = brokken(lijm([[M.doos(0.9, 0.09, 0.26, 0, 0, 0), 0xe5352b], [M.doos(0.3, 0.1, 0.27, 0.3, 0, 0), 0xffc21a]]), licht(0x2a1408), 26), steen = brokken(lijm([[M.steen(0.34, 0, 0, 0, 3), 0xb8783a]]), licht(0x1c1208), 26);
+    const plank = brokken(lijm([[M.doos(0.9, 0.09, 0.26, 0, 0, 0), 0xe5352b], [M.doos(0.3, 0.1, 0.27, 0.3, 0, 0), 0xffc21a]]), licht(0x2a1408), 26), steen = brokken(lijm([[M.steentje(0.34, 0, 0, 0, 3), 0xb8783a]]), licht(0x1c1208), 26);
     const rg = new THREE.RingGeometry(0.72, 1, 48); rg.rotateX(-PI / 2); const golven = [0, 1, 2].map(() => { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 })); m.visible = false; m.rotation.order = 'YXZ'; m.renderOrder = 2; scene.add(m); return { m, t: 9, s: 0, d: 0 }; }); let nr = 0, st = 0; const gehad = new Map();
     tikken.push((R, t, dt) => {
       const pl = R.player, nu = W.t || 0; plank.tik(dt); steen.tik(dt); st += dt; const sis = st > 0.028; if (sis) st = 0;

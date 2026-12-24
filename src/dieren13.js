@@ -132,7 +132,7 @@ export function stap14(THREE, M) {
     // een kwal zo groot als een springkasteel
     ruimtekwal: () => { const l = [[lathe([[0.2, 0.1], [0.72, 0.06], [0.98, 0.14], [1.0, 0.26], [0.86, 0.52], [0.52, 0.72], [0, 0.8]], 32, 0, 0, 0), (x, y, z) => (y < 0.2 ? 0xffe0ff : Math.floor((Math.atan2(z, x) / PI + 1) * 8) % 2 ? 0xff7ae0 : 0xb86aff)], [ei(0, 0.79, 0, 0.26, 0.04, 0.26, 14), 0xfff0ff]]; for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI; l.push([bol(0.09, Math.cos(a) * 0.98, 0.14, Math.sin(a) * 0.98, 1, 1, 1, 7), i % 2 ? 0x7af0ff : 0xffffff]); if (i % 2) l.push(...dun([[Math.cos(a) * 0.8, 0.06, Math.sin(a) * 0.8, 0.07], [Math.cos(a + 0.2) * 0.9, -0.3, Math.sin(a + 0.2) * 0.9, 0.05], [Math.cos(a - 0.1) * 0.84, -0.66, Math.sin(a - 0.1) * 0.84, 0.03]], 0xff9af0)); } return lijm(l); },
   };
-  Object.assign(D, { steen, pof, helm, gymp });   // ook voor de achtervolgers, de grote momenten en de werelden
+  Object.assign(D, { steentje: steen, pof, helm, gymp });   // nooit "steen": zo heet de rollende steen van de Piramide al. Ook voor de achtervolgers, de grote momenten en de werelden
   return D;
 }
 export const VERSIES14 = { vliegeraar: 3, duizendp: 6, gloeivis: 3, kwijt: 5 }, PER_RIJ14 = ['duizendp', 'gloeivis'];

@@ -15,11 +15,12 @@ const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const c = await b.newContext({ viewport: { width: 200, height: 300 }, locale: 'nl-BE' }); await c.route(/workers\.dev|supabase/, (r) => r.abort());
 let fouten = [], mis = 0, p;
-const nieuw = async () => { if (p) await p.close(); p = await c.newPage(); p.on('pageerror', (e) => fouten.push(e.message)); await p.goto(`http://localhost:${srv.address().port}/?p=boost&kw=0`); await p.waitForFunction(() => window.__game && window.__game.view.quality().modellen !== 'laden', null, { timeout: 60000 }); };
+// een wereld die halverwege stopt, meldt zich enkel met 'wissel:' in de console, en wissel() geeft dan false
+const nieuw = async () => { if (p) await p.close(); p = await c.newPage(); p.on('pageerror', (e) => fouten.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && m.text().startsWith('wissel:')) fouten.push(m.text().split('\n').slice(0, 3).join(' ')); }); await p.goto(`http://localhost:${srv.address().port}/?p=boost&kw=0`); await p.waitForFunction(() => window.__game && window.__game.view.quality().modellen !== 'laden', null, { timeout: 60000 }); };
 await nieuw();
 for (const id of ids) {
   fouten = []; let r = '';
-  try { r = await p.evaluate(async (id) => { const g = window.__game; await g.wissel(id); if (g.W.id !== id) return 'niet geladen (' + g.W.id + ')'; g.pauze(true); g.view.render(g.R, 1 / 30); const P = g.player; P.s = g.W.main.len * 0.45; P.prog = P.s; g.view.render(g.R, 1 / 30); g.pauze(false); return ''; }, id); } catch (e) { r = e.message.split('\n')[0]; }
+  try { r = await p.evaluate(async (id) => { const g = window.__game, ok = await g.wissel(id); if (!ok || g.W.id !== id) return 'niet geladen (' + g.W.id + ')'; g.pauze(true); g.view.render(g.R, 1 / 30); const P = g.player; P.s = g.W.main.len * 0.45; P.prog = P.s; g.view.render(g.R, 1 / 30); g.pauze(false); return ''; }, id); } catch (e) { r = e.message.split('\n')[0]; }
   if (r || fouten.length) { mis++; console.log(id, 'FOUT', r, [...new Set(fouten)].join(' | ')); await nieuw(); }
 }
 console.log(`${soort} ${deel}: ${ids.length} pistes, ${mis} fout`); await b.close(); srv.close(); process.exit(mis ? 1 : 0);
