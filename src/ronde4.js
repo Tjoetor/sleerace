@@ -164,10 +164,10 @@ export const ronde4 = () => {
         { len: 84, turn: 14, c: 'blue', torii: [12], items: [70], pads: [[22, -4], [22, 4]], dier: [['gouddief', 46, { phase: 0.2 }], ['lampje', 60, { d: 0 }]] },
         // 1. De eerste wens: alles staat in de weg, dus wie groot is, heeft pret
         { len: 70, c: 'blue', slope: 0.21, wens: [[48, ['vlieg', 'reus', 'snel']]], warn: [[4, 0, t('DOE EEN WENS!')]] },
-        { len: 124, turn: -30, c: 'red', slope: 0.3, dier: [...dwars('goudzuil', 30, [-4, 0, 4]), ...dwars('goudzuil', 52, [-2, 2]), ['hapkist', 72, { phase: 0.2 }], ...dwars('goudzuil', 92, [-4, 0, 4])], pads: [[40, -3], [64, 3], [106, 0]] },
+        { len: 124, turn: -30, c: 'red', slope: 0.3, dier: [...dwars('goudzuil', 30, [-4, 0, 4]), ...dwars('goudzuil', 52, [-2, 2]), ['hapkist', 72, { phase: 0.2 }], ...dwars('goudzuil', 92, [-4, 0, 4])], pads: [[40, -3], [64, 3], [106, 0]], warn: [[84, 0, t('DE KIST IN!')]] },
         rand(), val(100, 1.02),
         // 2. De grot met de schat, en duinen van goud
-        pijp({ len: 130, turn: -34, slope: 0.36, dier: [['hapkist', 40], ['lampje', 62, { d: -2.4 }], ['dukaat', 0, { len: 124 }]], pads: [[28, 0], [84, 0]], items: [112], warn: [[0, 0, t('DE GROT IN!')]] }),
+        pijp({ len: 130, turn: -34, slope: 0.36, dier: [['hapkist', 40], ['lampje', 62, { d: -2.4 }], ['dukaat', 0, { len: 124 }]], pads: [[28, 0], [84, 0]], items: [112] }),
         ...duinen(3, 60, {}, [[{ dier: [['lampje', 24, { d: 2.4 }]] }, { pads: [[36, -3]] }], [{}, { pads: [[36, 3]], dier: [['gouddief', 40]] }], [{ dier: [['lampje', 24, { d: -2.4 }]] }, { pads: [[36, 0]], items: [44] }]]),
         ...railstuk('kurk', -1, -24, t('OVER DE SCHATTEN!'), { dier: [['dukaat', 30], ['hapkist', 130]] }, { dier: [['lampje', 38, { d: 2 }]] }),
         { len: 60, turn: 'recht', c: 'red', dier: [['gouddief', 26, { phase: 0.4 }]] },
