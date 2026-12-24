@@ -100,7 +100,7 @@ function build(segs, start) {
     for (const q of g.rail ? [g.rail] : g.rails || []) rails.push({ ...(q[3] || {}), s0: s + q[0], s1: s + q[0] + q[1], pts: q[2] });   // vierde waarde: extra's, zie stunts.js (wissel, karretje, eigen snelheid)
     // rail: [begin, lengte, [[zijwaarts, hoogte, toeren], ...], extra's]
     for (const [flag, list] of [[g.val, vallen], [g.cave, caves], [g.lift, lifts], [g.goot, chutes], [g.dorp, dorp], [g.air, airs], [g.zacht, softs], [g.planken, planken]]) if (flag) { const last = list[list.length - 1]; if (last && Math.abs(last.s1 - s) < 0.01 && last.v === (typeof flag === 'number' ? flag : null)) last.s1 = s + n * DS; else list.push({ s0: s, s1: s + n * DS, v: typeof flag === 'number' ? flag : null }); }   // lift: true of een snelheid (km/u); air: daar vlieg je (kanon), geen piste; zacht: verse sneeuw die remt
-    for (const zone of g.zone ? g.zone.split(' ') : []) zones.push({ kind: zone, s0: s + (zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (zone === 'tunnel' ? 6 : 2), lane: g.lane || null, div: g.div || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
+    for (const zone of g.zone ? g.zone.split(' ') : []) zones.push({ kind: zone, uit: g.uit || null, s0: s + (zone === 'tunnel' ? 6 : 2), s1: s + n * DS - (zone === 'tunnel' ? 6 : 2), lane: g.lane || null, div: g.div || null });   // lane [midden, halve breedte]: een halfpipe in één baan (ballonnenberg)
     if (g.cannon) cannons.push({ s: s + g.cannon[0], d: g.cannon[1], hw: g.cannon[2] || 1.5, s1: g.air ? s + n * DS : null, soort: g.schiet || null });   // een kanon voor een klim (air): het schiet je tot over de top
     if (g.bully != null) { const [o, period = 7, phase = 0] = [].concat(g.bully); bullies.push({ s: s + o, amp: (g.hw || HW) - 2.2, period, phase }); }   // bully: plek, of [plek, tijd voor heen en terug (s), fase]
     // sneeuwhoop (22 dec, Andy: "in het begin kan je een tijdje gewoon loslaten"): een berg losse sneeuw op de baan [plek, lengte, zijwaarts, halve breedte].
@@ -1201,7 +1201,7 @@ export function buildWorld(id = 'flachau') {
     sA, sB, iA, iB, dB0, dSplit: -(SPLIT + RIDGE / 2),
     jumps: jumps.map((j) => (j.big ? { path: 0, s: j.s, d: 0, hw: 99, len: 16, h: 3, gap: j.gap, up: 14 } : { path: 0, s: j.s, d: j.d, hw: j.gap ? 99 : 3.6, len: 7, h: 1.1, gap: j.gap })),   // een schans voor een ravijn is zo breed als de piste
     gaps: gaps.map((g) => ({ path: 0, s0: g.s0, s1: g.s1 })),
-    tunnels: zones.filter((z) => z.kind === 'tunnel').map((z) => ({ path: 0, s0: z.s0, s1: z.s1 }))
+    tunnels: zones.filter((z) => z.kind === 'tunnel').map((z) => ({ path: 0, s0: z.s0, s1: z.s1, huid: z.uit ? huidVan(z.uit) : null }))
       .concat(caves.map((c) => ({ path: 0, s0: c.s0 + 4, s1: c.s1 - 4, cave: true })))
       .concat(SC.cave ? [{ path: 1, s0: 0, s1: sh.len, cave: true }] : [])
       .concat(chutes.map((c) => ({ path: 0, s0: c.s0, s1: c.s1, chute: true })))
@@ -1254,6 +1254,8 @@ export function buildWorld(id = 'flachau') {
   return WR;
 }
 
+// de tunnel van een gast (pistemaker.js) ziet eruit zoals op zijn eigen piste. Een ribbenkast tekent enkel haar eigen wereld: elders een donkere gang met botten
+function huidVan(id) { const Q = TRACKS[id], b = Q && (Q.decor || Q.beeld || id), w = Q && wereldVan(Q.mood, b), k = w && (typeof w.koker === 'function' ? w.koker({ basis: b }) : w.koker); return k && k.geen ? { buiten: 0xcfc09a, binnen: 0x3a3226, rand: 0xf4ead0, licht: 0xf4ead0 } : k || null; }
 // stukken met dezelfde zone die op elkaar aansluiten, worden één stuk. zone kan ook een lijst zijn: zone: 'lawine duin'
 function aaneen(zones, kind) { const uit = []; for (const z of zones) if (z.kind === kind) { const l = uit[uit.length - 1]; if (l && z.s0 - l.s1 < 14) l.s1 = z.s1 + 2; else uit.push({ s0: z.s0 - 2, s1: z.s1 + 2 }); } return uit; }
 // De lawine loopt over alle aaneengesloten stukken met zone 'lawine'

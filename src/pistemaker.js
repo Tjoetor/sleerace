@@ -4,7 +4,8 @@
 // Welke piste op welke dag komt, staat in pistemaker-dagen.js: vooraf gemaakt en nagereden door test/pistemaker.mjs. Het id zegt alles (d261228mk0h3k2mini = huis 0h, gast 3k,
 // worp 2, Kleintjesdag): zo blijft een oude uitdaging kloppen als er later dagen, pistes of regels bij komen. HUIS en GAST mogen dus enkel achteraan groeien.
 import { t } from './i18n.js';
-import { val, kuip, ketting, splits, bocht, rand, kort } from './bouwstenen.js';
+import { val, kuip, ketting, splits, bocht, rand, grote } from './bouwstenen.js';
+import { zonderSneeuw } from './spullen.js';
 
 // ---------- wie en waar ----------
 // het landschap: [piste, waar het is]
@@ -29,6 +30,8 @@ export const GAST = [
 ];
 
 // ---------- knippen ----------
+// sneeuw en ijs: dat neemt een gast niet mee naar een wereld zonder sneeuw. Zijn dieren mogen wel mee (een walrus in Egypte)
+const KOUD = new Set(['ijsbrok', 'komeetbrok', 'worp', 'rolbal', 'soldaat', 'sleetje']);
 const GEWOON = new Set(['len', 'turn', 'c', 'slope', 'hw', 'bank', 'pads', 'gates', 'items', 'warn', 'dier', 'goot', 'val', 'jump', 'gap', 'big', 'torii', 'hoop', 'trap', 'rail', 'stars', 'trees', 'mark', 'slalom', 'heg', 'hoepel', 'poort', 'lichtbaan', 'band', 'rotjes', 'cannon', 'air', 'lift', 'schiet', 'vang', 'zone', 'vlot', 'zee']);
 const zones = (g) => (g.zone || '').split(' ').filter((z) => z && z !== 'lawine'), vel = (g) => !!g && (g.pads || []).some((p) => p[4]), buis = (g) => !!g && zones(g).includes('tunnel');
 const BIJZ = ['slalom', 'heg', 'hoepel', 'poort', 'lichtbaan', 'band', 'rotjes', 'trap'];
@@ -36,7 +39,7 @@ const BIJZ = ['slalom', 'heg', 'hoepel', 'poort', 'lichtbaan', 'band', 'rotjes',
 const vreemd = (g) => Object.keys(g).some((k) => !GEWOON.has(k)) || zones(g).some((z) => z !== 'tunnel' && z !== 'moguls') || (g.vlot && !(g.rail && ['liaan', 'web', 'arend'].includes((g.rail[3] || {}).soort)));
 // hoort dit stuk bij het vorige? Een dorp, een rivier of een duinenveld blijft in één stuk
 const EIGEN = ['dorp', 'cave', 'planken', 'stroom', 'schijn', 'welp', 'wens', 'zuig', 'loper', 'dans', 'tol', 'naast', 'bridge', 'cliff', 'ruk', 'span', 'boem', 'portaal'];
-const kenmerk = (g) => zones(g).filter((z) => z !== 'tunnel' && z !== 'moguls' && z !== 'ijs').concat(EIGEN.filter((k) => g[k] != null)).sort().join();
+const kenmerk = (g) => [...new Set(zones(g).filter((z) => z !== 'tunnel' && z !== 'moguls' && z !== 'ijs').concat(EIGEN.filter((k) => g[k] != null).map((k) => (k === 'ruk' ? 'span' : k))))].sort().join();   // het touw van de husky's en hun rukken horen samen
 
 // welk stuk begint er op plek i, en hoeveel segmenten telt het?
 function stuk(c, i) {
@@ -45,6 +48,7 @@ function stuk(c, i) {
   if (n.rail && !g.rail) return [extra.soort || (extra.top ? 'klim' : 'rail'), 3];
   if (g.rail || g.rails) return g.rail && g.rail[3] ? ['rad', 2] : ['rail1', 1];
   if (n.cannon) return ['kanon', 3];
+  if (!g.goot && buis(n) && c[i + 3] && c[i + 3].cannon) return ['kanon', 5];   // de muil van de zandworm in, en er weer uit
   if (vel(g)) { let j = i; while (vel(c[j])) { j++; if (!vel(c[j]) && vel(c[j + 1])) j++; } if (c[j].val) j++; return ['spring', j - i]; }
   if ((g.pads || []).some((p) => p[3] === 'veer')) return ['veer', n.val ? 2 : 1];
   if (g.rug || n.rug) { let j = i + 1; while (c[j].rug) j++; if (c[j].val) j++; return ['rug', j - i]; }
@@ -59,7 +63,9 @@ function stuk(c, i) {
   return [g.dier || g.bully ? 'dier' : Math.abs(g.turn || 0) >= 40 ? 'bocht' : 'leeg', 1];
 }
 const draai = (l) => l.reduce((a, g) => a + (Math.abs(g.turn || 0) >= 350 ? 0 : g.turn || 0), 0), meter = (l) => l.reduce((a, g) => a + g.len, 0);
-// een piste in stukken: { opening, vork, slot, l: [{ s: soort, l: segmenten, m: meter, h: hoeveel hij draait, eigen: enkel in deze wereld, bang: hoort bij de achtervolging }] }
+// half een verhaal: een welpje dat je thuisbrengt, een wens, de spiraal van het zwarte gat, een ontploffing. Zonder de rest van de piste klopt dat niet
+const HALF = ['welp', 'thuis', 'wens', 'zuig', 'boem', 'portaal', 'cave'];
+// een piste in stukken: { opening, vork, slot, l: [{ s: soort, l: segmenten, m: meter, h: hoeveel hij draait, eigen: enkel in deze wereld, half: enkel op deze piste, bang: hoort bij de achtervolging, k: koude dingen }] }
 const DOOS = {};
 export function knip(id, B) {
   if (DOOS[id]) return DOOS[id];
@@ -67,7 +73,7 @@ export function knip(id, B) {
   while (i < fin - 1) {
     if (i === fA) { vork = c.slice(fA, fB + 1); i = fB + 1; continue; }
     let [s, n] = stuk(c, i); n = Math.min(n, (i < fA ? fA : fin - 1) - i); const d = c.slice(i, i + n);
-    l.push({ s, l: d, i, m: meter(d), h: draai(d), eigen: d.some(vreemd), bang: d.some((g) => /lawine/.test(g.zone || '')), w: ((d.find((g) => g.warn && g.warn.length) || {}).warn || [[0, 0, '']])[0][2] }); i += n;
+    l.push({ s, l: d, i, m: meter(d), h: draai(d), eigen: d.some(vreemd), half: d.some((g) => HALF.some((k) => g[k])), bang: d.some((g) => /lawine/.test(g.zone || '')), k: d.some((g) => (g.dier || []).some((q) => KOUD.has(q[0]))), w: ((d.find((g) => g.warn && g.warn.length) || {}).warn || [[0, 0, '']])[0][2] }); i += n;
   }
   return DOOS[id] = { id, begin: c[0], opening: l[0], l, vork, slot: c.slice(fin - 1, fin + 1) };
 }
@@ -88,8 +94,9 @@ const PLAN = [
   'dierH sprong kickG keer rail recht vork jaag keer kickH dierG jacht finale',
 ];
 export function leg(h, g, worp, basis) {
-  const H = knip(h, basis[h]), G = knip(g, basis[g]), r = toeval(Math.imul(worp + 1, 7919) ^ Math.imul(h.length * 131 + h.charCodeAt(0) * 17 + h.charCodeAt(h.length - 1), 2654435761) ^ Math.imul(g.charCodeAt(0) * 257 + g.charCodeAt(g.length - 1) * 31 + g.length, 40503));
-  const uit = [], op = new Set(); let hoek = 0, vorig = '', beurt = r() < 0.5 ? 1 : 0;
+  const H = knip(h, basis[h]), G = knip(g, basis[g]), B = basis[h], r = toeval(Math.imul(worp + 1, 7919) ^ Math.imul(h.length * 131 + h.charCodeAt(0) * 17 + h.charCodeAt(h.length - 1), 2654435761) ^ Math.imul(g.charCodeAt(0) * 257 + g.charCodeAt(g.length - 1) * 31 + g.length, 40503));
+  const warm = zonderSneeuw({ mood: B.mood, basis: B.decor || B.beeld || h }), licht = (B.grav || 1) < 0.7;   // op de maan kloppen de springreeksen en de kanonnen van een gast niet
+  const uit = [], op = new Set(), had = new Set(); let hoek = 0, vorig = '', beurt = r() < 0.5 ? 1 : 0;
   const kies = (l) => l[Math.floor(r() * l.length)], tussen = (a, b) => a + r() * (b - a), kant = () => (r() < 0.5 ? -1 : 1);
   const zet = (l, soort) => { for (const q of l) { uit.push(q); hoek += Math.abs(q.turn || 0) >= 350 ? 0 : q.turn || 0; } vorig = soort; };
   const keer = (doel) => {   // terug naar `doel` graden: om de beurt een kuip en een kombocht
@@ -97,38 +104,43 @@ export function leg(h, g, worp, basis) {
     if (a < 34) return zet([{ len: 70, turn: T, c: 'red', slope: 0.36, bank: a > 12 ? 0.2 : 0, pads: [[36, k * 2.6]] }], 'recht');
     if (beurt++ % 2) zet([kuip({ len: Math.round((104 + a * 0.2) / 2) * 2, turn: T, slope: 0.3, pads: [[40, k * 5], [82, k * 5]], items: [100] })], 'kuip'); else zet([bocht(T, Math.round((90 + a * 0.2) / 2) * 2, { slope: 0.34, items: [70] })], 'bocht');
   };
-  // past dit stuk hier, dan leggen; wijst de baan daarna te ver opzij, dan eerst keren
-  const leggen = (u, f = zonder) => { op.add(u); if (Math.abs(hoek + u.h) > 54 || Math.abs(hoek) > 58) keer(Math.max(-30, Math.min(30, -u.h * 0.6))); zet(u.l.map(f), u.s); };
+  const naam = (u) => (u.s === 'dier' ? 'dier' + u.i : u.s);
+  // past dit stuk hier, dan leggen; wijst de baan daarna te ver opzij, dan eerst keren. De tunnel van een gast ziet eruit zoals bij hem thuis
+  const leggen = (u, f = zonder) => { op.add(u); had.add(naam(u)); if (Math.abs(hoek + u.h) > 54 || Math.abs(hoek) > 58) keer(Math.max(-30, Math.min(30, -u.h * 0.6))); const v = G.l.includes(u); zet(u.l.map((q) => f(v && buis(q) ? { ...q, uit: g } : q)), u.s); };
   const vrij = (l) => l.filter((u) => !op.has(u) && u !== H.opening && !slotstuk.includes(u));
-  const mag = (u, van) => van === H || !u.eigen;
-  const pak = (van, soorten) => { const l = vrij(van.l).filter((u) => soorten(u) && mag(u, van) && u.m <= 460 && Math.abs(u.h) <= 80); return l.length ? kies(l) : null; };
-  const isKick = (u) => KICK.has(u.s) || (u.s === 'dier' && u.w), isDier = (u) => u.s === 'dier' && !u.bang;
+  const mag = (u, van) => !u.half && (van === H || (!u.eigen && !(warm && u.k) && !(licht && (u.s === 'spring' || u.s === 'kanon'))));
+  // liefst iets wat er vandaag nog niet in zit, en nooit twee keer hetzelfde na elkaar
+  const pak = (van, soort) => { const l = vrij(van.l).filter((u) => soort(u) && mag(u, van) && u.m <= 484 && Math.abs(u.h) <= 80 && (u.s === 'dier' || u.s !== vorig)), n = l.filter((u) => !had.has(naam(u))); return kies(n.length ? n : l) || null; };
+  const isKick = (u) => KICK.has(u.s) || (u.s === 'dier' && u.w && !u.bang), isDier = (u) => u.s === 'dier' && !u.bang;
   const sprong = (f = (q) => q) => zet([rand(), val(Math.round(tussen(94, 108) / 2) * 2, Math.round(tussen(0.98, 1.04) * 100) / 100)].map(f), 'sprong');
   const jacht = (lang) => {
     zet([{ len: 46, c: 'red', slope: 0.34, pads: [[22, 0]] }].map(bang), 'jacht'); sprong(bang);
     const l = vrij(G.l).filter((u) => mag(u, G) && u.l.length === 1 && u.m <= 262 && Math.abs(hoek + u.h) <= 60 && (u.s === 'dier' || BIJZ.includes(u.s))), b = l.filter((u) => u.bang), d = b.length ? kies(b) : l.length ? kies(l) : null;
-    if (d) { op.add(d); zet(d.l.map(bang), 'dier'); }
+    if (d) { op.add(d); had.add(naam(d)); zet(d.l.map(bang), 'dier'); }
     if (!lang) return;
     const T = Math.round((Math.abs(hoek) > 8 ? -Math.sign(hoek) : kant()) * tussen(40, 58) - hoek), k = Math.sign(T); zet([bang(kuip({ len: 116, turn: T, slope: 0.32, pads: [[38, k * 5], [82, k * 5]], items: [100] }))], 'kuip');
     zet([bang(ketting(110, 'red', 0.38, 3, { turn: Math.round(-hoek), bank: 0.42 }))], 'ketting');
   };
-  const slotstuk = (() => { const i = H.l.findLastIndex((u) => SLOT.includes(u.s)), l = i < 0 ? [] : H.l.slice(i); while (l.length > 1 && meter(l.flatMap((u) => u.l)) > 440) l.pop(); return l; })();   // de finale van het huis: van zijn laatste grote sprong tot de finish
+  const slotstuk = (() => { const i = H.l.findLastIndex((u) => SLOT.includes(u.s)), l = i < 0 ? [{ s: 'groot', l: [grote(t('VLIEG!')), val(150, 1.06)], m: 190 }] : H.l.slice(i).filter((u) => !u.half); while (l.length > 1 && meter(l.flatMap((u) => u.l)) > 440) l.pop(); return l; })();   // de finale van het huis: van zijn laatste grote sprong tot de finish
   const doel = 2950 + r() * 260, ver = () => meter(uit) + 548 + slotstuk.reduce((a, u) => a + u.m, 0) + 130;   // zo lang wordt de piste ongeveer
   zet([H.begin], 'start'); leggen(H.opening);
+  const kick = (van) => { const u = pak(van, isKick) || pak(van, isDier) || (van === G && kies(vrij(G.l).filter((q) => mag(q, G) && q.s === 'dier'))) || pak(H, isKick); if (u) leggen(u); };
   const doe = (p) => {
     if (p === 'jacht') for (let n = 0; n < 4 && ver() < doel - 60; n++) doe(['kickG', 'sprong', 'dierH', 'keer'][(n + (vorig === 'sprong' ? 2 : 0)) % 4]);   // te kort: nog een stuk erbij
+    if (/^(sprong|jaag|dier)/.test(p) && ver() > doel + 120) return;   // lang genoeg: dan enkel nog wat er moet zijn
     if (p === 'sprong') sprong();
     else if (p === 'keer') { if (Math.abs(hoek) > 22) keer(kant() * tussen(4, 24)); else keer((hoek > 0 ? -1 : 1) * tussen(40, 56)); }
     else if (p === 'recht') { if (Math.abs(hoek) > 40) keer(0); zet([{ len: 60, turn: Math.round(-hoek), c: 'red', bank: Math.abs(hoek) > 12 ? 0.42 : 0, pads: [[33, hoek ? -Math.sign(hoek) * 2.6 : 0]] }], 'recht'); }
     else if (p === 'vork') zet((H.vork || splits()).map(zonder), 'vork');
     else if (p === 'jaag') jacht(false); else if (p === 'jacht') jacht(true);
-    else if (p === 'rail') { const u = pak(H, (q) => q.s === 'rail' && !q.l.some((x) => x.cave)) || pak(G, (q) => q.s === 'rail'); if (u) leggen(u); }
+    else if (p === 'rail') { const u = pak(H, (q) => q.s === 'rail') || pak(G, (q) => q.s === 'rail'); if (u) leggen(u); }
     else if (p === 'finale') for (const u of slotstuk) zet(u.l.map(zonder), u.s);
-    else { const van = p.endsWith('H') ? H : G, u = pak(van, p.startsWith('kick') ? isKick : isDier) || pak(van, (q) => isKick(q) || isDier(q)); if (u) leggen(u); }
+    else if (p.startsWith('kick')) kick(p.endsWith('H') ? H : G);
+    else { const van = p.endsWith('H') ? H : G, u = pak(van, isDier) || pak(van, isKick); if (u) leggen(u); }
   };
   for (const p of kies(PLAN).split(' ')) doe(p);
   zet(H.slot, 'slot');
-  return { course: uit, short: basis[h].short };
+  return { course: uit, short: B.short };
 }
 
 // ---------- het id ----------

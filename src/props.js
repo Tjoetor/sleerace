@@ -104,7 +104,8 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   };
   const floorY = (R, d) => R.y + bankY(R, Math.min(R.wr, Math.max(R.wl, d)));
   // Elke wereld haar eigen koker (22 dec): ijs, een houten schuur met een puntdak, een gang van steen, ... De kleuren en de vorm staan in werelden.js.
-  const AU = W.goud, SPL = spulSet(W), KOKER = (W.wereld && W.wereld.koker) || (SPL && SPL.koker), HUID = (typeof KOKER === 'function' ? KOKER(W) : KOKER) || {}, GOOT = !AU && SPL && SPL.goot;
+  const AU = W.goud, SPL = spulSet(W), KOKER = (W.wereld && W.wereld.koker) || (SPL && SPL.koker), EIGEN = (typeof KOKER === 'function' ? KOKER(W) : KOKER) || {}, GOOT = !AU && SPL && SPL.goot;
+  let HUID = EIGEN;   // de tunnel van een gast op de piste van de dag heeft zijn eigen huid (track.js, huidVan)
   const VORMEN = { schuur: [[-1, 0], [-1, 0.62], [-0.55, 0.9], [0, 1.12], [0.55, 0.9], [1, 0.62], [1, 0]], blok: [[-1, 0], [-1, 0.72], [-0.92, 0.8], [0, 0.8], [0.92, 0.8], [1, 0.72], [1, 0]] };
   const profiel = (R, f, off) => { const l = VORMEN[HUID.vorm], n = l.length - 1, i = Math.min(n - 1, Math.floor(f * n)), u = f * n - i, a = l[i], b = l[i + 1], H = Math.max(7.4, R.rad * 0.82); return [R.mid + (a[0] + (b[0] - a[0]) * u) * (R.rad - off), (a[1] + (b[1] - a[1]) * u) * (H - off)]; };
   // punt k op de boog van ring R, 'off' meter naar binnen; k = -1 en SEG + 1 zijn de voeten (diep de kloof in aan een open rand)
@@ -154,7 +155,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
   const iceOut = mat(AU ? 0xffd98a : GROT ? SPL.muur[1] : 0xcfe6f4); iceOut.side = THREE.DoubleSide;
   const caveIn = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   for (const pc of pieces) {
-    const { t } = pc, P = W.paths[t.path], rs = rings(pc); RS.set(pc, rs);
+    const { t } = pc, P = W.paths[t.path], rs = rings(pc); RS.set(pc, rs); HUID = t.huid || EIGEN;
     if (t.chute) { chuteWalls(rs); continue; }
     if (HUID.geen && !t.cave) continue;   // de wereld tekent haar eigen gang (een ribbenkast)
     const outer = add(new THREE.Mesh(tubeGeo(rs, t, 0), t.cave || HUID.buiten == null ? iceOut : new THREE.MeshLambertMaterial({ color: HUID.buiten, side: THREE.DoubleSide }))); outer.receiveShadow = true;
