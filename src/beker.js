@@ -10,11 +10,11 @@ import { BAZEN } from './baas.js';
 import { isGoud, gewoon, goudId } from './goud.js';
 import { isLaatst } from './laatst.js';
 export const CUPS = [
-  { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp', 'school', 'blazer', 'spelen', 'husky'] },
-  { id: 'boer', naam: t('Boerenberg'), sub: t('koeien, varkens en een boze stier'), kleur: '#7ac943', pistes: ['alm', 'varken', 'schuur', 'mais', 'tractor', 'stier', 'kaas', 'bijen'] },
-  { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook', 'speel', 'wolken', 'regenb', 'kasteel'] },
-  { id: 'ijs', naam: t('IJsberg'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'nacht', 'vlieg', 'pinguin', 'schots', 'mammoet', 'breker', 'walvis'] },
-  { id: 'woestijn', naam: t('Woestijn'), sub: t('duinen, mummies en een reuzensteen'), kleur: '#ffb02a', pistes: ['duin', 'cactus', 'piramide', 'canyon', 'oase', 'fata', 'zandworm', 'trein'] },
+  { id: 'sneeuw', naam: t('Sneeuwberg'), sub: t('om te leren'), kleur: '#39c6f0', pistes: ['boost', 'flachau', 'bob', 'dorp', 'school', 'blazer', 'spelen', 'husky', 'fort'] },
+  { id: 'boer', naam: t('Boerenberg'), sub: t('koeien, varkens en een boze stier'), kleur: '#7ac943', pistes: ['alm', 'varken', 'schuur', 'mais', 'tractor', 'stier', 'kaas', 'bijen', 'paard'] },
+  { id: 'tover', naam: t('Toverberg'), sub: t('kerst, de maan, snoep en spoken'), kleur: '#ff7ad1', pistes: ['kerst', 'maan', 'snoep', 'spook', 'speel', 'wolken', 'regenb', 'kasteel', 'keuken'] },
+  { id: 'ijs', naam: t('IJsberg'), sub: t('grotten, nacht en vliegen'), kleur: '#8fd8ff', pistes: ['ijsgrot', 'nacht', 'vlieg', 'pinguin', 'schots', 'mammoet', 'breker', 'walvis', 'ijspal'] },
+  { id: 'woestijn', naam: t('Woestijn'), sub: t('duinen, mummies en een reuzensteen'), kleur: '#ffb02a', pistes: ['duin', 'cactus', 'piramide', 'canyon', 'oase', 'fata', 'zandworm', 'trein', 'bazaar'] },
   { id: 'zwart', naam: t('Zwarte Berg'), sub: t('voor de durvers'), kleur: '#c9d3df', pistes: ['duwgraat', 'lawine', 'muur', 'schans', 'kabel', 'mijn', 'stuwdam', 'arend'] },
   { id: 'kermis', naam: t('Kermis'), sub: t('achtbanen, spiegels en een kanon'), kleur: '#ff5a9e', pistes: ['achtbaan', 'botsen', 'rad', 'water', 'paleis', 'kanon', 'flipper', 'vuurwerk'] },
   // de vierde beker (21 dec): de drie werelden uit Sleddor (Lapland, Japan, de vulkaan)

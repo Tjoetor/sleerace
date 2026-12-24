@@ -18,6 +18,7 @@ export const GAP = 0.08, PER_S = 6, STALE = 0.2, ECHO = 0.15;   // rust tussen t
 const EV = {
   hit: 'bonk', slip: 'bonk', rock: 'bonk',           // sneeuwbal, ijsplek, brok van de lawine
   boost: 'tik', pad: 'tik', veer: 'tik', rail: 'tik', super: 'tik', flits: 'tik', ram: 'tik', surf: 'tik', wissel: 'tik', pluk: 'tik', stuiter: 'bonk', nat: 'bonk', kar: 'boem', vang: 'tik', liaan: 'tik', los2: 'bonk', kolk: 'bonk', nek: 'bonk', zweef: 'tik', ufo: 'bonk', ufoLos: 'bonk', ufoVal: 'bonk', hoos: 'tik', til: 'tik', schok: 'bonk', sluis: 'tik', dicht: 'bonk', bumper: 'bonk', flip: 'bonk', goal: 'goed', kruis: 'tik', blij: 'tik', portaal: 'boem', bigstar: 'tik', pijlboem: 'bonk', span: 'bonk', ruk: 'bonk', arend: 'bonk', arendring: 'tik', arendLos: 'bonk', bandMee: 'tik',          // één tik als de boost begint, niet zolang hij duurt
+  poort: 'bonk', poortbonk: 'boem', heg: 'tik', hegmis: 'bonk', foutloos: 'goed', zeil: 'tik', zeilrij: 'goed', tapijt: 'tik', rooster: 'bonk', doek: 'bonk', dans: 'tik', nies: 'bonk',   // ronde 3 (kick10.js)
   item: 'tik', push: 'tik', pushed: 'tik', bump: 'tik',
   alarm: 'bonk', nipt: 'goed', gegrepen: 'boem', laatst: 'goed',   // Laatste Slee: de tellen als jij de laatste bent
   rocket: 'goed', finish: 'goed', starline: 'goed',  // raketstart, over de streep, een hele sliert sterren
