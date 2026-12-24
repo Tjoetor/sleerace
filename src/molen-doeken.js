@@ -1,17 +1,18 @@
 // De tekenvellen van de Molens (wereld-molen.js): klinkers, Delfts blauwe tegels, planken, tulpen van bovenaf, water, de gevels van het dorp, en de polder met zijn molens en wolken in de verte.
 import { toeval } from './wereldhulp.js';
+import { uitzicht, dek, gok2, mist } from './uitzicht.js';
 
-const PI = Math.PI;
+const PI = Math.PI, TAU = 2 * PI;
 // ---------- de weg ----------
-// klinkers in keperverband: stenen van 1 bij 0,5 m (tegel van 16 m; het midden van de piste ligt op de naad)
+// klinkers in keperverband: stenen van 66 bij 33 cm (tegel van 16 m; het midden van de piste ligt op de naad)
 export const klinkers = (g, w, h) => {
-  const r = toeval(11), W = w / 32, KL = ['#c9623f', '#bb5434', '#d6764c', '#a94c33', '#c56e4a', '#94452f', '#d98a5e']; g.fillStyle = '#ecd6b8'; g.fillRect(0, 0, w, h); const kl = Array.from({ length: 64 * 64 }, () => KL[Math.floor(r() * KL.length)]);
+  const r = toeval(11), W = w / 48, KL = ['#c9623f', '#bb5434', '#d6764c', '#a94c33', '#c56e4a', '#94452f', '#d98a5e']; g.fillStyle = '#ecd6b8'; g.fillRect(0, 0, w, h); const kl = Array.from({ length: 48 * 48 }, () => KL[Math.floor(r() * KL.length)]);
   const steen = (x, y, b, l, k) => { g.fillStyle = k; g.beginPath(); g.roundRect(x + 1.6, y + 1.6, b - 3.2, l - 3.2, 3); g.fill(); g.fillStyle = 'rgba(255,226,190,0.28)'; g.fillRect(x + 3, y + 2.4, b - 6, 2.2); g.fillStyle = 'rgba(70,20,8,0.22)'; g.fillRect(x + 3, y + l - 4.4, b - 6, 2.4); };
-  for (let i = -2; i < 34; i++) for (let j = -2; j < 34; j++) { const m = (((i - j) % 4) + 4) % 4, k = kl[((i + 32) % 32) * 64 + ((j + 32) % 32)]; if (m === 0) steen(i * W, j * W, 2 * W, W, k); else if (m === 3) steen(i * W, j * W, W, 2 * W, k); }
+  for (let i = -2; i < 50; i++) for (let j = -2; j < 50; j++) { const m = (((i - j) % 4) + 4) % 4, k = kl[((i + 48) % 48) * 48 + ((j + 48) % 48)]; if (m === 0) steen(i * W, j * W, 2 * W, W, k); else if (m === 3) steen(i * W, j * W, W, 2 * W, k); }
   for (let i = 0; i < 30; i++) { const x = r() * w, y = r() * h, R = (0.8 + r() * 1.6) * w / 16, z = g.createRadialGradient(x, y, 0, x, y, R), k = i % 2 ? '255,214,170' : '96,34,20'; z.addColorStop(0, `rgba(${k},0.16)`); z.addColorStop(1, `rgba(${k},0)`); g.fillStyle = z; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
   // gemorste bloemblaadjes en wat sprietjes tussen de stenen
   for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h; g.save(); g.translate(x, y); g.rotate(r() * 6); g.fillStyle = ['#e8323c', '#ffcf2e', '#ff7ab4', '#ffffff', '#a45ae0'][i % 5]; g.beginPath(); g.ellipse(0, 0, 9 + r() * 5, 5 + r() * 3, 0, 0, 7); g.fill(); g.restore(); }
-  for (let i = 0; i < 60; i++) { const x = Math.round(r() * 32) * W, y = r() * h; g.strokeStyle = '#6fa83c'; g.lineWidth = 2; for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 16, y - 8 - r() * 10); g.stroke(); } }
+  for (let i = 0; i < 60; i++) { const x = Math.round(r() * 48) * W, y = r() * h; g.strokeStyle = '#6fa83c'; g.lineWidth = 2; for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 16, y - 8 - r() * 10); g.stroke(); } }
 };
 // Delfts blauw: witte tegels van 2 m met een tekening in blauw
 const BL = '#2a5fc4', BL2 = '#6f9ae6';
@@ -93,19 +94,34 @@ export const einder = (nacht, avond) => (g, w, h) => {
   for (let i = 0; i < 9; i++) wolk((i + 0.3 + r() * 0.4) / 9 * w, h * (0.74 + r() * 0.05), 90 + r() * 70, 44 + r() * 34);
   const q = g.createLinearGradient(0, Y - h * 0.16, 0, Y); q.addColorStop(0, nacht ? 'rgba(70,96,150,0)' : avond ? 'rgba(255,214,170,0)' : 'rgba(232,246,255,0)'); q.addColorStop(1, nacht ? 'rgba(70,96,150,0.8)' : avond ? 'rgba(255,214,170,0.9)' : 'rgba(232,246,255,0.92)'); g.fillStyle = q; g.fillRect(0, Y - h * 0.16, w, h * 0.16);
   for (const [j, k] of [[0, K.l1], [1, K.l2]]) {
-    g.fillStyle = k; g.fillRect(0, Y - 3 + j * 6, w, h); const y = Y - 1 + j * 6; for (let i = 0; i < 16 + j * 8; i++) { const x0 = r() * w, n = 4 + Math.floor(r() * 9), H = (9 + r() * 8) * (1 + j * 0.7); for (let p = 0; p < n; p++) { g.beginPath(); g.ellipse((x0 + p * H * 0.3) % w, y - H * 0.42, H * 0.13, H * (0.5 + r() * 0.12), 0, 0, 7); g.fill(); } }
-    for (let i = 0; i < 5 + j * 3; i++) molentje(g, (i + 0.2 + r() * 0.6) / (5 + j * 3) * w, y + 1, (0.95 + r() * 0.4) * (1 + j * 0.75), k, r() * 2);
+    g.fillStyle = k; g.fillRect(0, Y - 3 + j * 6, w, h); const y = Y - 1 + j * 6; for (let i = 0; i < 16 + j * 8; i++) { const x0 = r() * w, n = 4 + Math.floor(r() * 9), H = (7 + r() * 5) * (1 + j * 0.6); for (let p = 0; p < n; p++) { g.beginPath(); g.ellipse((x0 + p * H * 0.3) % w, y - H * 0.42, H * 0.13, H * (0.5 + r() * 0.12), 0, 0, 7); g.fill(); } }
+    for (let i = 0; i < 5 + j * 3; i++) molentje(g, (i + 0.2 + r() * 0.6) / (5 + j * 3) * w, y + 1, (0.55 + r() * 0.24) * (1 + j * 0.75), k, r() * 2);
     for (const x of [[0.17, 0.72], [0.45]][j]) { g.fillRect(x * w - 3, y - 26 - j * 14, 6, 30 + j * 14); g.beginPath(); g.moveTo(x * w - 4, y - 26 - j * 14); g.lineTo(x * w, y - 52 - j * 22); g.lineTo(x * w + 4, y - 26 - j * 14); g.fill(); g.fillRect(x * w, y - 14, 20, 16); }
   }
   g.globalCompositeOperation = 'destination-in'; const e = g.createLinearGradient(0, 0, 0, h); e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(0.9, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = e; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
 };
-// de polder van bovenaf gezien: banen tulpen die naar de einder lopen, sloten waar de lucht in ligt, en weiden
-export const polder = (nacht) => (g, w, h) => {
-  const r = toeval(17), z = g.createLinearGradient(0, 0, 0, h); z.addColorStop(0, '#dcefe2'); z.addColorStop(0.09, '#b4dca4'); z.addColorStop(0.4, '#86c862'); z.addColorStop(1, '#62ac42'); g.fillStyle = z; g.fillRect(0, 0, w, h); void nacht;
-  const KL = Object.values(TULP).map((k) => k[0]), n = 14, y = (u) => h * (0.03 + Math.pow(u, 2.1) * 0.97);
-  // rijen percelen: elk een strook tussen twee hoogtes, schuin naar het midden toe
-  for (let j = 0; j < n; j++) { const a = y(j / n), b = y((j + 1) / n), mid = w / 2, trek = 1 - 0.3 * (b - a) / h; let x = 0; while (x < w) { const B = (60 + r() * 150) * (0.5 + 1.5 * j / n), X = (q, d) => (d ? q : mid + (q - mid) * trek), veld = (p, q, k) => { g.fillStyle = k; g.beginPath(); g.moveTo(X(p, 0), a); g.lineTo(X(q, 0), a); g.lineTo(q, b); g.lineTo(p, b); g.fill(); }; if (r() < 0.56) { const m = 4 + Math.floor(r() * 5); for (let i = 0; i < m; i++) { veld(x + B * i / m, x + B * (i + 0.82) / m, KL[Math.floor(r() * 8)]); } } else veld(x, x + B, ['#9ed86e', '#74bc50', '#b2de80', '#8acc5c'][Math.floor(r() * 4)]); veld(x + B, x + B + 3 + 14 * j / n, '#7cc8ee'); x += B + 3 + 14 * j / n; } g.fillStyle = '#8ed2f2'; g.fillRect(0, b - 1 - 5 * j / n, w, 1.5 + 7 * j / n); const q = g.createLinearGradient(0, a, 0, b); q.addColorStop(0, `rgba(228,244,232,${0.62 * (1 - j / n) ** 1.6})`); q.addColorStop(1, `rgba(228,244,232,${0.62 * (1 - (j + 1) / n) ** 1.6})`); g.fillStyle = q; g.fillRect(0, a, w, b - a + 1); }
-  for (let i = 0; i < 9; i++) { const u = 0.3 + (i % 3) * 0.17, s = 1 + u * 2.6; molentje(g, (i + 0.2 + r() * 0.5) / 9 * w, y(u), s, ['#5a6a5e', '#6a5a4a', '#4f6472'][i % 3], r() * 2); }
-  for (let i = 0; i < 90; i++) { const u = r(), s = 2 + u * 13, x = r() * w; g.fillStyle = `rgba(${52 + 60 * (1 - u) | 0},${120 + 40 * (1 - u) | 0},${54 + 60 * (1 - u) | 0},0.9)`; g.beginPath(); g.ellipse(x, y(u), s * 0.7, s, 0, 0, 7); g.fill(); }
-  g.globalCompositeOperation = 'destination-in'; const e = g.createLinearGradient(0, 0, 0, h); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(0.05, 'rgba(0,0,0,1)'); g.fillStyle = e; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+// de polder van bovenaf gezien: percelen tulpen, weiden en koolzaad tussen de sloten, met molens, boerderijen, dorpen en rijen populieren
+export const polder = (nacht, avond) => {
+  const r = toeval(17), NEVEL = avond ? [252, 220, 180] : [226, 242, 248], TL = [[226, 52, 60], [255, 206, 46], [255, 128, 182], [250, 246, 240], [156, 92, 222], [255, 142, 50], [214, 48, 132], [200, 160, 240]], GR = [[132, 196, 88], [112, 180, 74], [150, 206, 100], [122, 190, 96]]; void nacht;
+  const BX = 420, BZ = 260, c0 = Math.cos(0.4), s0 = Math.sin(0.4), b = { i: 1e9, j: 1e9 }, wissel = (i, j) => { b.i = i; b.j = j; const k = gok2(i, j); b.soort = k < 0.52 ? 0 : k < 0.86 ? 1 : 2; b.langs = gok2(j, i + 9) < 0.5; const e = Math.floor(gok2(i + 3, j) * 8); b.k = [TL[e], TL[(e + 1 + Math.floor(gok2(i, j + 5) * 3)) % 8], TL[(e + 4 + Math.floor(gok2(i + 7, j) * 3)) % 8]]; b.gem = [0, 1, 2].map((q) => (b.k[0][q] + b.k[1][q] + b.k[2][q]) / 3 * 0.84 + GR[0][q] * 0.16); b.g = GR[Math.floor(gok2(i + 1, j + 1) * 4)]; b.br = 15 + gok2(i, j + 2) * 10; };
+  const kleur = (x, z, fr, fa, u, si, co) => {
+    const X = x * c0 - z * s0, Z = x * s0 + z * c0, rx = Math.abs(si * c0 - co * s0), rz = Math.abs(si * s0 + co * c0), fX = fr * rx + fa * rz, fZ = fr * rz + fa * rx, i = Math.floor(X / BX), j = Math.floor(Z / BZ); if (i !== b.i || j !== b.j) wissel(i, j);
+    const p = X - i * BX, q = Z - j * BZ, dx = Math.min(p, BX - p), dz = Math.min(q, BZ - q), L = b.langs ? p : q, f = b.langs ? fX : fZ; let R, G, B;
+    if (b.soort === 0) { const n = Math.floor(L / b.br), v = L / b.br - n, k = b.k[n % 3], groen = v > 0.84 ? 1 : 0, m = Math.min(1, f / (b.br * 1.5)), t = 1 - m; R = (groen ? 104 : k[0]) * t + b.gem[0] * m; G = (groen ? 172 : k[1]) * t + b.gem[1] * m; B = (groen ? 70 : k[2]) * t + b.gem[2] * m; }
+    else if (b.soort === 1) { const v = f < 9 && L / 9 % 2 < 1 ? 1.05 : 1; R = b.g[0] * v; G = b.g[1] * v; B = b.g[2] * v; }
+    else { const v = f < 9 && L / 7 % 2 < 1 ? 1.03 : 0.98; R = 250 * v; G = 214 * v; B = 60; }
+    // de rand van het perceel: gras, met in het midden een sloot waar de lucht in ligt
+    let m = Math.max(dek(dx, 13, fX), dek(dz, 13, fZ)); R += (112 - R) * m; G += (182 - G) * m; B += (78 - B) * m; m = Math.max(dek(dx, 6, fX), dek(dz, 6, fZ)); R += (134 - R) * m; G += (206 - G) * m; B += (244 - B) * m;
+    const w = 0.93 + 0.1 * Math.sin(x * 0.0021 + 1) * Math.cos(z * 0.0026); u[0] = Math.min(255, R * w); u[1] = Math.min(255, G * w); u[2] = Math.min(255, B * w);
+  };
+  const d = [], K = (k, m) => mist(k, m, NEVEL), plek = (X, Z) => { const x = X * c0 + Z * s0, z = -X * s0 + Z * c0; return [Math.atan2(x, z), Math.hypot(x, z)]; }, zet = (X, Z, f, min = 330) => { const [a, q] = plek(X, Z); if (q > min && q < 6500) d.push([a, q, f]); };
+  const populier = (H) => (g, m) => { g.fillStyle = K([60, 124, 60], m); g.beginPath(); g.ellipse(0, -H * 0.55, H * 0.17, H * 0.47, 0, 0, 7); g.fill(); g.fillStyle = K([112, 176, 84], m); g.beginPath(); g.ellipse(-H * 0.05, -H * 0.6, H * 0.08, H * 0.36, 0, 0, 7); g.fill(); };
+  const hoeve = (k, L) => (g, m) => { g.fillStyle = K([248, 242, 228], m); g.fillRect(-L / 2, -5, L, 5); g.fillStyle = K(k, m); g.beginPath(); g.moveTo(-L / 2 - 1, -5); g.lineTo(-L / 2 + 3, -11); g.lineTo(L / 2 - 3, -11); g.lineTo(L / 2 + 1, -5); g.fill(); g.fillStyle = K([70, 120, 60], m); g.beginPath(); g.arc(L / 2 + 4, -5, 5.4, 0, 7); g.fill(); };
+  const molen = (k, a) => (g, m) => { g.fillStyle = K(k, m); g.beginPath(); g.moveTo(-6, 0); g.lineTo(-3.6, -21); g.lineTo(3.6, -21); g.lineTo(6, 0); g.fill(); g.fillStyle = K([236, 228, 212], m); g.fillRect(-6, -1.5, 12, 1.5); g.fillStyle = K([74, 54, 40], m); g.beginPath(); g.ellipse(0, -21, 4.6, 4.2, 0, Math.PI, 0); g.fill(); g.translate(0, -22); for (let i = 0; i < 4; i++) { g.save(); g.rotate(a + i * Math.PI / 2); g.fillStyle = K([90, 66, 48], m); g.fillRect(-0.6, 0, 1.2, 19); g.fillStyle = K([252, 246, 232], m); g.fillRect(0.6, 4, 3.6, 15); g.restore(); } };
+  const kerk = (g, m) => { g.fillStyle = K([176, 92, 70], m); g.fillRect(-4, -30, 8, 30); g.fillRect(-4, -11, 26, 11); g.fillStyle = K([86, 104, 128], m); g.beginPath(); g.moveTo(-5, -30); g.lineTo(0, -52); g.lineTo(5, -30); g.fill(); g.beginPath(); g.moveTo(3, -11); g.lineTo(6, -18); g.lineTo(21, -18); g.lineTo(24, -11); g.fill(); };
+  for (let i = 0; i < 74; i++) { const a = r() * TAU, q = 420 + Math.pow(r(), 0.8) * 4200, X = Math.cos(a) * q, Z = Math.sin(a) * q; zet(X, Math.round(Z / BZ) * BZ + 14, molen([[96, 74, 54], [60, 120, 88], [150, 84, 62]][i % 3], r() * 1.6)); }
+  for (let i = 0; i < 210; i++) { const a = r() * TAU, q = 380 + Math.pow(r(), 0.7) * 5200, langs = r() < 0.6, n = 6 + Math.floor(r() * 16), H = 15 + r() * 8; let X = Math.cos(a) * q, Z = Math.sin(a) * q; if (langs) Z = Math.round(Z / BZ) * BZ + 11; else X = Math.round(X / BX) * BX + 11; for (let p = 0; p < n; p++) zet(X + (langs ? p * 13 : 0), Z + (langs ? 0 : p * 13), populier(H * (0.9 + r() * 0.2))); }
+  for (let i = 0; i < 90; i++) { const a = r() * TAU, q = 360 + Math.pow(r(), 0.8) * 4000; zet(Math.cos(a) * q, Math.round(Math.sin(a) * q / BZ) * BZ + 24, hoeve([[206, 92, 58], [150, 110, 72], [86, 104, 128]][i % 3], 14 + r() * 8)); }
+  for (let i = 0; i < 9; i++) { const a = (i + r() * 0.6) / 9 * TAU, q = 1000 + r() * 1700, X = Math.cos(a) * q, Z = Math.sin(a) * q; zet(X, Z, kerk); for (let p = 0; p < 26; p++) zet(X + (r() - 0.5) * 210, Z + (r() - 0.5) * 120, hoeve([[206, 92, 58], [184, 74, 50], [86, 104, 128]][p % 3], 9 + r() * 5)); }
+  return uitzicht({ H: 135, nevel: NEVEL, ver: 3300, macht: 1.15 }, kleur, d);
 };

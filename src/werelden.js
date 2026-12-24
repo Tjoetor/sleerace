@@ -34,6 +34,7 @@ import { CIRCUS } from './wereld-circus.js';
 import { PARIJS } from './wereld-parijs.js';
 import { UITBAR } from './wereld-uitbar.js';
 import { NEON } from './wereld-neon.js';
+import { MOLEN } from './wereld-molen.js';
 
 
 // ---------- lucht ----------
@@ -66,6 +67,7 @@ export const WERELDEN = {
   savanne: SAVANNE, botten: BOTTEN, flipper: FLIPPER, regenboog: REGENBOOG, wormgat: WORMGAT, vuurwerk: VUURWERK, kasteel: KASTEEL, bijen: BIJEN, nessie: NESSIE, moeras: MOERAS, fabriek: FABRIEK, arend: AREND,   // stap 8
   fort: FORT, paard: PAARD, keuken: KEUKEN, ijspal: IJSPAL, bazaar: BAZAAR,   // ronde 3
   onweer: ONWEER, circus: CIRCUS, parijs: PARIJS, uitbar: UITBAR, neon: NEON,
+  molen: MOLEN,   // ronde 4
   ruimte: { per: (basis) => (RUIMTE[basis] || RUIMTE.saturn)() },   // hier is elke piste een andere plek in het heelal
   sneeuw: SNEEUW, speel: SPEEL, wolken: WOLKEN, poolzee: POOLZEE, zwart: ZWART, mijn: MIJN, stad: STAD, viking: VIKING, himal: HIMAL,   // stap 4: de nieuwe pistes op de vijf oude bergen
   // ------------------------------------------------------------------------------------------- Boerenberg

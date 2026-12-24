@@ -1,13 +1,14 @@
 // Molens (24 dec, ronde 4 van stap 8): een blauwe dag in de polder. De weg is van klinkers, met tulpen in banen langs allebei de kanten, sloten vol wolken, koeien, knotwilgen en molens
 // die draaien. Dan de dijk met de zee erachter en een vuurtoren, het meer waar de wieken je grijpen (kick12beeld.js), het nest van de zwaan, een ophaalbrug die openstaat, en het dorp
 // met trapgevels langs de gracht. De tekeningen staan in molen-doeken.js, wie er fietst en loopt in dieren12.js, de zwaan zelf in jagers12.js.
-import { zetten, land, langs, poorten, publiek, toeval, horizon, zwermen, sprieten, DIEPTE } from './wereldhulp.js';
+import { zetten, land, langs, poorten, publiek, toeval, horizon, zwermen, sprieten } from './wereldhulp.js';
 import { klaar, naarBaan, vlaggetjes } from './wereld-berg.js';
 import { plaat } from './wereld-ronde1.js';
 import { langsStukken, naast } from './wereld-ronde3.js';
 import { strook, muur, opGrond, draaiers, kijkend, bh, brok } from './wereld-ronde4.js';
 import { vormhulp } from './vormhulp.js';
 import { peil } from './meer.js';
+import { UITZICHT } from './uitzicht.js';
 import { klinkers, delfts, planken, tulpen, TULP, sloot, GEVEL, HUIZEN, omtrek, gevels, einder, polder } from './molen-doeken.js';
 
 const PI = Math.PI, WIT = 0xffffff, ROOD = 0xe0342c, BLAUW = 0x2a5fc4, GEEL = 0xffc928, GROEN = 0x1f6a4a, HOUT = 0x8a5a32, RIET = 0x9a7446, RIET2 = 0x7c5a34, STEEN = 0xb8543a, ROOM = 0xfff4e0, DONKER = 0x3a2a22, GRAS = 0x6cb63e;
@@ -49,7 +50,7 @@ const modellen = (THREE, H, V) => {
 
 const decor = (D) => {
   const { THREE, W, F, scene, tikken, zet, grond, bankY } = D, H = klaar(D), { M, l, vk, dub } = H, V = vormhulp(THREE, M), { twee, ring, ei } = V, r = toeval(37), nacht = W.licht === 'nacht', avond = W.licht === 'avond' || W.licht === 'goud', K = plekken(W), P = W.main, fin = W.sFinish, G = modellen(THREE, H, V);
-  horizon(D, polder(nacht), { ...DIEPTE, orde: -7.1, dim: 0x3a4c86 }); horizon(D, einder(nacht, avond), { w: 2048, h: 512, laag: -0.05, hoog: 0.3, keer: 2, orde: -6.6, dim: nacht ? 0x8a94c0 : 0 });
+  horizon(D, polder(nacht, avond), { ...UITZICHT, dim: 0x3a4c86 }); horizon(D, einder(nacht, avond), { w: 2048, h: 512, laag: -0.05, hoog: 0.3, keer: 2, orde: -6.6, dim: nacht ? 0x8a94c0 : 0 });
   zwermen(D, l([[ei(0, 0, 0, 0.6, 0.24, 0.24, 9), WIT], [M.rol(0.05, 0.7, 0.8, 0.02, 0, 0, 0, PI / 2, 0.09, 5), WIT], [M.kegel(0.07, 0.6, 1.4, 0.02, 0, 0, 0, -PI / 2, 5), 0xf0503a], [M.doos(1.0, 0.04, 0.08, -0.95, 0, 0), 0xf0503a]]), 0xf4f6fa, { n: 7, zw: 2, maat: 1.3, slag: 4.6, hoog: 36, breed: 2.3 });
 
   // ---- de tulpen: banen in alle kleuren langs de weg, en vlak naast je echte bloemen
@@ -118,17 +119,19 @@ export const MOLEN = {
   los: [0xf4dc8a, 0xc8a048], leeg: true, dicht: 0.34, railPaal: WIT, leuning: WIT, stof: [[0.98, 0.9, 0.84], [0.66, 0.42, 0.32]],
   baan: (W) => { const K = plekken(W); return { naam: 'klinkers', map: klinkers, ruw: 0.9, sterk: 0.5, tegel: 16, dekken: [{ naam: 'delfts', map: delfts, ruw: 0.35 }, { naam: 'brugplank', map: planken }], dekVan: (s, pi) => (pi ? 0 : s < 44 || s > K.dorp[0] + 26 ? 1 : (s > K.brug - 32 && s < K.brug + 10) || (s > K.m.s0 - 36 && s < K.m.s0) ? 2 : 0) }; },
   open: (W) => { const K = plekken(W), o = []; for (const [a, b] of [...K.tulp, K.dorp, K.dijk]) for (let s = a; s < b; s += 15) o.push([s, 12, 13], [s, -12, 13]); for (const [a, b] of K.wei) for (let s = a; s < b; s += 13) o.push([s, 8.4, 6.4], [s, -8.4, 6.4]); return o; },
-  // het land verderop: percelen in de kleuren van de tulpen
-  land: () => { const KL = [[0.62, 0.05, 0.07], [0.82, 0.5, 0.04], [0.76, 0.2, 0.42], [0.72, 0.72, 0.7], [0.27, 0.1, 0.52], [0.8, 0.26, 0.03]]; return (x, z, c, uit) => { const a = Math.floor((x + z * 0.12) / 74), b = Math.floor((z - x * 0.1) / 96), h = Math.abs(Math.sin(a * 12.9898 + b * 78.233) * 43758.5) % 1; if (h > 0.5 || uit < 24) return; const k = KL[Math.floor(h * 12)], u = ((x + z * 0.12) / 12.3 % 1 + 1) % 1, m = Math.min(1, (uit - 24) / 14) * (u < 0.8 ? 0.9 : 0.1); c.setRGB(c.r + (k[0] - c.r) * m, c.g + (k[1] - c.g) * m, c.b + (k[2] - c.b) * m); }; },
+  // het land naast de piste: hier en daar een perceel in de kleur van tulpen; verderop gewoon gras, want daar begint de getekende polder
+  land: () => { const KL = [[0.62, 0.05, 0.07], [0.82, 0.5, 0.04], [0.76, 0.2, 0.42], [0.72, 0.72, 0.7], [0.27, 0.1, 0.52], [0.8, 0.26, 0.03]]; return (x, z, c, uit) => { if (uit > 900) { c.setRGB(0.2 + 0.03 * Math.sin(x * 0.011), 0.45 + 0.05 * Math.sin(z * 0.013 + x * 0.004), 0.1); return; } const a = Math.floor((x + z * 0.12) / 74), b = Math.floor((z - x * 0.1) / 96), h = Math.abs(Math.sin(a * 12.9898 + b * 78.233) * 43758.5) % 1; if (h > 0.42 || uit < 24) return; const k = KL[Math.floor(h * 14.2)], m = Math.min(1, (uit - 24) / 14) * 0.72; c.setRGB(c.r + (k[0] - c.r) * m, c.g + (k[1] - c.g) * m, c.b + (k[2] - c.b) * m); }; },
   lucht: {
-    dag: { haze: 0xe2f2f8, mist: 0.0006, hor: 0xe8f6ff, mid: 0x86c6f6, zen: 0x2a7ee0, warm: 0.5, zon: 0xfff4d8, zonK: 1.0, hemi: 0xe6f4ff, grond: 0xa8cc7a, hemiK: 1.0, wolk: 0.35, zonOp: [2.2, 0.9] },
+    dag: { haze: 0xe2f2f8, mist: 0.00042, hor: 0xe8f6ff, mid: 0x86c6f6, zen: 0x2a7ee0, warm: 0.5, zon: 0xfff4d8, zonK: 1.0, hemi: 0xe6f4ff, grond: 0xa8cc7a, hemiK: 1.0, wolk: 0.35, zonOp: [2.2, 0.9] },
     avond: { haze: 0xf8d2a4, mist: 0.0006, hor: 0xffc878, mid: 0xf09aa0, zen: 0x5a66c8, warm: 1.2, zon: 0xffd49a, zonK: 1.0, hemi: 0xf6dcd0, grond: 0x9aa060, wolk: 0.5, zonOp: [2.3, 0.6] },
     nacht: { haze: 0x22385c, mist: 0.0016, hor: 0x34507a, mid: 0x142a54, zen: 0x060e28, warm: 0.1, hemi: 0xa4bcf0, grond: 0x4a6a44, hemiK: 1.6, zon: 0xc4d6ff, zonK: 1.35, wolk: 0.15 },
   },
-  // een knotwilg: een dikke stam met een knobbel, en daarop een bos twijgen
+  // een knotwilg: een dikke, scheve stam met een knobbel, en daarop een ronde kop van blad met wat jonge twijgen
   boom: (THREE, { limb, partsGeo, rng }) => (seed) => {
-    const r = rng(seed), parts = [], bast = (y, ny) => { const k = 0.75 + 0.35 * ny; return [0.4 * k, 0.3 * k, 0.2 * k]; }; parts.push([limb(0, -0.6, 0, 0.16, 3.1, 0.06, 0.66, 0.5), bast]); const kn = new THREE.IcosahedronGeometry(0.95, 1); kn.scale(1, 0.72, 1); kn.translate(0.16, 3.25, 0.06); parts.push([kn, bast]);
-    for (let i = 0; i < 62; i++) { const a = i * 2.399, b = 0.16 + Math.pow(i / 62, 0.7) * 1.25, L = 3.3 + r() * 1.5, g = new THREE.ConeGeometry(0.42 + r() * 0.16, L, 5, 1, true); g.translate(0, L / 2, 0); g.rotateZ(-b); g.rotateY(a); g.translate(0.16 + Math.cos(a) * 0.4 * Math.sin(b), 3.4, 0.06 - Math.sin(a) * 0.4 * Math.sin(b)); const t = 0.8 + r() * 0.36; parts.push([g, (y, ny) => { const k = (0.55 + 0.4 * (ny * 0.5 + 0.5) + Math.min(0.3, Math.max(0, (y - 4.4) * 0.07))) * t; return [0.5 * k, 0.76 * k, 0.28 * k]; }]); } return partsGeo(parts);
+    const r = rng(seed), parts = [], bast = (y, ny) => { const k = 0.8 + 0.35 * ny; return [0.42 * k, 0.31 * k, 0.21 * k]; }, bol = (x, y, z, R, t) => { const g = new THREE.IcosahedronGeometry(R, 1); g.scale(1, 0.92, 1); g.rotateY(r() * 3); g.translate(x, y, z); parts.push([g, (py, ny) => { const k = (0.56 + 0.3 * (ny * 0.5 + 0.5) + Math.min(0.3, Math.max(0, (py - 4) * 0.075))) * t; return [0.6 * k, 0.88 * k, 0.33 * k]; }]); };
+    parts.push([limb(0, -0.6, 0, 0.2, 3.1, 0.06, 0.74, 0.56), bast]); const kn = new THREE.IcosahedronGeometry(0.98, 1); kn.scale(1, 0.72, 1); kn.translate(0.2, 3.2, 0.06); parts.push([kn, bast]);
+    bol(0.2, 5.5, 0.06, 1.75, 1); for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + 0.3, q = 1.5 + r() * 0.3; bol(0.2 + Math.cos(a) * q, 4.5 + r() * 0.7, 0.06 + Math.sin(a) * q, 1.02 + r() * 0.3, 0.9 + r() * 0.16); }
+    for (let i = 0; i < 15; i++) { const a = i * 2.399, b = 0.1 + (i / 15) * 0.85, L = 1.9 + r() * 0.9, g = new THREE.ConeGeometry(0.2, L, 4, 1, true); g.translate(0, 1.5 + L / 2, 0); g.rotateZ(-b); g.rotateY(a); g.translate(0.2, 4.6, 0.06); const t = 0.95 + r() * 0.2; parts.push([g, () => [0.62 * t, 0.86 * t, 0.36 * t]]); } return partsGeo(parts);
   },
   decor,
 };
