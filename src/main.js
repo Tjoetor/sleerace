@@ -1266,7 +1266,7 @@ const portrait = () => stage.clientHeight > stage.clientWidth * 1.05;
 const ART = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/art/';
 function acRender() {
   const p = portrait(), mode = acMode;
-  $('acct').classList.toggle('hide', !mode); $('acct').classList.toggle('maak', mode === 'maak');
+  $('acct').classList.toggle('hide', !mode); $('acct').classList.toggle('maak', mode === 'maak'); $('acct').classList.toggle('konto', mode === 'konto');
   for (const [s, m] of [['acWelkom', 'welkom'], ['acMaak', 'maak'], ['acDraai', 'draai'], ['acKonto', 'konto']]) $(s).classList.toggle('hide', m !== mode);
   if (mode) $('acArt').style.backgroundImage = `url(${ART}${p ? 'start-p' : 'start-l'}.webp)`;
   if (mode === 'draai') $('drTxt').textContent = state === 'race' || state === 'count' ? t('Draai je toestel om verder te racen') : t('Draai je toestel om te racen');
@@ -1378,7 +1378,7 @@ function naamGo() {
 $('resNaamGo').addEventListener('click', naamGo); $('resNaamIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') naamGo(); });
 $('resAcc').addEventListener('click', () => kontoOpen('nieuw', true));
 // welkom: de eerste keer naam intikken, daarna meteen je sleeër kiezen
-const ks = kontoScherm($('acct'), { t, nameOk, cleanName, logo: ($('logo') || {}).innerHTML || '<h1>SLEDDOR</h1>' });
+const ks = kontoScherm($('acct'), { t, nameOk, cleanName, lang: LANG, logo: (($('logo') || {}).innerHTML || '<h1>SLEDDOR</h1>').replace(/id="(\w+)"/g, 'id="$1K"').replace(/#(snowcap|amber|letters\w*)\b/g, '#$1K') });
 let kontoOpen = () => {}, kontoPaint = null;
 {
   for (const b of document.querySelectorAll('.langSw button')) { b.classList.toggle('on', b.dataset.lang === LANG); b.addEventListener('click', () => setLang(b.dataset.lang)); }
@@ -1404,12 +1404,17 @@ let kontoOpen = () => {}, kontoPaint = null;
   ks.onDone = (r, inGame) => {
     if (r.reload) { location.reload(); return; }
     if (kontoPaint) kontoPaint();
+    if (!$('eerst').classList.contains('hide')) eerst(true);   // ingelogd op het eerste scherm: de knop "ik heb al een account" weg
     if (inGame) { back(); return; }
     if (!nameOk(lsGet('sleerace.naam'))) { $('gsName').value = konto.me.name; gsGo(); } else goOn();
   };
+  ks.onWis = () => { back(); };   // account verwijderd: wat op dit toestel staat, blijft; het spel gaat verder zonder account
+  ks.onNaam = (n) => { lsSet('sleerace.naam', n); versWacht = true; if (net) net.rename(); };
   ks.onClose = (inGame) => { if (inGame) { if (state === 'end') { konto.later(); naamUi(); } back(); } else goOn(); };
   $('eersteIn').addEventListener('click', () => kontoOpen('in', false));
   if (!ACCOUNT) { /* tests */ } else if (Q.get('account') === 'nep') goOn(); else konto.start({ ready: goOn, show: goOn, lost: () => kontoOpen('in', acMode === '', t('Log opnieuw in.')), nieuw: vers });
+  // net ingelogd met een oud account (naam + wachtwoord) en het spel herlaadde: nu kiezen hoe je voortaan inlogt
+  try { if (ACCOUNT && konto.me && sessionStorage.getItem('sleerace.koppel')) { sessionStorage.removeItem('sleerace.koppel'); setTimeout(() => kontoOpen('koppel', true), 300); } } catch (e) { /* geen opslag */ }
 }
 
 // De app op het beginscherm herlaadt nooit vanzelf: wie na 10 minuten terugkomt en niet midden in een race zit, begint vers op het startscherm
