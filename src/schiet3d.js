@@ -2,6 +2,7 @@
 //   pijl       een rij vuurpijlen: je rijdt er een op, ze neemt je mee de lucht in, en voorbij het hoogste punt ontploft ze onder je in een bol van vonken
 //   katapult   een grote katapult op rails: ze schuift mee naar waar jij aankomt, en slingert je over de muur
 //   spuit      het spuitgat van een walvis: een zuil van water
+//   rooster    een reuzenbroodrooster (Reuzenkeuken): je rijdt erin, TING, en je vliegt op een snee toast de keuken door
 import { modellen } from './dieren3d.js';
 import { vormhulp } from './vormhulp.js';
 import { baanhulp } from './baanhulp.js';
@@ -10,7 +11,7 @@ const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ss = (x) =
 export function schietBeeld({ THREE, W, scene, F, bankY, glow }) {
   const lijst = (W.cannons || []).filter((c) => c.soort); if (!lijst.length) return null;
   const tikken = [], M = modellen(THREE), H = vormhulp(THREE, M), { lijm, zet, bol, doos, rol, kegel } = M, { twee, plaat, ster, kom, slurf } = H, M4 = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), V = new THREE.Vector3(), NUL = new THREE.Matrix4().makeScale(0, 0, 0);
-  const { P, zet: plek, inst } = baanhulp({ THREE, W, scene, F, bankY, P3 }), nacht = W.night || W.licht === 'nacht', vk = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: nacht ? 0x2a2434 : 0 }), rnd = (a) => (Math.random() - 0.5) * 2 * a;
+  const { P, zet: plek, inst } = baanhulp({ THREE, W, scene, F, bankY, P3 }), nacht = W.night || W.licht === 'nacht', vk = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: nacht ? 0x2a2434 : 0 }), rnd = (a) => (Math.random() - 0.5) * 2 * a, i3 = (t) => Math.floor(t * 30) % 2;
   const nk = (r) => clamp(Math.atan2(r.wvy, Math.max(4, r.v)), -0.8, 1.1) * 0.75;   // zoveel wijst de neus van de slee omhoog in de boog (zelfde regel als in view3d.js)
 
   // ---------- vuurpijlen ----------
@@ -109,6 +110,43 @@ export function schietBeeld({ THREE, W, scene, F, bankY, glow }) {
       for (let i = 0; i < 22; i++) { const a = i * 2.4 + t * 3, r = (1.4 + (i % 4) * 0.8) * br * (0.6 + hoog / 40), h = hoog + Math.sin(t * 9 + i * 1.7) * 0.7 - (i % 3) * 0.8; Q.identity(); kop.setMatrixAt(i, M4.compose(P3.set(x + Math.cos(a) * r, y + h, z + Math.sin(a) * r), Q, S3.setScalar((0.5 + (i % 5) * 0.16) * br))); } kop.instanceMatrix.needsUpdate = true;
     });
   }
+  // ---------- het broodrooster ----------
+  for (const c of lijst.filter((q) => q.soort === 'rooster')) {
+    const chroom = 0xdfe8f2, chroom2 = 0xaebccd, rand = 0xffffff, zwart = 0x2a2e3a, rood = 0xe5352b, korst = 0xb86e2c, kruim = 0xf6d79a, B0 = 7.7, B1 = 10.8, H0 = 7.4, H1 = 11.6, D = 6.4;
+    // het lijf: een boog van chroom met ronde hoeken. x = links/rechts, z = −bergaf
+    const vorm = new THREE.Shape(); { const r = 2.6; vorm.moveTo(-B1, -3); vorm.lineTo(-B1, H1 - r); vorm.absarc(-B1 + r, H1 - r, r, PI, PI / 2, true); vorm.lineTo(B1 - r, H1); vorm.absarc(B1 - r, H1 - r, r, PI / 2, 0, true); vorm.lineTo(B1, -3); vorm.lineTo(B0, -3); vorm.lineTo(B0, H0 - 1.8); vorm.absarc(B0 - 1.8, H0 - 1.8, 1.8, 0, PI / 2, false); vorm.lineTo(-B0 + 1.8, H0); vorm.absarc(-B0 + 1.8, H0 - 1.8, 1.8, PI / 2, PI, false); vorm.lineTo(-B0, -3); }
+    const lijf = new THREE.ExtrudeGeometry(vorm, { depth: D, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.4, bevelSegments: 3, curveSegments: 10 }); lijf.translate(0, 0, -D / 2);
+    const kl = (x, y, z) => (Math.abs(z) > D / 2 + 0.36 ? chroom : Math.abs(z) > D / 2 ? rand : y > H1 - 0.2 ? 0xc6d2e0 : chroom2), groep = new THREE.Group(), RZ = D / 2 + 0.42;
+    const vast = lijm([[lijf, kl], ...twee((k) => [[doos(2 * B1 - 6.4, 0.34, 0.12, 0, k > 0 ? H1 - 1.0 : H0 + 0.75, RZ - 0.02), k > 0 ? rand : 0x8fa2b8], [doos(0.3, 4.6, 0.12, k * (B1 - 0.75), 5.6, RZ - 0.02), rand]]), ...[[-3.6, 1.6], [-1.5, 0.5], [0.2, 1.1], [2.6, 2.2]].map(([x, b]) => [doos(b, 1.5, 0.12, x, (H0 + H1) / 2 + 0.1, RZ - 0.02, 0, 0, -0.42), 0xf6faff]), ...twee((k) => [[doos(3.7, 1.5, D + 1.6, k * (B0 + 1.55), -0.2, 0), zwart], [doos(3.5, 0.24, D + 1.7, k * (B0 + 1.55), 0.72, 0), 0xffc928]]), [doos(2 * B1 - 7, 0.5, 1.5, 0, H1 + 0.32, 1.5), zwart], [doos(2 * B1 - 7, 0.5, 1.5, 0, H1 + 0.32, -1.5), zwart], [doos(0.5, 5.4, 0.2, B0 + 1.55, 5.0, RZ), zwart], [rol(0.95, 0.5, -B0 - 1.55, 4.6, RZ, PI / 2, 0, 0, 0.95, 22), zwart], [rol(0.72, 0.7, -B0 - 1.55, 4.6, RZ, PI / 2, 0, 0, 0.72, 22), 0xf4f7fb], [doos(0.16, 0.72, 0.2, -B0 - 1.4, 4.9, RZ + 0.36, 0, 0, -0.5), rood], ...Array.from({ length: 7 }, (_, i) => { const a = -2.2 + i * 0.73; return [bol(0.12, -B0 - 1.55 + Math.sin(a) * 1.25, 4.6 + Math.cos(a) * 1.25, RZ + 0.05), i > 4 ? rood : 0xffb02a]; })]);
+    const lijfM = new THREE.Mesh(vast, new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x8a9ab0, shininess: 70, emissive: nacht ? 0x20242f : 0x10141c })); lijfM.castShadow = lijfM.receiveShadow = true; groep.add(lijfM);
+    // de gloeidraden aan de binnenkant: hoe dichter je komt, hoe feller
+    const gl = new THREE.MeshBasicMaterial({ color: 0xff6a1a, fog: false, toneMapped: false }), draad = []; for (const k of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -D / 2 + 0.6 + i * (D - 1.2) / 5; draad.push([doos(0.14, 6.0, 0.16, k * (B0 - 0.12), 2.9, z), 0xffffff]); if (i < 5) draad.push([doos(0.14, 0.16, (D - 1.2) / 5, k * (B0 - 0.12), i % 2 ? 0.1 : 5.7, z + (D - 1.2) / 10), 0xffffff]); } const draden = new THREE.Mesh(lijm(draad), gl); groep.add(draden);
+    const hendel = new THREE.Mesh(lijm([[doos(1.7, 0.75, 0.9, 0, 0, 0.35), rood], [doos(1.72, 0.2, 0.92, 0, 0.12, 0.36), 0xff8a7a]]), vk); hendel.position.set(B0 + 1.55, 7, RZ + 0.1); groep.add(hendel);
+    // een snee brood: korst en kruim, met een gezicht. Ligt in het vlak (x, y), het midden op 0
+    const brood = (S, met) => { const p = []; for (let i = 0; i <= 14; i++) { const a = PI * i / 14; p.push([Math.cos(a) * 0.56 * S + (i < 7 ? 0.0 : 0), 0.3 * S + Math.sin(a) * 0.26 * S]); } const sn = (k, z, d) => { const sh = new THREE.Shape(); const q = S * k; sh.moveTo(-0.46 * q, -0.5 * q); sh.lineTo(0.46 * q, -0.5 * q); sh.quadraticCurveTo(0.5 * q, -0.5 * q, 0.5 * q, -0.44 * q); sh.lineTo(0.48 * q, 0.1 * q); sh.bezierCurveTo(0.68 * q, 0.2 * q, 0.62 * q, 0.5 * q, 0.34 * q, 0.5 * q); sh.lineTo(-0.34 * q, 0.5 * q); sh.bezierCurveTo(-0.62 * q, 0.5 * q, -0.68 * q, 0.2 * q, -0.48 * q, 0.1 * q); sh.lineTo(-0.5 * q, -0.44 * q); sh.quadraticCurveTo(-0.5 * q, -0.5 * q, -0.46 * q, -0.5 * q); const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: 0.02 * S, bevelThickness: 0.02 * S, bevelSegments: 2, curveSegments: 7 }); g.translate(0, 0, z - d / 2); return g; };
+      const T = 0.11 * S, l = [[sn(1, 0, T), korst], [sn(0.86, 0, T + 0.05 * S), kruim], ...[[-0.2, -0.16, 0.05], [0.26, 0.3, 0.045], [-0.3, 0.28, 0.035], [0.1, -0.34, 0.04], [0.33, -0.12, 0.03]].flatMap(([x, y, r]) => [-1, 1].map((k) => [bol(r * S, x * S, y * S, k * (T / 2 + 0.045 * S), 1.2, 0.9, 0.2, 8), 0xe0b468]))];
+      if (met) for (const k of [-1, 1]) l.push(...twee((h) => [[bol(0.085 * S, h * 0.17 * S, 0.2 * S, k * (T / 2 + 0.05 * S), 0.85, 1.2, 0.3, 12), 0xffffff], [bol(0.05 * S, h * 0.165 * S, 0.2 * S, k * (T / 2 + 0.07 * S), 0.9, 1.2, 0.3, 10), 0x2a1a10], [bol(0.05 * S, h * 0.32 * S, 0.06 * S, k * (T / 2 + 0.045 * S), 1.2, 0.8, 0.2, 8), 0xff9a7a]]), [zet(new THREE.TorusGeometry(0.1 * S, 0.02 * S, 6, 14, PI), 0, 0.1 * S, k * (T / 2 + 0.05 * S), 0, 0, PI), 0x6a3a1a]);
+      return lijm(l); };
+    const bm = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x6a4420, emissiveIntensity: 0.55 }), toast = brood(8.6, true), sneden = [1.5, -1.5].map((z, i) => { const m = new THREE.Mesh(toast, bm); m.castShadow = true; groep.add(m); return { m, z, i }; }); groep.rotation.order = 'YXZ'; scene.add(groep); { P.at(c.s, F); groep.position.copy(plek(c.s - 0.6, 0, 0)); groep.rotation.y = -F.th; }
+    // de snee waar je zelf op vliegt, met boter erop
+    const N = Math.max(6, Math.min(10, (W.racers || 8) + 2)), onderG = (() => { const a = brood(3.1, false); a.rotateX(-PI / 2); a.rotateY(-PI / 2); return a; })(), onder = inst(onderG, bm, N), boter = inst(lijm([[doos(0.72, 0.16, 0.72, 0.75, 0.3, 0.5, 0, 0.4), 0xffe05a], [bol(0.62, 0.75, 0.24, 0.5, 1, 0.12, 1, 12), 0xffd23a]]), bm, N), op = new Map(); let slag = 9, eigen = false; const vorig = new Map();
+    tikken.push((R, t, dt) => {
+      const pl = R.player, ver = c.s - pl.s, zicht = pl.path === 0 && ver < 380 && ver > -260; groep.visible = zicht && ver > -60; onder.visible = boter.visible = zicht; if (!zicht) { slag = 9; eigen = false; op.clear(); return; }
+      for (const r of R.racers) { const w = vorig.get(r); if (w != null && w < c.s && r.s >= c.s && r.s < c.s + 12) { slag = 0; eigen = r === pl; } vorig.set(r, r.s); } slag += dt;
+      const bij = clamp(1 - (ver - 6) / 70, 0, 1), heet = 0.45 + 0.55 * Math.max(bij, slag < 0.6 ? 1 : 0) + 0.06 * Math.sin(t * 23); gl.color.setRGB(1 * heet, 0.4 * heet * heet, 0.08 * heet); hendel.position.y = slag < 0.9 ? 3.0 + 4.4 * ss(slag / 0.09) + 0.5 * Math.sin(slag * 34) * Math.exp(-slag * 7) : 7.4 - 4.4 * ss(bij * 1.6);
+      for (const q of sneden) {   // ze springen eruit: bij jou hoog de lucht in, bij de anderen een klein sprongetje
+        const u = slag - q.i * 0.05, hoog = eigen && slag < 3; q.m.visible = !(hoog && u > 2.6); if (u > 0 && hoog) { q.m.position.set(q.i ? 4.6 * u : -4.6 * u, H1 - 0.7 + 26 * u - 9.5 * u * u, q.z - (17 + q.i * 7) * u); q.m.rotation.set(-u * (1.6 + q.i), (q.i ? -1 : 1) * u * 0.9, (q.i ? 1 : -1) * u * 1.1); } else { const hop = u > 0 && u < 0.7 ? Math.sin(u / 0.7 * PI) * 3.4 : 0, zak = ss(bij * 1.6) * (slag > 1 ? 1 : 0); q.m.position.set(0, H1 - 0.7 + hop - zak * 3.6 + Math.sin(t * 2 + q.i) * 0.08, q.z); q.m.rotation.set(0, 0, 0); } }
+      if (slag < 0.16) { P.at(c.s, F); for (let i = 0; i < 7; i++) { plek(c.s + rnd(3), rnd(7), 1 + Math.random() * 6); glow(P3.x, P3.y, P3.z, Math.sin(F.th) * 24 + rnd(9), 4 + Math.random() * 12, -Math.cos(F.th) * 24 + rnd(9), 0.7, 0.13, 0.05, [0xffe07a, 0xffa23a, 0xfff6d0][i % 3], 1, 1, 9, 0.05); } }
+      let n = 0; for (const r of R.racers) {
+        if (r.path !== 0) continue; const vliegt = r.schiet === 'rooster' && r.air; let k = op.get(r); if (vliegt && !k) op.set(r, k = { t: 0 }); if (!k) continue; const eig = r === pl;
+        if (!vliegt) { op.delete(r); P.at(r.s, F); plek(r.s, r.d, 0.4); for (let i = 0; i < (eig ? 30 : 12); i++) glow(P3.x + rnd(1.2), P3.y, P3.z + rnd(1.2), Math.sin(F.th) * r.v * 0.8 + rnd(6), 2 + Math.random() * 5, -Math.cos(F.th) * r.v * 0.8 + rnd(6), 0.5 + Math.random() * 0.4, 0.14, 0.12, [korst, kruim, 0xd8954a][i % 3], 0.95, 2, 14); continue; }
+        if (n >= N) continue; k.t += dt; const p = nk(r), g = ss(k.t / 0.12); P.at(r.s, F); plek(r.s, r.d, r.h - 0.3 + 0.5 * (1 - g)); Q.setFromEuler(E.set(Math.sin(k.t * 3.1) * 0.09, -F.th + PI / 2, p + Math.sin(k.t * 2.3) * 0.05)); onder.setMatrixAt(n, M4.compose(P3, Q, S3.setScalar(Math.max(0.05, g)))); boter.setMatrixAt(n, M4); n++;
+        if (Math.random() < dt * (eig ? 34 : 10)) { const f = r.v * (0.5 + Math.random() * 0.3); glow(P3.x + rnd(1.2), P3.y - 0.2, P3.z + rnd(1.2), Math.sin(F.th) * f + rnd(2), r.wvy * 0.5 - 1, -Math.cos(F.th) * f + rnd(2), 0.7, 0.11, 0.09, i3(k.t) ? korst : kruim, 0.9, 2, 9); }
+      }
+      for (let i = n; i < N; i++) { onder.setMatrixAt(i, NUL); boter.setMatrixAt(i, NUL); } onder.instanceMatrix.needsUpdate = boter.instanceMatrix.needsUpdate = true;
+    });
+  }
+
   // ---------- wie een vonkenbal pakt, rijdt door een klein vuurwerk ----------
   const ballen = W.obstacles.filter((o) => o.dier && o.dier.soort === 'vonkbal'), gehad = new Map();
   if (ballen.length) tikken.push((R) => {

@@ -85,7 +85,7 @@ export function stuntsBeeld({ THREE, W, scene, F, bankY }) {
     if (lucht.length) { const t = tegel(true), mat = new THREE.MeshBasicMaterial({ map: t }); for (const z of lucht) vlak({ s0: z.s0 - 3, s1: z.s1 + 3 }, 60, -17, mat, 62); tikken.push((R, tt) => { t.offset.x = tt * 0.006 % 1; }); }
 
     // de vlotten zelf. Zodra jij erover bent, zakt een schots weg en lost een wolk op.
-    const M = modellen(THREE), vk = new THREE.MeshLambertMaterial({ vertexColors: true }), per = { schots: [], drakar: [], wolk: [], lelie: [], steen: [] }; for (const v of W.vlot) (per[v.beeld] || per.schots).push({ ...v, t: 0 });
+    const M = modellen(THREE), vk = new THREE.MeshLambertMaterial({ vertexColors: true }), per = { schots: [], drakar: [], wolk: [], lelie: [], steen: [], dak: [] }; for (const v of W.vlot) (per[v.beeld] || per.schots).push({ ...v, t: 0 });
     const klok = (v, pl, dt) => { if (pl.s < v.s0 - 40) v.t = 0; else if (pl.path === 0 && pl.s > v.s1 - (v.s1 - v.s0) * 0.35) v.t += dt; return v.t; };
     if (per.steen.length) {
       // een platte kei met mos: zo breed en zo lang als het stuk waar je op mag

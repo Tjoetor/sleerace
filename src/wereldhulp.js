@@ -3,15 +3,25 @@
 // 23 dec: per vorm in brokken langs de berg, zodat enkel getekend wordt wat in beeld en dichtbij genoeg is (view3d.js zet brokken uit die te ver zijn: hoe groter het ding, hoe verder je het ziet).
 // Geeft een groep terug: verschuif die gerust een beetje om alles samen te laten deinen.
 export const zetten = (THREE, scene, geo, mat, lijst, schaduw = true) => {
-  if (!lijst.length) return null; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), groep = new THREE.Group(), per = new Map();
+  if (!lijst.length) return null; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), groep = new THREE.Group(), per = new Map();
   if (!geo.boundingSphere) geo.computeBoundingSphere(); let gr = 0; for (const [, , , , sc = 1] of lijst) gr = Math.max(gr, Array.isArray(sc) ? Math.max(...sc) : sc); gr *= geo.boundingSphere.radius + geo.boundingSphere.center.length();
   const ver = Math.min(3200, Math.max(300, gr * 150)), stuk = Math.min(900, Math.max(180, ver * 0.45)); for (const q of lijst) { const k = Math.floor(q[2] / stuk); per.has(k) ? per.get(k).push(q) : per.set(k, [q]); }
   for (const l of per.values()) {
-    const im = new THREE.InstancedMesh(geo, mat, l.length); l.forEach(([x, y, z, ry = 0, sc = 1, kl], i) => { Q.setFromAxisAngle(Y, ry); M.compose(V.set(x, y, z), Q, Array.isArray(sc) ? S.set(...sc) : S.setScalar(sc)); im.setMatrixAt(i, M); if (kl > 1) im.setColorAt(i, c.setHex(kl)); });   // 1 en -1 zijn geen kleur maar de kant van de baan (strooi)
+    const im = new THREE.InstancedMesh(geo, mat, l.length); l.forEach(([x, y, z, ry = 0, sc = 1, kl], i) => { if (Array.isArray(ry)) Q.setFromEuler(E.set(ry[0], ry[1], ry[2], 'YXZ')); else Q.setFromAxisAngle(Y, ry); M.compose(V.set(x, y, z), Q, Array.isArray(sc) ? S.set(...sc) : S.setScalar(sc)); im.setMatrixAt(i, M); if (kl > 1) im.setColorAt(i, c.setHex(kl)); });   // 1 en -1 zijn geen kleur maar de kant van de baan (strooi)
     im.castShadow = schaduw; im.receiveShadow = true; im.computeBoundingSphere(); const b = im.boundingSphere; b.radius += 3; groep.add(im); (scene.userData.brokken = scene.userData.brokken || []).push({ m: im, x: b.center.x, y: b.center.y, z: b.center.z, r: b.radius, ver });
   }
   scene.add(groep); return groep;
 };
+// een blok met afgeronde randen (44 driehoeken): sneeuwblokken, ijsblokken, kisten
+export function blokje(THREE, b, h, d, r = 0.08) {
+  const p = [], ix = [], K = {}, H = [b / 2, h / 2, d / 2], id = (t, a) => { const k = t.join() + a; if (!(k in K)) { K[k] = p.length / 3; p.push(...t.map((q, i) => q * (H[i] - (i === a ? 0 : r)))); } return K[k]; };
+  const vlak = (l) => { const v = l.map((i) => p.slice(i * 3, i * 3 + 3)), u = v[1].map((q, i) => q - v[0][i]), w = v[2].map((q, i) => q - v[0][i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], m = [0, 1, 2].map((i) => v.reduce((a, q) => a + q[i], 0)), om = n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0; const o = om ? [...l].reverse() : l; for (let i = 1; i < o.length - 1; i++) ix.push(o[0], o[i], o[i + 1]); };
+  const T = (a, s, x, y) => { const t = [0, 0, 0]; t[a] = s; t[(a + 1) % 3] = x; t[(a + 2) % 3] = y; return t; };
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) vlak([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => id(T(a, s, x, y), a)));
+  for (let a = 0; a < 3; a++) for (const x of [-1, 1]) for (const y of [-1, 1]) { const b1 = (a + 1) % 3, b2 = (a + 2) % 3; vlak([id(T(a, -1, x, y), b1), id(T(a, 1, x, y), b1), id(T(a, 1, x, y), b2), id(T(a, -1, x, y), b2)]); }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) vlak([0, 1, 2].map((a) => id([x, y, z], a)));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
 export const toeval = (zaad) => { let q = zaad; return () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; };
 // plekken in het land naast de piste: om de `stap` meter, `van` tot `tot` meter buiten de rand. Geeft [x, y, z, richting van de piste, kant, s].
 export function land({ W, F, grond }, { stap, van, tot, zaad, los = 0.6 }) {

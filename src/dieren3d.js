@@ -164,9 +164,9 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
     }
     for (const { m, l, plat } of springers) {
       l.forEach((p, i) => {
-        W.paths[p.path].at(p.s, F); if (pl.path === p.path && Math.abs(pl.s - p.s) < 2.4 && Math.abs(pl.d - p.d) < p.hw + 0.4 && pl.h < 2.5) plat[i] = 1; plat[i] *= Math.exp(-dt * 5);
+        W.paths[p.path].at(p.s, F); if (pl.path === p.path && Math.abs(pl.s - p.s) < 2.4 && Math.abs(pl.d - p.d) < p.hw + 0.4 && pl.h < 2.5) plat[i] = 1; if (p.vel === 'zeil' && p.klap != null && p.klap !== p.klap2) { p.klap2 = p.klap; plat[i] = 1; } plat[i] *= Math.exp(-dt * 5);
         const k = plat[i] * Math.cos(plat[i] * 9), adem = 1 + Math.sin(t * 3 + i * 2) * 0.03, K = p.hw * 1.05;
-        P3.set(F.x + Math.cos(F.th) * p.d, F.y + bankY(F, p.d) - 0.25, F.z + Math.sin(F.th) * p.d); E.set(0, p.vel === 'taxi' ? -F.th + Math.PI / 2 : -F.th - Math.PI / 2 - 0.5, 0); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.set(K * (1 + k * 0.3), K * adem * (1 - k * 0.55), K * (1 + k * 0.3))));
+        P3.set(F.x + Math.cos(F.th) * p.d, F.y + bankY(F, p.d) - 0.25, F.z + Math.sin(F.th) * p.d); E.set(0, p.vel === 'taxi' ? -F.th + Math.PI / 2 : -F.th - Math.PI / 2 - (p.vel === 'zeil' ? 0 : 0.5), 0); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.set(K * (1 + k * 0.3), K * adem * (1 - k * 0.55), K * (1 + k * 0.3))));
       });
       m.instanceMatrix.needsUpdate = true;
     }

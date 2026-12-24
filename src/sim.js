@@ -526,7 +526,7 @@ function rakelings(r, gap, k = 1) {
   const q = 1 - gap / RAKEL; r.rakT = r.time + 0.35; r.rakN = (r.rakN || 0) + 1; r.boost = Math.min(1, Math.max(r.boost, 0.12) + (0.18 + 0.32 * q) * k); r.boostK = Math.max(r.boostK, 1); r.ev.push(q > 0.6 ? 'rakel2' : 'rakel');
 }
 const RAKEL = 1.25;
-const HOOPEV = { honing: 'honing', slijm: 'slijm', band: 'tegenband' };   // een poel met een eigen geluid en tekst
+const HOOPEV = { honing: 'honing', slijm: 'slijm', band: 'tegenband', doek: 'doek' };   // een poel met een eigen geluid en tekst
 // Welke hindernissen liggen in de buurt? Wat stilstaat zit in vakken van 32 m langs de baan (een maïsveld telt er al gauw tweehonderd); wat beweegt, altijd.
 function vakken(W) {
   if (W.vak && W.vak.van === W.obstacles) return W.vak;

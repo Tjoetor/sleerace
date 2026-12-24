@@ -169,7 +169,7 @@ export const ronde3 = () => {
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({}, { a: { hoop: [[24, 12, 0, 2.6]] }, c: { dier: dwars('kruik', 24, [-3, -2, 2, 3]) } }),
         // 4. Over de daken, met de straat diep onder je
-        zee([[2, 30, 0, 3.6, 'dak'], [38, 26, -3.4, 3, 'dak'], [70, 26, 1.6, 3, 'dak'], [102, 26, 4, 3, 'dak'], [134, 34, 0, 3.8, 'dak']], { len: 170, turn: 30, slope: 0.34, zee: 'dal', pads: [[24, 0], [58, -3.4], [90, 1.6], [122, 4]], dier: [['straatkat', 50, { phase: 0.2 }], ['kruiden', 82, { d: 1.6 }], ['kruiden', 114, { d: 4 }]], warn: [[2, 0, t('OVER DE DAKEN!')]] }),
+        zee([[2, 30, 0, 3.6, 'dak'], [38, 26, -3.4, 3, 'dak'], [70, 26, 1.6, 3, 'dak'], [102, 26, 4, 3, 'dak'], [134, 34, 0, 3.8, 'dak']], { len: 170, turn: 30, slope: 0.34, zee: 'dal', naast: 'doek', pads: [[24, 0], [58, -3.4], [90, 1.6], [122, 4]], dier: [['straatkat', 50, { phase: 0.2 }], ['kruiden', 82, { d: 1.6 }], ['kruiden', 114, { d: 4 }]], warn: [[2, 0, t('OVER DE DAKEN!')]] }),
         rand(), val(110, 1.02),
         // 5. De overdekte markt
         pijp({ len: 150, turn: -66, dier: [...dwars('kruik', 28, [-3.4, -2.4]), ['kruiden', 48, { d: 2 }], ['koopman', 64, { phase: 0.3 }], ...dwars('kruik', 86, [2.4, 3.4]), ['kruiden', 104, { d: -2 }], ['straatkat', 124, { phase: 0.6 }]], pads: [[40, 2.6], [76, -2.6], [116, 0]], items: [138] }),
@@ -178,7 +178,7 @@ export const ronde3 = () => {
         ketting(110, 'red', 0.38, 3, { turn: 'recht' }),
         // 6. Over de stadsmuur, de woestijn in
         grote(t('OVER DE STADSMUUR!'), { gap: 22 }), val(150, 1.06),
-        rood({ len: 100, turn: -8, hw: 8, dier: [['kruiden', 28, { d: -3 }], ['kameel', 48, { phase: 0.3 }], ['kruiden', 66, { d: 3 }]], pads: [[18, 0], [82, 0]], items: [88] }),
+        rood({ len: 100, turn: -8, hw: 8, dier: [['kruiden', 28, { d: -3 }], ['kruiden', 48, { d: 0 }], ['kruiden', 66, { d: 3 }]], pads: [[18, 0], [82, 0]], items: [88] }),
         ...einde({ torii: [20] }),
       ],
       short: kort(),

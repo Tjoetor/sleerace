@@ -8,12 +8,12 @@ const kant = (x) => Math.sign(x) || 1;
 // ---------- de poort ----------
 export const POORT = { v: 118 / 3.6, boost: 0.55, rem: 0.62 };
 export const ZACHTPOORT = new Set(['raam', 'taart']);   // die breken altijd
-// t = wanneer hij openvloog (raceklok), hard = met hoeveel vaart, tb = wanneer er een computer-slee door ging (dan klapt hij even open)
+// t = wanneer hij openvloog (raceklok), hard = met hoeveel vaart, tb = wanneer er een computer-slee door ging (dan klapt hij even open), db = waar
 export function poortStap(r, W, s0) {
   for (const q of W.poorten) {
     if (r.isPlayer && q.t != null && r.s < q.s - 45) q.t = null;   // een nieuwe race: hij is weer dicht
     if (!(s0 < q.s && r.s >= q.s)) continue;
-    if (!r.isPlayer) { q.tb = W.t || 0; continue; }
+    if (!r.isPlayer) { q.tb = W.t || 0; q.db = r.d; continue; }
     if (q.t != null) continue;   // nog open van daarnet (je viel er vlak achter)
     q.t = W.t || 0; q.d = r.d; q.hard = r.v; r.poortS = q.soort; r.poortN = (r.poortN || 0) + 1;
     if (ZACHTPOORT.has(q.soort) || r.boosting || r.vuur > 0 || r.star > 0 || r.v >= POORT.v) { r.boost = Math.min(1, r.boost + POORT.boost); r.boostK = Math.max(r.boostK, 1.15); r.bk = 4; r.ramN = (r.ramN || 0) + 1; r.ev.push('poort'); }

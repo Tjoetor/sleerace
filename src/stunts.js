@@ -15,12 +15,12 @@ export function schijnbrug(s, [o, len, echt, banen], hw, lijst) {
 
 // ---------- vlotten ----------
 // zee: 'zee' of 'lucht' op een segment, met vlot: [[plek, lengte, zijwaarts, halve breedte, beeld]]: ijsschotsen, drakenschepen of wolken waar je op moet blijven.
-// Ernaast ligt water (of niets): je plonst erin en verliest vaart, maar je crasht niet. Waar er even helemaal geen vlot ligt, spring je er vanzelf over.
+// Ernaast ligt water (of niets, of wat `naast` zegt): je plonst erin en verliest vaart, maar je crasht niet. Waar er even helemaal geen vlot ligt, spring je er vanzelf over.
 export function vlotten(s, g, hw, lijst) {
   const uit = [], l = g.vlot, knip = [...new Set(l.flatMap(([o, n]) => [o, o + n]))].sort((a, b) => a - b); for (const [o, n, d, w, beeld] of l) lijst.push({ s0: s + o, s1: s + o + n, d, hw: w, beeld, zee: g.zee });
   for (let i = 0; i < knip.length - 1; i++) {
     const a = knip[i], b = knip[i + 1], hier = l.filter(([o, n]) => o <= a && o + n >= b).map(([, , d, w]) => [d - w, d + w]).sort((p, q) => p[0] - q[0]); if (!hier.length) continue;
-    let x = -hw; for (const [p, q] of [...hier, [hw, hw]]) { if (p - x > 0.7) uit.push({ s0: s + a, s1: s + b, d: (x + p) / 2, hw: (p - x) / 2 - 0.25, soort: g.zee }); x = Math.max(x, q); }
+    let x = -hw; for (const [p, q] of [...hier, [hw, hw]]) { if (p - x > 0.7) uit.push({ s0: s + a, s1: s + b, d: (x + p) / 2, hw: (p - x) / 2 - 0.25, soort: g.naast || g.zee }); x = Math.max(x, q); }
   }
   return uit;
 }

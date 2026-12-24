@@ -128,7 +128,7 @@ export const MAT11 = (THREE, W) => { const l = (e, o = {}) => new THREE.MeshLamb
 
 // ---------- hoe het beweegt. Geeft true als het hier getekend is ----------
 const EIGEN = new Set(['soldaat', 'worp', 'schaduw10', 'rolbal', 'choco', 'sleetje', 'renpaard', 'dressuur', 'been0', 'been1', 'been2', 'been3', 'veulen', 'hoefijzer', 'jockey', 'spiegelei', 'keukenei', 'deegrol', 'peper', 'peperwolk', 'pepermist', 'garde', 'druppel', 'spat', 'bes', 'koekje', 'dansers', 'ijsbeeld', 'luster', 'butler', 'muiltje', 'koopman', 'kruik', 'handkar', 'cobra', 'slangenmand', 'kruiden', 'straatkat']);
-const HEUP = [[0.56, 1.2, -0.22], [0.56, 1.2, 0.22], [-0.62, 1.2, -0.22], [-0.62, 1.2, 0.22]];
+export const HEUP = [[0.56, 1.2, -0.22], [0.56, 1.2, 0.22], [-0.62, 1.2, -0.22], [-0.62, 1.2, 0.22]];
 // hoe ver elk been staat (rad) in galop (g = de pas) en in de hoge dressuurstap
 export const galop = (n, g) => (n < 2 ? 0.1 + 0.72 * Math.sin(g + (n ? 0.55 : 0)) : -0.1 + 0.72 * Math.sin(g + PI * 0.95 + (n === 3 ? 0.55 : 0)));
 const trede = (n, g) => { const s = Math.sin(g + (n === 0 || n === 3 ? 0 : PI)); return s > 0 ? s * (n < 2 ? 1.0 : 0.6) : s * 0.18; };

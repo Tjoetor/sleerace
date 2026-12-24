@@ -123,7 +123,7 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut = (m) =>
   }
 
   // ---------- Piranharivier: een snelle streep in het water, watervallen, en jouw slee op een vlot ----------
-  const stromen = (W.stroom || []).filter((z) => !z.band);
+  const stromen = (W.stroom || []).filter((z) => !z.band && !z.tapijt);
   if (stromen.length) {
     const t = stroomTegel(['rgba(120,255,240,0.55)', 'rgba(255,255,255,0.95)', 'rgba(210,255,250,0.9)', 'rgba(60,220,220,0.8)'], 60, 7, 23), pt = vlek(64, 128, (g) => { g.clearRect(0, 0, 64, 128); g.strokeStyle = '#ffffff'; g.lineWidth = 11; g.lineCap = g.lineJoin = 'round'; for (const y of [34, 98]) { g.beginPath(); g.moveTo(12, y - 16); g.lineTo(32, y + 6); g.lineTo(52, y - 16); g.stroke(); } }); pt.wrapS = pt.wrapT = THREE.RepeatWrapping;
     const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.72, depthWrite: false }), pm = new THREE.MeshBasicMaterial({ map: pt, transparent: true, opacity: 0.9, depthWrite: false }), rand = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
