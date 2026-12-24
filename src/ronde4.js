@@ -83,7 +83,7 @@ export const ronde4 = () => {
         bang(rood({ len: 120, turn: -30, slope: 0.34, bank: 0.28, dier: [['reuzemolen', 72, { kant: -1, phase: 0.05 }]], pads: [[44, -3], [104, 4]] })),
         bang(kuip({ len: 116, turn: 64, slope: 0.32, pads: [[38, 5], [82, 5]], items: [100], dier: [['klomp', 0, { len: 110 }]] })),
         bang(ketting(110, 'red', 0.38, 3, { turn: 'recht' })),
-        grote(t('OVER DE OPHAALBRUG!')), val(150, 1.06),
+        grote(t('OVER DE OPHAALBRUG!'), { gap: 20 }), val(150, 1.06),
         // 5. Door het tulpenveld naar het dorp
         { len: 124, turn: 0, c: 'red', slope: 0.3, dier: [['tulp', 20, { d: -3 }], ['tulp', 44, { d: 0 }], ['tulp', 68, { d: 3 }], ['klomp', 30, { len: 90 }], ['fietser', 104, { phase: 0.3 }]], pads: [[32, -3], [56, 3], [84, 0]], items: [116] },
         ...einde({ torii: [20] }),
@@ -116,7 +116,7 @@ export const ronde4 = () => {
         bang(rand()), bang(val(110, 1.04)),
         bang(kuip({ len: 116, turn: -84, slope: 0.32, pads: [[38, -5], [82, -5]], items: [100] })),
         bang(rood({ len: 104, turn: 'recht', slope: 0.36, bank: 0.3, dier: [['vuurbal', 34, { d: 0 }], ['pilaar', 70, { kant: 1 }]], pads: [[22, -3], [54, -4], [92, 0]] })),
-        grote(t('HET RAVIJN OVER!')), val(150, 1.06),
+        grote(t('HET RAVIJN OVER!'), { gap: 26 }), val(150, 1.06),
         // 5. Beneden wonen er kleintjes
         { len: 116, turn: 0, c: 'red', slope: 0.3, dier: [['draakje', 24, { phase: 0.1 }], ['drakenei', 44, { d: -3 }], ['drakenei', 58, { d: 0 }], ['drakenei', 72, { d: 3 }], ['draakje', 92, { phase: 0.6 }]], pads: [[34, 3], [84, -3]], items: [108] },
         ...einde({ torii: [20] }),
@@ -149,7 +149,7 @@ export const ronde4 = () => {
         bang(ijs({ len: 120, turn: -36, slope: 0.34, dier: [['ijsbrok', 34, { d: 0 }], ['vis', 56, { d: 3 }], ['ijsbrok', 80, { d: -3 }], ['ijsbrok', 80, { d: 3 }]], pads: [[22, 0], [64, -3], [104, 0]] })),
         bang(ketting(110, 'red', 0.38, 3, { turn: 'recht' })),
         // 5. Naar de overkant, want daar is thuis
-        grote(t('NAAR DE OVERKANT!')), val(150, 1.06),
+        grote(t('NAAR DE OVERKANT!'), { gap: 26 }), val(150, 1.06),
         { len: 130, turn: 0, c: 'red', slope: 0.3, thuis: 26, dier: [['vis', 52, { d: -3 }], ['vis', 68, { d: 0 }], ['vis', 84, { d: 3 }], ['puffin', 104, { phase: 0.3 }]], pads: [[42, 0], [94, 0]], items: [120] },
         ...einde({ torii: [20] }),
       ],

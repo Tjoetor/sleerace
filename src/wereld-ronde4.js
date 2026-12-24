@@ -31,3 +31,15 @@ export const draaiers = ({ THREE, scene, tikken }, geo, mat, plekken, snel = 0.5
 };
 // een plek naast de baan voor een model met zijn voorkant op +x: [x, y, z, ry]. schuin = hoeveel hij naar wie eraan komt draait (0..1,2)
 export const kijkend = (q, k, schuin = 0) => -q[3] + (k > 0 ? PI : 0) + k * schuin;
+// dikke, zachte wolken die heel traag drijven. lijst = [[x, y, z, draai, [breed, hoog, diep]], ...]; `fijn` = hoe rond de bollen zijn (1 of 2)
+export const wolken = ({ THREE, scene, tikken, W }, zetten, lijst, { kleur = 0xffffff, gloed = 0x8a727c, fijn = 1, tempo = 1 } = {}) => {
+  if (!lijst.length) return; const p = [], n = [], k = []; for (const [x, y, z, R] of [[0, 0.3, 0, 1], [1.15, 0.1, 0.2, 0.74], [-1.2, 0.12, -0.1, 0.8], [0.45, 0.15, 0.95, 0.68], [-0.5, 0.12, -0.95, 0.66], [2.0, -0.05, -0.1, 0.45], [-2.05, -0.05, 0.25, 0.48]]) { const g = new THREE.IcosahedronGeometry(R, fijn + 1), a = g.attributes.position; for (let i = 0; i < a.count; i++) { p.push(a.getX(i) + x, a.getY(i) * 0.8 + y, a.getZ(i) + z); n.push(a.getX(i) / R, a.getY(i) / R, a.getZ(i) / R); k.push(1, 1, 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(k, 3)); const m = new THREE.MeshLambertMaterial({ color: kleur, emissive: gloed });
+  const l = [0, 1].map((i) => zetten(THREE, scene, g, m, lijst.filter((_, j) => j % 2 === i), false)); tikken.push((t) => l.forEach((q, i) => { if (q) { q.position.x = Math.sin(t * 0.16 * tempo + i * 2) * 3.2; q.position.y = Math.sin(t * 0.3 * tempo + i) * 0.4; } })); void W;
+};
+// vormen met kleur aan elkaar plakken, elk met een eigen matrix: [[geometrie, Matrix4 of null], ...]. Een spiegeling draait de driehoeken terug om
+export const samen = (THREE, l) => {
+  const uit = { position: [], normal: [], color: [] };
+  for (const [g0, m] of l) { const g = g0.index ? g0.toNonIndexed() : g0.clone(); if (m) g.applyMatrix4(m); const om = m && m.determinant() < 0, n = g.attributes.position.count; for (const k of ['position', 'normal', 'color']) { const a = g.attributes[k]; for (let i = 0; i < n; i += 3) for (const j of om ? [i, i + 2, i + 1] : [i, i + 1, i + 2]) uit[k].push(a.getX(j), a.getY(j), a.getZ(j)); } }
+  const g = new THREE.BufferGeometry(); for (const k in uit) g.setAttribute(k, new THREE.Float32BufferAttribute(uit[k], 3)); return g;
+};
