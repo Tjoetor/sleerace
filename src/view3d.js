@@ -1121,10 +1121,11 @@ export function* bouwView(canvas, W, bezig = {}) {
   // ---- boostplaten, poortjes en diepe sneeuw (eenvoudige vormen, in beide tekenlagen gelijk)
   const iceMat = new THREE.MeshPhongMaterial({ color: 0x8fd6f4, emissive: 0x0d3a52, specular: 0xffffff, shininess: 90 });
   const bundel = bundelaar(THREE, scene);   // alles wat hierna met bundel.doos of bundel.lap gemaakt wordt, tekenen we samen
-  const strip = (P, s, d, w, len, h, hex) => {
-    P.at(s, F); const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), lam(hex));
-    m.position.set(F.x + Math.cos(F.th) * d, F.y + h / 2 + (W.rel && P === W.main ? reliefH(W, s, d) + 0.12 : 0), F.z + Math.sin(F.th) * d);
-    m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); return bundel.doos(m);
+  // een plat of hoog blok op de weg: d = opzij, op = hoeveel meter erboven. In een schuine bocht kantelt het mee met de weg (24 dec: de rode poorten van Japan hingen daar half in de grond)
+  const strip = (P, s, d, w, len, h, hex, op = 0) => {
+    P.at(s, F); const T = Math.atan(F.bk || 0), c = Math.cos(T), z = d - Math.sin(T) * (op + h / 2), m = new THREE.Mesh(new THREE.BoxGeometry(len, h, w / c), lam(hex));
+    m.position.set(F.x + Math.cos(F.th) * z, F.y + bankY(F, Math.max(F.wl, Math.min(F.wr, d))) + c * (op + h / 2) + (W.rel && P === W.main ? reliefH(W, s, d) + 0.12 : 0), F.z + Math.sin(F.th) * z);
+    m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.x = -T; m.rotation.z = -Math.atan(F.sl); return bundel.doos(m);
   };
   // bevroren meer (Noorderlicht): platen van blauw ijs over de hele breedte van de piste
   for (const z of W.wereld && W.wereld.eigenijs ? [] : W.ijs || []) for (let sv = z.s0; sv < z.s1; sv += 4) { W.main.at(sv + 2, F); const m = strip(W.main, sv + 2, (F.wl + F.wr) / 2, F.wr - F.wl + 1.5, 4.4, 0.07, 0x7fd2f2); m.material = iceMat; m.receiveShadow = true; }
@@ -1132,9 +1133,9 @@ export function* bouwView(canvas, W, bezig = {}) {
   for (const sv of isTover(W) ? [] : W.torii || []) {
     W.main.at(sv, F); const wl = F.wl - 1.1, wr = F.wr + 1.1, mid = (wl + wr) / 2, w = wr - wl, RED = 0xd23a2e;
     strip(W.main, sv, wl, 0.6, 0.6, 6.2, RED); strip(W.main, sv, wr, 0.6, 0.6, 6.2, RED);
-    strip(W.main, sv, mid, w + 0.8, 0.5, 0.45, RED).position.y += 4.6;
-    strip(W.main, sv, mid, w + 3.2, 0.7, 0.55, RED).position.y += 5.7;
-    strip(W.main, sv, mid, w + 3.8, 0.9, 0.25, 0x23191c).position.y += 6.25;
+    strip(W.main, sv, mid, w + 0.8, 0.5, 0.45, RED, 4.6);
+    strip(W.main, sv, mid, w + 3.2, 0.7, 0.55, RED, 5.7);
+    strip(W.main, sv, mid, w + 3.8, 0.9, 0.25, 0x23191c, 6.25);
   }
   // de Toverberg: slingers, zuurstokken, donuts, kraters en spoken
   if (isTover(W)) {
@@ -1690,7 +1691,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       const px = x + (r() - 0.5) * step, pz = z + (r() - 0.5) * step, pick = r(), big = r() * r(), rot = r() * 6.283, type = Math.floor(r() * 3);
       if (offAxis(px, pz) > 120 || pick > (W.free ? 0.2 : 0.09)) continue;
       surface(px, pz, s); if (s.e < 2.2 || s.e > 48 || s.cliff > 0.02 || inRavine(px, pz, 6)) continue;
-      const sc = 1.0 + big * 3.4 + Math.min(1.2, s.e * 0.03);
+      const sc = Math.min(1.0 + big * 3.4 + Math.min(1.2, s.e * 0.03), Math.max(0.9, (s.e - 0.4) / 1.6));   // een rots tegen de rand blijft klein: een grote stak drie meter over de weg
       spots[type].push([px, s.h - 0.2 * sc, pz, sc, rot]);
     }
     const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V4 = new THREE.Vector3(), S4 = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0);

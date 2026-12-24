@@ -36,11 +36,11 @@ export function stuntsBeeld({ THREE, W, scene, F, bankY }) {
   // ---------- de touwbrug die achter je instort ----------
   if (W.planken && W.planken.length && W.jager !== 'tegels') {   // losse tegels in de ruimte: ruimte3d.js
     const l = []; for (const z of W.planken) for (let s = z.s0; s < z.s1; s += 0.92) l.push({ s, val: 0, r: ((s * 7.31) % 1) });
-    P.at(l[0].s, F); const br = F.wr - F.wl, m = inst(new THREE.BoxGeometry(br + 0.5, 0.16, 0.8), new THREE.MeshLambertMaterial(), l.length), K = new THREE.Color(); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); l.forEach((q, i) => { m.setColorAt(i, K.setHSL(0.07, 0.48, 0.32 + q.r * 0.14)); });
+    P.at(l[0].s, F); const br = F.wr - F.wl, m = inst(new THREE.BoxGeometry(br + 0.5, 0.16, 0.8), new THREE.MeshLambertMaterial(), l.length), K = new THREE.Color(); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); l.forEach((q, i) => { m.setColorAt(i, K.setHSL(0.07, 0.48, 0.32 + q.r * 0.14)); P.at(q.s, F); q.w = (F.wr - F.wl + 0.5) / (br + 0.5); });   // aan het begin en het einde wordt de weg breder: de planken ook
     const leeg = new THREE.MeshBasicMaterial({ color: 0x1c0a06 }); for (const z of W.planken) lint(z.s0, z.s1, (f) => f.wl, (f) => f.wr, 0.07, leeg);   // de diepte eronder
     const touw = new THREE.MeshLambertMaterial({ color: 0xc9a262 });
     for (const z of W.planken) for (const kt of [-1, 1]) { const pts = []; for (let s = z.s0; s <= z.s1; s += 2.5) { P.at(s, F); const d = kt < 0 ? F.wl - 0.2 : F.wr + 0.2, u = ((s - z.s0) % 20) / 20; pts.push(zet(s, d, 1.25 - Math.sin(u * Math.PI) * 0.35).clone()); } const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.07, 5), touw); t.castShadow = true; scene.add(t); }
-    const zetPlank = (q, i, y, kan, sc = 1) => { zet(q.s, (() => { P.at(q.s, F); return (F.wl + F.wr) / 2; })(), 0.12 + y); E.set(kan - Math.atan(F.sl), -F.th, kan * 0.6); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar(sc))); };
+    const zetPlank = (q, i, y, kan, sc = 1) => { zet(q.s, (() => { P.at(q.s, F); return (F.wl + F.wr) / 2; })(), 0.12 + y); E.set(kan - Math.atan(F.sl), -F.th, kan * 0.6 + Math.atan(F.bk || 0)); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.set(sc * q.w, sc, sc))); };
     l.forEach((q, i) => zetPlank(q, i, 0, 0)); let vorig = -1;
     tikken.push((R, t, dt) => {
       const pl = R.player; if (pl.path !== 0) return; if (pl.s < vorig - 60) l.forEach((q, i) => { q.val = 0; zetPlank(q, i, 0, 0); }); vorig = pl.s;

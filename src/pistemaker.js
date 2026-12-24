@@ -140,7 +140,9 @@ export function leg(h, g, worp, basis) {
   };
   for (const p of kies(PLAN).split(' ')) doe(p);
   zet(H.slot, 'slot');
-  return { course: uit, short: B.short };
+  // een poort over de piste staat recht: niet in een schuine bocht, en niet vlak ervoor of erna (zuurstokken en donuts mogen overal)
+  const schuin = (q) => !!q && (Math.abs(q.bank || 0) > 0.1 || !!q.goot), poort = (q, i) => { if (!q.torii || h === 'kerst' || h === 'snoep') return q; const a = schuin(uit[i - 1]) ? 18 : 0, b = q.len - (schuin(uit[i + 1]) ? 18 : 0); return { ...q, torii: schuin(q) || b < a ? [] : [...new Set(q.torii.map((x) => Math.max(a, Math.min(b, x))))] }; };
+  return { course: uit.map(poort), short: B.short };
 }
 
 // ---------- het id ----------

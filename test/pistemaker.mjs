@@ -13,8 +13,8 @@ const LETTER = { nieuw: 'n', koe: 'k', turbo: 't', spiegel: 's', reus: 'r', plat
 const huizen = HUIS.map((q) => q[0]), gasten = GAST.map((q) => q[0]), pad = (n) => String(n).padStart(2, '0');
 const warm = (h) => zonderSneeuw({ mood: TRACKS[h].mood, basis: TRACKS[h].decor || TRACKS[h].beeld || h });
 const mag = (h, g) => !(NOOIT[g] || []).includes(h) && !((g === 'fort' || g === 'breker') && warm(h));
-// een vingerafdruk van de baan, zonder de borden (die hangen van de taal af)
-const vinger = (h, g, w) => { const s = JSON.stringify(maakPiste({ h: HUIS[huizen.indexOf(h)], g: GAST[gasten.indexOf(g)], worp: w }, TRACKS), (k, v) => (['warn', 'name', 'btn', 'sub', 'hook', 'sticker'].includes(k) ? undefined : v)); let x = 5381; for (let i = 0; i < s.length; i++) x = (Math.imul(x, 33) ^ s.charCodeAt(i)) | 0; return (x >>> 0).toString(36); };
+// een vingerafdruk van de baan, zonder de borden (die hangen van de taal af) en de poorten (enkel beeld)
+const vinger = (h, g, w) => { const s = JSON.stringify(maakPiste({ h: HUIS[huizen.indexOf(h)], g: GAST[gasten.indexOf(g)], worp: w }, TRACKS), (k, v) => (['warn', 'name', 'btn', 'sub', 'hook', 'sticker', 'torii'].includes(k) ? undefined : v)); let x = 5381; for (let i = 0; i < s.length; i++) x = (Math.imul(x, 33) ^ s.charCodeAt(i)) | 0; return (x >>> 0).toString(36); };
 
 // ---------- wie op welke dag ----------
 function kies() {
