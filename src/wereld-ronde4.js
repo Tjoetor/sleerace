@@ -44,3 +44,5 @@ export const samen = (THREE, l) => {
   for (const [g0, m] of l) { const g = g0.index ? g0.toNonIndexed() : g0.clone(); if (m) g.applyMatrix4(m); const om = m && m.determinant() < 0, n = g.attributes.position.count; for (const k of ['position', 'normal', 'color']) { const a = g.attributes[k]; for (let i = 0; i < n; i += 3) for (const j of om ? [i, i + 2, i + 1] : [i, i + 1, i + 2]) uit[k].push(a.getX(j), a.getY(j), a.getZ(j)); } }
   const g = new THREE.BufferGeometry(); for (const k in uit) g.setAttribute(k, new THREE.Float32BufferAttribute(uit[k], 3)); return g;
 };
+// teken een groep van zetten() enkel tot `ver` meter: voor kleine dingen waar er honderden van staan
+export const totVer = ({ scene }, groep, ver) => { if (groep) for (const b of scene.userData.brokken || []) if (b.m.parent === groep) b.ver = Math.min(b.ver, ver); return groep; };
