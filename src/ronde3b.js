@@ -12,7 +12,7 @@ const trommels = (tekst, ds) => ds.flatMap(([d, w = 2.2], i) => [
   ...(i < ds.length - 1 ? [{ len: 84, c: 'red', slope: 0.45, hoepel: [[16, d, 2.7]] }] : []),
 ]);
 // een trapeze is een liaan met een ander uiterlijk (stunts3d.js): ze hangt boven het net in plaats van boven een kloof
-const trapeze = (n, goud, tekst) => lianen(n, goud, tekst).map((g) => (g.rail ? { ...g, rail: [...g.rail.slice(0, 3), { ...g.rail[3], look: 'trapeze' }] } : g));
+const trapeze = (n, goud, tekst) => lianen(n, goud, tekst, { zee: 'dal' }).map((g) => (g.rail ? { ...g, rail: [...g.rail.slice(0, 3), { ...g.rail[3], look: 'trapeze' }] } : g));
 // een luchttaxi pikt je op: dezelfde regels als de arend (kick9.js), met poorten van licht in plaats van gouden ringen
 const taxi = (tekst, len, x = {}, na = {}) => [
   { len: 40, c: 'red', slope: 0.08, hw: 7, pads: [[14, 0]], warn: [[2, 0, tekst]] },

@@ -390,6 +390,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const g = mesh.geometry, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color;
     for (let i = 0; i < p.count; i++) { fn(p.getX(i), p.getY(i), p.getZ(i), n.getY(i), tmpC.setRGB(c.getX(i), c.getY(i), c.getZ(i))); c.setXYZ(i, tmpC.r, tmpC.g, tmpC.b); }
   }
+  const LAND = W.wereld && W.wereld.land && !W.free ? W.wereld.land(W) : null;   // een wereld kan het land per plek kleuren: (x, z, kleur, afstand tot de baan)
   const forestMask = (x, z) => ss(0.44, 0.56, fbm(x / 150 + 5.5, z / 150 + 9.1, 3) * 0.75 + fbm(x / 520 + 2, z / 520 - 4, 2) * 0.25);
 
   yield;
@@ -428,7 +429,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       // volgde het de hoogste: het stak dan als een muur door de lagere piste en het mannetje zakte erin. Daarom telt hier de laagste piste in de buurt.
       const near = ss(9, 13, s.e), y = lerp(s.low, s.h, near) - 1.7 * (1 - near);
       const f = forestMask(x, z) * ss(6, 30, s.e), lo = ss(0.35, 0.65, fbm(x / 40, z / 40, 2));
-      tmpC.copy(COL.snowLo).lerp(COL.snow, lo).lerp(COL.under, f * 0.55);
+      tmpC.copy(COL.snowLo).lerp(COL.snow, lo).lerp(COL.under, f * 0.55); if (LAND) LAND(x, z, tmpC, offAxis(x, z));
       return [x, y, z, tmpC.r, tmpC.g, tmpC.b];
     }, snowMat);
     // Sneeuwballenberg: de wand onder de vlucht van het kanon is steil, maar besneeuwd (anders een kale bruine plaat)
@@ -452,7 +453,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     }, farMat);
     shadeBySlope(mesh, (x, y, z, ny, c) => {
       const rel = y - Y_FLOOR, n = fbm(x / 420 + 1.7, z / 420 - 3.3, 3), n2 = fbm(x / 1500 + 8, z / 1500 + 2, 2);
-      c.copy(COL.snow).lerp(COL.snowLo, ss(0.98, 0.8, ny) * 0.6);
+      c.copy(COL.snow).lerp(COL.snowLo, ss(0.98, 0.8, ny) * 0.6); if (LAND) LAND(x, z, c, 999);
       const line = 700 + YSH + n2 * 520;                                                    // boomgrens
       const onSlope = ss(line, line - 280, rel) * ss(0.45, 0.7, ny) * ss(0.34, 0.5, n * 0.55 + ss(20, 260, rel) * 0.5);
       const dz = z - riverZ(x), bank = ss(210, 60, Math.abs(dz)) * ss(0.4, 0.55, n) * ss(60, 10, rel);   // bosstroken langs de rivier
@@ -545,7 +546,7 @@ export function* bouwView(canvas, W, bezig = {}) {
           }
           pos.push(v[0], y, v[2]); uv.push(v[0] / 17, v[2] / 17);
           if (edge && k > 0) { tmpC.copy(tmpRock(v[0], y, v[2])); if (k === 1) tmpC.lerp(COL.snow, 0.8); }
-          else tmpC.copy(COL.snowLo).lerp(COL.snow, k === 0 ? 1 : ss(0.3, 0.7, fbm(v[0] / 40, v[2] / 40, 2)));
+          else { tmpC.copy(COL.snowLo).lerp(COL.snow, k === 0 ? 1 : ss(0.3, 0.7, fbm(v[0] / 40, v[2] / 40, 2))); if (LAND) LAND(v[0], v[2], tmpC, Math.max(0, e)); }
           col.push(tmpC.r, tmpC.g, tmpC.b);
         }
       });
@@ -2361,7 +2362,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     // in de grot: blauwe mist, minder zon; buiten weer de gewone lucht
     let caveIn = 0; for (const z of W.tunnels || []) if (z.cave && z.path === r.path && r.s > z.s0 + 2 && r.s < z.s1 - 8) caveIn = 1;
     caveK = cam.snapCave ? caveIn : caveK + (caveIn - caveK) * (1 - Math.exp(-3 * dt)); cam.snapCave = false;
-    const nu = weerTik && weerTik(r.path === 0 ? r.s : W.sB || 0, W.t || 0); if (nu) { SUN_I = nu.zon; HEMI_I = nu.hemi; HEMI_C.copy(nu.hemiKleur); MIST = nu.mist; }
+    W.kijkS = r.path === 0 ? r.s : W.sB || 0;   // waar je rijdt, voor decors die met je meegaan
+    const nu = weerTik && weerTik(W.kijkS, W.t || 0); if (nu) { SUN_I = nu.zon; HEMI_I = nu.hemi; HEMI_C.copy(nu.hemiKleur); MIST = nu.mist; }
     if (nu || caveK > 0.002 || caveWas) { scene.fog.color.copy(HAZE).lerp(CAVE_FOG, caveK); scene.fog.density = MIST + caveK * 0.0045; sun.intensity = SUN_I * (1 - caveK * 0.5); if (!W.night) { hemi.color.copy(HEMI_C).lerp(CAVE_HEMI, caveK); hemi.intensity = HEMI_I * (1 + caveK * 0.3); stof(wasNat, 1 - caveK * 0.35); } caveWas = caveK > 0.002; }
     if (Math.abs(fov - camera.fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
     aimSun(at.x + fx * 30, at.y - 8, at.z + fz * 30);
