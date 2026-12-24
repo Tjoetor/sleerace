@@ -156,7 +156,7 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
     if ((SOORTEN[soort] || {}).gedrag === 'val') erbij(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x140a04, transparent: true, opacity: 0.5, depthWrite: false }), l, 'schaduw', false).renderOrder = 1;   // de schaduw komt eerst
   }
   // de jager (stier, T-rex, ...): rent achter jou aan op de plek van de lawine (r.av in sim.js)
-  let jager = null, jd = 0, jn = 0, jk = 1, jt = 0; if (W.jager && M[W.jager] && W.jager !== 'worm') { jager = new THREE.Mesh(M[W.jager](), mat); jager.castShadow = true; jager.userData.prop = true; jager.visible = false; jager.frustumCulled = false; jager.rotation.order = 'YXZ'; scene.add(jager); }
+  let jager = null, jd = 0, jn = 0, jk = 1, jt = 0, jh = 0; const JF = {}; if (W.jager && M[W.jager] && W.jager !== 'worm') { jager = new THREE.Mesh(M[W.jager](), mat); jager.castShadow = true; jager.userData.prop = true; jager.visible = false; jager.frustumCulled = false; jager.rotation.order = 'YXZ'; scene.add(jager); }
   // levende trampolines (een varken, een paddenstoel, ...): boostplaten met een vel. Ze worden platgedrukt als jij erop springt.
   const vel = {}; for (const p of W.pads || []) if (p.vel && M[p.vel]) (vel[p.vel] = vel[p.vel] || []).push(p);
   const springers = Object.entries(vel).map(([k, l]) => { const m = new THREE.InstancedMesh(M[k](), mat, l.length); m.castShadow = true; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return { m, l, plat: l.map(() => 0) }; });
@@ -164,11 +164,15 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
   return (R, t, dt) => {
     const pl = R.player;
     if (jager) {
-      const val = pl.mode === 'crash' && pl.crashCause === 'lawine'; jager.visible = pl.av != null || val; jn = val ? jn + dt * 14 : 0;
-      if (jager.visible) { 
-        // hij zit achter je, dus je ziet hem niet: om de negen tellen rent hij even naast je mee, snuift, en valt weer terug
-        jt = pl.av == null ? 0 : jt + dt; const u = (jt % 9) / 4, naast = pl.av == null || val || u > 1 ? 0 : Math.sin(u * Math.PI) ** 0.35, K = W.jagerMaat || 1.5, g = t * 11, P = W.paths[pl.path]; if (u < 0.1) jk = pl.d > 0 ? -1 : 1;
-        const s0 = (pl.av != null ? pl.av : pl.s - 3) + jn, s = Math.max(0, s0 + (pl.s + 10 - s0) * naast); P.at(s, F); jd += (Math.min(F.wr - 1, Math.max(F.wl + 1, pl.d)) - jd) * Math.min(1, dt * 2.2); const dd = jd + (Math.min(F.wr + 1, Math.max(F.wl - 1, pl.d + jk * 3)) - jd) * naast; jager.position.set(F.x + Math.cos(F.th) * dd, F.y + bankY(F, dd) + Math.abs(Math.sin(g)) * 0.45 * K, F.z + Math.sin(F.th) * dd); jager.rotation.set(Math.sin(g * 0.5) * 0.05, -F.th + Math.PI / 2, -Math.atan(F.sl) + Math.sin(g) * 0.13); if (W.jager === 'steen' || W.jager === 'kaas') { jager.position.y = F.y + bankY(F, dd) + K * 0.98; jager.rotation.set(0, -F.th + Math.PI / 2, -s / K); } jager.scale.setScalar(K); }
+      const val = pl.mode === 'crash' && pl.crashCause === 'lawine'; jager.visible = pl.av != null || val; jn = val ? jn + dt * 14 : 0; if (pl.av == null) jt = jh = 0;   // elke achtervolging begint opnieuw
+      if (jager.visible) {
+        // hij zit achter je, dus je ziet hem niet: om de negen tellen rent hij even naast je mee, snuift, en valt weer terug. Zolang jij door de lucht vliegt, wacht hij met voorbijkomen
+        // (voor je of achter je), en een grote jager gaat ruimer naast je langs: anders loopt hij dwars door de camera en zie je even niets (24 dec)
+        const mee = (x) => { const u = (x % 9) / 4; return u > 1 ? 0 : Math.sin(u * Math.PI) ** 0.35; }, hoog = pl.h > 2.5; if (jt % 9 > 4 && (W.vallen || []).some((v) => (v.path | 0) === pl.path && pl.s > v.s0 - 72 && pl.s < v.s0 - 38)) jt = 0;   // vlak voor een afgrond komt hij zeker naast je lopen
+        const n0 = mee(jt); jh += ((hoog ? 1 : 0) - jh) * Math.min(1, dt * 6);
+        if (pl.av != null && !(hoog && (n0 < 0.3 || n0 > 0.85))) jt += dt; const u = (jt % 9) / 4, naast = pl.av == null || val ? 0 : mee(jt), K = W.jagerMaat || 1.5, g = t * 11, P = W.paths[pl.path]; if (u < 0.1) jk = pl.d > 0 ? -1 : 1;
+        const s0 = (pl.av != null ? Math.min(pl.av, pl.av + (pl.s - 5 - K * 2.6 - pl.av) * jh) : pl.s - 3) + jn, s = Math.max(0, s0 + (pl.s + 10 - s0) * naast); P.at(s, F); jd += (Math.min(F.wr - 1, Math.max(F.wl + 1, pl.d)) - jd) * Math.min(1, dt * 2.2); const dd = jd + (Math.min(F.wr + 1, Math.max(F.wl - 1, pl.d + jk * Math.max(3, K * (1.35 - 0.45 * Math.max(0, Math.min(1, (naast - 0.8) * 6)))))) - jd) * Math.min(1, naast * 1.7); let y = F.y + bankY(F, dd); if (jh * naast > 0.02) { P.at(pl.s, JF); y += Math.max(0, JF.y + pl.h - K * 1.1 - y) * jh * naast; }   // vlieg jij van een afgrond terwijl hij naast je loopt, dan springt hij mee
+        jager.position.set(F.x + Math.cos(F.th) * dd, y + Math.abs(Math.sin(g)) * 0.45 * K * (1 - jh), F.z + Math.sin(F.th) * dd); jager.rotation.set(Math.sin(g * 0.5) * 0.05, -F.th + Math.PI / 2, (-Math.atan(F.sl) + Math.sin(g) * 0.13) * (1 - jh * naast) + 0.12 * jh * naast); if (W.jager === 'steen' || W.jager === 'kaas') { jager.position.y = y + K * 0.98; jager.rotation.set(0, -F.th + Math.PI / 2, -s / K); } jager.scale.setScalar(K); }
     }
     for (const { m, l, plat } of springers) {
       l.forEach((p, i) => {

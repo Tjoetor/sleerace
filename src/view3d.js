@@ -1259,7 +1259,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       railAt(q, s, A); P.at(s, F); const c = Math.cos(F.th), sn = Math.sin(F.th), x = F.x + c * A.d, z = F.z + sn * A.d, y0 = F.y + bankY(F, A.d), y = y0 + A.h, hoek = A.rol * Math.PI * 2, cr = Math.cos(hoek) * 0.34, sr = Math.sin(hoek) * 0.34;
       L[0].push(new THREE.Vector3(x - c * cr, y - sr + 0.02, z - sn * cr)); L[1].push(new THREE.Vector3(x + c * cr, y + sr + 0.02, z + sn * cr));
       EU.set(0, -F.th, hoek); liggers.push(M4.clone().makeRotationFromEuler(EU).setPosition(x, y - 0.06, z));
-      if (A.h > 0.9 && Math.round((s - q.s0) / 1.5) % 8 === 0) palen.push([x, y0, z, A.h, c, sn]);
+      if (A.h > 0.9 && Math.round((s - q.s0) / 1.5) % 8 === 0) { const kL = F.eL ? F.wl + 0.25 : F.wl - 0.45, kR = F.eR ? F.wr - 0.25 : F.wr + 0.45; k = A.d - kL < kR - A.d ? 1 : -1, d = k > 0 ? kL : kR; palen.push([x, y0, z, A.h, c, sn, A.h > 4.4 && A.d > F.wl + 0.4 && A.d < F.wr - 0.4 ? [F.x + c * d, F.y + bankY(F, d), F.z + sn * d, k, Math.abs(A.d - d)] : null]); }
     }
     const [kb, kg, kk, kl] = W.railKl || [0xff6a13, 0xff4a00, 0.35, 0xfff1d6];   // elke piste haar eigen rail: buis, gloed, hoe hard hij gloeit, dwarsliggers
     if (q.soort === 'boog') {   // een regenboog: zeven banen kleur naast elkaar, zonder palen
@@ -1274,7 +1274,13 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (const pts of L) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.085, 6), oranje); m.castShadow = true; scene.add(m); }
     const lg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.08, 0.2), new THREE.MeshLambertMaterial({ color: kl }), liggers.length); lg.visible = liggers.length > 0; liggers.forEach((m, i) => lg.setMatrixAt(i, m)); lg.castShadow = true; lg.frustumCulled = false; scene.add(lg);
     const pm = lam((W.wereld && W.wereld.railPaal) ?? 0x8a5a34), paal = (x0, y0, z0, x1, y1, z1) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), v = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, v.length(), 7), pm); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.castShadow = true; bundel.doos(m); };
-    if (!ZWEEFT) for (const [x, y, z, h, c, sn] of palen) { if (h < 3) paal(x, y - 1.5, z, x, y + h - 0.12, z); else for (const k of [-1, 1]) { const u = 1.9 + h * 0.12; paal(x + c * k * u, y - 1.5, z + sn * k * u, x + c * k * 0.4, y + h - 0.12, z + sn * k * 0.4); } }   // hoge rails staan op twee schuine poten: wie eronderdoor rijdt, heeft geen paal voor zijn neus
+    if (!ZWEEFT) for (const [x, y, z, h, c, sn, kant] of palen) {
+      if (h < 3) paal(x, y - 1.5, z, x, y + h - 0.12, z);
+      else if (kant) {   // hoog boven de baan: één paal aan de dichtste rand, met een arm tot onder de rail. Zo blijft de baan zelf vrij (24 dec: de poten stonden er middenin)
+        const [ex, ey, ez, k, ver] = kant, top = y + h - 0.24, neer = Math.min(2.4, h * 0.4), af = Math.min(ver * 0.7, neer * 1.1); paal(ex, ey - 1.5, ez, ex, top + 0.12, ez); paal(ex, top, ez, x + c * k * 0.45, top, z + sn * k * 0.45); paal(ex, top - neer, ez, ex + c * k * af, top - 0.05, ez + sn * k * af);
+      }
+      else for (const k of [-1, 1]) { const u = 1.9 + h * 0.12; paal(x + c * k * u, y - 1.5, z + sn * k * u, x + c * k * 0.4, y + h - 0.12, z + sn * k * 0.4); }
+    }   // wat naast de baan loopt, staat op twee schuine poten: wie eronderdoor rijdt, heeft geen paal voor zijn neus
   }
   (W.gates || []).forEach((q, i) => {   // poortje: twee stokken met een vlagje, om en om rood en blauw
     const P = W.paths[q.path]; P.at(q.s, F); const hex = i % 2 ? 0x2f7de1 : 0xe5352b;
