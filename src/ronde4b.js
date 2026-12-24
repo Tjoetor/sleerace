@@ -142,7 +142,7 @@ export const ronde4b = () => {
         // 4. Ze heeft acht sokken aan, en ze wil je leren kennen
         bang(rood({ len: 46, slope: 0.34, pads: [[22, 0]] })), bang(rand()), bang(val(110, 1.04)),
         bang(rood({ len: 104, turn: 'recht', slope: 0.37, bank: 0.3, hoop: [[36, 16, 3, 2.6, 'plak']], dier: [['kever', 80, { phase: 0.7 }]], pads: [[14, 0], [56, -3], [94, 0]] })),
-        bang(kuip({ len: 116, turn: 64, slope: 0.35, pads: [[36, 5], [76, 5]], items: [104] })),
+        bang(kuip({ len: 116, turn: 64, slope: 0.4, pads: [[22, 3], [54, 5], [86, 5]], items: [106] })),
         // 5. Het grootste web hangt voor het laatst
         ...webben(4, t('NOG VIER WEBBEN!'), {}, { dier: [['pluis', 70, { phase: 0.6 }]] }),
         { len: 116, turn: 0, c: 'red', slope: 0.3, dier: [['mier', 26, { phase: 0.1 }], ['lichtworm', 48, { d: 0 }], ['slak', 74, { phase: 0.3 }], ['lichtworm', 96, { d: 3 }]], pads: [[36, 0], [62, -3], [86, 3]], items: [106] },
