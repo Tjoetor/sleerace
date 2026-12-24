@@ -369,4 +369,6 @@ export const EN2 = {
   "Fakkelskiër": "Torch skier", "Koebel": "Cowbell", "Cameraman": "Camera operator", "Mascotte": "Mascot", "Valmat": "Crash mat", "Trainer": "Coach", "Reuzenbel": "Giant bell", "Vuurkop": "Fire head", "Draakje": "Baby dragon", "Drakenschub": "Dragon scale", "Geitje met bel": "Goat with a bell", "Vis": "Fish",
   "Walrus": "Walrus", "Narwal": "Narwhal", "Poolvos": "Arctic fox", "Papegaaiduiker": "Puffin", "IJsbeertje": "Bear cub", "Mama ijsbeer": "Mama bear", "Windmolen": "Windmill", "Fietser": "Cyclist", "Zwanen": "Swans", "Tulpen": "Tulips", "Zak meel": "Sack of flour", "Stroopwafel": "Stroopwafel",
   "Ooievaar": "Stork", "Boze zwaan": "Angry swan", "Happende kist": "Snapping chest", "Dukaat": "Ducat", "Olielamp": "Oil lamp", "Zandgeest": "Sand genie", "Gouddief": "Gold thief", "Toren van goud": "Tower of gold", "Geest": "Genie",
+  // slierten vlokken op de baan
+  "HELE RIJ = BOOST!": "WHOLE ROW = BOOST!", "Pak {0} hele rijen": "Grab {0} whole rows", "Pak 5 hele rijen na elkaar": "Grab 5 whole rows back to back",
 };

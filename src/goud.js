@@ -13,8 +13,8 @@ export const VOL = 100, BERGPRIJS = 500;   // extra munten als je ze allemaal pa
 // op een recht stuk als een slang. s = meter, d = opzij, h = hoogte boven de baan.
 const klem = (x, a, b) => Math.max(a, Math.min(b, x));
 // is er op deze plek niets dat in de weg staat? (geen boom, geen gat, geen ravijn; en naast de binnenweg ligt nooit iets)
-export function vrijePlek(W) {
-  const vast = (W.obstacles || []).filter((o) => !o.mover), gat = [...(W.gaps || []), ...(W.lifts || []), ...(W.zeeen || []), ...(W.schijn || []), ...(W.paths[1] ? [{ s0: W.sA + 4, s1: W.sB - 4 }] : [])];
+export function vrijePlek(W, lus = false) {   // lus: ook naast de binnenweg mag er iets liggen (sliert.js)
+  const vast = (W.obstacles || []).filter((o) => !o.mover), gat = [...(W.gaps || []), ...(W.lifts || []), ...(W.zeeen || []), ...(W.schijn || []), ...(W.paths[1] && !lus ? [{ s0: W.sA + 4, s1: W.sB - 4 }] : [])];
   return (path, s, d) => !vast.some((o) => (o.path || 0) === path && Math.abs(o.s - s) < 5 + (o.r || 1) && Math.abs(o.d - d) < (o.r || 1) + 1.8) && !gat.some((z) => (z.path || 0) === path && s > (z.s0 ?? z.s) - 7 && s < (z.s1 ?? z.s) + 7)
     && !(W.hopen || []).some((z) => (z.path || 0) === path && s > z.s0 - 3 && s < z.s1 + 3 && Math.abs(d - z.d) < z.hw + 1.4);
 }
@@ -44,22 +44,23 @@ export function legMunten(W, { n: AANTAL = MUNTEN, kort = 10, boog = 5, pads = 5
   return uit.sort((x, y) => x.path - y.path || x.s - y.s).map((q, i) => ({ ...q, h0: q.h, naar: q.h, nr: i, weg: 0 }));
 }
 // opnieuw aan de start: alles ligt er weer
-export const verseMunten = (W) => { for (const m of W.munten || []) { m.weg = 0; m.h = m.h0; } W.muntT = 0; };
+export const verseMunten = (W) => { for (const m of W.munten || []) { m.weg = 0; m.h = m.h0; } W.muntSt = {}; };
 // Vlieg je over de munten heen, dan springen ze mee op: ze vormen een boog, precies op de lijn die je slee door de lucht volgt (dezelfde worp als in sim.js).
 // Zo valt er in elke sprong iets te pakken, hoe hoog of hoe ver je ook vliegt. Land je ergens anders, dan zakken ze weer op de baan.
 const VER = 260;
-function muntVlucht(W, p, dt) {
-  W.muntT -= dt; const nu = W.muntT <= 0; if (nu) W.muntT = 0.1;
+// L = de dingen (elk met s, path, h, h0, naar, weg), st = wat we onthouden tussen twee stappen
+export function vluchtMee(L, st, W, p, dt) {
+  st.t = (st.t || 0) - dt; const nu = st.t <= 0; if (nu) st.t = 0.1;
   if (nu) {
-    const zweeft = p.air && ((p.vuur > 0 && p.vk === 3) || Math.abs(p.h - W.muntH) < 0.02), lijn = p.air && !zweeft ? vluchtLijn(W, p, T, VER) : null, land = lijn ? lijn[lijn.length - 1][0] - 4 : p.s;
-    for (const m of W.munten) if (!m.weg) m.naar = !p.air || m.path !== p.path || m.s < p.s ? m.h0 : zweeft ? (m.s < p.s + 60 ? Math.max(m.h0, p.h) : m.h0) : m.s < land ? Math.max(0, hoogOp(lijn, m.s)) : m.h0;
-    W.muntH = p.h;
+    const zweeft = p.air && ((p.vuur > 0 && p.vk === 3) || Math.abs(p.h - st.h) < 0.02), lijn = p.air && !zweeft ? vluchtLijn(W, p, T, VER) : null, land = lijn ? lijn[lijn.length - 1][0] - 4 : p.s;
+    for (const m of L) if (!m.weg) m.naar = !p.air || m.path !== p.path || m.s < p.s ? m.h0 : zweeft ? (m.s < p.s + 60 ? Math.max(m.h0, p.h) : m.h0) : m.s < land ? Math.max(0, hoogOp(lijn, m.s)) : m.h0;
+    st.h = p.h;
   }
-  const k = 1 - Math.exp(-(p.air ? 11 : 4) * dt); for (const m of W.munten) if (!m.weg && m.h !== m.naar) m.h = Math.abs(m.naar - m.h) < 0.02 ? m.naar : m.h + (m.naar - m.h) * k;
+  const k = 1 - Math.exp(-(p.air ? 11 : 4) * dt); for (const m of L) if (!m.weg && m.h !== m.naar) m.h = Math.abs(m.naar - m.h) < 0.02 ? m.naar : m.h + (m.naar - m.h) * k;
 }
 // oprapen: enkel wie aan dit toestel rijdt. Geeft terug hoeveel het er in deze stap zijn
 export function raapMunten(W, p, dt, t) {
-  if (!W.munten || p.mode !== 'race' || p.rail) return 0; let n = 0; muntVlucht(W, p, dt);
+  if (!W.munten || p.mode !== 'race' || p.rail) return 0; let n = 0; vluchtMee(W.munten, W.muntSt ||= {}, W, p, dt);
   for (const m of W.munten) if (!m.weg && m.path === p.path && Math.abs(m.s - p.s) < 1.7 + p.v * dt && Math.abs(m.d - p.d) < 2 && Math.abs(m.h - (p.h || 0)) < 2.9) { m.weg = t || 0.001; n++; }
   return n;
 }

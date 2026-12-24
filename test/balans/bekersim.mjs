@@ -4,13 +4,13 @@ import { buildWorld } from '../../src/track.js';
 import { createRace, gridRace, goRace, stepRace, useItem } from '../../src/sim.js';
 import { T, S, AI_LEVEL } from '../../src/tune.js';
 import { CUPS, RACE_PTS } from '../../src/beker.js';
-import { kid, PROF, rnd } from './kind.mjs';
+import { kid, PROF, rnd, metSlierten } from './kind.mjs';
 if (process.env.SPD) process.env.SPD.split(',').forEach((x, i) => { if (x) AI_LEVEL[i].spd = Number(x); });
 if (process.env.NERVE) process.env.NERVE.split(',').forEach((x, i) => { if (x) AI_LEVEL[i].nerve = Number(x); });
 const N = Number(process.argv[2]) || 12, profs = (process.argv[3] || 'net,pro,expert').split(','), cups = (process.argv[4] || 'ster').split(','), LVL = Number(process.env.LVL ?? 1);
 const worlds = {};
 for (const cid of cups) {
-  const cup = CUPS.find((c) => c.id === cid); for (const p of cup.pistes) worlds[p] = worlds[p] || buildWorld(p);
+  const cup = CUPS.find((c) => c.id === cid); for (const p of cup.pistes) worlds[p] = worlds[p] || metSlierten(buildWorld(p));
   for (const prof of profs) {
     let pod = 0, goud = 0, plek = 0, racePl = 0;
     for (let k = 0; k < N; k++) {

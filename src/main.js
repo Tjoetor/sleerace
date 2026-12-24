@@ -36,6 +36,7 @@ import * as DAG from './dag.js';
 import * as ST from './stickers.js';
 import { dagId, dagVan, isDag } from './virtueel.js';
 import { leesId } from './pistemaker.js';
+import { legSlierten, kanSliert } from './sliert.js';
 import { isGoud, gewoon, goudId, verseMunten, raapMunten, VOL, BERGPRIJS } from './goud.js';
 import { createVandaag } from './vandaag.js';
 import { createRad, miniRad } from './rad.js';
@@ -112,7 +113,7 @@ const raceN = () => { try { return (JSON.parse(store('sleerace.coach')) || {}).n
 const weekOpen = () => PAD.padOpen('week', totalStars());   // de expeditie en de competitie: een stap op het pad met sterren
 const samenMag = () => { let p = 0; try { p = JSON.parse(store('sleerace.kamers')).length; } catch (e) { /* leeg */ } return weekOpen() || (raceN() > 0 && p > 0); };
 function maakWereld(id, vr) {
-  PISTE = id; VRIJP = vr; W = buildWorld(id); if (W.exp) expLeg(W); else if (!vr && kanSamen(W) && samenMag()) legSamen(W);   // op een gewone piste liggen de dingen voor de kist (samen.js)
+  PISTE = id; VRIJP = vr; W = buildWorld(id); if (!vr && kanSliert(W)) legSlierten(W); if (W.exp) expLeg(W); else if (!vr && kanSamen(W) && samenMag()) legSamen(W);   // op een gewone piste liggen de dingen voor de kist (samen.js)
   TT = W.regel && W.regel.mul ? gearTune(T, W.regel.mul) : T;   // een dagregel verandert de getallen voor iedereen
   $('c').style.scale = W.spiegel ? '-1 1' : ''; $('c').dataset.sp = W.spiegel ? '1' : '';   // spiegelpiste: het beeld omgedraaid, en links en rechts gewisseld (voeten)
   if (vr) { W.itemRows = []; W.avalanches = []; W.stars = KR.leg(W).filter((q) => !KR.heeft(id, q.nr)); }   // freeride: geen items en geen lawine, wel de kristallen die je nog niet hebt
@@ -710,7 +711,7 @@ function boekPrijs() { for (const n of ST.volleBladen()) { earn(ST.BLAD_PRIJS); 
 // opdrachten tellen en uitbetalen, je allereerste dag onthouden; staat het rad nog klaar, dan komt die knop op het eindscherm
 function dagEinde() {
   const berg = BK.bergVan(beeldVan(PISTE).p), rec = records()[PISTE], uit = player.finished || !!W.arena || !!W.laatst; if (!uit) { dagTel.einde({ finished: false }); return; }
-  dagTel.einde({ finished: true, place, of: R.racers.length, crashes: player.crashes, topKmh: player.topV * 3.6, jump: player.bestJump || 0, record: newRec && recWas > 0, dag: isDag(PISTE), duel: !!(spookEnd && spookEnd.duel), berg: berg && berg.id, baas: !!W.baas });
+  dagTel.einde({ finished: true, place, of: R.racers.length, crashes: player.crashes, topKmh: player.topV * 3.6, jump: player.bestJump || 0, record: newRec && recWas > 0, dag: isDag(PISTE), duel: !!(spookEnd && spookEnd.duel), berg: berg && berg.id, baas: !!W.baas, reeks: W.sl ? W.sl.best : 0 });
   PAD.eersteDag(dagVan()); opdrUi(dagMag() ? opdrachtLoon() : null); eDag(); boekPrijs(); dagNieuw = [];
 }
 function finish() {
@@ -1452,6 +1453,7 @@ const KLANK = { taxi: { arend: 'luchttaxi', arendLos: 'taxilos' }, trapeze: { ta
 const WERELDTXT = ['NAAR HUIS!', 'SNOEPLAND!', 'ONDER WATER!', 'DE DINOTIJD!', 'ONDERSTEBOVEN!', 'DE KERMIS!'];   // Wormgat: achter elke poort een andere wereld
 // de Flipperkast telt mee op het scorebord langs de baan (W.kast, wereld-flipper.js); veel curlingstenen kort na elkaar is een strike
 const kast = (n) => { if (!W.kast) return false; W.kast.n += n; hud.klein('+' + big(n), 0.7, 'go'); return true; };
+const TOONLADDER = [1, 1.122, 1.26, 1.335, 1.498, 1.682, 1.888, 2, 2.245];   // een sliert vlokken klimt de toonladder op
 let steenN = 0, steenT = -9;
 function steen() { if (raceT - steenT > 2.4) steenN = 0; steenT = raceT; steenN++; if (steenN === 5 || steenN === 9) { groot(t(steenN === 5 ? 'STRIKE!' : 'ALLES OMVER!'), 1.1, 'go'); snd.ev('goal'); view.kick && view.kick(); } else hud.klein(steenN > 1 ? 'x' + steenN : t('KLOK!'), 0.7, 'go'); }
 const STIL = new Set(['push', 'shortcut', 'jump', 'crest', 'boost', 'pad', 'trickland', 'gate', 'draft', 'trick', 'starline', 'cave', 'caveOut', 'item', 'rock', 'avEnd']);
@@ -1797,7 +1799,7 @@ function tick(dt) {
     } else player.rankWas = 99;
     { const b = player.evB || (player.evB = []); if (b.length < 60) b.push(...player.ev); }   // één beeld telt soms twee stapjes: het beeld (view3d.js) moet van allebei weten wat er gebeurde
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
-      snd.ev(klank(ev), ev === 'slalom' || ev === 'slalomstrak' ? 0.92 + 0.04 * ((player.slN - 1) % 10) : ev === 'pof' ? 0.9 + 0.07 * ((player.pofN - 1) % 5) : ev === 'gloei' ? 0.88 + 0.035 * ((player.glN - 1) % 10) : 1); if (ev === 'go') { toetT = -9; toet(); } else if (ev === 'pushOff') samen.duw(); coach.ev(ev, player); prijs.ev(ev); if (!auto) { klus.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
+      snd.ev(klank(ev), ev === 'slalom' || ev === 'slalomstrak' ? 0.92 + 0.04 * ((player.slN - 1) % 10) : ev === 'pof' ? 0.9 + 0.07 * ((player.pofN - 1) % 5) : ev === 'gloei' ? 0.88 + 0.035 * ((player.glN - 1) % 10) : ev === 'vlok' ? TOONLADDER[(player.vlokN - 1) % TOONLADDER.length] : 1); if (ev === 'go') { toetT = -9; toet(); } else if (ev === 'pushOff') samen.duw(); coach.ev(ev, player); prijs.ev(ev); if (!auto) { klus.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
       if (ev[0] === 'x' && R.exp && expH.ev(ev, R.exp, R)) { if (ev === 'xhart' && view.exp && W.exp.taak === 'heel') view.exp.verlies(); }
       else if (ev === 'xmis') { if (state !== 'race') continue; state = 'end'; endAt = performance.now(); endT = 1.9; player.mode = 'done'; $('item').classList.add('hide'); groot(t({ tijd: 'TE LAAT!', vlucht: 'GEVANGEN!', heel: 'ALLES STUK!' }[W.exp.taak] || 'NET NIET!'), 1.9, 'crash'); if (view.exp && W.exp.taak === 'heel') view.exp.verlies(); }
       else if (RUSTIG && STIL.has(ev)) { if (ev === 'shortcut') { usedShort = true; hud.banner(t('BINNENWEG!'), 1.1, 'go'); } else if (ev === 'boost') nSlides++; else if (ev === 'trickland') nTricks++; }
@@ -1979,6 +1981,7 @@ function tick(dt) {
       else if (ev === 'dicht') hud.klein(t('DEUR DICHT!'), 1, 'crash');
       else if (ev === 'geheim') { const nieuw = !auto && geheimVind(PISTE); snd.ev('starline'); hud.banner(t('GEHEIME WEG!'), 1.6, 'go', nieuw ? t('nieuw gevonden') : ''); }
       else if (ev === 'railster') hud.klein(player.railN, 0.6, 'go', VLOKJE);
+      else if (ev === 'sliert') { if (W.sl.reeks > 1) hud.klein('x' + W.sl.reeks, 0.7, 'go', VLOKJE); }   // zoveel hele slierten na elkaar
       else if (ev === 'railtop') hud.banner(t('PERFECTE RAIL!'), 1.1, 'go', t('dubbele boost'));
       else if (ev === 'kortOk') hud.banner(t('GEDURFD!'), 0.9, 'go', t('volle boost'));
       else if (ev === 'kick') hud.banner(t('ERUIT GEDUWD!'), 1.0, 'crash');   // koning van de heuvel

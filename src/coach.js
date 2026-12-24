@@ -2,14 +2,14 @@
 // niet leest. Eén tip tegelijk, hoogstens vier woorden, in de pil onderaan; de voetknop die je moet gebruiken pulseert. De tip verdwijnt
 // zodra je het doet ("GOED ZO!"). Wat je een paar keer goed deed, komt niet meer terug (bewaard op het toestel, sleutel sleerace.coach).
 // Ontwerp nagekeken door de game-developer-thread:
-// - De lessen zijn gespreid: race 1 raketstart, sturen en item; race 2 remmen en powerslide; race 3 trick en shortcut.
+// - De lessen zijn gespreid: race 1 raketstart, sturen, een hele rij vlokken en item; race 2 remmen en powerslide; race 3 trick en shortcut.
 // - Remmen leg je uit vóór het misgaat (te snel voor de bocht die eraan komt), sturen pas als de wand echt dichtbij komt.
-// - Rust: hoogstens één tip per 8 s, niets in de eerste 3 s na GO (behalve de raketstart), in de lucht alleen de trick.
+// - Rust: hoogstens één tip per 8 s, niets in de eerste 3 s na GO (behalve de raketstart, en in je allereerste race de eerste rij vlokken), in de lucht alleen de trick.
 // - De stuurautomaat krijgt nooit tips. Online is het dezelfde coach.
 const KEY = 'sleerace.coach';
-const NEED = { start: 3, stuur: 3, item: 2, rem: 2, slide: 3, trick: 2, split: 1 };   // zo vaak goed gedaan = geleerd
-const FROM = { start: 0, stuur: 0, item: 0, rem: 1, slide: 1, trick: 2, split: 2 };   // vanaf de hoeveelste race (0 = de eerste)
-const MAXSEEN = { stuur: 5, item: 3, rem: 3, slide: 4, trick: 3, split: 1 };          // zo vaak per race mag een tip terugkomen
+const NEED = { start: 3, stuur: 3, sliert: 2, item: 2, rem: 2, slide: 3, trick: 2, split: 1 };   // zo vaak goed gedaan = geleerd
+const FROM = { start: 0, stuur: 0, sliert: 0, item: 0, rem: 1, slide: 1, trick: 2, split: 2 };   // vanaf de hoeveelste race (0 = de eerste)
+const MAXSEEN = { stuur: 5, sliert: 2, item: 3, rem: 3, slide: 4, trick: 3, split: 1 };          // zo vaak per race mag een tip terugkomen
 const GAP = 8, QUIET = 3;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -55,11 +55,12 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
       if (e === 'rocket') good('start');
       else if (e === 'item') itemT = 0;
       else if (e === 'use') { itemT = -1; good('item'); }
-      // Een boost uit een bocht en een trick lukken ook per ongeluk (voet toevallig lang vast, toevallig een tik op de schans):
+      // Een boost uit een bocht, een trick en een hele rij vlokken lukken ook per ongeluk (voet toevallig lang vast, toevallig een tik op de schans):
       // die tellen pas als de tip erbij stond. De rest doe je niet per ongeluk.
       else if (e === 'boost') { if (cur === 'slide') good('slide'); early = 0; }
       else if (e === 'trick') { if (cur === 'trick') good('trick'); }
       else if (e === 'shortcut') good('split');
+      else if (e === 'sliert') { if (cur === 'sliert') good('sliert'); }
       else if (e === 'crash') crashRem = !!p && (p.crashCause === 'boom' || p.crashCause === 'wand');
       else if (e === 'respawn') { if (crashRem && open('rem')) remT = 2.6; crashRem = false; }   // tweede kans: na de crash komt de remtip terug
       else if (e === 'finish') api.raced();
@@ -107,7 +108,8 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
       p.trickEasy = cur === 'trick';
       if (!p.air && !W.free) {   // in de lucht alleen de trick; in de free ride (geen wanden, geen items, geen klok) geen lessen
         if (can('rem') && (fast || remT > 0 || (cur === 'rem' && curT < 1.4)) && !p.braking) cand.push(['rem', t('TE SNEL? BEIDE DUIMEN'), 'lr']);
-        if (can('stuur')) {   // binnen anderhalve seconde tegen de wand (lezen en reageren kost een kind al een seconde), en je stuurt er niet van weg
+        const eerstRij = W.slierten && !nRace && seen.stuur && !seen.sliert && raceT < 25 && cur !== 'stuur';   // in je eerste race komt na één stuurtip eerst de tip over de rijen: wie de vlokken volgt, leert vanzelf sturen
+        if (can('stuur') && !eerstRij) {   // binnen anderhalve seconde tegen de wand (lezen en reageren kost een kind al een seconde), en je stuurt er niet van weg
           const vd = p.vd || 0, tw = vd > 0.6 ? (F.wr - 0.9 - p.d) / vd : vd < -0.6 ? (p.d - F.wl - 0.9) / -vd : 9, side = vd > 0 ? 'l' : 'r';
           if (cur === 'stuur') { if (pulse === 'l' ? f.l && !f.r : f.r && !f.l) { good('stuur'); return; } if (curT < 2.5) cand.push(['stuur', text, pulse]); }
           else {
@@ -123,13 +125,17 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
         }
         // de shortcut ligt altijd links van de hoofdpiste
         if (can('split') && ((L.splitN || 0) < 3 || cur === 'split') && W.sA > 0 && p.path === 0 && p.s > W.sA - Math.max(70, v * 3.5) && p.s < W.sA - 12) cand.push(['split', t('LINKS = SHORTCUT'), 'l']);
+        if (W.slierten && can('sliert')) {   // een rij vlokken voor je: zolang je er geen miste, blijft de tip staan. Midden in een rij begint hij niet meer: dan is er geen tijd om te lezen
+          const q = W.slierten.find((x) => x.path === p.path && x.s > p.s && !x.weg), staat = cur === 'sliert';
+          if ((staat && curT < 1.8) || (q && !W.sl.mis[q.sl] && q.s < p.s + (staat ? 60 : 45) && (staat || !W.sl.had[q.sl]))) cand.push(['sliert', t('HELE RIJ = BOOST!'), '']);   // mis je er meteen een, dan blijft hij toch staan tot je hem gelezen hebt
+        }
         if (can('item') && itemT > 1.5 && itemT < 7 && p.item) cand.push(['item', t('VEEG OMHOOG = ITEM!'), 'iv']);   // v = een ring die van je rechterduim omhoog schuift; tikken op het vakje blijft ook werken
       }
       // Eén tegelijk. Wat er staat blijft staan zolang het past; daarna rust: niets in de eerste seconden na GO, hoogstens één tip per GAP s.
       const same = cur && cand.find((w) => w[0] === cur);
       if (same) { draw(same[0], same[1], same[2]); return; }
       clear();
-      if (cand.length && raceT >= QUIET && clock - lastEnd >= GAP) {
+      if (cand.length && raceT >= (cand[0][0] === 'sliert' && !nRace ? 1.8 : QUIET) && clock - lastEnd >= GAP) {   // in je allereerste race mag de tip over de rijen meteen na GO: de eerste rij ligt daar vlak voor je
         if (cand[0][0] === 'split') { L.splitN = (L.splitN || 0) + 1; save(); }   // de shortcut-tip komt hoogstens drie keer, over alle races
         draw(cand[0][0], cand[0][1], cand[0][2]);
       }

@@ -2,6 +2,8 @@
 // kid(profiel, seed) geeft een functie (r, W, T, t, dt) -> invoer: de automaat met reactietijd, een slordige lijn en af en toe te laat remmen.
 import { autopilot } from '../../src/sim.js';
 import { SLIP } from '../../src/tune.js';
+import { legSlierten, kanSliert } from '../../src/sliert.js';
+export const metSlierten = (W) => (kanSliert(W) ? legSlierten(W) : W);   // de piste zoals het spel ze klaarzet: met de slierten vlokken erop
 const FK = {}, FV = {};
 export const rnd = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const PROF = {

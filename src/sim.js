@@ -16,6 +16,7 @@ import { lawStart, lawStap, meerollen, sleur } from './lawine.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
 import { botGear } from './gear.js';
 import { baasInit, baasStap, baasItem } from './baas.js';
+import { sliertStap, sliertDoel, sliertVeld, versSlierten, SLIERT } from './sliert.js';
 import { trickReset, trickTakeoff, trickAir, trickLand, trickGround } from './trick.js';
 import { FEEST, feestItem, feestOrder, feestPilot, ringDs, wrapS, aimTarget, aimStep, KONING, inZone, koningT, JACHT, jachtPlek, jachtInit, BALLON, bergV, ballonX, ballonStart, KROON, kroonX, kroonStart, kroonRol, BOWL } from './feest.js';
 const VRIJ_V = [96, 110, 124];    // free ride: topsnelheid per kleur (km/u), sneller dan een piste (17 dec: "enkel leuk als het snel gaat")
@@ -780,7 +781,8 @@ export function autopilot(r, W, T, o = {}) {
   if (!r.ai && !near && W.lichtbanen && r.path === 0) { const z = opStuk(W.lichtbanen, r.s + 6); if (z) { const l = lichtNu(z, W.t || 0); target = z.banen[l.over < 0.5 ? l.straks : l.nu]; } }   // Neonstad: naar de groene strook
   if (W.slalom && r.path === 0 && !near) { const d = slalomDoel(W, r); if (d != null) target = d; }   // Nachtslalom: van poort naar poort
   if (!r.ai && !near && r.path === 0 && (W.korrels || W.dansen || W.rotjes || W.tnt)) { const d = doel13(W, r); if (d != null) target = d; }   // ronde 4b: korrels, het spoor van de draak, rotjes en dynamiet
-  if (G.eR === 1) target -= 1.8; if (G.eL === 1) target += 1.8;       // weg van de afgrond
+  let op = false; if (!r.ai && W.slierten) { const d = sliertDoel(W, r, near); if (d != null) { target = d; op = true; } }   // een sliert vlokken: erachteraan. Ze liggen altijd vrij van bomen
+  if (!op && G.eR === 1) target -= 1.8; if (!op && G.eL === 1) target += 1.8;       // weg van de afgrond
   const mg = Math.min(1.6, half * 0.4);
   target = clamp(target, Math.max(G.wl, F.wl) + mg, Math.min(G.wr, F.wr) - mg);   // ook binnen de rand waar de slee nu rijdt: de trechter naar de shortcut gaat pas verderop open
   const fv = clamp(r.v / 8, 0.35, 1);
@@ -807,7 +809,13 @@ export function autopilot(r, W, T, o = {}) {
 // het veld in een gewone solorace: tempo van de traagste slee en hoeveel de snelste daarboven zit
 export const VELD = { van: 0.95, over: 0.12, achter: 0.94, voor: 1.025 };
 const inVal = (W, r) => { if (r.path === 0) for (const z of W.vallen) if (r.s > z.s0 && r.s < z.s1 + 30) return true; return false; };   // achtbaan: in de vlucht over een val stuur je naar je landing
-export const RIVAAL = { voor: 14, eind: 0.82, slot: 1.0 };   // zo ver (m) voor je hangt hij, vanaf welk deel van de race hij voluit gaat, en hoe snel dan
+export const RIVAAL = { voor: 14, los: 24, eind: 0.82, slot: 1.06, durf: 1 };   // zo ver (m) voor of achter je hangt hij, vanaf hoe ver erachter hij terug boost, vanaf welk deel van de race hij voluit gaat, en hoe snel dan
+// Raakt de rivaal achterop, dan boost hij terug tot op je hielen; is hij te ver voor, dan wacht hij. De binnenweg neemt hij enkel achter jou aan: zo levert die jou altijd iets op.
+function rivaalStap(R, r, x, spd) {
+  const W = R.W, p = R.player, g = r.prog - x, eind = x > W.sFinish * RIVAAL.eind; r.spdMul = spd * (eind ? RIVAAL.slot : 1 - 0.35 * clamp((g - (g > 0 ? RIVAAL.voor : -RIVAAL.voor)) / 60, -0.6, 1));
+  r.ai.shortcut = g < 0 && (p.path === 1 || (p.s > W.sA - 110 && p.s < W.sA && p.d < W.dB0 + 5));
+  if (!eind && g < -RIVAAL.los && r.mode === 'race' && !r.air && !r.rail && !r.sliding && r.boost < 0.15) { const k = clamp((-g - RIVAAL.los) / 90, 0, 1); r.boost = 0.4 + 0.3 * k; r.boostK = 1 + 0.5 * k; r.boostN = r.bk = k > 0.5 ? 2 : 1; }
+}
 export const ITEMS = ['thermos', 'bal', 'bal3', 'schild', 'ijs', 'ster', 'storm', 'lawine'];
 export const ITEM_ODDS = [[0.26, 0.12, 0.12, 0.08, 0.06, 0.12, 0.12, 0.12], [0.16, 0.22, 0.10, 0.22, 0.22, 0.03, 0.05, 0]];
 export function pickItem(rank, n, x = Math.random()) {
@@ -908,7 +916,7 @@ export function gridRace(R) {
   if (W.spel === 'jacht') jachtInit(R); else if (W.spel === 'bowling') bowlInit(R); else R.pops = null;
   if (R.thrown) R.thrown.clear();
   R.balls.length = 0; R.out.length = 0; for (const b of R.boxes) { b.cd = 0; b.bcd = 0; }
-  for (const q of R.stars) q.got = false; R.starN = 0; R.bigN = 0; R.lineN = {}; R.player.stars = 0;
+  versSlierten(R.W); for (const q of R.stars) q.got = false; R.starN = 0; R.bigN = 0; R.lineN = {}; R.player.stars = 0;
   if (W.baas) baasInit(R); else R.baas = null;
   if (W.laatst) laatstInit(R); else { R.laatst = null; for (const r of R.racers) r.weg = 0; }
   rank(R, true); R.lastRank = R.player.rank; R.gain = 0; R.gainT = 0;
@@ -1002,6 +1010,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     if (r.ai) continue;
     stepRacer(r, inp || (W.arena ? arenaPilot(R, r, T, dt) : autopilot(r, W, T, {})), dt, W, T, S);
     if (r.gong) gongGolf(R);   // de gong van de Chinese Muur
+    if (r.isPlayer && W.slierten) sliertStap(W, r, dt, W.t || t);   // slierten vlokken op de baan (sliert.js)
     if (r.isPlayer && W.hoepels && W.hoepels.length) hoepelVlucht(W, r, dt);   // Circus: de hoepels schuiven op naar de lijn van je sprong
     if (r.ev.includes('finish')) r.finishT = R.net ? r.time : t;   // online telt ieders eigen racetijd: zo staat op elk toestel dezelfde volgorde, en ze klopt met de tijden in de uitslag
     // sterren (free ride): elk toestel raapt zijn eigen sterren. Een ster geeft een scheutje boost; een hele sliert van 9 een volle boost.
@@ -1039,17 +1048,19 @@ export function stepRace(R, inp, dt, T, S, t) {
       // Voorbij is voorbij: wie je net inhaalde, hangt niet meteen weer naast je. Maak je een fout, dan rijdt hij je wel weer voorbij.
       if (live && Math.abs(r.prog - lo) < 90) r.spdMul *= r.prog < lo ? VELD.achter : VELD.voor;
       // De rivaal blijft de hele race bij je in de buurt, net voor je of op je hielen, en rijdt het laatste stuk voluit: die moet je zelf verslaan.
-      if (r === R.rivaal && live) { const eind = lo > W.sFinish * RIVAAL.eind; r.spdMul = lv.spd * (eind ? RIVAAL.slot : 1 - 0.35 * clamp((r.prog - lo - (r.prog > lo ? RIVAAL.voor : -RIVAAL.voor)) / 60, -0.6, 1)); }
+      if (r === R.rivaal && live) rivaalStap(R, r, lo, lv.spd);
       if (R.mild) r.spdMul *= R.mild;   // de eerste sterren gaan vlot, en wie op een piste blijft hangen, krijgt stilletjes hulp (pad.js, main.js)
       // uitwijken voor wie er vlak voor je rijdt, in plaats van erop te botsen
       let w = 0; for (const o of R.racers) if (o !== r && o.path === r.path && o.mode === 'race') { const ds = o.s - r.s, dd = r.d - o.d; if (ds > -1 && ds < 9 && Math.abs(dd) < 2.2) { w = dd >= 0 ? 2.4 : -2.4; break; } }
       r.ai.wijk = w;
     }
+    if (W.slierten && !R.easy) r.spdMul *= SLIERT.veld;
     if (W.laatst) r.spdMul = laatstTempo(R, r, lo, hi, live, lv);   // Laatste Slee: elke slee haar beurt
-    r.ai.nerve = r.ai.nerve0 * lv.nerve;
+    r.ai.nerve = r.ai.nerve0 * lv.nerve; if (los && r === R.rivaal) r.ai.nerve = Math.max(r.ai.nerve, RIVAAL.durf);
     if (W.arena) { r.spdMul = W.spel === 'koning' || W.spel === 'kroon' ? 0.97 + (r.ai.base - 0.95) / 0.07 * 0.06 : 0.88 + (r.ai.base - 0.95) / 0.07 * 0.2;   // koning: bijna even snel, anders haalt een trage slee de zone nooit meer in
       stepRacer(r, arenaPilot(R, r, T, dt), dt, W, T, S); continue; }   // sneeuwbalfeest: geen elastiek, iedereen glijdt even snel rond
     stepRacer(r, autopilot(r, W, T, los && r.ai.wijk ? { ...r.ai, bias: r.ai.bias + r.ai.wijk } : r.ai), dt, W, T, S);
+    if (W.slierten && !R.easy) sliertVeld(W, r, (r === R.rivaal ? SLIERT.rivaal : SLIERT.ai[0] + SLIERT.ai[1] * r.ai.q) * (R.mild || 1));   // slierten vlokken: ook het veld haalt er zijn boost uit (behalve in je allereerste race)
     if (r.ev.includes('finish')) r.finishT = R.net ? r.time : t;   // online telt ieders eigen racetijd: zo staat op elk toestel dezelfde volgorde, en ze klopt met de tijden in de uitslag
   }
   // Achterop (20 dec, uit Sleddor): lig je op je buik en komt er een slee vlak voor je langs, dan grijp je ze vast en lift je mee.

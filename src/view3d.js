@@ -34,6 +34,7 @@ import { trucKlok, botTruc } from './trucs.js';
 import { trucBeeld } from './truc3d.js';
 import { spoorBeeld } from './spoor3d.js';
 import { spullen3d, blokGrond, blokTeken, blokGloed } from './spullen3d.js';
+import { sliertBeeld } from './sliert3d.js';
 import { goudLicht, goudBoom, goudVer, muntBeeld, PAAL, POORT } from './goud3d.js';
 import { expBeeld, dingBeeld } from './exp3d.js';
 import { grijperBeeld } from './grijper3d.js';
@@ -1259,7 +1260,7 @@ export function* bouwView(canvas, W, bezig = {}) {
       railAt(q, s, A); P.at(s, F); const c = Math.cos(F.th), sn = Math.sin(F.th), x = F.x + c * A.d, z = F.z + sn * A.d, y0 = F.y + bankY(F, A.d), y = y0 + A.h, hoek = A.rol * Math.PI * 2, cr = Math.cos(hoek) * 0.34, sr = Math.sin(hoek) * 0.34;
       L[0].push(new THREE.Vector3(x - c * cr, y - sr + 0.02, z - sn * cr)); L[1].push(new THREE.Vector3(x + c * cr, y + sr + 0.02, z + sn * cr));
       EU.set(0, -F.th, hoek); liggers.push(M4.clone().makeRotationFromEuler(EU).setPosition(x, y - 0.06, z));
-      if (A.h > 0.9 && Math.round((s - q.s0) / 1.5) % 8 === 0) { const kL = F.eL ? F.wl + 0.25 : F.wl - 0.45, kR = F.eR ? F.wr - 0.25 : F.wr + 0.45; k = A.d - kL < kR - A.d ? 1 : -1, d = k > 0 ? kL : kR; palen.push([x, y0, z, A.h, c, sn, A.h > 4.4 && A.d > F.wl + 0.4 && A.d < F.wr - 0.4 ? [F.x + c * d, F.y + bankY(F, d), F.z + sn * d, k, Math.abs(A.d - d)] : null]); }
+      if (A.h > 0.9 && Math.round((s - q.s0) / 1.5) % 8 === 0) { const kL = F.eL ? F.wl + 0.25 : F.wl - 0.45, kR = F.eR ? F.wr - 0.25 : F.wr + 0.45, k = A.d - kL < kR - A.d ? 1 : -1, d = k > 0 ? kL : kR; palen.push([x, y0, z, A.h, c, sn, A.h > 4.4 && A.d > F.wl + 0.4 && A.d < F.wr - 0.4 ? [F.x + c * d, F.y + bankY(F, d), F.z + sn * d, k, Math.abs(A.d - d)] : null]); }
     }
     const [kb, kg, kk, kl] = W.railKl || [0xff6a13, 0xff4a00, 0.35, 0xfff1d6];   // elke piste haar eigen rail: buis, gloed, hoe hard hij gloeit, dwarsliggers
     if (q.soort === 'boog') {   // een regenboog: zeven banen kleur naast elkaar, zonder palen
@@ -1740,6 +1741,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const balGeo = new THREE.SphereGeometry(0.3, 18, 14), balStr = new THREE.CylinderGeometry(0.012, 0.012, 1, 4).translate(0, 0.5, 0), balStrM = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }), balMats = {}, balW = new THREE.Vector3();
   const baasV = W.baas ? baasBeeld({ THREE, W, scene, F, bankY, spray, burst, glow: (...a) => glow(...a), riders, RS, blok: (nep) => blokStof(nep), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // een baasgevecht (baas3d.js)
   const muntV = W.munten && !W.exp ? muntBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a), ...(W.samen ? dingBeeld(THREE, W.samen, 1.32) : {}) }) : null;   // de munten van een gouden piste (goud3d.js), of de dingen voor de kist van je ploeg (samen.js)
+  const sliertV = W.slierten && W.slierten.length ? sliertBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }) : null;   // slierten vlokken op de baan (sliert.js)
   const expV = W.exp ? expBeeld({ THREE, W, scene, F, bankY, RS, glow: (...a) => glow(...a) }) : null;   // een rit van een expeditie (exp3d.js)
   const grijpV = W.laatst ? grijperBeeld({ THREE, W, scene, F, bankY, riders, glow: (...a) => glow(...a), burst: (...a) => burst(...a), schud: (k) => { camKick = Math.max(camKick, k); } }) : null;   // Laatste Slee (grijper3d.js)
   const bfx = maakBoostFx(THREE, scene, camera, SPUL && !W.goud ? [LOS[0], LOS[0].clone().lerp(new THREE.Color(0xffffff), 0.3)] : undefined), glow = bfx.korrel, fxTick = bfx.tick;   // boosts, voetslip en vonken (22 dec)
@@ -2679,6 +2681,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     }
     if (baasV) baasV.tik(R, dt, camera);
     if (muntV) { const p = R.racers.find((r) => r.isPlayer); if (p) muntV.tik(W.t || 0, p); }
+    if (sliertV) sliertV.tik(W.t || 0, dt, R.player);
     if (expV) expV.tik(R, dt, camera);
     if (grijpV) grijpV.tik(R, dt, camera);
     if (at) for (const r of R.racers) if (r !== player) fadeNear(r);

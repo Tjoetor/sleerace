@@ -4,11 +4,11 @@ import { buildWorld } from '../../src/track.js';
 import { createRacer, resetRacer, stepRacer } from '../../src/sim.js';
 import { T, S } from '../../src/tune.js';
 import { ITEMS, gearTune } from '../../src/shop.js';
-import { kid, PROF, rnd } from './kind.mjs';
+import { kid, PROF, rnd, metSlierten } from './kind.mjs';
 import { readFileSync } from 'node:fs';
 const profs = (process.argv[2] || 'net,kind9').split(','), N = Number(process.argv[3]) || 5;
 const ids = ['boost', 'flachau', 'bob', 'dorp', 'ijsgrot', 'lawine', 'nacht', 'vlieg', 'duwgraat', 'muur'];
-const worlds = Object.fromEntries(ids.map((id) => [id, buildWorld(id)]));
+const worlds = Object.fromEntries(ids.map((id) => [id, metSlierten(buildWorld(id))]));
 // eigen lijst proberen zonder de winkel te veranderen: [{ id, naam, mul }]
 const items = process.argv[4] ? JSON.parse(readFileSync(process.argv[4], 'utf8')) : ITEMS.filter((i) => i.prijs > 0 && i.mul);
 export function ride(W, prof, seed, mul, set = S) {

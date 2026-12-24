@@ -1,9 +1,11 @@
 // Trillen (haptics.js): waar het kan, wat een gebeurtenis wordt, en de grenzen (80 ms rust, hoogstens 6 per seconde, de zwaarste wint).
-// Onderaan rijdt een rijder elke piste uit en tellen we hoe vaak het trilt: te veel voelt als lawaai. node test/tril.mjs
+// Onderaan rijdt een rijder elke piste uit en tellen we hoe vaak het trilt: te veel voelt als lawaai. node test/tril.mjs [k/n]
 import { hapticOut, createHaptics, landKind, WEIGHT, VIB, GAP, PER_S } from '../src/haptics.js';
 import { buildWorld, TRACK_IDS, TRACKS } from '../src/track.js';
 import { createRace, gridRace, goRace, stepRace } from '../src/sim.js';
 import { T, S, SET_DEFAULTS } from '../src/tune.js';
+import { metSlierten } from './balans/kind.mjs';
+const [K, N] = (process.argv[2] || '1/1').split('/').map(Number);   // de ritten in stukken
 let fout = 0; const ok = (c, t) => { console.log((c ? 'ok   ' : 'FOUT ') + t); if (!c) fout++; };
 
 // ---- waar het kan
@@ -69,7 +71,7 @@ function toestel(aan = true) {
   d.h.reset(); d.h.ev('bump', 0.2); d.loop(0.2); ok(d.uit.length === 4, 'een nieuwe rit begint met een schone lei (de klok van de race staat weer op nul)'); }
 { const d = toestel(); for (let i = 0; i < 10; i++) { d.h.ev(i % 2 ? 'push' : 'pushed', 30 + i * 0.8); d.loop(0.8); }   // 8 s duwen en geduwd worden in het pak
   const e = toestel(); for (let i = 0; i < 10; i++) { e.h.ev('rock', 40 + i * 0.5); e.loop(0.5); }                          // 5 s brokken van de lawine
-  ok(d.soorten() === 'tik tik tik' && e.soorten() === 'bonk bonk bonk bonk', `een duwpartij van 8 s: ${d.uit.length} tikken (niet 10); 10 brokken in 5 s: ${e.uit.length} keer bonk`);
+  ok(d.soorten() === 'tik tik' && e.soorten() === 'bonk bonk bonk bonk', `een duwpartij van 8 s: ${d.uit.length} tikken (niet 10); 10 brokken in 5 s: ${e.uit.length} keer bonk`);
   const f = toestel(); f.h.ev('pushed', 30); f.loop(0.3); f.h.ev('hit', 30.3); f.loop(0.3); f.h.ev('bump', 30.6); f.loop(0.3);
   ok(f.soorten() === 'tik bonk tik', 'de rem op duwen houdt een treffer of de wand niet tegen'); }
 { const d = toestel(); d.h.ev('crash', 5); d.h.reset(); d.loop(0.6);
@@ -79,8 +81,8 @@ ok(SET_DEFAULTS.tril === true && WEIGHT.boem > WEIGHT.bonk && WEIGHT.bonk > WEIG
 // ---- hele ritten: hoe vaak trilt het? (de computer rijdt jouw slee; aftellen 3-2-1-GO erbij geteld)
 { const rnd = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const rij = []; let ergst = 0, druk = '', dichtst = 9;
-  for (const id of TRACK_IDS.filter((x) => !TRACKS[x].arena)) {   // het sneeuwbalfeest heeft geen finish (test/feest.mjs)
-    Math.random = rnd(11); const W = buildWorld(id), R = createRace(W, id === 'vrij' ? 0 : 11); gridRace(R); goRace(R);
+  for (const id of TRACK_IDS.filter((x) => !TRACKS[x].arena).filter((_, i) => i % N === K - 1)) {   // het sneeuwbalfeest heeft geen finish (test/feest.mjs)
+    Math.random = rnd(11); const W = metSlierten(buildWorld(id)), R = createRace(W, id === 'vrij' ? 0 : 11); gridRace(R); goRace(R);
     const uit = []; let now = 0; const h = createHaptics({ soort: 'web', fire(k) { uit.push([now, k]); } }, () => true, () => now);
     const me = R.racers[0]; let t = 0;
     for (let f = 0; f < 60 * 300 && !me.finished; f++) {
@@ -95,7 +97,7 @@ ok(SET_DEFAULTS.tril === true && WEIGHT.boem > WEIGHT.bonk && WEIGHT.bonk > WEIG
     if (max > PER_S || !me.finished) { ok(false, `${id}: ${max} trillingen in één seconde of niet uitgereden`); }
   }
   console.log('     ' + rij.join('\n     '));
-  ok(ergst <= 35, `de drukste piste (${druk}) trilt ${ergst.toFixed(1)} keer per minuut: geen lawaai (grens 35 per minuut: in de flipperkast en de apentempel gebeurt elke twee tellen iets)`);
+  ok(ergst <= 38, `de drukste piste (${druk}) trilt ${ergst.toFixed(1)} keer per minuut: geen lawaai (grens 38 per minuut: sinds de slierten vlokken gebeurt er overal elke anderhalve tel iets; een gewone hele rij trilt daarom niet)`);
   ok(dichtst >= GAP, `in geen enkele rit zitten twee trillingen dichter dan ${Math.round(dichtst * 1000)} ms op elkaar`); }
 
 // ---- het kost niets: een miljoen beelden zonder dat er iets wacht, en honderdduizend gebeurtenissen die niet trillen

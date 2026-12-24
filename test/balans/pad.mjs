@@ -6,12 +6,12 @@
 import fs from 'node:fs';
 globalThis.localStorage = { getItem() { return null; }, setItem() {} };
 const { buildWorld } = await import('../../src/track.js'), { createRace, gridRace, goRace, stepRace, useItem } = await import('../../src/sim.js'), { T, S } = await import('../../src/tune.js');
-const { kid, PROF, rnd } = await import('./kind.mjs'), BK = await import('../../src/beker.js'), { TIJDEN } = await import('../../src/tijden.js'), { PAD, HULP } = await import('../../src/pad.js');
+const { kid, PROF, rnd, metSlierten } = await import('./kind.mjs'), BK = await import('../../src/beker.js'), { TIJDEN } = await import('../../src/tijden.js'), { PAD, HULP } = await import('../../src/pad.js');
 const DT = 1 / 60, [, , soort, arg, meer] = process.argv, VELD = [HULP.bodem, 1], profs = ['kind6', 'kind9', 'net'];
 if (soort === 'meet') {
   const [k, n] = (arg || '1/1').split('/').map(Number), N = Number(meer) || 6, uit = {}, ids = BK.PISTES.filter((_, i) => i % n === k - 1);
   for (const id of ids) {
-    const W = buildWorld(id), vroeg = BK.PISTES.indexOf(id) < 28; uit[id] = {};
+    const W = metSlierten(buildWorld(id)), vroeg = BK.PISTES.indexOf(id) < 28; uit[id] = {};
     for (const pr of profs) if (vroeg || pr !== 'kind6') uit[id][pr] = VELD.map((mild) => Array.from({ length: N }, (_, s) => {
       const oud = Math.random; Math.random = rnd(s * 131 + 7); const R = createRace(W, 11 + s), p = R.player; R.mild = mild; gridRace(R); goRace(R); const inp = kid(PROF[pr], s + 1); let t = 0, it = 0;
       while (!p.finished && t < 260) { stepRace(R, inp(p, W, T, t, DT), DT, T, S, t); t += DT; if (p.item && ++it > 60) { useItem(R, p, T); it = 0; } }

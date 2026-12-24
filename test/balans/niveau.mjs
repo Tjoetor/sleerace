@@ -6,10 +6,10 @@ import { T, S, AI_LEVEL } from '../../src/tune.js';
 if (process.env.SPD) process.env.SPD.split(',').forEach((x, i) => { if (x) AI_LEVEL[i].spd = Number(x); });
 if (process.env.NERVE) process.env.NERVE.split(',').forEach((x, i) => { if (x) AI_LEVEL[i].nerve = Number(x); });
 if (process.env.RUBBER) T.rubber = Number(process.env.RUBBER);
-import { kid, PROF, rnd } from './kind.mjs';
+import { kid, PROF, rnd, metSlierten } from './kind.mjs';
 const N = Number(process.argv[2]) || 8, profs = (process.argv[3] || 'kind6,kind9,net,pro').split(','), lvls = (process.argv[4] || '0,1,2').split(',').map(Number);
 const ids = process.env.PISTES ? process.env.PISTES.split(',') : ['boost', 'flachau', 'bob', 'dorp', 'ijsgrot', 'lawine', 'nacht', 'vlieg', 'duwgraat', 'muur'];
-const worlds = Object.fromEntries(ids.map((id) => [id, buildWorld(id)]));
+const worlds = Object.fromEntries(ids.map((id) => [id, metSlierten(buildWorld(id))]));
 export function race(W, prof, lvl, seed, opt = {}) {
   Math.random = rnd(seed * 131 + 7);
   const R = createRace(W, 11), p = R.player; if (opt.hard) R.hard = true;

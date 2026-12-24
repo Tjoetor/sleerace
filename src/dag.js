@@ -73,6 +73,8 @@ export const POOL = [
   ['pad', 'Rij over {0} boostplaten', 25, 40, ['pad']],
   ['ko', 'Ram {0} sleeën van de berg', 3, 70, ['ko', 'wraak']],
   ['rakel', 'Scheer {0} keer rakelings langs iets', 12, 50, ['rakel', 'rakel2']],
+  ['sliert', 'Pak {0} hele rijen', 15, 50, ['sliert']],
+  ['reeks', 'Pak 5 hele rijen na elkaar', 1, 70, null, (c) => (c.reeks >= 5 ? 1 : 0)],
   ['geheim', 'Neem een geheime weg', 1, 90, ['geheim']],
   ['rail', 'Rij {0} rails', 4, 50, ['rail', 'geheim']],
   ['railtop', 'Rij een rail perfect', 1, 70, ['railtop']],

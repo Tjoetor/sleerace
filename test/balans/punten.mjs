@@ -3,13 +3,13 @@
 import { buildWorld } from '../../src/track.js';
 import { createRace, gridRace, goRace, stepRace, useItem } from '../../src/sim.js';
 import { T, S } from '../../src/tune.js';
-import { kid, PROF, rnd } from './kind.mjs';
+import { kid, PROF, rnd, metSlierten } from './kind.mjs';
 const PLACE = [25, 18, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
 const N = Number(process.argv[2]) || 6, profs = (process.argv[3] || 'kind6,kind9,net').split(','), lvl = Number(process.argv[4] ?? 1);
 const ids = ['boost', 'flachau', 'bob', 'dorp', 'ijsgrot', 'lawine', 'nacht', 'vlieg', 'duwgraat', 'muur'];
 for (const prof of profs) {
   let tot = 0, n = 0, sl = 0, tr = 0, pp = 0; const per = [];
-  for (const id of ids) { const W = buildWorld(id); let a = 0;
+  for (const id of ids) { const W = metSlierten(buildWorld(id)); let a = 0;
     for (let k = 0; k < N; k++) {
       Math.random = rnd((k + 1) * 131 + 7); const R = createRace(W, 11), p = R.player; gridRace(R); goRace(R);
       const set = { ...S, ai: lvl }, inp = kid(PROF[prof], k + 1), dt = 1 / 60; let t = 0, it = 0, slides = 0, tricks = 0;

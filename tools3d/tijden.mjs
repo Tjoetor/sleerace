@@ -6,11 +6,11 @@
 import fs from 'node:fs';
 globalThis.localStorage = { getItem() { return null; }, setItem() {} };
 const { buildWorld } = await import('../src/track.js'); const { createRace, gridRace, goRace, stepRace, useItem } = await import('../src/sim.js'); const { T, S } = await import('../src/tune.js');
-const { createSpook } = await import('../src/spook.js'); const { kid, PROF, rnd } = await import('../test/balans/kind.mjs'); const BK = await import('../src/beker.js');
+const { createSpook } = await import('../src/spook.js'); const { kid, PROF, rnd, metSlierten } = await import('../test/balans/kind.mjs'); const BK = await import('../src/beker.js');
 const DT = 1 / 60, MAP = new URL('../docs/assets/tijd/', import.meta.url).pathname, arg = process.argv.slice(2), half = (l) => l[Math.floor(l.length / 2)], rond = (x) => Math.round(x * 2) / 2;
 // één rit in het volle veld; geeft de tijd, het aantal vallen en de opgenomen rit
 export function rit(id, prof, seed) {
-  const W = buildWorld(id), rij = kid(prof, seed), oud = Math.random; Math.random = rnd(seed * 977 + 13); let bewaard = null, it = 0, val = 0, i = 0;
+  const W = metSlierten(buildWorld(id)), rij = kid(prof, seed), oud = Math.random; Math.random = rnd(seed * 977 + 13); let bewaard = null, it = 0, val = 0, i = 0;
   const R = createRace(W), p = R.player, sp = createSpook(W, { getItem: () => null, setItem: (k, v) => { bewaard = v; } }); gridRace(R); goRace(R); sp.start(false, true);
   for (; i < 60 * 260 && !p.finished; i++) {
     const a = rij(p, W, T, i * DT, DT); if (p.item) { if ((it += DT) > 1.2) useItem(R, p, T); } else it = 0;

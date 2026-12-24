@@ -28,7 +28,7 @@ export const vorigeWeek = (d = new Date()) => { const w = weekVan(d), n = dagNr(
 const hash = (s) => { let a = 0x811c9dc5, b = 0x9e3779b9; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c ^ (a >>> 13), 0x5bd1e995); } return [(a ^ (b >>> 15)) >>> 0, (b ^ (a >>> 11)) >>> 0]; };
 export const kanSamen = (W) => !W.goud && !W.exp && !W.laatst && !W.baas && !W.arena && !W.free && !W.massa;
 export function legSamen(W, d = new Date()) {
-  const l = legMunten(W, { n: 16, kort: 2, boog: 1, pads: 4, pad: 1, rij: 1, opzij: 0.8 }), [a, b] = hash(W.id + dagVan(d)), zijweg = l.filter((m) => m.path), baan = l.filter((m) => !m.path), uit = zijweg.length ? [zijweg[a % zijweg.length]] : [];
+  const l = legMunten(W, { n: W.slierten ? 30 : 16, kort: 2, boog: 1, pads: 4, pad: 1, rij: 1, opzij: 0.8 }).filter((m) => !(W.slierten || []).some((q) => q.path === m.path && Math.abs(q.s - m.s) < 7 && Math.abs(q.d - m.d) < 2.4)), [a, b] = hash(W.id + dagVan(d)), zijweg = l.filter((m) => m.path), baan = l.filter((m) => !m.path), uit = zijweg.length ? [zijweg[a % zijweg.length]] : [];
   for (let i = 0, n = Math.min(PER - uit.length, baan.length); i < n; i++) { const v = Math.floor(i * baan.length / n), t = Math.floor((i + 1) * baan.length / n); uit.push(baan[v + ((i % 2 ? a : b) >>> (i * 3)) % Math.max(1, t - v)]); }
   W.munten = uit.sort((x, y) => x.path - y.path || x.s - y.s).map((m, i) => ({ ...m, nr: i })); W.samen = weekVan(d).ding; return W;
 }

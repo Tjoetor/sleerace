@@ -23,7 +23,7 @@ export const EXPEDITIES = {
     { p: 'alm', naam: 'Het spoor van bellen', taak: 'raap', ding: 'bel', n: 20, van: 30, wie: 'boer', kop: 'boos', zeg: 'Mijn Bella is weg! Volg haar bellen!', uit: 'Goed zo! Verder, het maïsveld in!' },
     { p: 'mais', naam: 'Wie verstopt zich daar?', taak: 'tel', ding: 'pop', n: 8, van: 18, wie: 'boer', kop: 'boos', zeg: 'Kijk achter alle vogelverschrikkers!', uit: 'Een cirkel in het maïs... Aliens!' },
     { p: 'stier', naam: 'De verkeerde koe', taak: 'vlucht', ding: 'stier', n: 3, overal: true, wie: 'boer', kop: 'au', zeg: 'Dat is Bella niet! LOPEN!', uit: 'Oef. Dat was de stier.' },
-    { p: 'ontvoer', naam: 'Achter de ufo aan', taak: 'vang', ding: 'ufo', n: 3, zeg: 'WIEP! Jullie krijgen haar nooit!', uit: 'Mijn mooie ufo! Een deuk!' },
+    { p: 'ontvoer', naam: 'Achter de ufo aan', taak: 'vang', ding: 'ufo', n: 4, zeg: 'WIEP! Jullie krijgen haar nooit!', uit: 'Mijn mooie ufo! Een deuk!' },
     { p: 'mars', naam: 'Melk op Mars', taak: 'raap', ding: 'melk', n: 20, van: 30, zeg: 'Hier vinden jullie haar nooit!', uit: 'Ze morst ook overal, die koe.' },
     { p: 'regen', naam: 'Bella naar huis', taak: 'heel', ding: 'bella', n: 3, zeg: 'Laat haar niet vallen! Ik wil haar terug!', uit: 'Moe? Mijn ontbijt is weg!' },
     { p: 'bruimte', naam: 'De Alien', taak: 'baas', ding: 'bella', zeg: 'Dan neem ik jou maar mee!', uit: 'Mag ik dan één glas melk?' },

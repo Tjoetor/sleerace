@@ -3,7 +3,7 @@
 import { buildWorld } from '../../src/track.js';
 import { createRace, gridRace, goRace, stepRace, useItem } from '../../src/sim.js';
 import { T, S } from '../../src/tune.js';
-import { kid, PROF, rnd } from './kind.mjs';
+import { kid, PROF, rnd, metSlierten } from './kind.mjs';
 const N = Number(process.argv[2]) || 8, prof = process.argv[3] || 'kind9', lvl = Number(process.argv[4] ?? 1);
 if (process.env.CRASHTIME) T.crashTime = Number(process.env.CRASHTIME);
 const ids = ['boost', 'flachau', 'bob', 'dorp', 'ijsgrot', 'lawine', 'nacht', 'vlieg', 'duwgraat', 'muur'];
@@ -20,7 +20,7 @@ function race(W, seed, at) {
   return { place: p.finished ? p.rank : 12, t: p.time, before, after };
 }
 let dNow = 0, dEnd = 0, dT = 0, n = 0;
-for (const id of ids) { const W = buildWorld(id);
+for (const id of ids) { const W = metSlierten(buildWorld(id));
   for (let k = 0; k < N; k++) for (const frac of [0.3, 0.6]) { const a = race(W, k + 1, 0), b = race(W, k + 1, W.sFinish * frac); if (!b.before) continue; dNow += b.after - b.before; dEnd += b.place - a.place; dT += b.t - a.t; n++; }
 }
 console.log(`${prof}, niveau ${lvl}, crash duurt ${T.crashTime} s: meteen ${(dNow / n).toFixed(1)} plaatsen kwijt, aan de finish ${(dEnd / n).toFixed(1)} plaatsen en ${(dT / n).toFixed(1)} s (${n} races)`);

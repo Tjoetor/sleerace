@@ -6,6 +6,7 @@ import { maakDier } from './dieren.js';
 import { wereldVan } from './werelden.js';
 import { val, kuip, ketting, splits, wig } from './bouwstenen.js';
 import { legMunten } from './goud.js';
+import { platenOpzij } from './platen.js';
 import { virtueel } from './virtueel.js';
 import { geheimeWeg } from './geheim.js';
 import { boerPistes } from './boerpistes.js';
@@ -1251,6 +1252,7 @@ export function buildWorld(id = 'flachau') {
     sStart: 20, sGate: 38, sFinish: marks.finish, total: marks.finish, id: TRACKS[id] ? id : 'flachau', basis: TR.decor || TR.beeld || id, name: TR.name, sub: TR.sub, goud: !!TR.goud,
   };
   { const z = WR.pads.filter((q) => q.vel === 'zeil'); WR.zeilen = z.length ? z : null; }
+  platenOpzij(WR);   // geen gewone boostplaat midden op de weg: je moet ernaartoe sturen (platen.js)
   if (WR.goud) WR.munten = legMunten(WR);   // de gouden versie van een piste (goud.js): honderd munten op de baan
   return WR;
 }

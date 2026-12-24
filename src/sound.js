@@ -290,6 +290,7 @@ export function buildSounds(ctx, out) {
     gate: (t) => notes(t, 'triangle', [G5, C6], 0.07, 0.14, 0.14),
     trick: (t) => notes(t, 'triangle', [C6, E6, G6], 0.05, 0.14, 0.14),
     star: (t) => notes(t, 'triangle', [E6, 2093], 0.05, 0.1, 0.09),                       // free ride: een sterretje gepakt (kort pling)
+    vlok: (t) => notes(t, 'triangle', [E6], 0.05, 0.08, 0.07), sliert: (t) => notes(t, 'triangle', [C6, E6, G6, 2093, 2637], 0.06, 0.2, 0.14),   // een vlok van een sliert, en de hele sliert (sliert.js)
     starline: (t) => notes(t, 'triangle', [C6, E6, G6, 2093, 2637], 0.06, 0.2, 0.14),     // een hele sliert: volle boost
     bigstar: (t) => notes(t, 'triangle', [G5, C6, E6, G6, 2093], 0.07, 0.3, 0.13),        // free ride: een grote ster aan de bosrand gevonden
     doel: (t) => { tone(t, 'sine', G5, G5, 0.5, 0.1); tone(t + 0.13, 'sine', C6, C6, 0.8, 0.11); },   // free ride: een doel gehaald (zachte ting, geen fanfare)
@@ -466,7 +467,7 @@ export function createSound() {
     if (!ctx || !on || asleep || ctx.state !== 'running') return;
     const fn = S.SHOTS[name]; if (!fn && !(santa && KERST_OF[name])) return;
     const t = ctx.currentTime; if (lastEv[name] != null && t - lastEv[name] < 0.06) return;
-    lastEv[name] = t; const sx = SFX[SFX_ALIAS[name] || name]; if (sx) playSfx(SFX_ALIAS[name] || name, sx, t + 0.005, toon); else if (fn) fn(t + 0.005);
+    lastEv[name] = t; const sx = SFX[SFX_ALIAS[name] || name]; if (sx) playSfx(SFX_ALIAS[name] || name, sx, t + 0.005, toon, ZACHTER[name]); else if (fn) fn(t + 0.005);
     if (BIG[name]) music.duck(0.45, 0.7);   // de muziek even zachter bij een klap
     voice(name, t);
   }
@@ -514,7 +515,7 @@ export function createSound() {
 
   // Echte geluiden (ElevenLabs, 23 dec): docs/assets/geluid/<naam>.mp3, volume uit geluidlijst.js. Ze laden na de eerste aanraking;
   // tot een bestand er is (of als het niet laadt) klinkt het oude Web Audio-geluid. Elke keer een tikje andere toonhoogte, zodat het niet verveelt.
-  const SFX = {}, SFX_ALIAS = { 'use:thermos': 'boost', 'use:bal3': 'use:bal', storm: 'use:storm', 'dier:vonkarm': 'dier:zonwiel', 'dier:grondbloem': 'dier:vuurfontein', 'dier:geitje': 'dier:geit', 'dier:vuurbal': 'dier:lavabom', 'dier:ijsbrok': 'dier:ijsbeeld', wiektop: 'applaus', dynarij: 'dyna', dansok: 'drakenspoor', dansmis: 'slalommis' };
+  const SFX = {}, SFX_ALIAS = { vlok: 'star', sliert: 'starline', 'use:thermos': 'boost', 'use:bal3': 'use:bal', storm: 'use:storm', 'dier:vonkarm': 'dier:zonwiel', 'dier:grondbloem': 'dier:vuurfontein', 'dier:geitje': 'dier:geit', 'dier:vuurbal': 'dier:lavabom', 'dier:ijsbrok': 'dier:ijsbeeld', wiektop: 'applaus', dynarij: 'dyna', dansok: 'drakenspoor', dansmis: 'slalommis' };
   let sfxAsked = false;
   function loadSfx() {
     if (sfxAsked || typeof fetch === 'undefined' || typeof location === 'undefined') return; sfxAsked = true;
@@ -530,9 +531,10 @@ export function createSound() {
       }).catch(() => {});
     }
   }
-  function playSfx(name, buf, t, toon = 1) {
+  const ZACHTER = { vlok: 0.7, sliert: 0.65 };   // twintig rijen per rit: dat mag niet vermoeien
+  function playSfx(name, buf, t, toon = 1, kracht = 1) {
     const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.playbackRate.value = toon === 1 ? 0.96 + Math.random() * 0.08 : toon;
-    g.gain.value = GELUID[name] || 0.4; src.connect(g).connect(master); src.start(t);
+    g.gain.value = (GELUID[name] || 0.4) * kracht; src.connect(g).connect(master); src.start(t);
   }
 
   // elk beeld: de doorlopende lagen volgen de slee van de speler
