@@ -94,6 +94,12 @@ export function createPreview(canvas) {
     const Rk = rNow * Math.max(1, 1.22 / cam.aspect);   // smal venster: verder weg, zodat de hele slee erop staat
     cam.position.set(cNow.x + Math.sin(ang) * Rk, cNow.y + Rk * 0.3, cNow.z + Math.cos(ang) * Rk); cam.lookAt(cNow); r.render(scene, cam);
   }
+  // Dicht is dicht: alles van dit voorbeeld gaat dan van de videokaart (ruim honderd megabyte, die het spel zelf nodig heeft). Open je het opnieuw, dan zet three het er vanzelf weer op.
+  function leeg() {
+    if (!r || raf) return; const T = new Set(mask ? [mask] : []);
+    for (const m of [kidBase, kmat, G && G.mat, K && K.mat, ...sled.map((q) => q[1]), ...cache.values()]) if (m) for (const k in m) if (m[k] && m[k].isTexture && k !== 'envMap') T.add(m[k]);   // envMap deelt hij met het spel
+    for (const t of T) t.dispose(); scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); r.setSize(1, 1, false);
+  }
   canvas.addEventListener('pointerdown', (e) => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => { if (drag === null) return; ang -= (e.clientX - drag) * 0.012; drag = e.clientX; });
   for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { drag = null; });
@@ -121,7 +127,7 @@ export function createPreview(canvas) {
         r.setPixelRatio(1); r.setSize(px, px, false); r.render(scene, pc);
         const url = canvas.toDataURL('image/webp', 0.9);
         r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); canvas.width = 1;   // de volgende keer dat het voorbeeld loopt, zet het zijn eigen maat weer
-        look = keep; gear = keepG; apply(); return url;
+        look = keep; gear = keepG; apply(); leeg(); return url;
       } catch (e) { return ''; }
     },
     // een kaartje met de slee midden in een trick (tools3d/trucs.mjs maakt er de plaatjes van)
@@ -131,6 +137,6 @@ export function createPreview(canvas) {
       r.setPixelRatio(1); r.setSize(px, px, false); r.render(scene, pc); const url = canvas.toDataURL('image/png'); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); canvas.width = 1; [look, gear, truc] = keep; rust(); apply(); return url;
     },
     info: () => ({ onderdelen: !!G, kerst: !!K, delen: parts.length, zonderMuts: !!kid && kid.geometry === bare, foc }),
-    stop() { cancelAnimationFrame(raf); raf = 0; },   // de renderer blijft bestaan (een tweede keer openen op hetzelfde canvas kan niet na forceContextLoss)
+    stop() { cancelAnimationFrame(raf); raf = 0; leeg(); },   // de renderer blijft bestaan (een tweede keer openen op hetzelfde canvas kan niet na forceContextLoss)
   };
 }

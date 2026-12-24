@@ -77,7 +77,27 @@ function ridged(x, z, oct = 4) { const wx = (vnoise(x * 0.7 + 31, z * 0.7 - 12) 
 // ---------- wisselen van wereld zonder de pagina te herladen (22 dec, Andy: "Het zou 1 vloeiende ervaring moeten zijn") ----------
 // Wat bij elke piste hetzelfde is, blijft hier staan: de 3D-motor (met al zijn shaders), de modellen, de grote texturen. bouwView is een generator:
 // main.js laat hem in kleine hapjes werken, zodat het scherm intussen blijft bewegen en je vinger meteen antwoord krijgt.
-const GL = { renderer: null, level: 2, files: new Map(), tex: new Map(), blijf: new Set(), model: null, fps: null };
+const GL = { renderer: null, level: 2, files: new Map(), tex: new Map(), blijf: new Set(), model: null, fps: null, beurt: 0, tekent: false, stof: new Map(), shader: new Map(), los: null, laatst: new Map() };
+// Wie veel pistes na elkaar rijdt, mag het geheugen niet laten vollopen: een iPhone sluit de pagina dan zonder iets te zeggen. Elke wereld heeft een nummer (GL.beurt).
+// Staat er een nieuwe wereld, dan gaan alle stoffen van de vorige weg (GL.stof), en daarmee ook alles waar ze nog naar keken. Shaders maken duurt lang: die houden we zelf vast (GL.shader),
+// net als de getekende plaatjes met een naam (GL.laatst), tot het er te veel worden; dan gaat weg wat het langst niet meer gebruikt werd. Test: test/geheugen.mjs.
+{ const P = THREE.Material.prototype, E = THREE.EventDispatcher.prototype;   // three luistert naar 'dispose' zodra een stof haar shader krijgt, en houdt daarmee op als ze opgeruimd is
+  P.addEventListener = function (t, f) { if (t === 'dispose' && GL.tekent) { GL.stof.set(this, GL.beurt); if (!GL.los && !this.alphaTest && !this.alphaToCoverage && !this.displacementMap) GL.los = f; } E.addEventListener.call(this, t, f); };   // GL.los: zo laat three een shader los
+  P.removeEventListener = function (t, f) { if (t === 'dispose') GL.stof.delete(this); E.removeEventListener.call(this, t, f); }; }
+const SHADERS = 150, DOEKEN = 64e6;   // zoveel shaders en zoveel bytes aan getekende plaatjes mogen er blijven staan
+const doekMaat = (t) => (t && t.image ? t.image.width * t.image.height * 5.4 : 0);   // met de kleinere versies erbij
+function houVast(p) {   // een lege stof die alleen deze shader vasthoudt: gooi je haar weg, dan laat three hem los
+  const h = new THREE.Material(); GL.renderer.properties.get(h).programs = new Map([[p.cacheKey, p]]); p.usedTimes++; h.addEventListener('dispose', GL.los); GL.shader.set(p, [h, GL.beurt]);
+}
+function ruimOp(nu) {   // nu = de stoffen van de wereld die er staat
+  const L = GL.renderer.info.programs;
+  if (GL.los) for (const p of L) if (!GL.shader.has(p) && !/Shader/.test(p.type)) houVast(p);   // een eigen shader (ShaderMaterial) kent three niet meer terug: die mag gewoon weg
+  for (const [m, b] of [...GL.stof]) if (nu.has(m)) GL.stof.set(m, GL.beurt); else if (b < GL.beurt && !GL.blijf.has(m)) m.dispose();
+  for (const [p, v] of GL.shader) if (p.usedTimes > 1) v[1] = GL.beurt;
+  const over = L.length - SHADERS; if (over > 0) for (const [p, v] of [...GL.shader].filter(([p]) => p.usedTimes === 1).sort((a, b) => a[1][1] - b[1][1]).slice(0, over)) { GL.shader.delete(p); v[0].dispose(); }
+  const l = [...GL.laatst].sort((a, b) => a[1] - b[1]); let som = 0; for (const [k] of l) som += doekMaat(GL.tex.get(k));
+  for (const [k, b] of l) { if (som <= DOEKEN || b >= GL.beurt) break; const t = GL.tex.get(k); som -= doekMaat(t); GL.tex.delete(k); GL.laatst.delete(k); GL.blijf.delete(t); t.dispose(); }
+}
 export const motor = () => GL.renderer;   // de ene 3D-motor van het spel (het dagelijkse rad tekent ermee, rad.js)
 const bestand = (f, haal) => { let p = GL.files.get(f); if (!p) { p = haal(); GL.files.set(f, p); p.catch(() => GL.files.delete(f)); } return p; };
 const texBlijf = (m) => { for (const k in m) if (m[k] && m[k].isTexture) GL.blijf.add(m[k]); return m; };   // plaatjes uit een model: gedeeld door alle werelden
@@ -98,9 +118,9 @@ export function createView(canvas, W) { const g = bouwView(canvas, W); let r; do
 export function* bouwView(canvas, W, bezig = {}) {
   // Wat uit het geheugen komt, is er meteen, dus soms vóór deze bouw klaar is. Alles wat iets in de wereld zet, wacht daarom tot de laatste regel (af).
   let af; const klaar = new Promise((ok) => { af = ok; }), plaatje = (url, cb) => plaatjeG(url, (tx) => klaar.then(() => { if (!dood) cb(tx); }));
-  let dood = false; const rommel = [];   // rommel = wat niet in de scène hangt en toch opgeruimd moet worden
+  let dood = false; const beurt = ++GL.beurt, rommel = [];   // rommel = wat niet in de scène hangt en toch opgeruimd moet worden
   bezig.weg = weg;
-  // de hele wereld uit het geheugen van de videokaart. De shaders blijven (de materialen worden niet weggegooid): de volgende wereld gebruikt dezelfde.
+  // de hele wereld uit het geheugen van de videokaart. De shaders blijven nog even (de materialen worden hier niet weggegooid): de volgende wereld gebruikt er veel van. Wat zij niet gebruikt, ruimt ruimOp later op.
   function weg() {
     if (dood) return; dood = true; af();
     const tex = new Set(), mats = new Set();
@@ -234,6 +254,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   // ---------- renderer ----------
   const QS = new URLSearchParams(location.search), tBuild = performance.now();
   const renderer = GL.renderer || (GL.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+  const tekenWereld = (s, c) => { GL.tekent = true; renderer.render(s, c); GL.tekent = false; };   // alles van deze wereld tekent hierlangs: zo weten we welke stoffen van haar zijn
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -249,7 +270,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   yield;
   // ---------- texturen (in de browser getekend, geen bestanden) ----------
   function canvasTex(w, h, draw, opt = {}) {   // opt.k = een naam: dit plaatje is in elke wereld hetzelfde en wordt maar één keer getekend
-    if (opt.k && GL.tex.has(opt.k)) return GL.tex.get(opt.k);
+    if (opt.k) GL.laatst.set(opt.k, beurt); if (opt.k && GL.tex.has(opt.k)) return GL.tex.get(opt.k);
     const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXA;
     if (opt.srgb !== false) t.colorSpace = THREE.SRGBColorSpace; if (opt.k) { GL.tex.set(opt.k, t); GL.blijf.add(t); } return t;
@@ -783,7 +804,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const rt = new THREE.WebGLRenderTarget(256, 512, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const sc = new THREE.Scene(); sc.add(new THREE.AmbientLight(0xffffff, 2.0)); const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(0.5, 1, 0.7); sc.add(dl); sc.add(new THREE.Mesh(heroGeo, treeMat));
     const cam = new THREE.OrthographicCamera(-4.6, 4.6, 14.2, -0.5, 0.1, 60); cam.position.set(0, 0, 25);
-    const old = renderer.getClearAlpha(); renderer.setRenderTarget(rt); renderer.setClearColor(0x16301f, 0); renderer.clear(); renderer.render(sc, cam); renderer.setRenderTarget(null); renderer.setClearColor(0x000000, old);
+    const old = renderer.getClearAlpha(); renderer.setRenderTarget(rt); renderer.setClearColor(0x16301f, 0); renderer.clear(); tekenWereld(sc, cam); renderer.setRenderTarget(null); renderer.setClearColor(0x000000, old);
     rt.texture.anisotropy = MAXA; rommel.push(rt); return rt.texture;
   })();
   const impostorMat = new THREE.MeshLambertMaterial({ map: impostorTex, alphaTest: 0.33, color: new THREE.Color(1.22, 1.22, 1.22) });
@@ -1247,7 +1268,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     spiegelTik = (root, pl) => {
       if (n++ % 5 || !l.some((s) => s > pl.s && s < pl.s + 80)) return; if (!klaar) { klaar = true; scene.traverse((o) => { if (o.isLight) o.layers.enable(3); }); }
       root.traverse((o) => o.layers.enable(3)); W.main.at(pl.s, F); v.copy(root.position); cam.position.set(v.x + Math.sin(F.th) * 4.4, v.y + 1.5, v.z - Math.cos(F.th) * 4.4); cam.lookAt(v.x, v.y + 1.0, v.z);
-      const oud = renderer.getClearAlpha(), au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0x8a7ac8, 1); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.setClearColor(0x000000, oud); renderer.shadowMap.autoUpdate = au;
+      const oud = renderer.getClearAlpha(), au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0x8a7ac8, 1); renderer.clear(); tekenWereld(scene, cam); renderer.setRenderTarget(null); renderer.setClearColor(0x000000, oud); renderer.shadowMap.autoUpdate = au;
     };
     return new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xe8e4ff });
   })() : null;
@@ -2626,18 +2647,19 @@ export function* bouwView(canvas, W, bezig = {}) {
     warmDue = false; const t0 = performance.now(), n0 = renderer.info.programs.length, hid = [], cull = [], swap = [];
     if (GEAR.due) gearAll();
     for (const o of riders.values()) if (!o.trail && o.isPlayer) trailMake(o);
-    scene.traverse((o) => { depthFor(o); if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
+    const stof = new Set(), noteer = (m) => { if (Array.isArray(m)) m.forEach(noteer); else if (m) stof.add(m); };
+    scene.traverse((o) => { depthFor(o); noteer(o.material); noteer(o.customDepthMaterial); if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
     try {
-      renderer.render(scene, camera);
+      tekenWereld(scene, camera);
       // tweede keer: alleen de sleeën, met hun doorzichtige materialen (een slee vlak voor de camera)
       const off = []; for (const c of scene.children) if (!c.isLight && c.visible) { off.push(c); c.visible = false; }
-      for (const o of riders.values()) { o.root.visible = true; for (const [m, , g] of ghostList(o)) { swap.push([m, m.material]); m.material = g; } }
-      renderer.render(scene, camera);
+      for (const o of riders.values()) { o.root.visible = true; for (const [m, , g] of ghostList(o)) { swap.push([m, m.material]); m.material = g; noteer(g); } }
+      tekenWereld(scene, camera);
       for (const c of off) c.visible = true;
     } catch (e) { console.warn('warm:', e && e.message); }
     for (const [m, orig] of swap) m.material = orig;
     for (const o of hid) o.visible = false; for (const o of cull) o.frustumCulled = true;
-    warmN = renderer.info.programs.length - n0; warmMs = performance.now() - t0;
+    warmN = renderer.info.programs.length - n0; ruimOp(stof); warmMs = performance.now() - t0;
     lastT = 0;   // dit ene lange beeld telt niet mee in de meting
   }
   // Eenvoudig tekenen (massastart): geen schaduw in de schaduwkaart, geen touwtjes. Dezelfde stoffen en vormen: er komt geen shader bij.
@@ -2774,7 +2796,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     glare.material.opacity = (W.night ? 0.35 : 0.6 + face * 0.4) * (1 - caveK); glare.visible = caveK < 0.98 && !GEENZON;
     const vk = face * face * (1 - caveK) * (W.night || GEENZON ? 0 : 1); veil.visible = vk > 0.01; veil.material.uniforms.uK.value = vk;
     if (shadowClear) { sun.position.y += 1e5; sun.target.position.y += 1e5; }   // schaduwkaart leeg: de zon kijkt één beeld naar een plek waar niets staat
-    if (!noDraw && !stil) { if (warmDue) warm(); if (spiegelTik && riders.get(player.id)) spiegelTik(riders.get(player.id).root, player); renderer.render(scene, camera); }
+    if (!noDraw && !stil) { if (warmDue) warm(); if (spiegelTik && riders.get(player.id)) spiegelTik(riders.get(player.id).root, player); tekenWereld(scene, camera); }
     if (shadowClear && !noDraw) { shadowClear = false; sun.position.y -= 1e5; sun.target.position.y -= 1e5; }
     // meten hoe vlot het loopt; blijft het te traag, dan een stap lager in kwaliteit
     const now = performance.now();
