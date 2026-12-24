@@ -12,8 +12,8 @@ const PI = Math.PI, WIT = 0xffffff, ROOD = 0xe5352b, BLAUW = 0x2f6ae0, GEEL = 0x
 
 // ---------- gereedschap ----------
 // rook uit schoorstenen: punten [x, y, z, schaal]; enkel wie dicht bij de camera staat, beweegt mee
-export function rook({ THREE, scene, tikken }, punten, { n = 5, kleur = 0xf4f0fa, hoog = 9, dekt = 0.5, tempo = 0.16, wind = 2.4 } = {}) {
-  if (!punten.length) return; const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshLambertMaterial({ color: kleur, transparent: true, opacity: dekt, depthWrite: false }), punten.length * n), X = new THREE.Matrix4(), NUL = new THREE.Matrix4().makeScale(0, 0, 0); m.frustumCulled = false; m.renderOrder = 3; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < m.count; i++) m.setMatrixAt(i, NUL); scene.add(m);
+export function rook({ THREE, scene, tikken }, punten, { n = 5, kleur = 0xf4f0fa, hoog = 9, dekt = 0.5, tempo = 0.16, wind = 2.4, gloei = 0 } = {}) {
+  if (!punten.length) return; const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshLambertMaterial({ color: kleur, emissive: gloei, transparent: true, opacity: dekt, depthWrite: false }), punten.length * n), X = new THREE.Matrix4(), NUL = new THREE.Matrix4().makeScale(0, 0, 0); m.frustumCulled = false; m.renderOrder = 3; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < m.count; i++) m.setMatrixAt(i, NUL); scene.add(m);
   tikken.push((t, cam) => { punten.forEach(([x, y, z, sc = 1], j) => { const ver = cam && (cam.x - x) ** 2 + (cam.z - z) ** 2 > 90000; for (let i = 0; i < n; i++) { if (ver) { m.setMatrixAt(j * n + i, NUL); continue; } const u = (t * tempo + i / n + j * 0.37) % 1, q = sc * (0.35 + u * 1.5) * Math.min(1, u * 9, (1 - u) * 3); X.makeScale(q, q, q).setPosition(x + Math.sin(t * 0.8 + i * 2 + j) * 0.4 * u + u * wind, y + u * hoog * sc, z + u * wind * 0.6); m.setMatrixAt(j * n + i, X); } }); m.instanceMatrix.needsUpdate = true; });
 }
 // een plek naast de piste: d < 0 = zoveel meter links buiten de rand, d > 0 = rechts
