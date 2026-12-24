@@ -25,6 +25,8 @@ const WAAR = { boost: ['rail', 0, 1.5], flachau: ['rail', 0, 1.3], bob: ['s', 33
   kaas: ['s', 700, 0.5, { ver: 7, op: 1.5, zij: 1.8, gat: 24, naar: 3.4, duur: 24 }], stuwdam: ['s', 480, 0.5, { ver: 7, op: 2.2, zij: 1.8, gat: 14, naar: 2.6, duur: 24 }],
   fort: ['s', 150, 0.5, { ver: -10, op: 4.2, zij: 0, gat: 0, naar: 5.5, duur: 14 }], paard: ['s', 142, 0.4, { ver: 8.5, op: 1.7, zij: 1.5, gat: 0, naar: 2.5, duur: 14 }], keuken: ['s', 60, 0.4, { ver: -9, op: 4.2, zij: 0, gat: 0, naar: 4.6, duur: 16 }],
   ijspal: ['s', 112, 0.5, { ver: -9, op: 4.4, zij: 0, gat: 0, naar: 3.4, duur: 16 }], bazaar: ['s', 168, 0.45, { ver: -9, op: 2.6, zij: -1, gat: 0, naar: 2, duur: 20, lucht: 1 }],
+  onweer: ['s', 20, 0.6, { ver: -8, op: 3.4, zij: 0, gat: 0, naar: 6, duur: 14 }], circus: ['s', 232, 0.4, { ver: -8, op: 3.2, zij: 0, gat: 0, naar: 4.4, duur: 14 }], parijs: ['s', 2526, 0.5, { ver: -9, op: 3.2, zij: 0, gat: 0, naar: 5, duur: 14 }],
+  uitbar: ['s', 2560, 0.5, { ver: 8, op: 2.2, zij: 2, gat: 14, naar: 4, duur: 40 }], neon: ['s', 160, 0.5, { ver: -8, op: 3, zij: 0, gat: 0, naar: 4.6, duur: 14 }],
   breker: ['s', 690, 0.5, { ver: -7, op: 2.8, zij: 1.2, gat: 11, naar: 2.2, duur: 66 }], zandworm: ['s', 610, 0.5, { ver: 9, op: 1.8, zij: 2.2, gat: 18, naar: 4.6, duur: 100 }] };
 const BAAS = { bsneeuw: 1, bboer: 1, btover: 1, bijs: 1, bwoestijn: 1, bzwart: 1, bkermis: 1, bwereld: 1, bdino: 1, bruimte: 1 };   // groot en dichtbij: het beeld iets hoger uitsnijden
 // een andere plek uitproberen: UIT=/tmp/k node tools3d/kaartbeeld.mjs saturn=s:420:0.6 (of achterom: kaas=s:736:0.5:7:2.4:1.6:13:2.2)

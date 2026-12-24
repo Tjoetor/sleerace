@@ -16,7 +16,7 @@ def lut(k):
 L=[lut(k) for k in range(3)]
 def goud(a,i):
     a=a.convert('RGB')
-    if i not in ('school','trex','schuur','oase','mais','fort','keuken','ijspal'): a=ImageOps.mirror(a)   # hier staat een bord in beeld: dat moet leesbaar blijven
+    if i not in ('school','trex','schuur','oase','mais','fort','keuken','ijspal','onweer'): a=ImageOps.mirror(a)   # hier staat een bord in beeld: dat moet leesbaar blijven
     g=ImageOps.autocontrast(a.convert('L'),cutoff=1); m=Image.merge('RGB',[g.point(L[k]) for k in range(3)])
     # felle kleuren (jassen, rails, vlaggen) blijven een stuk zichzelf
     s=a.convert('HSV').split()[1].point(lambda v:int(min(1,max(0,(v-120)/110))*150)); w=ImageChops.multiply(a,Image.new('RGB',a.size,(255,214,170)))
