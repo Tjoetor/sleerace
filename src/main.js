@@ -1411,7 +1411,8 @@ let kontoOpen = () => {}, kontoPaint = null;
     if (inGame) { back(); return; }
     if (!nameOk(lsGet('sleerace.naam'))) { $('gsName').value = konto.me.name; gsGo(); } else goOn();
   };
-  ks.onWis = () => { back(); };   // account verwijderd: wat op dit toestel staat, blijft; het spel gaat verder zonder account
+  // account verwijderd: wat op dit toestel staat, blijft, en het spel gaat verder zonder account. Je tijden gaan ook uit de rankings, en dit toestel krijgt een nieuw nummer
+  ks.onWis = async () => { back(); const l = Object.keys(localStorage).filter((k) => k.startsWith('sleerace.spook.')).map((k) => k.slice(15)).map((p) => [p, (bewaard(p) || {}).t]).filter((x) => x[1]); if (await wereld.wis(l)) { lsSet('sleerace.dev', ''); location.reload(); } };
   ks.onNaam = (n) => { lsSet('sleerace.naam', n); versWacht = true; if (net) net.rename(); };
   ks.onClose = (inGame) => { if (inGame) { if (state === 'end') { konto.later(); naamUi(); } back(); } else goOn(); };
   $('eersteIn').addEventListener('click', () => kontoOpen('in', false));
@@ -1667,9 +1668,9 @@ async function weekUitslag() {
     eerst: () => { comp.boek(u); if (u.r === 1 && u.n > 1) prijs.geef('week'); if (u.naar === DIVISIES.length - 1) prijs.geef('yeti'); }, na: () => menu.teken() };
 }
 async function dagUitslag(q) {
-  const l = await wereld.ruw(q.p, q.k); if (!l) return null; const i = l.findIndex((x) => x.dev === DEV), eigen = i < 0 ? records()[q.p] || 0 : l[i].ms / 1000; if (!l.length) { DAGSTAND.gezien(); return null; }
-  return { lint: DAGSTAND.lint(q), kop: TRACKS[q.p].name, rijen: l.slice(0, 3).map((x) => ({ dev: x.dev, ik: x.dev === DEV, naam: bekend({ ...x, ik: x.dev === DEV }), sub: fmtTime(x.ms / 1000) })), r: i + 1, n: l.length, meer: l.length >= 50, munt: DAGSTAND.munten(i + 1, l.length), regel: eigen ? fmtTime(eigen) : '',
-    eerst: () => { DAGSTAND.gezien(); if (i === 0 && l.length > 1) prijs.geef('dagwin'); }, na: () => { if (HUB === 'race' && DAG.AAN.dagpiste && !isGoud(keuze.race)) { keuze.race = dagId(); menu.teken(0); } } };   // en meteen staat de nieuwe piste van de dag klaar
+  const u = await wereld.uitslag(q.p, q.k); if (!u) return null; const l = u.rijen, eigen = u.ms ? u.ms / 1000 : records()[q.p] || 0; if (!l.length) { DAGSTAND.gezien(); return null; }
+  return { lint: DAGSTAND.lint(q), kop: TRACKS[q.p].name, rijen: l.slice(0, 3).map((x) => ({ dev: x.dev, ik: x.dev === DEV, naam: bekend({ ...x, ik: x.dev === DEV }), sub: fmtTime(x.ms / 1000) })), r: u.r, n: u.n, meer: u.meer, munt: DAGSTAND.munten(u.r, u.n), regel: eigen ? fmtTime(eigen) : '',
+    eerst: () => { DAGSTAND.gezien(); if (u.r === 1 && u.n > 1) prijs.geef('dagwin'); }, na: () => { if (HUB === 'race' && DAG.AAN.dagpiste && !isGoud(keuze.race)) { keuze.race = dagId(); menu.teken(0); } } };   // en meteen staat de nieuwe piste van de dag klaar
 }
 // staat er een uitslag klaar? Eerst die van de week. Kwam de server niet, dan een minuut later opnieuw. Geeft terug of er een onderweg is
 let uitBezig = false, uitWacht = 0;

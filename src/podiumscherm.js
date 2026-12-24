@@ -2,7 +2,7 @@
 // Drie blokken komen uit de sneeuw, eerst drie, dan twee, dan een, en op elk blok landt een slee. Sta je er zelf op, dan is dat jouw eigen sleeër. Daarna zie je je plaats,
 // en de munten vliegen naar je teller. De lucht, de sneeuw en de munten komen van het dagelijkse rad (rad3d.js, zonder het rad). Alles beweegt op beeld(dt), zoals de kist.
 import * as THREE from 'three';
-import { t, ordSuf } from './i18n.js';
+import { t, ordSuf, big } from './i18n.js';
 import { maakRad3d } from './rad3d.js';
 import { modellen } from './dieren3d.js';
 import { PALETTE, PARTS } from './look.js';
@@ -57,12 +57,12 @@ export function createPodium(h) {
   }
   function zetNamen() { for (const e of namen.children) { const i = +e.dataset.i, [x, y] = R.punt(BLOK[i].x * 1.04, R.GROND - 0.02, 0.62); e.style.left = x.toFixed(1) + 'px'; e.style.top = y.toFixed(1) + 'px'; e.style.width = (r * 0.84).toFixed(1) + 'px'; } }
 
-  // ---------- tonen: u = { lint, kop, look, rijen: [{ dev, naam, ik, sub }], r (0 = niet bij de eerste vijftig), n, meer (er zijn er misschien nog), munt, regel, teken (html), feest, na() } ----------
+  // ---------- tonen: u = { lint, kop, look, rijen: [{ dev, naam, ik, sub }], r (0 = we weten het niet: voorbij plaats vijftig op een oude server), n, meer (er zijn er misschien nog), munt, regel, teken (html), feest, na() } ----------
   function open(u) {
     if (fase) return; U = u; acts = []; snel = 1; toon = h.munten(); telToon(); h.verdien(u.munt);   // meteen geboekt: ook wie nu het spel sluit, heeft zijn munten
     el.classList.remove('hide'); stage.classList.add('podAan'); $('poDoek').style.opacity = 1; ikEl.innerHTML = ''; ikEl.className = ''; namen.innerHTML = lucht.innerHTML = ''; zetKnop(''); lint.textContent = u.lint; zegKop(esc(u.kop)); h.open(true); zetFase('laden');
   }
-  const plaatsTxt = () => (U.r ? U.r + `<sup>${ordSuf(U.r)}</sup>` : '50+') + (U.n > 1 ? ' ' + t('VAN {0}', U.n + (U.meer ? '+' : '')) : '');
+  const plaatsTxt = () => (U.r ? big(U.r) + `<sup>${ordSuf(U.r)}</sup>` : '50+') + (U.n > 1 ? ' ' + t('VAN {0}', big(U.n) + (U.meer ? '+' : '')) : '');
   function bouw() {
     R = maakRad3d(h.renderer(), { pano: h.pano, leeg: true }); R.zet(U.look || (U.r === 1 ? 'goud' : 'kermis')); P = bouwPodium(); maat(); R.beeld(0.001); R.teken(); tween(0.35, (u) => { $('poDoek').style.opacity = 1 - u; });
     zetFase('op'); const l = U.rijen.slice(0, 3); let w = 0.35;

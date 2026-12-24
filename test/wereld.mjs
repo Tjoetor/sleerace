@@ -6,13 +6,15 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
+import { rit } from '../src/samen.js';
 const { chromium } = createRequire(import.meta.url)('playwright'), root = process.env.ROOT ? process.env.ROOT + '/' : new URL('../docs', import.meta.url).pathname, worker = process.env.WORKER || new URL('../../sleddor-dev', import.meta.url).pathname;
 const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png', json: 'application/json' }, WP = 8900 + (process.pid % 90);
 const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; if (p.includes('..') || !existsSync(root + p)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[p.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(root + p)); }).listen(0);
 const api = spawn(process.execPath, [worker + '/tests/local.mjs', String(WP)], { stdio: ['ignore', 'pipe', 'ignore'] }); await new Promise((ok) => api.stdout.once('data', ok)); process.on('exit', () => api.kill());
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let fout = 0; const ok = (v, wat) => { console.log(v ? 'ok   ' : 'FOUT ', wat); if (!v) fout++; }, fouten = [], FOTO = process.env.FOTO, P = 'boost';
-const bord = `http://localhost:${WP}/api/sbord/`, basis = `http://localhost:${srv.address().port}/`, rijen = async (k) => (await fetch(bord + P + '?k=' + encodeURIComponent(k))).json();
+const bord = `http://localhost:${WP}/api/sbord/`, basis = `http://localhost:${srv.address().port}/`, rijen = async (k) => (await fetch(bord + P + '?k=' + encodeURIComponent(k) + '&ik=' + 'a'.repeat(20))).json();
+const pub = async (d) => { const id = 's000001' + d.slice(0, 12); await fetch(bord + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev: d, naam: 'X', ...rit(5) }) }); return (await (await fetch(bord + id + '?k=samen.210')).json())[0].dev; };   // van een ander geeft de server enkel een schuilnaam, altijd dezelfde
 async function toestel(wie, ls) {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: FOTO ? 1 : 0.4, locale: 'nl-BE' });
   await c.route(/workers\.dev|supabase/, (r) => r.abort()); await c.routeWebSocket(/supabase|workers/, () => {});
@@ -30,7 +32,7 @@ const race = async (p, snel = 1) => { await wacht(p, () => (__game.state === 'co
 
 const deel = process.argv[2]; if (deel !== '2') {
 // ---- Andy rijdt als eerste
-const A = 'a'.repeat(20), L = 'b'.repeat(20), a = await toestel('Andy', { 'sleerace.dev': A, 'sleerace.wie': JSON.stringify({ [L]: 'Lars' }) });
+const A = 'a'.repeat(20), L = 'b'.repeat(20), a = await toestel('Andy', { 'sleerace.dev': A, 'sleerace.wie': JSON.stringify({ [await pub(L)]: 'Lars' }) });
 await a.click('#go'); const tA = await race(a, 0.94), k = await a.evaluate(() => __game.spook.key); ok(await wacht(a, () => !document.getElementById('eWereld').classList.contains('hide')), 'na de race staat je plaats in de wereld er (' + await txt(a, '#eWereld') + ')');
 let R = await rijen(k); ok(R.length === 1 && R[0].dev === A && R[0].naam === await a.evaluate(() => localStorage['sleerace.bijnaam']) && R[0].naam !== 'Andy', 'op de server staat een bijnaam, niet de naam van het kind: ' + JSON.stringify(R.map((r) => [r.naam, r.ms]))); ok(R[0].ms === Math.round(tA * 1000), 'met de juiste tijd');
 const mA = (await lees(a, 'medailles') || {})[P] | 0, T = await a.evaluate((p) => __game.ladder.tijden(p), P); ok(mA === T.filter((x) => Math.round(tA * 10) <= Math.round(x * 10)).length && mA > 0, `${tA} s geeft trede ${mA} van ${T}`); const ster = await a.evaluate(() => [...document.querySelectorAll('#resDoel > span')].map((e) => +e.classList.contains('on'))); ok(ster.length === 3 && ster[2] === +(mA >= 3), 'ster 3 is de gouden tijd: ' + ster); await foto(a, '1-einde');

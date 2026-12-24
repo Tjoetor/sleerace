@@ -20,7 +20,7 @@ export function createSamenHud(h) {
       const id = S.bordId(code, w); try { const r = await fetch(h.api + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev: h.dev, naam: h.naam(), ...S.rit(S.mijn(w)) }) }); if (r.ok) S.bewaar(id, await r.json()); } catch (e) { /* geen internet: je stand blijft op dit toestel staan en gaat de volgende keer mee */ }
     }));
   }
-  async function haal(code, w) { if (!h.net()) return; const id = S.bordId(code, w); try { const r = await fetch(h.api + id + S.bordVraag); if (r.ok) S.bewaar(id, await r.json()); } catch (e) { /* geen internet */ } }
+  async function haal(code, w) { if (!h.net()) return; const id = S.bordId(code, w); try { const r = await fetch(h.api + id + S.bordVraag + '&ik=' + h.dev); if (r.ok) S.bewaar(id, await r.json()); } catch (e) { /* geen internet */ } }
   // hoe staat het? Bij het openen, bij SAMEN en als je terugkomt. Staat er bij de server minder dan hier (eerder geen internet), dan sturen we meteen
   async function kijk(nu) {
     const l = ploegen(); if (!l.length || (!nu && Date.now() - haalT < 15000)) return false; haalT = Date.now(); const was = aantal();

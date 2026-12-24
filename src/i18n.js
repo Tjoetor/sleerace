@@ -36,7 +36,7 @@ const EN = {
  "Alles gevonden!": "All found!",
  "Kijk ook in de shortcut": "Look in the shortcut too",
  "Nog niemand. Jij eerst?": "Nobody yet. You first?",
- "Geen verbinding": "No connection",
+ "Geen verbinding": "No connection", "{0} spelers": "{0} players",
  "Tik op een naam om ze te wijzigen": "Tap a name to change it",
  "Maak een kamer en deel de link": "Make a room and share the link",
  "Log opnieuw in.": "Log in again.",

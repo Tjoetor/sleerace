@@ -31,7 +31,7 @@ export function createCompetitie(o) {
     if (s.w && s.w < w && s.n > 0 && s.g) s.oud = { w: s.w, d: s.d, g: s.g, n: s.n }; if (!s.w || s.w < w) { s.w = w; s.n = 0; s.g = 0; zet(KEY, s); } return s;
   }
   const goed = (l) => Array.isArray(l) && l.every((x) => x && typeof x.dev === 'string' && typeof x.ms === 'number'), vraag = async (url, body) => { const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined); if (!r.ok) throw new Error(String(r.status)); const l = await r.json(); if (!goed(l)) throw new Error('bord'); return l; };
-  const haal = (id) => vraag(o.api + id + bordVraag), rijen = (l) => l.map((x) => [x.dev, String(x.naam).slice(0, 16), telVan(x.ms)]).sort((a, b) => b[2] - a[2]);
+  const haal = (id) => vraag(o.api + id + bordVraag + '&ik=' + o.dev), rijen = (l) => l.map((x) => [x.dev, String(x.naam).slice(0, 16), telVan(x.ms)]).sort((a, b) => b[2] - a[2]);
   async function zoekGroep(w, d) {   // de eerste groep met plaats, of die waar je al in zit
     const vol = async (g) => { const l = await haal(bordId(w, d, g)); return l.length >= GROEP && !l.some((x) => x.dev === o.dev); }; let laag = 0, g = 1; while (g < 4096 && await vol(g)) { laag = g; g *= 2; }
     while (g - laag > 1) { const m = (laag + g) >> 1; if (await vol(m)) laag = m; else g = m; } return g;
