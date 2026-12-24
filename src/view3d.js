@@ -1302,7 +1302,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = true; scene.add(m);
   };
-  { const nat = (z) => z.soort === 'honing' || z.soort === 'slijm', l = (W.hopen || []).filter((z) => z.soort !== 'zee' && z.soort !== 'lucht' && z.soort !== 'band'); if (l.some((z) => !nat(z))) hopenNet(l.filter((z) => !nat(z)), powderMat); if (l.some(nat)) hopenNet(l.filter(nat), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c0, shininess: 90, emissive: 0x3a1c00 })); }   // honing en slijm glanzen
+  { const nat = (z) => z.soort === 'honing' || z.soort === 'slijm', l = (W.hopen || []).filter((z) => z.soort !== 'zee' && z.soort !== 'lucht' && z.soort !== 'band' && z.soort !== 'doek'); if (l.some((z) => !nat(z))) hopenNet(l.filter((z) => !nat(z)), powderMat); if (l.some(nat)) hopenNet(l.filter(nat), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c0, shininess: 90, emissive: 0x3a1c00 })); }   // honing en slijm glanzen
   bundel.klaar();
   const gate = (s, text, bg) => {
     W.main.at(s, F);
