@@ -18,7 +18,7 @@ import { peil } from './meer.js';
 import { EIGENRAND } from './rug3d.js';
 import { ruimteBeeld } from './ruimte3d.js';
 import { portaalBeeld, knipBaan } from './portaal3d.js';
-import { jagerBeeld } from './jagers3d.js'; import { schietBeeld } from './schiet3d.js'; import { kick9Beeld } from './kick9beeld.js'; import { kick10Beeld } from './kick10beeld.js'; import { kick11Beeld } from './kick11beeld.js';
+import { jagerBeeld } from './jagers3d.js'; import { schietBeeld } from './schiet3d.js'; import { kick9Beeld } from './kick9beeld.js'; import { kick10Beeld } from './kick10beeld.js'; import { kick11Beeld } from './kick11beeld.js'; import { weerBeeld } from './weer.js';
 import { lawineBeeld, rolBeeld, rolt, ROLHOOG, rolhoek, hopje } from './lawine3d.js'; import { meerollen } from './lawine.js';
 import { LIAAN, liaanOp } from './stunts.js';
 import { baasBeeld } from './baas3d.js';
@@ -1064,6 +1064,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     headlamp.userData.halos = { pool: haloPool, flames };
   }
   SUN_I = sun.intensity; HEMI_I = hemi.intensity; HEMI_C.copy(hemi.color); MIST = scene.fog.density;
+  const weerTik = weerBeeld({ THREE, W, sky, HAZE, sun, hemi, mist: MIST });   // bliksem en een lucht die omslaat (weer.js)
 
   yield;
   // ---------- vaste dingen op de baan: schansen, poorten, borden, brugleuning ----------
@@ -1278,7 +1279,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   // sneeuwhopen (22 dec): zachte bergen losse sneeuw, en in een kuip de losse sneeuw hoog tegen de buitenwand. Eén geometrie voor de hele piste.
   // De slee botst er niet op maar zakt erin. Een oranje paaltje op de kop, zoals op een echte piste, maakt hem van ver zichtbaar.
   const hopenNet = (hopen, mat) => {
-    const POEL = { modder: 0x5b3a1e, drijfzand: 0x8a5a2c, honing: 0xf09a12, slijm: 0x6ad02a }, pos = [], col = [], uv = [], idx = [], NX = 8, hash = (a, b) => { const q = Math.sin(a * 12.99 + b * 78.23) * 43758.5453; return q - Math.floor(q); };
+    const POEL = { modder: 0x5b3a1e, drijfzand: 0x8a5a2c, honing: 0xf09a12, slijm: 0x6ad02a, room: 0xfff4de, lava: 0xff5a10 }, pos = [], col = [], uv = [], idx = [], NX = 8, hash = (a, b) => { const q = Math.sin(a * 12.99 + b * 78.23) * 43758.5453; return q - Math.floor(q); };
     const paal = new THREE.BoxGeometry(0.13, 2.1, 0.13), vlag = new THREE.BoxGeometry(0.07, 0.42, 0.7), oranje = lam(0xff6a13), donker = lam(0x23262e);
     for (const z of hopen) {
       const L = z.s1 - z.s0, ns = Math.max(6, Math.round(L / 1.1)), poel = POEL[z.soort], H = poel ? 0.13 : z.wal ? 0.62 : 0.95, b0 = pos.length / 3, buiten = Math.sign(z.d);
@@ -1302,7 +1303,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = true; scene.add(m);
   };
-  { const nat = (z) => z.soort === 'honing' || z.soort === 'slijm', l = (W.hopen || []).filter((z) => z.soort !== 'zee' && z.soort !== 'lucht' && z.soort !== 'band' && z.soort !== 'doek'); if (l.some((z) => !nat(z))) hopenNet(l.filter((z) => !nat(z)), powderMat); if (l.some(nat)) hopenNet(l.filter(nat), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c0, shininess: 90, emissive: 0x3a1c00 })); }   // honing en slijm glanzen
+  { const nat = (z) => z.soort === 'honing' || z.soort === 'slijm' || z.soort === 'room' || z.soort === 'lava', l = (W.hopen || []).filter((z) => z.soort !== 'zee' && z.soort !== 'lucht' && z.soort !== 'band' && z.soort !== 'doek'); if (l.some((z) => !nat(z))) hopenNet(l.filter((z) => !nat(z)), powderMat); if (l.some(nat)) hopenNet(l.filter(nat), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c0, shininess: 90, emissive: l.some((z) => z.soort === 'lava') ? 0xb03a00 : 0x3a1c00 })); }   // honing en slijm glanzen
   bundel.klaar();
   const gate = (s, text, bg) => {
     W.main.at(s, F);
@@ -2360,7 +2361,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     // in de grot: blauwe mist, minder zon; buiten weer de gewone lucht
     let caveIn = 0; for (const z of W.tunnels || []) if (z.cave && z.path === r.path && r.s > z.s0 + 2 && r.s < z.s1 - 8) caveIn = 1;
     caveK = cam.snapCave ? caveIn : caveK + (caveIn - caveK) * (1 - Math.exp(-3 * dt)); cam.snapCave = false;
-    if (caveK > 0.002 || caveWas) { scene.fog.color.copy(HAZE).lerp(CAVE_FOG, caveK); scene.fog.density = MIST + caveK * 0.0045; sun.intensity = SUN_I * (1 - caveK * 0.5); if (!W.night) { hemi.color.copy(HEMI_C).lerp(CAVE_HEMI, caveK); hemi.intensity = HEMI_I * (1 + caveK * 0.3); stof(wasNat, 1 - caveK * 0.35); } caveWas = caveK > 0.002; }
+    const nu = weerTik && weerTik(r.path === 0 ? r.s : W.sB || 0, W.t || 0); if (nu) { SUN_I = nu.zon; HEMI_I = nu.hemi; HEMI_C.copy(nu.hemiKleur); MIST = nu.mist; }
+    if (nu || caveK > 0.002 || caveWas) { scene.fog.color.copy(HAZE).lerp(CAVE_FOG, caveK); scene.fog.density = MIST + caveK * 0.0045; sun.intensity = SUN_I * (1 - caveK * 0.5); if (!W.night) { hemi.color.copy(HEMI_C).lerp(CAVE_HEMI, caveK); hemi.intensity = HEMI_I * (1 + caveK * 0.3); stof(wasNat, 1 - caveK * 0.35); } caveWas = caveK > 0.002; }
     if (Math.abs(fov - camera.fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
     aimSun(at.x + fx * 30, at.y - 8, at.z + fz * 30);
   }

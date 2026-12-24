@@ -43,13 +43,18 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut = (m) =>
   }
 
   // ---------- lianen: reuzenbomen met een tak over de kloof, en aan elke tak drie lianen. De gouden is de snelste weg ----------
+  // In het Circus (look 'trapeze') zijn het trapezes: een stok aan twee touwen, aan een brug met lampen in de nok van de tent
   if (W.lianen) {
+    const TRAP = W.lianen.some((q) => q.look === 'trapeze');
     const M = modellen(THREE), { L, half, vlucht, ring, banen } = LIAAN, U = 2 * half + vlucht, touw = [], bomen = [], r = toeval(41), hoek0 = Math.asin(half / L);
     for (const q of W.lianen) for (let i = 0; i < q.n; i++) {
       const s = q.s0 + i * U + half, h = LIAAN_TOP + q.sl * half; banen.forEach((d, k) => touw.push({ q, i, k, s, p: zet(s, d, h).clone(), goud: q.goud && q.goud[i] === k, a: 0, los: -99 })); bomen.push({ s, h, kant: i % 2 ? -1 : 1 });
     }
     // de liaan: een touw met blaadjes, en onderaan een lus om vast te houden. Het hangt naar beneden vanaf y = 0
-    const liaanG = (goud) => { const d = [], K1 = goud ? 0xffd23a : 0x6a8a2a, K2 = goud ? 0xfff09a : 0x4aa838; for (let j = 0; j < 11; j++) { const y0 = -j * L / 11, y1 = -(j + 1) * L / 11, x0 = Math.sin(j * 1.9) * 0.16, x1 = Math.sin((j + 1) * 1.9) * 0.16 * (j < 10 ? 1 : 0), H = Math.hypot(x1 - x0, y1 - y0); d.push([M.zet(new THREE.CylinderGeometry(0.09, 0.085, H + 0.08, 6), (x0 + x1) / 2, (y0 + y1) / 2, 0, 0, 0, -Math.atan2(x1 - x0, y0 - y1) * -1), K1]);
+    const trapG = (goud) => { const t0 = goud ? 0xffd23a : 0xf4e8d0, t1 = goud ? 0xfff2a8 : 0xd8c49a, d = [], N = 22; for (const k of [-0.86, 0.86]) { for (let j = 0; j < N; j++) d.push([M.zet(new THREE.CylinderGeometry(0.05, 0.05, L / N, 6), k, -(j + 0.5) * L / N, 0), j % 2 ? t0 : t1]); d.push([M.bol(0.13, k, -L + 0.02, 0, 1, 1, 1, 8), goud ? 0xffb81a : 0xe0282f]); }
+      d.push([M.rol(0.075, 2.3, 0, -L - 0.12, 0, 0, 0, PI / 2, 0.075, 10), goud ? 0xffc22a : 0xc8d4e2], ...[-1, 1].map((k) => [M.rol(0.1, 0.5, k * 0.34, -L - 0.12, 0, 0, 0, PI / 2, 0.1, 10), goud ? 0xfff2a8 : 0xe0282f]), ...[-1, 1].map((k) => [M.bol(0.14, k * 1.18, -L - 0.12, 0, 1, 1, 1, 9), goud ? 0xffe27a : 0xffc928]));
+      if (goud) for (const k of [-0.86, 0.86]) for (let j = 0; j < 3; j++) d.push([M.zet(new THREE.ConeGeometry(0.2, 0.42, 5), k, -L + 3.2 + j * 0.34, 0, PI), [0xffb81a, 0xffe27a, 0xe0282f][j]]); return M.lijm(d); };
+    const liaanG = (goud) => { if (TRAP) return trapG(goud); const d = [], K1 = goud ? 0xffd23a : 0x6a8a2a, K2 = goud ? 0xfff09a : 0x4aa838; for (let j = 0; j < 11; j++) { const y0 = -j * L / 11, y1 = -(j + 1) * L / 11, x0 = Math.sin(j * 1.9) * 0.16, x1 = Math.sin((j + 1) * 1.9) * 0.16 * (j < 10 ? 1 : 0), H = Math.hypot(x1 - x0, y1 - y0); d.push([M.zet(new THREE.CylinderGeometry(0.09, 0.085, H + 0.08, 6), (x0 + x1) / 2, (y0 + y1) / 2, 0, 0, 0, -Math.atan2(x1 - x0, y0 - y1) * -1), K1]);
         if (j > 0 && j < 10) for (const k of [-1, 1]) d.push([M.zet(new THREE.SphereGeometry(0.21, 7, 5), x0 + k * 0.22, y0 - 0.2, 0.05 * k, 0, 0, k * -0.5, 1.25, 0.24, 0.7), K2]); }
       d.push([M.zet(new THREE.TorusGeometry(0.3, 0.1, 7, 16), 0, -L - 0.18, 0), goud ? 0xffb81a : 0x8a5a2a]); return M.lijm(d); };
     const gewoon = touw.filter((o) => !o.goud), goud = touw.filter((o) => o.goud), gm = nearCut(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffa81a, emissiveIntensity: 0.55 }), 1.3, 2.2), im = [inst(liaanG(false), nearCut(vk.clone(), 1.3, 2.2), gewoon.length), inst(liaanG(true), gm, Math.max(1, goud.length))]; for (const m of im) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -57,13 +62,21 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut = (m) =>
     const hang = (o, m, i) => { P.at(o.s, F); const z = o.z || 0; E.set(o.a, -F.th, z); Q.setFromEuler(E); V1.copy(o.p); if (z) { const u = -L * Math.sin(z); V1.x += Math.cos(F.th) * u; V1.z += Math.sin(F.th) * u; V1.y -= L * (1 - Math.cos(z)) * Math.cos(o.a); } m.setMatrixAt(i, M4.compose(V1, Q, S3.setScalar(1))); };
     gewoon.forEach((o, i) => hang(o, im[0], i)); goud.forEach((o, i) => hang(o, im[1], i));
     // de kapokbomen: een stam van 50 m hoog in de kloof, plankwortels, en een kroon als een parasol. De tak ligt dwars over de baan
-    const bast = 0x8a6a48, bast2 = 0x6e5236, mos = 0x5a8a34, boomG = (() => {
+    const bast = 0x8a6a48, bast2 = 0x6e5236, mos = 0x5a8a34;
+    // de brug in de nok: twee masten met strepen, een vakwerk ertussen, en een rij lampen
+    if (TRAP) {
+      const B = 15.5, rood = 0xe0282f, room = 0xfff2d8, goud = 0xffc928, staal = 0x6a7a94, d = []; for (const k of [-1, 1]) { for (let j = 0; j < 24; j++) d.push([M.zet(new THREE.CylinderGeometry(0.42, 0.42, 1.7, 12), k * B, 1.8 - j * 1.7, 0), j % 2 ? rood : room]); d.push([M.bol(0.75, k * B, 3.1, 0, 1, 1, 1, 12), goud], [M.zet(new THREE.ConeGeometry(0.16, 3.2, 6), k * B, 5.0, 0), goud]); }
+      for (const y of [0.35, 1.75]) for (const z of [-0.6, 0.6]) d.push([M.zet(new THREE.BoxGeometry(2 * B, 0.14, 0.14), 0, y, z), y > 1 ? goud : staal]); for (let j = 0; j < 20; j++) for (const z of [-0.6, 0.6]) d.push([M.doos(0.1, 2.1, 0.1, -B + (j + 0.5) * B / 10, 1.05, z, 0, 0, j % 2 ? 0.8 : -0.8), staal]);
+      for (const b of banen) d.push([M.doos(2.1, 0.3, 0.9, b, 0.05, 0), rood], ...[-0.86, 0.86].map((k) => [M.zet(new THREE.TorusGeometry(0.16, 0.05, 6, 12), b + k, -0.1, 0), goud])); const brug = inst(M.lijm(d), vk, bomen.length), lg = []; for (let j = 0; j < 11; j++) lg.push([M.bol(0.24, -B + 1.5 + j * (2 * B - 3) / 10, 0.05, 0.72, 1, 1, 0.8, 9), j % 2 ? 0xffe08a : 0xfff6d8]);
+      const lamp = inst(M.lijm(lg), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false }), bomen.length, false); bomen.forEach((b, i) => { zet(b.s, 0, b.h); E.set(0, -F.th, 0); Q.setFromEuler(E); M4.compose(P3, Q, S3.set(1, 1, 1)); brug.setMatrixAt(i, M4); lamp.setMatrixAt(i, M4); });
+    }
+    const boomG = TRAP ? null : (() => {
       const d = [[M.zet(new THREE.CylinderGeometry(1.5, 2.6, 52, 11), 0, -8, 0), (x, y, z) => (Math.sin(Math.atan2(z, x) * 5 + y * 0.12) > 0.35 ? bast2 : bast)]]; for (let k = 0; k < 6; k++) { const a = k * PI / 3; d.push([M.zet(new THREE.ConeGeometry(1.5, 12, 4), Math.cos(a) * 2.4, -28, Math.sin(a) * 2.4, 0, -a, 0, 1.6, 1, 0.35), bast2]); }
       // de tak: van de stam over de drie banen (x van 0 tot -24), licht gebogen, met mos en varens
       for (let k = 0; k < 9; k++) { const x = -k * 2.8, y = 0.45 + Math.sin(k * 0.5) * 0.5; d.push([M.zet(new THREE.CylinderGeometry(0.85 - k * 0.06, 0.9 - k * 0.06, 3.1, 9), x - 1.4, y, 0, 0, 0, PI / 2 + Math.cos(k * 0.5) * 0.16), k % 3 === 1 ? mos : bast]); if (k > 1) d.push([M.bol(1.1, x - 1, y + 0.8, (k % 2 ? 1 : -1) * 0.8, 1.4, 0.5, 1.2, 7), k % 2 ? 0x3f9a3a : 0x5ab84a]); }
       const kroon = [[0, 17, 0, 9.5], [7, 15.5, 4, 6.5], [-7.5, 15.8, 3, 7], [2, 15.2, -8, 6.6], [-6, 15, -6.5, 6], [6.5, 15.4, -5, 5.8], [-13, 11, 0, 4.6], [-1, 15, 8.5, 6]]; kroon.forEach(([x, y, z, R0], i) => { d.push([M.zet(new THREE.IcosahedronGeometry(R0, 2), x, y, z, 0, i, 0, 1, 0.42, 1), (px, py) => (py > y + R0 * 0.12 ? [0x5cc24a, 0x4ab040, 0x6ccc50][i % 3] : 0x2a7a34)]); });
       return M.lijm(d);
-    })(), tm = inst(boomG, vk, bomen.length); bomen.forEach((b, i) => { zet(b.s, b.kant * 15.5, b.h); E.set(0, -F.th + (b.kant > 0 ? 0 : PI), 0); Q.setFromEuler(E); tm.setMatrixAt(i, M4.compose(P3, Q, S3.set(1, 1, 1))); });
+    })(), tm = TRAP ? null : inst(boomG, vk, bomen.length); if (tm) bomen.forEach((b, i) => { zet(b.s, b.kant * 15.5, b.h); E.set(0, -F.th + (b.kant > 0 ? 0 : PI), 0); Q.setFromEuler(E); tm.setMatrixAt(i, M4.compose(P3, Q, S3.set(1, 1, 1))); });
     // de gouden ring waarin je loslaat, met een pijl naar de gouden liaan. Hij krimpt naar je toe: is hij klein, tik dan
     const rm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, fog: false }), rg = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.15, 8, 40), rm), rb = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.07, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.8, fog: false }));
     const ps = new THREE.Shape(); [[0, 0.85], [0.75, 0], [0.32, 0], [0.32, -0.7], [-0.32, -0.7], [-0.32, 0], [-0.75, 0]].forEach(([x, y], i) => ps[i ? 'lineTo' : 'moveTo'](x, y)); const pm = new THREE.MeshBasicMaterial({ color: 0xffd23a, side: THREE.DoubleSide, transparent: true, opacity: 0.95, fog: false }), pijl = new THREE.Mesh(new THREE.ShapeGeometry(ps), pm);

@@ -564,7 +564,7 @@ function raakDier(r, o, s0, W) {
   if (q.raak === 'kolk') { if (sterk || r.stuitT > r.time) return false; r.stuitT = r.time + 1.4; r.dierS = q.soort; r.ice = 0.85; r.v *= 0.84; r.ev.push('kolk'); return false; }
   if (q.raak === 'pluk' && q.op > 2.5 && !r.kanon) return false;   // die hangt hoog in de lucht
   if (q.raak === 'pluk') { o.weg = (W.t || 0) + 6; o.wegT = W.t || 0; o.wegV = r.v * 0.2; o.wegD = 0.2; r.dierS = q.soort; r.boost = Math.min(1, r.boost + 0.4); r.boostK = Math.max(r.boostK, 1); r.plukN = (r.plukN || 0) + 1; r.ev.push('pluk'); return false; }
-  if (q.raak === 'stuiter' || q.raak === 'nat') { if (r.stuitT > r.time) return false; r.stuitT = r.time + 0.6; r.dierS = q.soort; r.vd = (q.raak === 'nat' ? (q.kant || 1) * (q.duw || 1) : Math.sign(dd || 1)) * 8; if (!sterk) r.v *= 0.9; if (q.raak === 'stuiter') r.boost = Math.min(1, r.boost + 0.15); r.ev.push(q.raak); return false; }
+  if (q.raak === 'stuiter' || q.raak === 'nat') { if (r.stuitT > r.time) return false; r.stuitT = r.time + 0.6; r.dierS = q.soort; r.vd = (q.raak === 'nat' ? (q.kant || 1) * (q.duw || 1) : Math.sign(dd || 1)) * 8; if (!sterk) r.v *= 0.9; if (q.raak === 'stuiter') { r.boost = Math.min(1, r.boost + 0.15); q.klap = W.t || 0; } r.ev.push(q.raak); return false; }
   if (q.raak === 'val' && !(r.vuur > 0)) { if (r.inv > 0) return false; r.dierS = q.soort; startCrash(r, 'ravijn', 0); return true; }
   if (q.raak === 'licht' || q.raak === 'zacht' || (q.raak === 'breek' && sterk)) {
     o.weg = (W.t || 0) + 4; o.wegT = W.t || 0; o.wegV = r.v; o.wegD = Math.sign(-dd || 1); r.dierN = (r.dierN || 0) + 1; r.dierS = q.soort;

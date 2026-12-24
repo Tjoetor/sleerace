@@ -161,13 +161,13 @@ export function erbij12(THREE, M) {
     lavabom: [['lstaart', () => M.lstaart(), gloei({ transparent: true, opacity: 0.9 })], ['lplas', () => M.lplas(), gloei()]],
     zweefauto: [['licht', () => M.licht(1), gloei()]],
     tegenauto: [['tlicht', () => M.tlicht(), gloei()], ['bundel', () => M.bundel(), licht]],
-    koerier: [['klicht', () => M.klicht(), gloei()], ['wiek', () => M.wiek()]],
+    koerier: [['klicht', () => M.klicht(), gloei()], ['wiek', () => M.wiek(), () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })]],
     robohond: [['hlicht', () => M.hlicht(), gloei()]],
     veegbot: [['borstel0', () => M.borstel()], ['borstel1', () => M.borstel()], ['vlicht', () => M.vlicht(), gloei()]],
   };
 }
 export const MAT12 = (THREE) => { const l = (e, o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, emissive: e, ...o }), k = (o = {}) => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, ...o }), dub = { side: THREE.DoubleSide }; return {
-  lading: k(), gloeilamp: l(0x6a5414), lavabom: k(), dakpan: l(0x1c0c08, dub), paraplu: l(0x181818, dub), windhoos: l(0x1c2438), vat: l(0x0c240c), neus: l(0x4a0408), croissant: l(0x241404), noedels: l(0x2a1810), dreumes: l(0x141414), zweefauto: l(0x1c2040), tegenauto: l(0x1c2030), koerier: l(0x20283c), robohond: l(0x20283c), veegbot: l(0x241c08), mime: l(0x101218), macaron: l(0x181014) }; };
+  lading: k(), stelt: l(0, dub), gloeilamp: l(0x6a5414), lavabom: k(), dakpan: l(0x1c0c08, dub), paraplu: l(0x181818, dub), windhoos: l(0x1c2438), vat: l(0x0c240c), neus: l(0x4a0408), croissant: l(0x241404), noedels: l(0x2a1810), dreumes: l(0x141414), zweefauto: l(0x1c2040), tegenauto: l(0x1c2030), koerier: l(0x20283c), robohond: l(0x20283c), veegbot: l(0x241c08), mime: l(0x101218), macaron: l(0x181014) }; };
 
 // ---------- hoe het beweegt. Geeft true als het hier getekend is ----------
 const EIGEN = new Set(['lading', 'schicht', 'laadring', 'laadflits', 'tesla', 'tboog', 'professor', 'vat', 'gloeilamp', 'dakpan', 'paraplu', 'windhoos', 'eenwieler', 'clownauto', 'acrobaat', 'roomtaart', 'jongleur', 'ballen', 'steltman', 'stelt', 'neus', 'mime', 'glasdoos', 'ober', 'poedel', 'duiven', 'duifop', 'duifneer', 'schilder', 'terras', 'croissant', 'compy', 'cbeen0', 'cbeen1', 'vluchter', 'lavabom', 'lstaart', 'lplas', 'dreumes', 'zweefauto', 'licht', 'tegenauto', 'tlicht', 'bundel', 'koerier', 'klicht', 'wiek', 'robohond', 'hlicht', 'noedels', 'veegbot', 'borstel0', 'borstel1', 'vlicht']);

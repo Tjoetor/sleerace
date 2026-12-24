@@ -177,7 +177,7 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
     for (const { m, l, soort, fase, kijk } of sets) {
       let zicht = false;
       l.forEach((o, i) => {
-        const q = o.dier, ver = o.s - pl.s; let x = 0, y = 0, rz = 0, rx = 0, sc = 1;
+        const q = o.dier, ver = o.s - pl.s; let x = 0, y = 0, rz = 0, rx = 0, sc = 1; q.xs = ver;
         if (pl.path !== o.path && Math.abs(ver) < 200 ? false : ver > 330 || ver < -40) { m.setMatrixAt(i, NUL); return; }
         const P = W.paths[o.path]; P.at(o.s, F); zicht = true;
         if (fase != null && WISSEL[soort](q, t) !== fase) { m.setMatrixAt(i, NUL); return; }
