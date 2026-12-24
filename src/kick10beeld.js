@@ -171,7 +171,8 @@ export function kick10Beeld({ THREE, W, scene, F, bankY, glow }) {
     tikken.push((R, t, dt) => {
       const pl = R.player; if (pl.path !== 0) return;
       for (const q of heggen) { if (Math.abs(q.s - pl.s) > 120) continue; if (q.t != null && was.get(q) == null) dwarrel(q, q.d, pl.v, 34, 1.6); if (q.tb != null && wasB.get(q) !== q.tb) dwarrel(q, q.db || 0, 24, 8, 1); was.set(q, q.t); wasB.set(q, q.tb); }
-      for (const { m, z } of sets) { let anders = false; z.forEach((p, i) => {
+      const inZicht = (q) => q.s > pl.s - 40 && q.s < pl.s + 340;   // verder weg zie je geen heg: dan hoeft de videochip haar niet te tekenen
+      for (const { m, z } of sets) { m.visible = z.some((p) => inZicht(p.q)); let anders = false; z.forEach((p, i) => {
         const q = p.q; if (Math.abs(q.s - pl.s) > 130 && !p.weg) return; const u = q.t == null ? -1 : W.t - q.t, dx = p.d - (q.d || 0);
         if (u >= 0 && Math.abs(dx) < 1.9) {   // links en rechts van je weg, nooit recht voor de camera omhoog
           p.weg = true; anders = true; const kt = Math.abs(dx) > 0.3 ? Math.sign(dx) : p.f < 0.5 ? -1 : 1;
@@ -180,6 +181,7 @@ export function kick10Beeld({ THREE, W, scene, F, bankY, glow }) {
         else if (p.weg) { p.weg = false; anders = true; leg(m, i, p); }
         else if (u >= 0 && u < 0.8) { anders = true; leg(m, i, p, 0, 0, 0, Math.sin(u * 22 - Math.abs(dx)) * 0.16 * (0.8 - u)); }
       }); if (anders) m.instanceMatrix.needsUpdate = true; }
+      if (bomen.length) { const op = balk.some(inZicht); for (const m of bomen) m.visible = op; }
       balk.forEach((q, i) => { const u = q.t == null ? -1 : Math.min(1.2, W.t - q.t); if (u === (q.boomU ?? -1)) return; q.boomU = u; for (let h = 0; h < 3; h++) { legBoom(h, i, q, u); bomen[h].instanceMatrix.needsUpdate = true; } });
       if (blad.visible) vliegen(blad, bls, dt, 1.5);
     });

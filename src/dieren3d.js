@@ -29,11 +29,13 @@ export function modellen(THREE) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3)); g.computeBoundingSphere(); return g;
   };
   const zet = (g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { g.scale(sx, sy, sz); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); g.translate(x, y, z); return g; };
-  const bol = (r, x, y, z, sx = 1, sy = 1, sz = 1, n = 12) => zet(new THREE.SphereGeometry(r, n, Math.max(6, n - 3)), x, y, z, 0, 0, 0, sx, sy, sz);
+  // grof(maak): bouwt een model met minder driehoeken, voor figuren die naast de piste staan en nooit vlakbij komen
+  let fijn = 1; const sg = (n, min = 5) => (fijn === 1 ? n : Math.max(min, Math.round(n * fijn))), grof = (maak, k = 0.6) => { const oud = fijn; fijn = k; try { return maak(); } finally { fijn = oud; } };
+  const bol = (r, x, y, z, sx = 1, sy = 1, sz = 1, n = 12) => zet(new THREE.SphereGeometry(r, sg(n), fijn === 1 ? Math.max(6, n - 3) : Math.max(4, sg(n) - 3)), x, y, z, 0, 0, 0, sx, sy, sz);
   const doos = (a, b, c, x, y, z, rx = 0, ry = 0, rz = 0) => zet(new THREE.BoxGeometry(a, b, c), x, y, z, rx, ry, rz);
-  const rol = (r, L, x, y, z, rx = 0, ry = 0, rz = 0, r2 = r, n = 10) => zet(new THREE.CylinderGeometry(r2, r, L, n), x, y, z, rx, ry, rz);
-  const kegel = (r, h, x, y, z, rx = 0, ry = 0, rz = 0, n = 8) => zet(new THREE.ConeGeometry(r, h, n), x, y, z, rx, ry, rz);
-  const buis = (r, L, x, y, z) => zet(new THREE.CapsuleGeometry(r, L, 5, 12), x, y, z, 0, 0, Math.PI / 2);   // liggende romp langs x
+  const rol = (r, L, x, y, z, rx = 0, ry = 0, rz = 0, r2 = r, n = 10) => zet(new THREE.CylinderGeometry(r2, r, L, sg(n, 4)), x, y, z, rx, ry, rz);
+  const kegel = (r, h, x, y, z, rx = 0, ry = 0, rz = 0, n = 8) => zet(new THREE.ConeGeometry(r, h, sg(n, 4)), x, y, z, rx, ry, rz);
+  const buis = (r, L, x, y, z) => zet(new THREE.CapsuleGeometry(r, L, sg(5, 3), sg(12)), x, y, z, 0, 0, Math.PI / 2);   // liggende romp langs x
   const wiel = (r, b, x, y, z, k = 0x1b1d22, naaf = 0xffc928) => [[rol(r, b, x, y, z, Math.PI / 2, 0, 0, r, 18), k], [rol(r * 0.5, b + 0.06, x, y, z, Math.PI / 2, 0, 0, r * 0.5, 12), naaf]];
   const ogen = (x, y, z, r = 0.07, wit = true) => [-1, 1].flatMap((k) => [...(wit ? [[bol(r * 1.7, x - 0.02, y, k * z, 1, 1, 1, 8), 0xffffff]] : []), [bol(r, x + r * 1.1, y, k * (z + r * 0.5), 1, 1, 1, 6), 0x14161c]]);
 
@@ -119,7 +121,7 @@ export function modellen(THREE) {
     pop: () => lijm([[rol(0.06, 2.0, 0, 1.0, 0), 0x7a5230], [rol(0.05, 1.7, 0, 1.42, 0, Math.PI / 2), 0x7a5230], [doos(0.34, 0.75, 0.62, 0, 1.2, 0), 0x2f6fd1], ...[-1, 1].map((k) => [doos(0.24, 0.24, 0.6, 0, 1.42, k * 0.55), 0xd8322a]), [bol(0.26, 0, 1.88, 0), 0xf2d38a], [rol(0.42, 0.05, 0, 2.05, 0), 0x6a4526], [kegel(0.24, 0.4, 0, 2.25, 0), 0x6a4526], ...ogen(0.18, 1.93, 0.1, 0.035, false), [kegel(0.06, 0.24, 0.34, 1.86, 0, 0, 0, -1.57, 6), 0xff8a1f]]),
   };
   const hooiKl = (x, y, z) => (Math.sin(x * 23 + y * 17) * Math.sin(z * 19 + y * 7) > 0.15 ? 0xe9c25a : 0xcf9f3a);
-  M.zet = zet; M.lijm = lijm; M.bol = bol; M.doos = doos; M.rol = rol; M.kegel = kegel; M.wiel = wiel; M.ogen = ogen; M.viervoeter = viervoeter; M.vlekken = vlekken; M.hoorns = hoorns; M.buis = buis; M.blad = blad; M.plekken = plekken;
+  M.zet = zet; M.lijm = lijm; M.sg = sg; M.grof = grof; M.bol = bol; M.doos = doos; M.rol = rol; M.kegel = kegel; M.wiel = wiel; M.ogen = ogen; M.viervoeter = viervoeter; M.vlekken = vlekken; M.hoorns = hoorns; M.buis = buis; M.blad = blad; M.plekken = plekken;
   Object.assign(M, stap4(THREE, M), stap5(THREE, M), stap6(THREE, M), stap7(THREE, M), stap8(THREE, M), stap9(THREE, M), stap10(THREE, M), stap11(THREE, M));
   return M;
 }
