@@ -10,6 +10,7 @@ import { PISTES } from './beker.js';
 import { isGoud, gewoon } from './goud.js';
 import { isLaatst, laatstBerg } from './laatst.js';
 import { isExp, expVan, ritVan, nrVan, wieVan } from './expeditie.js';
+import { leesId, maakPiste } from './pistemaker.js';
 
 // De gekke regels. mul = waarden uit tune.js maal zoveel (voor iedereen in het veld); w = velden op de piste zelf; baan(course) = de baan aanpassen; niet = past niet op deze pistes
 const vrij = (g) => g.len >= 50 && !['zee', 'vlot', 'jump', 'gap', 'val', 'goot', 'zone', 'rail', 'brug', 'bridge', 'lift', 'grot', 'cave', 'dorp', 'trap', 'cliff', 'dier', 'mark', 'ring', 'air', 'mogul', 'moguls', 'tunnel', 'span', 'ruk', 'band', 'rug', 'poort', 'heg', 'loper', 'schiet', 'hoepel', 'lichtbaan', 'boem', 'slalom', 'wens', 'welp', 'thuis', 'dans', 'rotjes', 'tol'].some((k) => g[k]) && (g.hw || 6) >= 5 && !(g.slope > 0.6);
@@ -29,7 +30,9 @@ export const REGELS = [
   { id: 'glad', naam: 'SPEKGLAD!', zin: 'de hele berg is van ijs', mul: { steerResp: 0.5, drift: 1.12, slideCharge: 1.5 }, niet: ['noord', 'duwgraat', 'muur', 'bob', 'schots', 'viking', 'wolken', 'gat', 'regenb', 'ijspal', 'ijsbeer', 'slalom'] },
   { id: 'ster', naam: 'KOMETENDAG!', zin: 'in elk blok zit een komeet of een turbo', w: { alleen: ['ster', 'thermos'] } },
 ];
-export const regel = (id) => REGELS.find((r) => r.id === id) || null;
+// op een gemaakte piste (pistemaker.js) hoeft er geen gekke regel bij: ze is zelf het nieuws
+const NIEUW = { id: 'nieuw', naam: 'SPLINTERNIEUW!', zin: 'deze piste bestaat enkel vandaag' };
+export const regel = (id) => (id === 'nieuw' ? NIEUW : REGELS.find((r) => r.id === id) || null);
 
 // ---- welke dag is het? (de klok van het toestel) en welke piste hoort daarbij
 export const dagVan = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
@@ -51,6 +54,7 @@ export const isDag = (id) => /^d\d{6}[a-z]/.test(id);
 function metRegel(B, r, x) { return { ...B, ...(r.w || {}), ...x, regel: r, course: r.baan ? r.baan(B.course) : B.course }; }
 // id -> een piste, of null. basis = de gewone pistes
 export function virtueel(id, basis) {
+  if (isDag(id) && leesId(id.slice(7))) { const q = leesId(id.slice(7)), r = regel(q.regel), B = r && maakPiste(q, basis); return B ? metRegel(B, r, { virtueel: 'dag' }) : null; }
   if (isDag(id)) { const x = id.slice(7), r = REGELS.find((q) => x.endsWith(q.id) && Object.hasOwn(basis, x.slice(0, -q.id.length))), p = r && x.slice(0, -r.id.length); return p ? metRegel(basis[p], r, { beeld: p, virtueel: 'dag' }) : null; }
   if (isGoud(id) && PISTES.includes(gewoon(id))) { const p = gewoon(id), B = basis[p]; return B ? { ...B, name: B.name + ' (' + t('goud') + ')', kortNaam: B.name, goud: true, spiegel: true, night: false, licht: 'goud', railKl: [0xffc21a, 0xb87600, 0.7, 0xfff0b0], beeld: p, decor: B.decor || p, virtueel: 'goud' } : null; }
   if (isLaatst(id) && laatstBerg(id)) { const p = id.slice(6), B = basis[p]; return B ? { ...B, name: t('Laatste Slee'), hook: t('De klauw grijpt telkens wie als laatste rijdt'), laatst: true, beeld: p, decor: B.decor || p, virtueel: 'laatst' } : null; }
