@@ -173,7 +173,10 @@ export function kick10Beeld({ THREE, W, scene, F, bankY, glow }) {
       for (const q of heggen) { if (Math.abs(q.s - pl.s) > 120) continue; if (q.t != null && was.get(q) == null) dwarrel(q, q.d, pl.v, 34, 1.6); if (q.tb != null && wasB.get(q) !== q.tb) dwarrel(q, q.db || 0, 24, 8, 1); was.set(q, q.t); wasB.set(q, q.tb); }
       for (const { m, z } of sets) { let anders = false; z.forEach((p, i) => {
         const q = p.q; if (Math.abs(q.s - pl.s) > 130 && !p.weg) return; const u = q.t == null ? -1 : W.t - q.t, dx = p.d - (q.d || 0);
-        if (u >= 0 && Math.abs(dx) < 1.9) { p.weg = true; anders = true; if (u > 1.3) m.setMatrixAt(i, NUL); else leg(m, i, p, (dx * 3.4 + (p.f - 0.5) * 4) * u, (5 + p.f * 4) * u - 9 * u * u, pl.v * (0.7 + p.f * 0.4) * u * (1 - u * 0.25), -u * 6, u * 4 * (p.f - 0.5), u * 5 * (p.f - 0.5), Math.min(1, (1.3 - u) * 3)); }
+        if (u >= 0 && Math.abs(dx) < 1.9) {   // links en rechts van je weg, nooit recht voor de camera omhoog
+          p.weg = true; anders = true; const kt = Math.abs(dx) > 0.3 ? Math.sign(dx) : p.f < 0.5 ? -1 : 1;
+          if (u > 0.95) m.setMatrixAt(i, NUL); else leg(m, i, p, kt * (6 + Math.abs(dx) * 1.6 + p.f * 2.5) * u, (4 + p.f * 2.4) * u - 8.5 * u * u, pl.v * (0.85 + p.f * 0.3) * u * (1 - u * 0.2), -u * 7, u * 4 * (p.f - 0.5), -kt * u * 5, Math.min(1, (0.95 - u) * 3));
+        }
         else if (p.weg) { p.weg = false; anders = true; leg(m, i, p); }
         else if (u >= 0 && u < 0.8) { anders = true; leg(m, i, p, 0, 0, 0, Math.sin(u * 22 - Math.abs(dx)) * 0.16 * (0.8 - u)); }
       }); if (anders) m.instanceMatrix.needsUpdate = true; }
