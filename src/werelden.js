@@ -27,6 +27,7 @@ import { WALVIS } from './wereld-walvis.js';
 import { FORT } from './wereld-fort.js';
 import { PAARD } from './wereld-paard.js';
 import { KEUKEN } from './wereld-keuken.js';
+import { IJSPAL } from './wereld-ijspal.js';
 
 
 // ---------- lucht ----------
@@ -57,7 +58,7 @@ export const WERELDEN = {
   kermis: KERMIS,
   jungle: JUNGLE,   // stap 5
   savanne: SAVANNE, botten: BOTTEN, flipper: FLIPPER, regenboog: REGENBOOG, wormgat: WORMGAT, vuurwerk: VUURWERK, kasteel: KASTEEL, bijen: BIJEN, nessie: NESSIE, moeras: MOERAS, fabriek: FABRIEK, arend: AREND,   // stap 8
-  fort: FORT, paard: PAARD, keuken: KEUKEN,   // ronde 3
+  fort: FORT, paard: PAARD, keuken: KEUKEN, ijspal: IJSPAL,   // ronde 3
   ruimte: { per: (basis) => (RUIMTE[basis] || RUIMTE.saturn)() },   // hier is elke piste een andere plek in het heelal
   sneeuw: SNEEUW, speel: SPEEL, wolken: WOLKEN, poolzee: POOLZEE, zwart: ZWART, mijn: MIJN, stad: STAD, viking: VIKING, himal: HIMAL,   // stap 4: de nieuwe pistes op de vijf oude bergen
   // ------------------------------------------------------------------------------------------- Boerenberg
