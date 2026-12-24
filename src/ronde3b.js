@@ -20,7 +20,7 @@ const taxi = (tekst, len, x = {}, na = {}) => [
   { len: 110, c: 'red', slope: 0.3, hw: 8.5, ...na },
 ];
 // een stuk stalen baan van de Eiffeltoren: de wereld tekent de vloer en het ijzer (wereld-parijs.js)
-const ijzer = (g) => ({ c: 'red', bridge: true, vlot: [], zee: 'dal', ...g });
+const ijzer = (g) => ({ c: 'red', bridge: true, vlot: [], zee: 'vlakte', ...g });
 
 export const ronde3b = () => {
   const P = {
@@ -96,7 +96,7 @@ export const ronde3b = () => {
     },
     // =========================================================================================== Wereldberg
     parijs: {
-      railKl: [0x3f5a4e, 0x26382f, 0.4, 0xffc85a], vBlauw: 105, super: 'vleugels', mood: 'parijs', licht: 'avond', jager: 'peloton',
+      railKl: [0x3f5a4e, 0x26382f, 0.4, 0xffc85a], vBlauw: 105, super: 'vleugels', mood: 'parijs', licht: 'avond', jager: 'peloton', rug: 'toren',
       name: t('Parijs'), btn: t('Parijs'), sub: t('ooh la la, wat een afdaling'), hook: t('glij van de Eiffeltoren'),
       course: [
         start(),

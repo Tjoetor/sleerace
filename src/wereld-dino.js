@@ -40,7 +40,7 @@ const tempelmuur = (g, w, h) => {
 };
 
 // het oerwoud in de diepte: rij na rij boomkruinen in de nevel, een kronkelende rivier, en hier en daar een lange nek die erbovenuit steekt
-const oerwoud = ({ ver, licht, donker, rivier, nek }) => (g, w, h) => {
+export const oerwoud = ({ ver, licht, donker, rivier, nek }) => (g, w, h) => {
   const r = toeval(9), z = g.createLinearGradient(0, 0, 0, h); z.addColorStop(0, rgb(ver)); z.addColorStop(0.3, rgb(meng(ver, donker, 0.55))); z.addColorStop(1, rgb(donker)); g.fillStyle = z; g.fillRect(0, 0, w, h);
   const xr = (u) => w * (0.27 + 0.075 * Math.sin(u * 8.5 + 0.6) - u * 0.05), br = (u) => 2.5 + u * u * 66, Y = (u) => h * (0.028 + u ** 1.5 * 0.985);
   g.fillStyle = rgb(rivier); g.beginPath(); for (let i = 0; i <= 60; i++) g.lineTo(xr(i / 60) - br(i / 60), Y(i / 60)); for (let i = 60; i >= 0; i--) g.lineTo(xr(i / 60) + br(i / 60), Y(i / 60)); g.fill();
@@ -59,6 +59,9 @@ const DIEP = {
 
 // de kop van een dino als geraamte: kijkt naar +z, ongeveer 3 m breed
 export const dinoschedel = (THREE, M) => [[M.bol(1.5, 0, 0, 0, 1, 0.84, 1.1, 16), BOT], [M.bol(1.12, 0, -0.32, 1.55, 1, 0.66, 1.4, 14), BOT], ...[-1, 1].flatMap((k) => [[M.bol(0.46, k * 0.86, 0.3, 0.98, 0.7, 1, 1, 10), 0x2a1a14], [M.bol(0.15, k * 0.29, 0.02, 2.98, 1, 1, 1, 7), 0x2a1a14], [M.bol(0.42, k * 1.12, 0.78, 0.3, 1.1, 0.5, 1.5, 9), BOT2]]), ...[-3, -2, -1, 0, 1, 2, 3].map((k) => [M.kegel(0.15, 0.62, k * 0.27, -1.02, 2.75 - Math.abs(k) * 0.24, PI, 0, 0, 6), 0xffffff]), [M.zet(new THREE.SphereGeometry(1.02, 14, 10), 0, -1.72, 1.1, 0.34, 0, 0, 1, 0.3, 1.5), BOT2], ...[-2, -1, 0, 1, 2].map((k) => [M.kegel(0.13, 0.5, k * 0.3, -1.45, 2.35 - Math.abs(k) * 0.2, 0.3, 0, 0, 6), 0xffffff])];
+
+// een hele langnek: het lijf rust op vier poten (op de piste staan die apart, daar loop je ertussendoor)
+export const langnekheel = (THREE, M) => { const b = M.brachio(), p = M.grof(() => M.dpoot()); return voeg(THREE, [[b, 0, -0.9, 0], ...[[-3.0, 1.1], [-3.0, -1.1], [2.8, 1.1], [2.8, -1.1]].map(([x, z]) => [p, x, 0, z])]); };
 
 export const JUNGLE = {
   kl: { snow: 0x7cc447, snowLo: 0x4f9c36, under: 0x3c7a2e, rock: 0x7a6248, rock2: 0x9c8258, forest: 0x2f7d38, forestFar: 0x2f7440, field: 0x8fd052, piste: 0xecbd80 },
@@ -120,7 +123,7 @@ export const JUNGLE = {
       const bp = land(D, { stap: id === 'langnek' ? 34 : 17, van: 5.5, tot: 27, zaad: 23 }).filter((q) => !nat(q[5])); zetten(THREE, scene, palm, dub, bp.filter((_, i) => i % 2 === 0).map((q) => [q[0], q[1], q[2], q[6] * 6.3, 0.85 + q[6] * 0.5])); zetten(THREE, scene, boomvaren, dub, bp.filter((_, i) => i % 2 === 1).map((q) => [q[0], q[1] - 0.1, q[2], q[6] * 6.3, 0.9 + q[6] * 0.5]));
     }
     // ---- dino's in het bos: grazende langnekken en triceratopsen, en baby's bij een nest met eieren
-    const nek = (() => { const b = M.brachio(), p = M.dpoot ? M.dpoot() : null; b.computeBoundingBox(); const y = 3.4, poten = p ? [[-3.2, 1.25], [-3.2, -1.25], [3.0, 1.25], [3.0, -1.25]].map(([x, z]) => [p, x, 0, z]) : []; return voeg(THREE, [[b, 0, y - 0.0, 0], ...poten]); })();
+    const nek = langnekheel(THREE, M);
     if (!as) {
       const lp = land(D, { stap: id === 'langnek' ? 74 : 190, van: 20, tot: 50, zaad: 13, los: 0.5 }); zetten(THREE, scene, nek, vk, lp.map((q) => [q[0], q[1] - 0.4, q[2], naarBaan(q) + (q[6] - 0.5) * 2.4, 0.85 + q[6] * 0.55]));
       zetten(THREE, scene, M.tricera(), vk, land(D, { stap: 150, van: 9, tot: 24, zaad: 29, los: 0.5 }).filter((q) => !nat(q[5])).map((q) => [q[0], q[1] - 0.05, q[2], naarBaan(q) + (q[6] - 0.5) * 2, 1.15]));

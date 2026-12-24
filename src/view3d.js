@@ -122,11 +122,13 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   const SMP = [];
   // zee en lucht (stunts.js, vlotten): 1 = water, 2 = niets dan lucht. De piste zelf is daar weg: je rijdt over ijsschotsen, schepen of wolken (stunts3d.js)
-  const ZEENR = { zee: 1, lucht: 2, kloof: 3, dal: 4, meer: 5 };   // 3 = een kloof (Lianenbaan), 4 = een ondiep dal waar een langnek in staat (Langnekrug), 5 = een meer onder bulten (meer.js)
-  const zeeAt = (pi, i) => { if (pi || !W.zeeen || !W.zeeen.length) return 0; const s = i * DS + 0.1; for (const z of W.zeeen) if (s >= z.s0 && s < z.s1) return ZEENR[z.soort] || 1; return 0; }, DIEP = [0, 0, -30, -30, -13.5, -2.6];   // DIEP: zo ver ligt het land onder de baan
+  const ZEENR = { zee: 1, lucht: 2, kloof: 3, dal: 4, meer: 5, vlakte: 6 };   // 3 = een kloof (Lianenbaan), 4 = een ondiep dal waar een langnek in staat (Langnekrug), 5 = een meer onder bulten (meer.js)
+  const zeeAt = (pi, i) => { if (pi || !W.zeeen || !W.zeeen.length) return 0; const s = i * DS + 0.1; for (const z of W.zeeen) if (s >= z.s0 && s < z.s1) return ZEENR[z.soort] || 1; return 0; }, DIEP = [0, 0, -30, -30, -13.5, -2.6, 0];   // DIEP: zo ver ligt het land onder de baan
+  // 6 = de vlakte onder de toren van Parijs: daar ligt het land helemaal beneden, op de hoogte waar de piste de grond weer raakt. Links en rechts en verderop loopt het vlak door.
+  const VLAK = (() => { const l = (W.zeeen || []).filter((z) => z.soort === 'vlakte'); if (!l.length) return null; const s0 = l[0].s0, s1 = l[l.length - 1].s1, a = {}, b = {}; MAIN.at((s0 + s1) / 2, a); MAIN.at(s1, b); return (W.vlakte = { s0, s1, x: a.x, z: a.z, y: b.y - 0.9, z1: b.z, R: 215 }); })();
   // Meteorenregen: waar losse tegels liggen, tekent ruimte3d.js de baan. Er is daar dus geen dek en geen rand
   const tegelAt = (pi, i) => pi === 0 && W.jager === 'tegels' && (W.planken || []).some((z) => i * DS >= z.s0 - 0.1 && (i + 1) * DS <= z.s1 + 0.1), leegAt = (pi, i) => gapAt(pi, i) || tegelAt(pi, i);
-  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) if (!airAt(pi, i) || zeeAt(pi, i)) { const zee = zeeAt(pi, i), water = zee === 5 ? peil(W, i * DS) : null, laag = zee === 1 ? ((W.zeeen.find((z) => i * DS + 0.1 >= z.s0 && i * DS + 0.1 < z.s1) || {}).laag || 0) : 0; SMP.push({ pi, i, zee, x: P.x[i], y: water ? water.y : P.y[i] - laag, z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: water ? water.sl : P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); } });
+  W.paths.forEach((P, pi) => { for (let i = 0; i < P.n; i++) if (!airAt(pi, i) || zeeAt(pi, i)) { const zee = zeeAt(pi, i), water = zee === 5 ? peil(W, i * DS) : null, laag = zee === 1 ? ((W.zeeen.find((z) => i * DS + 0.1 >= z.s0 && i * DS + 0.1 < z.s1) || {}).laag || 0) : 0; SMP.push({ pi, i, zee, x: P.x[i], y: water ? water.y : zee === 6 ? VLAK.y : P.y[i] - laag, z: P.z[i], c: Math.cos(P.th[i]), s: Math.sin(P.th[i]), sl: water ? water.sl : zee === 6 ? 0 : P.sl[i], wl: P.wl[i], wr: P.wr[i], eL: P.eL[i], eR: P.eR[i] }); } });
   const CELL = 50, cells = new Map();
   const ckey = (cx, cz) => cx * 100003 + cz;
   for (const q of SMP) { const k = ckey(Math.floor(q.x / CELL), Math.floor(q.z / CELL)); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(q); }
@@ -167,6 +169,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   })() : null;
   function macro(x, z) {
     if (BERG) { const m = macro0(x, z), d = Math.hypot(x - BERG.x, z - BERG.z); return lerp(Math.min(m, BERG.floor + (fbm(x / 90, z / 90) - 0.5) * 6), m, ss(BERG.R + 110, BERG.R + 420, d)); }
+    if (VLAK) { const k = 1 - ss(VLAK.R, VLAK.R + 150, Math.hypot(x - VLAK.x, z > VLAK.z ? z - VLAK.z : Math.min(0, z - VLAK.z + 330))); if (k > 0) return lerp(macro0(x, z), (z > VLAK.z1 ? VLAK.y : Math.min(VLAK.y, tab(rawY, z))) + (fbm(x / 60, z / 60) - 0.5) * 2, k); }
     return macro0(x, z);
   }
   function macro0(x, z) {
@@ -187,6 +190,7 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   // profiel naast de piste: wal met sneeuwrand, of afgrond
   function profile(e, edge, x, z, zee) {
+    if (zee === 6) return (vnoise(x / 7, z / 7) - 0.5) * 0.5;
     if (zee === 5) return -2.6 * (1 - ss(20, 46, e)) + 5.4 * ss(34, 62, e) + (vnoise(x / 6, z / 6) - 0.5) * 2.2 * ss(18, 40, e);   // het meer: ondiep, en verderop een oever
     if (zee > 2) return zee === 3 ? -30 * (1 - ss(30, 64, e)) + (vnoise(x / 6, z / 6) - 0.5) * 3.2 * ss(4, 14, e) : -13.5 * (1 - ss(34, 72, e)) + (vnoise(x / 7, z / 7) - 0.5) * 1.6;
     if (zee) return zee === 2 ? -46 * ss(0, 18, e) : -1.9 * ss(0, 4, e) + 5.6 * ss(26, 50, e) + (vnoise(x / 5, z / 5) - 0.5) * 1.6 * ss(24, 34, e);   // kust: het water loopt een eind naast de baan door
@@ -796,18 +800,19 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (W.free) for (const c of W.chalets) { if (c.vast) continue; const pt = (sAt) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = c.side < 0 ? F0.wl - c.off : F0.wr + c.off; return [F0.x + Math.cos(F0.th) * d, F0.z + Math.sin(F0.th) * d]; }; open.push([pt(c.s), pt(c.s - 45)]); }
     const AR = W.arena && !W.arena.lus ? W.arena : null, inArena = (px, pz) => (!!AR && Math.hypot(px - AR.x, pz - AR.z) < AR.R + AR.hw + 13) || (W.spel === 'kroon' && Math.hypot(px - W.arena.x, pz - W.arena.z) < 27);   // kroonvallei: geen bomen rond het paleis   // sneeuwbalfeest: het plein rond de ring blijft open
     if (W.wereld && W.wereld.open) for (const [sA, uit, R] of W.wereld.open(W)) { MAIN.at(clamp(sA, 0, MAIN.len - 4), F0); const d = uit < 0 ? F0.wl + uit : F0.wr + uit, x = F0.x + Math.cos(F0.th) * d, z = F0.z + Math.sin(F0.th) * d; ruim.push([x, z, R * R]); }   // rond iets groots (een podium, een huis) staan er geen bomen
+    const ZP = W.wereld && W.wereld.zeepeil ? W.wereld.zeepeil(W) : null, inZee = (h, pz) => !!ZP && pz < ZP.z && h < ZP.y + 0.8;   // een zee achter de finish: geen bomen in het water
     const inOpen = (px, pz) => ruim.some(([x, z, R2]) => (px - x) ** 2 + (pz - z) ** 2 < R2) || open.some(([a, b]) => { const vx = b[0] - a[0], vz = b[1] - a[1], u = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / (vx * vx + vz * vz), 0, 1), dx = px - a[0] - vx * u, dz = pz - a[1] - vz * u; return dx * dx + dz * dz < 196; });
     if (!ZWEEFT) for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += step) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += step) {
       const px = x + (r() - 0.5) * step * 0.95, pz = z + (r() - 0.5) * step * 0.95, pick = r(), sc = 0.7 + r() * 0.8, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
       if (offAxis(px, pz) > 120 || inOpen(px, pz) || inArena(px, pz)) continue;
-      surface(px, pz, s); if (s.e > HERO_E || s.e < 4.8 || s.cliff > 0.02 || (s.zee > 0.02 && s.e < 42) || inRavine(px, pz, 4)) continue;
+      surface(px, pz, s); if (s.e > HERO_E || s.e < 4.8 || s.cliff > 0.02 || (s.zee > 0.02 && s.e < 42) || inRavine(px, pz, 4) || inZee(s.h, pz)) continue;
       if (pick > (forestMask(px, pz) * 0.8 + 0.08) * (s.e < 11 ? 0.3 : 1) * DICHT) continue;
       near.push([px, s.h - 0.3, pz, sc * (s.e < 11 ? 0.8 : 1), rot, tone]); if (W.mood === 'kerst' && s.e < 17) lichtBomen.push(near[near.length - 1]);
     }
     if (!ZWEEFT) for (let z = NEAR.z0 + 20; z < NEAR.z1 - 10; z += stepF) for (let x = NEAR.x0 + 20; x < NEAR.x1 - 20; x += stepF) {
       const px = x + (r() - 0.5) * stepF, pz = z + (r() - 0.5) * stepF, pick = r(), sc = 0.75 + r() * 0.85, rot = r() * 6.283, tone = 0.8 + r() * 0.3;
       if (offAxis(px, pz) > CORR - 14 || inOpen(px, pz) || inArena(px, pz)) continue;
-      surface(px, pz, s); if (s.e <= HERO_E || s.cliff > 0.02 || (s.zee > 0.02 && s.e < 42) || inRavine(px, pz, 4)) continue;
+      surface(px, pz, s); if (s.e <= HERO_E || s.cliff > 0.02 || (s.zee > 0.02 && s.e < 42) || inRavine(px, pz, 4) || inZee(s.h, pz)) continue;
       if (pick > (forestMask(px, pz) * 0.9 + 0.05) * DICHT) continue;
       far.push([px, s.h - 0.3, pz, sc, rot, tone]);
     }
@@ -1279,7 +1284,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   // sneeuwhopen (22 dec): zachte bergen losse sneeuw, en in een kuip de losse sneeuw hoog tegen de buitenwand. Eén geometrie voor de hele piste.
   // De slee botst er niet op maar zakt erin. Een oranje paaltje op de kop, zoals op een echte piste, maakt hem van ver zichtbaar.
-  const hopenNet = (hopen, mat) => {
+  const hopenNet = (hopen, mat, UV = 3) => {
     const POEL = { modder: 0x5b3a1e, drijfzand: 0x8a5a2c, honing: 0xf09a12, slijm: 0x6ad02a, room: 0xfff4de, lava: 0xff5a10 }, pos = [], col = [], uv = [], idx = [], NX = 8, hash = (a, b) => { const q = Math.sin(a * 12.99 + b * 78.23) * 43758.5453; return q - Math.floor(q); };
     const paal = new THREE.BoxGeometry(0.13, 2.1, 0.13), vlag = new THREE.BoxGeometry(0.07, 0.42, 0.7), oranje = lam(0xff6a13), donker = lam(0x23262e);
     for (const z of hopen) {
@@ -1291,7 +1296,7 @@ export function* bouwView(canvas, W, bezig = {}) {
           const v = k / NX * 2 - 1, breed = z.hw * (z.wal ? 1.05 : 0.72 + 0.28 * lang) * (0.94 + hash(i, z.s0) * 0.12), d = z.d + v * breed;
           const dwars = z.wal ? Math.pow(Math.max(0, (v * buiten + 1) / 2), 0.8) : Math.pow(Math.max(0, 1 - v * v), 0.62);
           const bult = 0.8 + 0.4 * hash(i * 0.71 + k, z.s0 + k * 3), h = H * lang * dwars * bult - (dwars * lang < 0.02 ? 0.06 : 0);
-          pos.push(F.x + Math.cos(F.th) * d, F.y + bankY(F, d) + h, F.z + Math.sin(F.th) * d); uv.push(d / 3, s / 3);
+          pos.push(F.x + Math.cos(F.th) * d, F.y + bankY(F, d) + h, F.z + Math.sin(F.th) * d); uv.push(d / UV, s / UV);
           tmpC.copy(LOS[1]).lerp(LOS[0], clamp(dwars * lang * 1.25 - 0.1, 0, 1)).multiplyScalar(0.86 + 0.16 * bult * dwars); if (poel) tmpC.setHex(poel).multiplyScalar(0.7 + 0.5 * hash(i * 0.9, k * 2.3)); col.push(tmpC.r, tmpC.g, tmpC.b);
         }
       }
@@ -1304,7 +1309,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = true; scene.add(m);
   };
-  { const nat = (z) => z.soort === 'honing' || z.soort === 'slijm' || z.soort === 'room' || z.soort === 'lava', l = (W.hopen || []).filter((z) => z.soort !== 'zee' && z.soort !== 'lucht' && z.soort !== 'band' && z.soort !== 'doek'); if (l.some((z) => !nat(z))) hopenNet(l.filter((z) => !nat(z)), powderMat); if (l.some(nat)) hopenNet(l.filter(nat), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c0, shininess: 90, emissive: l.some((z) => z.soort === 'lava') ? 0xb03a00 : 0x3a1c00 })); }   // honing en slijm glanzen
+  { const nat = (z) => z.soort === 'honing' || z.soort === 'slijm' || z.soort === 'room' || z.soort === 'lava', l = (W.hopen || []).filter((z) => z.soort !== 'zee' && z.soort !== 'lucht' && z.soort !== 'band' && z.soort !== 'doek'); if (l.some((z) => !nat(z))) hopenNet(l.filter((z) => !nat(z)), powderMat); const eigen = W.wereld && W.wereld.zeevel && l.some((z) => z.soort === 'lava') ? (W.zeevelMat = W.zeevelMat || W.wereld.zeevel(THREE)) : null; if (eigen) hopenNet(l.filter((z) => z.soort === 'lava'), eigen, 16); else if (l.some(nat)) hopenNet(l.filter(nat), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c0, shininess: 90, emissive: l.some((z) => z.soort === 'lava') ? 0xb03a00 : 0x3a1c00 })); }   // honing en slijm glanzen
   bundel.klaar();
   const gate = (s, text, bg) => {
     W.main.at(s, F);
@@ -2623,7 +2628,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   function render(R, dt, stil) {
     { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken
-    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (schietTik) schietTik(R, W.t || 0, dt); if (kick9Tik) kick9Tik(R, W.t || 0, dt); if (kick10Tik) kick10Tik(R, W.t || 0, dt); if (kick11Tik) kick11Tik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (poortTik) poortTik(R, W.t || 0, dt, camera); if (lawTik) lawTik(R, W.t || 0, dt); rolTik(R); if (jagerTik) jagerTik(R, W.t || 0, dt);
+    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position, camera); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (schietTik) schietTik(R, W.t || 0, dt); if (kick9Tik) kick9Tik(R, W.t || 0, dt); if (kick10Tik) kick10Tik(R, W.t || 0, dt); if (kick11Tik) kick11Tik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (poortTik) poortTik(R, W.t || 0, dt, camera); if (lawTik) lawTik(R, W.t || 0, dt); rolTik(R); if (jagerTik) jagerTik(R, W.t || 0, dt);
     if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; stof(nat); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
