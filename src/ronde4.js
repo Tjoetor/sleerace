@@ -69,8 +69,8 @@ export const ronde4 = () => {
         { len: 96, turn: 30, c: 'blue', slope: 0.21, dier: [['zwanen', 34, { phase: 0.4 }], ['tulp', 62, { d: -3 }], ['tulp', 76, { d: 3 }]], pads: [[48, 4]] },
         rand(), val(100, 1.0),
         // 1. Drie molens staan met hun poten over de weg
-        { len: 216, turn: -36, c: 'red', slope: 0.3, hw: 7.5, dier: [['reuzemolen', 44, { kant: 1 }], ['reuzemolen', 112, { kant: -1, phase: 0.09 }], ['reuzemolen', 180, { kant: 1, phase: 0.17 }], ['tulp', 78, { d: 0 }], ['meelzak', 146, { d: -3 }], ['meelzak', 146, { d: 3, phase: 0.5 }]], pads: [[92, -4], [160, 4]], items: [128], warn: [[2, 0, t('PAS OP DE WIEKEN!')]] },
-        kuip({ len: 110, turn: -46, slope: 0.28, pads: [[38, -5], [80, -5]] }), kuip({ len: 120, turn: 92, slope: 0.3, pads: [[42, 5], [88, 5]], items: [108], dier: [['wafel', 0]] }),
+        { len: 216, turn: -36, c: 'red', slope: 0.3, hw: 7.5, dier: [['reuzemolen', 44, { kant: 1 }], ['reuzemolen', 112, { kant: -1, phase: 0.09 }], ['reuzemolen', 180, { kant: 1, phase: 0.17 }], ['tulp', 78, { d: 0 }], ['meelzak', 146, { d: -3 }], ['meelzak', 146, { d: 3, phase: 0.5 }]], pads: [[92, -4], [128, 0], [160, 4]], items: [128], warn: [[2, 0, t('PAS OP DE WIEKEN!')]] },
+        kuip({ len: 110, turn: -46, slope: 0.28, pads: [[38, -5], [80, -5]], dier: [['tulp', 22, { d: 0 }], ['tulp', 60, { d: -4 }], ['tulp', 98, { d: 1 }]] }), kuip({ len: 120, turn: 92, slope: 0.3, pads: [[42, 5], [88, 5]], items: [108], dier: [['wafel', 0]] }),
         // 2. Over de dijk
         ...railstuk('slang', -1, -26, t('OVER DE DIJK!'), { dier: [['fietser', 70, { phase: 0.5 }], ['zwanen', 126]] }),
         { len: 60, turn: 'recht', c: 'red' },
@@ -142,7 +142,7 @@ export const ronde4 = () => {
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({}, { a: { dier: [['vis', 24, { d: 0 }]] }, b: { dier: [['wak', 40, { d: 3 }], ['poolvos', 70]] }, c: { dier: [['vis', 28, { d: 2.6 }]] } }),
         // 4. Door de iglo's
-        pijp({ len: 140, turn: 40, slope: 0.36, dier: [['vis', 34, { d: -2 }], ['vis', 62, { d: 2 }], ['puffin', 90, { phase: 0.5 }]], pads: [[48, 0], [112, 0]], items: [126], warn: [[0, 0, t("DOOR DE IGLO'S!")]] }),
+        pijp({ len: 140, turn: 40, slope: 0.36, dier: [['vis', 34, { d: -2 }], ['vis', 62, { d: 2 }], ['puffin', 90, { phase: 0.5 }]], pads: [[48, 0], [112, 0]], items: [126], warn: [[-38, 0, t("DOOR DE IGLO'S!")]] }),
         { len: 104, turn: -24, c: 'red', slope: 0.3, dier: [['walrus', 40, { phase: 0.4 }], ['vis', 62, { d: 3 }], ['poolvos', 84, { phase: 0.3 }]], pads: [[24, 0], [74, -3]] },
         veer(), val(120, 0.9),
         bang(rood({ len: 46, slope: 0.34, pads: [[22, 0]] })), bang(rand()), bang(val(110, 1.04)),

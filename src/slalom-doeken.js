@@ -1,6 +1,6 @@
 // De tekenvellen van de Nachtslalom (wereld-slalom.js): sneeuw met ribbels en blauwe strepen, vakken vol supporters, het vangnet, de borden, en het dal in de nacht met zijn dorpen en verlichte pistes.
 import { toeval } from './wereldhulp.js';
-import { uitzicht, dek, gok2, mist } from './uitzicht.js';
+import { uitzicht, dek, gok2, mist, sn, rooster } from './uitzicht.js';
 
 const PI = Math.PI, TAU = 2 * PI;
 const midden = (g, w, t) => { for (const dx of [0, w]) { g.save(); g.translate(dx, 0); t(w / 16); g.restore(); } };   // het midden van de piste ligt op de naad van de tegel
@@ -75,15 +75,16 @@ export const verte = (g, w, h) => {
 // het dal van bovenaf: besneeuwde velden in het maanlicht, donker bos, een bevroren meer, dorpen vol ramen, en wegen met auto's
 export const dal = () => {
   const N = [104, 116, 200], r = toeval(67), DORP = Array.from({ length: 13 }, (_, i) => { const a = (i + 0.15 + r() * 0.7) / 13 * TAU, d = 300 + r() * 760; return [Math.sin(a) * d, Math.cos(a) * d, 46 + r() * 50, a, d]; }), MEER = [[Math.sin(0.5) * 560, Math.cos(0.5) * 560, 120, 0.6], [Math.sin(3.6) * 620, Math.cos(3.6) * 620, 140, 2.1]];
+  const bijDorp = rooster(DORP.map((q) => [q[0], q[1], q[2] * 1.9, q[2]])), bijMeer = rooster(MEER.map((q) => [q[0], q[1], q[2] * 1.1, q[2], Math.cos(q[3]), Math.sin(q[3])]));
   const kleur = (x, z, fr, fa, u) => {
-    const f = Math.max(fr, fa), n = 0.5 + 0.5 * Math.sin(x * 0.008 + 2 * Math.sin(z * 0.006)) * Math.sin(z * 0.0094 + 1.3 * Math.sin(x * 0.005)); u[0] = 96 + 40 * n; u[1] = 118 + 42 * n; u[2] = 198 + 32 * n;
+    const f = fr > fa ? fr : fa, n = 0.5 + 0.5 * sn(x * 0.008 + 2 * sn(z * 0.006)) * sn(z * 0.0094 + 1.3 * sn(x * 0.005)); u[0] = 96 + 40 * n; u[1] = 118 + 42 * n; u[2] = 198 + 32 * n;
     // het bos: vlekken met een ruwe rand
-    const b = Math.sin(x * 0.0125 + 1.8 * Math.sin(z * 0.009 + 2)) + Math.sin(z * 0.0142 + 1.6 * Math.sin(x * 0.011)) + 0.34 * Math.sin(x * 0.06 + z * 0.03) + 0.26 * Math.sin(z * 0.075 - x * 0.05), k = Math.max(0, Math.min(1, (b - 0.62) * 3.2)); if (k > 0) { const q = f < 9 ? 0.72 + 0.5 * gok2(Math.floor(x / 5), Math.floor(z / 5)) * (1 - f / 9) : 0.95; u[0] += (22 * q - u[0]) * k; u[1] += (34 * q - u[1]) * k; u[2] += (90 * q - u[2]) * k; }
-    for (const [mx, mz, R, h] of MEER) { const dx = x - mx, dz = z - mz, d = Math.hypot(dx * Math.cos(h) + dz * Math.sin(h), (dz * Math.cos(h) - dx * Math.sin(h)) * 1.9) / R * (1 + 0.08 * Math.sin(Math.atan2(dz, dx) * 5)); const q = Math.max(0, Math.min(1, (1 - d) * R / Math.max(4, f))); if (q > 0) { const s = 0.5 + 0.5 * Math.sin(x * 0.05 + z * 0.02 + 2 * Math.sin(z * 0.02)); u[0] += (120 + 40 * s - u[0]) * q; u[1] += (160 + 40 * s - u[1]) * q; u[2] += (236 - u[2]) * q; } }
+    const b = sn(x * 0.0125 + 1.8 * sn(z * 0.009 + 2)) + sn(z * 0.0142 + 1.6 * sn(x * 0.011)) + 0.34 * sn(x * 0.06 + z * 0.03) + 0.26 * sn(z * 0.075 - x * 0.05), k = Math.max(0, Math.min(1, (b - 0.62) * 3.2)); if (k > 0) { const q = f < 9 ? 0.72 + 0.5 * gok2(Math.floor(x / 5), Math.floor(z / 5)) * (1 - f / 9) : 0.95; u[0] += (22 * q - u[0]) * k; u[1] += (34 * q - u[1]) * k; u[2] += (90 * q - u[2]) * k; }
+    const m = bijMeer(x, z); if (m) for (const [mx, mz, , R, ch, sh] of m) { const dx = x - mx, dz = z - mz, d = Math.hypot(dx * ch + dz * sh, (dz * ch - dx * sh) * 1.9) / R * (1 + 0.08 * sn(Math.atan2(dz, dx) * 5)); const q = Math.max(0, Math.min(1, (1 - d) * R / Math.max(4, f))); if (q > 0) { const s = 0.5 + 0.5 * sn(x * 0.05 + z * 0.02 + 2 * sn(z * 0.02)); u[0] += (120 + 40 * s - u[0]) * q; u[1] += (160 + 40 * s - u[1]) * q; u[2] += (236 - u[2]) * q; } }
     // twee wegen, met een warme gloed
-    for (const [a, c, p] of [[150, 0.0042, 0.4], [-420, 0.0031, 2.2]]) { const d = Math.abs(z - a - 120 * Math.sin(x * c + p) - x * 0.22), q = dek(d, 5, f), gl = Math.max(0, 1 - d / 26) * 0.3; u[0] += (255 - u[0]) * gl; u[1] += (190 - u[1]) * gl; if (q > 0) { u[0] += (70 - u[0]) * q; u[1] += (70 - u[1]) * q; u[2] += (120 - u[2]) * q; } }
+    for (let i = 0; i < 2; i++) { const d = Math.abs(i ? z + 420 - 120 * sn(x * 0.0031 + 2.2) - x * 0.22 : z - 150 - 120 * sn(x * 0.0042 + 0.4) - x * 0.22); if (d > 26 && d > 5 + f) continue; const q = dek(d, 5, f), gl = Math.max(0, 1 - d / 26) * 0.3; u[0] += (255 - u[0]) * gl; u[1] += (190 - u[1]) * gl; if (q > 0) { u[0] += (70 - u[0]) * q; u[1] += (70 - u[1]) * q; u[2] += (120 - u[2]) * q; } }
     // rond elk dorp ligt licht op de sneeuw
-    for (const [dx, dz, R] of DORP) { const d = Math.hypot(x - dx, z - dz) / R; if (d < 1.9) { const q = (1 - d / 1.9) ** 2 * 0.72; u[0] += (255 - u[0]) * q; u[1] += (206 - u[1]) * q; u[2] += (150 - u[2]) * q; } }
+    const v = bijDorp(x, z); if (v) for (const [dx, dz, , R] of v) { const d = Math.hypot(x - dx, z - dz) / R; if (d < 1.9) { const q = (1 - d / 1.9) ** 2 * 0.72; u[0] += (255 - u[0]) * q; u[1] += (206 - u[1]) * q; u[2] += (150 - u[2]) * q; } }
   };
   const lamp = (g, x, y, R, c = '255,222,140') => { const z = g.createRadialGradient(x, y, 0, x, y, R); z.addColorStop(0, `rgba(${c},1)`); z.addColorStop(0.25, `rgba(${c},0.6)`); z.addColorStop(1, `rgba(${c},0)`); g.fillStyle = z; g.fillRect(x - R, y - R, 2 * R, 2 * R); };
   const huis = (b, t, v) => (g, m) => { const k = (c) => mist(c, m * 0.8, N); g.fillStyle = k([92, 62, 60]); g.fillRect(-b / 2, -t, b, t); g.fillStyle = k([58, 40, 60]); g.fillRect(b * 0.1, -t, b * 0.4, t); g.fillStyle = k([222, 232, 255]); g.beginPath(); g.moveTo(-b * 0.66, -t + 0.6); g.lineTo(-b * 0.1, -t - b * 0.42); g.lineTo(b * 0.66, -t + 0.6); g.closePath(); g.fill(); g.fillStyle = k([150, 168, 226]); g.beginPath(); g.moveTo(-b * 0.1, -t - b * 0.42); g.lineTo(b * 0.66, -t + 0.6); g.lineTo(b * 0.1, -t + 0.6); g.closePath(); g.fill(); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) if ((v + i + j) % 5) { g.fillStyle = '#ffdf8a'; g.fillRect(-b * 0.38 + i * b * 0.3, -t * (0.42 + j * 0.42), b * 0.17, t * 0.24); } lamp(g, -b * 0.15, -t * 0.5, b * 0.7, '255,200,110'); };

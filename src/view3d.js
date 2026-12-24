@@ -576,7 +576,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     };
     // pts: bovenrand van de wand, [x, y, z, nx, nz, sneeuwbreedte] met n = naar het ravijn toe
     const snowM2 = snowMat.clone(); snowM2.side = THREE.DoubleSide;
-    const wall = (pts, rim = []) => {
+    const wall = (pts, rim = [], vast = null) => {
       const pos = [], col = [], idx = [], NC = pts.length;
       for (let r = 0; r < ROWS; r++) {
         const f = r / (ROWS - 1), dy = -Math.pow(f, 1.6) * DEP;
@@ -607,15 +607,17 @@ export function* bouwView(canvas, W, bezig = {}) {
       }
       for (let k = 0; k < rim.length - 1; k++) { const a = k * 2, b = a + 1, c = a + 2, d = a + 3; si.push(a, b, c, b, d, c); }
       if (si.length) addMesh(sp, sc, si, snowM2);
+      // de overkant ligt op een steile helling: zonder dit strookje keek je tussen de wand en de weg door naar de lucht
+      if (vast) { const p2 = [], c2 = [], i2 = []; for (let k = 0; k < NC; k++) { const [x, y, z, nx, nz] = pts[k]; p2.push(x + nx * 0.6, y + 0.35, z + nz * 0.6, ...vast[k]); for (const c of [COL.snow, COL.snowLo]) c2.push(c.r, c.g, c.b); if (k) { const a = k * 2 - 2; i2.push(a, a + 2, a + 1, a + 2, a + 3, a + 1); } } addMesh(p2, c2, i2, snowM2); }
       if (!WARM && !THEMA) for (let k = 0; k < NC; k++) if (ir() < 0.55) { const [x, y, z, nx, nz] = pts[k]; icicles.push([x + nx * (0.5 + ir() * 0.3), y - 0.3, z + nz * (0.5 + ir() * 0.3), 0.5 + ir() * ir() * 2.4]); }
     };
     for (const g of (W.gaps || [])) {
       const P = W.paths[g.path], i0 = Math.round(g.s0 / DS), i1 = Math.round(g.s1 / DS), SNOW = 10;
       const fw = (i) => { const fx = P.x[i + 1] - P.x[i - 1], fz = P.z[i + 1] - P.z[i - 1], l = Math.hypot(fx, fz); return [fx / l, fz / l]; };
       for (const [i, sg] of [[i0, 1], [i1, -1]]) {                       // dwarswand bij de afzet en bij de landing
-        const [fx, fz] = fw(i), pts = [];
-        for (let d = P.wl[i] - RV_SIDE; d <= P.wr[i] + RV_SIDE + 0.01; d += 1) { const v = pt(P, i, d), e = Math.max(P.wl[i] - d, d - P.wr[i], 0); surface(v[0], v[2], sh); pts.push([v[0], lerp(v[1], sh.h, ss(0, 4, e)) - 0.15, v[2], fx * sg, fz * sg]); }
-        wall(pts);
+        const [fx, fz] = fw(i), pts = [], vast = sg < 0 ? [] : null;
+        for (let d = P.wl[i] - RV_SIDE; d <= P.wr[i] + RV_SIDE + 0.01; d += 1) { const v = pt(P, i, d), e = Math.max(P.wl[i] - d, d - P.wr[i], 0), k = ss(0, 4, e); surface(v[0], v[2], sh); pts.push([v[0], lerp(v[1], sh.h, k) - 0.15, v[2], fx * sg, fz * sg]); if (vast) { const q = pt(P, i + 1, d); surface(q[0], q[2], sh); vast.push([q[0], lerp(q[1], sh.h, k) - 0.12, q[2]]); } }
+        wall(pts, [], vast);
       }
       for (const sd of [0, 1]) {                                         // zijwanden links en rechts
         const pts = [], rim = [];
@@ -1119,7 +1121,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     m.rotation.order = 'YXZ'; m.rotation.y = Math.PI / 2 - F.th; m.rotation.z = -Math.atan(F.sl); return bundel.doos(m);
   };
   // bevroren meer (Noorderlicht): platen van blauw ijs over de hele breedte van de piste
-  for (const z of W.ijs || []) for (let sv = z.s0; sv < z.s1; sv += 4) { W.main.at(sv + 2, F); const m = strip(W.main, sv + 2, (F.wl + F.wr) / 2, F.wr - F.wl + 1.5, 4.4, 0.07, 0x7fd2f2); m.material = iceMat; m.receiveShadow = true; }
+  for (const z of W.wereld && W.wereld.eigenijs ? [] : W.ijs || []) for (let sv = z.s0; sv < z.s1; sv += 4) { W.main.at(sv + 2, F); const m = strip(W.main, sv + 2, (F.wl + F.wr) / 2, F.wr - F.wl + 1.5, 4.4, 0.07, 0x7fd2f2); m.material = iceMat; m.receiveShadow = true; }
   // Japan: rode poorten over de piste. De palen staan buiten de rand, de balken hangen 5 m hoog: je rijdt er altijd onderdoor.
   for (const sv of isTover(W) ? [] : W.torii || []) {
     W.main.at(sv, F); const wl = F.wl - 1.1, wr = F.wr + 1.1, mid = (wl + wr) / 2, w = wr - wl, RED = 0xd23a2e;
