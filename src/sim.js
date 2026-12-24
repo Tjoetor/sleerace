@@ -75,6 +75,16 @@ function landJump(r) { if (r.jumpS != null && r.s > r.jumpS) r.bestJump = Math.m
 const slipBocht = (P, r, k, kant, T) => (Math.abs(k) > T.slideMinK ? Math.sign(k) === kant : (k = P.kAt(r.s + r.v * T.slideAhead), Math.abs(k) > T.slideMinK && Math.sign(k) === kant));
 function maxK(P, s, look) { let kA = 0; for (let ds = 0; ds <= look; ds += 4) { const k = P.kAt(s + ds); if (Math.abs(k) > Math.abs(kA)) kA = k; } return kA; }
 
+// het kanon in: weggeschoten worden
+function afschieten(r, W, T, c) {
+  const P = W.paths[r.path];
+  r.air = true; r.h = 1; r.v = T.cannonV; r.vh = T.cannonUp; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.sliding = false; r.schiet = c.soort; r.ev.push(c.soort || 'cannon');   // soort: een katapult, het spuitgat van een walvis of een vuurpijl (schiet3d.js)
+  if (c.s1 != null) {   // kanon voor een klim: de boog landt 12 m voorbij de top, aan de snelheid van de vlucht (de lift over de klim houdt die vast)
+    const l = (W.lifts || []).find((z) => z.path === r.path && c.s >= z.s0 && c.s < z.s1), vx = (l && l.v ? l.v : 90) / 3.6, y0 = FJ.y + 1, tf = (c.s1 + 12 - r.s) / vx;
+    P.at(c.s1 + 12, FJ); r.v = vx; r.wvy = (FJ.y - y0 + 0.5 * T.grav * (W.grav || 1) * tf * tf) / tf; r.vh = r.wvy; r.vd = 0; r.kanon = true;
+  }
+}
+
 const FJ = {}, FB = {};   // hulpobject voor de hoogte van de piste onder een slee in de lucht
 // Raketstart: hou tijdens het aftellen beide voeten in de sneeuw en los ze net na GO (binnen T.rocketWin = volle boost, tot T.rocketLate een kleinere).
 // Te vroeg gelost en bij GO niet meer vast = valse start: de slee hapert even (dat regelt goRace).
@@ -371,6 +381,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     if (r.air) {
       // Echte vlucht: de slee valt in de wereld (wy = hoogte, wvy = verticale snelheid), niet "boven de piste". Op een gelijke helling is dat
       // dezelfde sprong als vroeger. Valt de piste onder je weg (een schans op de rand van een kam), dan vlieg je er ver overheen.
+      for (const c of W.cannons || []) if (c.s1 != null && !r.kanon && r.h < 7 && c.path === r.path && s0 < c.s && r.s >= c.s && Math.abs(r.d - c.d) < c.hw + 2) { if (r.vk === 3) r.vuur = 0; afschieten(r, W, T, c); }   // je kwam net aangevlogen: een groot kanon vangt je toch (anders glijd je over een stuk zonder weg)
       P.at(r.s, FJ);
       if (r.vuur > 0 && r.vk === 3) { r.wy = FJ.y + r.h + (3.2 + Math.sin(r.time * 3.1) * 0.3 - r.h) * (1 - Math.exp(-3.2 * dt)); r.wvy = -FJ.sl * r.v; }   // vleugels: je zweeft op een vaste hoogte boven de piste
       else if (los) { r.wy = FJ.y + zweefHoogte(r, dt); r.wvy = -FJ.sl * r.v; }
@@ -406,13 +417,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       let ramp = 0;
       for (const g of W.gaps || []) if (g.path === r.path && s0 > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // het ravijn in gereden (s0: vorige stap. Boven 200 km/u sprong je anders in één stap over de lip heen en viel je alsnog)
       // kanon: inrijden = weggeschoten worden
-      for (const c of W.cannons || []) if (c.path === r.path && s0 < c.s && r.s >= c.s && Math.abs(r.d - c.d) < c.hw) {
-        r.air = true; r.h = 1; r.v = T.cannonV; r.vh = T.cannonUp; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = r.vh - FJ.sl * r.v; r.airT = 9; r.sliding = false; r.schiet = c.soort; r.ev.push(c.soort || 'cannon');   // soort: een katapult, het spuitgat van een walvis of een vuurpijl (schiet3d.js)
-        if (c.s1 != null) {   // kanon voor een klim: de boog landt 12 m voorbij de top, aan de snelheid van de vlucht (de lift over de klim houdt die vast)
-          const l = (W.lifts || []).find((z) => z.path === r.path && c.s >= z.s0 && c.s < z.s1), vx = (l && l.v ? l.v : 90) / 3.6, y0 = FJ.y + 1, tf = (c.s1 + 12 - r.s) / vx;
-          P.at(c.s1 + 12, FJ); r.v = vx; r.wvy = (FJ.y - y0 + 0.5 * T.grav * (W.grav || 1) * tf * tf) / tf; r.vh = r.wvy; r.vd = 0; r.kanon = true;
-        }
-      }
+      for (const c of W.cannons || []) if (c.path === r.path && s0 < c.s && r.s >= c.s && Math.abs(r.d - c.d) < c.hw) afschieten(r, W, T, c);
       // boostplaat en poortjes
       for (const p of W.pads || []) if (p.path === r.path && s0 < p.s && r.s >= p.s && (Math.abs(r.d - p.d) < p.hw || (r.ai && p.soort === 'sprong'))) {
         if (SUPERNR[p.soort] != null) {   // de grote boost van de moeilijke route
@@ -443,7 +448,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       }
       // Kam: valt de piste sneller onder je weg dan een slee kan vallen, dan kom je vanzelf los (het rollercoastergevoel). Hoe sneller over de rand,
       // hoe langer de vlucht. Niet op een schans: daar vertrek je op de lip.
-      if (!r.air && ramp === 0 && r.h <= 0.001 && T.crestAir >= 0.5 && !W.jumps.some((j) => j.path === r.path && Math.abs(r.d - j.d) < j.hw && r.s > j.s - 30 && r.s < j.s + j.len)) {   // vlak voor een schans blijf je aan de grond: de schans geeft de grotere sprong
+      if (!r.air && ramp === 0 && r.h <= 0.001 && T.crestAir >= 0.5 && !W.jumps.some((j) => j.path === r.path && Math.abs(r.d - j.d) < j.hw && r.s > j.s - 30 && r.s < j.s + j.len) && !(W.cannons || []).some((c) => c.s1 != null && c.path === r.path && r.s > c.s - 45 && r.s < c.s + 2)) {   // vlak voor een schans of een groot kanon blijf je aan de grond: de schans geeft de grotere sprong
         const i = clamp(Math.floor(r.s / DS), 0, P.n - 2), dsl = (P.sl[i + 1] - P.sl[i]) / DS;
         if (dsl * r.v * r.v > T.grav * (W.grav || 1) * 1.15) {
           r.air = true; r.h = 0.01; r.vh = 0; P.at(r.s, FJ); r.wy = FJ.y + r.h; r.wvy = -FJ.sl * r.v; r.airT = 0; r.trick = false; r.spin = 0; r.ev.push('crest'); r.jumpS = r.s; if (W.free) trickTakeoff(r, L, R);
