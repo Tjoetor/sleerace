@@ -13,8 +13,9 @@ export const vrij = ({ W }, van, tot, kant, m = 6) => {
   let l = [[van, tot]]; for (const [a, b] of weg) l = l.flatMap(([p, q]) => (b <= p || a >= q ? [[p, q]] : [[p, a], [b, q]].filter(([x, y]) => y - x > 8))); return l;
 };
 // een strook van u0 tot u1 meter buiten de rand. stukken = [[van, tot, kanten], ...]; h = hoogte boven de grond, een getal of h(uit, s, kant)
-export const strook = (D, stukken, u0, u1, h, mat, { stap = 4, NW = 2, uvS = 8, uvB = 1, ver = 520, stuk = 150 } = {}) => {
-  const l = []; for (const [van, tot, kanten = [-1, 1]] of stukken) for (const k of kanten) for (const [a, b] of vrij(D, van, tot, k)) for (let s = a; s < b - 2; s += stuk) { const m = bh(D).lint(s, Math.min(b, s + stuk), (f) => (k < 0 ? f.wl - u1 : f.wr + u0), (f) => (k < 0 ? f.wl - u0 : f.wr + u1), opGrond(D, h), mat, { stap, NW, uvS, uvB }); m.receiveShadow = true; l.push(brok(D, m, ver)); } return l;
+// klem = [laagst, hoogst] tegenover de baan: dan hangt een strook nooit langs een steile wand omlaag
+export const strook = (D, stukken, u0, u1, h, mat, { stap = 4, NW = 2, uvS = 8, uvB = 1, ver = 520, stuk = 150, klem = null } = {}) => {
+  const l = [], g = opGrond(D, h), hoog = klem ? (f, s, d) => Math.max(klem[0], Math.min(klem[1], g(f, s, d))) : g; for (const [van, tot, kanten = [-1, 1]] of stukken) for (const k of kanten) for (const [a, b] of vrij(D, van, tot, k)) for (let s = a; s < b - 2; s += stuk) { const m = bh(D).lint(s, Math.min(b, s + stuk), (f) => (k < 0 ? f.wl - u1 : f.wr + u0), (f) => (k < 0 ? f.wl - u0 : f.wr + u1), hoog, mat, { stap, NW, uvS, uvB }); m.receiveShadow = true; l.push(brok(D, m, ver)); } return l;
 };
 // een muurtje op u meter buiten de rand, van h0 tot h1 boven de grond
 export const muur = (D, stukken, u, h0, h1, mat, o = {}) => strook(D, stukken, u, u + 0.03, (uit) => (uit > u + 0.015 ? h1 : h0), mat, { NW: 1, ...o });

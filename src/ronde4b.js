@@ -79,9 +79,11 @@ export const ronde4b = () => {
         bang(rood({ len: 126, turn: -40, slope: 0.35, bank: 0.28, dier: [['plof', 38], ['plof', 66, { phase: 0.5 }], ['popdoos', 92, { phase: 0.6 }]], pads: [[22, 0], [58, -4], [106, 0]], items: [118] })),
         bang(ketting(110, 'red', 0.38, 3, { turn: 'recht' })),
         // 5. De pan in: helemaal rond, en dan gaat het deksel eraf
-        kuip({ len: 330, turn: 360, slope: 0.3, hw: 8.5, pads: [[56, 5.4], [140, 5.4], [224, 5.4], [300, 5.4]], dier: [...korrels(4, 80, 1.6, 1, 20), ...korrels(4, 180, 1.6, 1, 20)], items: [168], warn: [[4, -4, t('DE PAN IN!')]] }),
+        kuip({ len: 330, turn: 360, slope: 0.3, hw: 8.5, pads: [[56, 5.4], [140, 5.4], [224, 5.4], [300, 5.4]], dier: [...korrels(4, 80, 1.6, 1, 20), ...korrels(4, 180, 1.6, 1, 20)], items: [168], warn: [[4, -4, t('DE MACHINE IN!')]] }),
+        // door een rietje de machine uit: zo ligt de pan ver genoeg van de ronde, want daar is de berg honderd meter hoog
+        pijp({ len: 134, turn: -26, slope: 0.36, hw: 7, dier: [['kaartje', 38, { d: -2.4 }], ['kaartje', 58, { d: 2.4 }], ['kaartje', 78, { d: -2.4 }], ['kaartje', 98, { d: 2.4 }]], pads: [[22, 0], [112, 0]], warn: [[-34, 0, t('DOOR HET RIETJE!')]] }),
         ...kanonschot(t('HET DEKSEL VLIEGT ERAF!'), 190, [[0.3, 0], [0.42, 4], [0.54, -4], [0.66, 2], [0.78, -2]], { schiet: 'pan', vang: 'kaartje' }),
-        { len: 112, turn: 0, c: 'red', slope: 0.3, dier: [['hotdog', 30, { phase: 0.5 }], ['kaartje', 56, { d: 0 }], ['popdoos', 84, { phase: 0.1 }]], pads: [[20, 0], [70, -3]], items: [102] },
+        { len: 112, turn: 26, c: 'red', slope: 0.3, dier: [['hotdog', 30, { phase: 0.5 }], ['kaartje', 56, { d: 0 }], ['popdoos', 84, { phase: 0.1 }]], pads: [[20, 0], [70, -3]], items: [102] },
         ...einde({ torii: [20] }),
       ],
       short: kort(),
