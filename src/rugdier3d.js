@@ -6,9 +6,9 @@ import { peil } from './meer.js';
 
 const PI = Math.PI, ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // van onderaan rechts over de rug naar onderaan links: zo wijst de buitenkant naar buiten
-const sym = (l) => [...l.slice().reverse(), ...l.map(([x, y, k]) => [-x, y, k])];
+export const sym = (l) => [...l.slice().reverse(), ...l.map(([x, y, k]) => [-x, y, k])];
 // hoe breed een doorsnede is op hoogte y (rechterhelft, van boven naar onder)
-const half = (l, y) => { for (let i = 1; i < l.length; i++) if (l[i][1] <= y && l[i - 1][1] > y) return l[i - 1][0] + (l[i][0] - l[i - 1][0]) * (l[i - 1][1] - y) / (l[i - 1][1] - l[i][1]); return l[0][1] < y ? 0 : l[l.length - 1][0]; };
+export const half = (l, y) => { for (let i = 1; i < l.length; i++) if (l[i][1] <= y && l[i - 1][1] > y) return l[i - 1][0] + (l[i][0] - l[i - 1][0]) * (l[i - 1][1] - y) / (l[i - 1][1] - l[i][1]); return l[0][1] < y ? 0 : l[l.length - 1][0]; };
 const teken2 = (g, f) => { for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { g.save(); g.translate(ox, oy); f(g); g.restore(); } };
 
 // schuimranden waar het lijf in het water zit: snede(s) = de rechterhelft van de doorsnede, wat(s) = het water tegenover de baan

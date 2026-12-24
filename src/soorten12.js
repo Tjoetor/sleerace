@@ -8,7 +8,7 @@ export const SOORTEN12 = {
   valmat: { r: 1.5, l: 0.6, h: 1.5, raak: 'stuiter', gedrag: 'staat' },                                                      // een dikke valmat naast een poort: BOING
   trainer: { r: 0.5, l: 0.5, h: 1.9, raak: 'licht', gedrag: 'steek', period: 7 },                                            // met een fluitje en een zak ballen
   // Molens
-  reuzemolen: { r: 0.85, l: 0.5, h: 9, raak: 'klap', gedrag: 'wiek', period: 9, H: 16, L: 15.4 },                              // een molen dwars over de weg: de wieken zwaaien voor de poort langs
+  reuzemolen: { r: 0.85, l: 0.5, h: 9, raak: 'klap', gedrag: 'wiek', period: 9, H: 18, L: 17.3 },                              // een molen dwars over de weg: de wieken zwaaien voor de poort langs
   fietser: { r: 0.5, l: 0.9, h: 2.0, raak: 'licht', gedrag: 'kudde', n: 4, v: 4.4, gat: 10, tussen: 3.6 },                    // TRING TRING
   zwanen: { r: 0.5, l: 0.6, h: 1.2, raak: 'licht', gedrag: 'kudde', n: 6, v: 1.9, gat: 7, tussen: 1.7 },                       // moeder zwaan en haar vijf grijze kuikens
   tulp: { r: 0.95, l: 0.9, h: 2.6, raak: 'pluk', gedrag: 'staat' },                                                          // een bos tulpen met een strik
@@ -19,7 +19,7 @@ export const SOORTEN12 = {
   ooievaar: { r: 0.45, l: 0.45, h: 2.0, raak: 'licht', gedrag: 'steek', period: 10 },
   // Draak
   drakenei: { r: 0.95, l: 0.9, h: 2.4, raak: 'broed', gedrag: 'staat' },                                                      // drie eieren, en er komen drie draakjes uit
-  vuurkop: { r: 1.5, l: 1.1, h: 3, raak: 'zacht', gedrag: 'straal', period: 3.4, aanDeel: 0.45 },                            // een stenen drakenkop die vuur spuwt
+  vuurkop: { r: 2.4, l: 1.1, h: 3, raak: 'zacht', gedrag: 'straal', period: 3.4, aanDeel: 0.45 },                            // een stenen drakenkop die vuur spuwt
   pilaar: { r: 3, l: 0.7, h: 1.4, raak: 'zacht', gedrag: 'omval', lokaal: true, ver: 84, deel: 0.52, duur: 1.15 },              // een zuil die omvalt
   draakje: { r: 0.6, l: 0.6, h: 1.4, raak: 'blij', gedrag: 'spring', period: 6 },                                            // een jong draakje dat wil spelen: HAPSJOE
   vuurbal: { r: 1.2, l: 1.2, h: 1.1, raak: 'zacht', gedrag: 'inslag', lokaal: true, ver: 122, voor: 38 },

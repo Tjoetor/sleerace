@@ -4,6 +4,7 @@
 //   spuit      het spuitgat van een walvis: een zuil van water
 //   rooster    een reuzenbroodrooster (Reuzenkeuken): je rijdt erin, TING, en je vliegt op een snee toast de keuken door
 //   afleider   de bliksemafleider (Onweer): een reuzenspoel met een punt erop. De bliksem slaat in, en jij schiet weg op de straal
+//   lamp       een wonderlamp zo groot als een huis (Wonderlamp): je rijdt erin, en de tuit gooit je op een vliegend tapijt de lucht in
 import { modellen } from './dieren3d.js';
 import { vormhulp } from './vormhulp.js';
 import { baanhulp } from './baanhulp.js';
@@ -180,6 +181,40 @@ export function schietBeeld({ THREE, W, scene, F, bankY, glow }) {
         const sn = Math.sin(F.th), cs = Math.cos(F.th); for (let i = Math.floor(dt * (eig ? 80 : 22) + Math.random()); i > 0; i--) { const f = r.v * (0.35 + Math.random() * 0.4); glow(P3.x - sn * 2.4 + rnd(0.5), P3.y + rnd(0.3), P3.z + cs * 2.4 + rnd(0.5), sn * f + rnd(3), r.wvy * 0.4 + rnd(3), -cs * f + rnd(3), 0.4 + Math.random() * 0.3, 0.13, 0.03, [0xffffff, 0x8ae0ff, 0xffe27a][i % 3], 1, 1, 3, 0.06); }
       }
       for (let i = n; i < N; i++) { onder.setMatrixAt(i, NUL); gloed.setMatrixAt(i, NUL); } onder.instanceMatrix.needsUpdate = gloed.instanceMatrix.needsUpdate = true;
+    });
+  }
+
+  // ---------- de wonderlamp ----------
+  for (const c of lijst.filter((q) => q.soort === 'lamp')) {
+    const goud = 0xffb81e, licht = 0xffe07a, donker = 0xc87a10, paars = 0x7a3ae0, zee = 0x2ad0a8, rz = 0xe0386a, groep = new THREE.Group(); P.at(c.s, F); groep.position.copy(plek(c.s, 0, 0)); groep.rotation.y = -F.th; scene.add(groep); const th0 = F.th, cs0 = Math.cos(th0), sn0 = Math.sin(th0), l = [];
+    // x = links/rechts, z = -bergaf. De buik, de voet, het deksel, de tuit vooruit en het oor naar jou toe
+    l.push([zet(new THREE.SphereGeometry(1, 40, 22), 0, 4.4, -8.6, 0, 0, 0, 12, 6.6, 9.6), (x, y) => (y > 9.2 ? licht : y > 5.2 && y < 6.3 ? licht : y < 1.2 ? donker : goud)], [zet(new THREE.LatheGeometry([[0, 0], [8.6, 0.2], [8.8, 1.3], [4.2, 3.0], [3.2, 5.4], [5.4, 8.0]].map(([a, b]) => new THREE.Vector2(a, b)), 30), 0, -8.6, -8.6), (x, y) => (y < -7 ? licht : donker)], [zet(new THREE.SphereGeometry(1, 30, 9, 0, PI * 2, 0, PI / 2), 0, 10.2, -8.6, 0, 0, 0, 5.4, 3.2, 5.0), licht], [zet(new THREE.TorusGeometry(5.4, 0.5, 8, 40), 0, 10.3, -8.6, PI / 2, 0, 0, 1, 0.94, 1), goud], [bol(1.1, 0, 14.0, -8.6, 1, 1.2, 1, 16), paars], [zet(new THREE.TorusGeometry(0.7, 0.22, 7, 18), 0, 13.0, -8.6, PI / 2), goud]);
+    l.push(...slurf([[0, 5.0, -15.0, 4.2], [0, 6.6, -20.5, 3.0], [0, 9.4, -25.5, 2.4], [0, 12.6, -29.5, 2.2]], [goud, goud, licht]), [zet(new THREE.TorusGeometry(2.5, 0.5, 9, 28), 0, 13.6, -30.6, 0.7), licht]);
+    for (let i = 0; i < 18; i++) { const a = -PI / 2 + (i + 0.5) / 18 * 2 * PI, X = Math.cos(a), Z = Math.sin(a), r = Math.sqrt(1 - ((5.75 - 4.4) / 6.6) ** 2) + 0.012; if (Z > 0.55) continue; l.push([bol(0.5, X * 12 * r, 5.75, -8.6 + Z * 9.6 * r, 1, 1, 1, 9), [zee, rz, paars][i % 3]]); }
+    // de poort waar je in rijdt: een kraag met een dikke gouden rand en stenen erop
+    const boog = (r1, r2) => { const sh = new THREE.Shape(); sh.moveTo(-r1, -1.6); sh.lineTo(-r1, 1.6); sh.absellipse(0, 1.6, r1, r1 * 0.82, PI, 0, true); sh.lineTo(r1, -1.6); sh.lineTo(r2, -1.6); sh.lineTo(r2, 1.6); sh.absellipse(0, 1.6, r2, r2 * 0.8, 0, PI, false); sh.lineTo(-r2, -1.6); return sh; }; const kraag = new THREE.ExtrudeGeometry(boog(8.7, 7.4), { depth: 4.6, bevelEnabled: false, curveSegments: 22 }); kraag.translate(0, 0, -2.4); l.push([kraag, goud]); const rand = new THREE.ExtrudeGeometry(boog(9.2, 7.5), { depth: 0.7, bevelEnabled: false, curveSegments: 22 }); rand.translate(0, 0, 2.0); l.push([rand, licht]);
+    for (let i = 0; i < 11; i++) { const a = PI * (0.04 + 0.92 * i / 10); l.push([bol(0.46, Math.cos(a) * 8.36, 1.6 + Math.sin(a) * 6.75, 2.75, 1, 1, 0.6, 10), [zee, rz, paars][i % 3]]); } for (const k of [-1, 1]) l.push([doos(1.7, 0.5, 1.2, k * 8.36, 0.1, 2.5), licht]);
+    // het oor: een grote krul boven de poort
+    l.push(...slurf([[0, 9.4, -2.6, 0.9], [0, 13.6, 0.6, 0.85], [0, 16.4, -1.8, 0.8], [0, 15.6, -5.4, 0.75], [0, 12.6, -6.0, 0.7]], [goud, licht]));
+    const lijf = new THREE.Mesh(lijm(l), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff0b0, shininess: 50, emissive: 0x5a3204, emissiveIntensity: nacht ? 0.9 : 0.6 })); lijf.castShadow = true; groep.add(lijf);
+    // de draaikolk in de poort
+    const doek = document.createElement('canvas'); doek.width = doek.height = 256; { const g = doek.getContext('2d'); const z = g.createRadialGradient(128, 128, 6, 128, 128, 180); z.addColorStop(0, '#fff2ff'); z.addColorStop(0.16, '#e0a0ff'); z.addColorStop(0.5, '#8a3ae8'); z.addColorStop(1, '#2a0a5a'); g.fillStyle = z; g.fillRect(0, 0, 256, 256); g.translate(128, 128); g.lineCap = 'round'; for (let k = 0; k < 5; k++) for (let i = 0; i < 60; i++) { const u = i / 60, a = u * 4.6 + k * 1.2566, r = 12 + u * 165; g.fillStyle = `rgba(255,${200 + 40 * (k % 2)},255,${0.5 * (1 - u * 0.6)})`; g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, 3 + u * 9, 0, 7); g.fill(); } }
+    const kt = new THREE.CanvasTexture(doek); kt.colorSpace = THREE.SRGBColorSpace; const kolk = new THREE.Mesh(new THREE.CircleGeometry(11, 40), new THREE.MeshBasicMaterial({ map: kt, fog: false })), masker = new THREE.Group(); { const sh = new THREE.Shape(); sh.moveTo(-7.5, -1.6); sh.lineTo(-7.5, 1.6); sh.absellipse(0, 1.6, 7.5, 6.1, PI, 0, true); sh.lineTo(7.5, -1.6); const mg = new THREE.ShapeGeometry(sh, 24), uv = mg.attributes.uv, ps = mg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i), ps.getY(i)); kolk.geometry.dispose(); kolk.geometry = mg; kt.center.set(0.5, 0.5); } kolk.position.set(0, 0, 1.2); masker.add(kolk); groep.add(masker); const uvB = kolk.geometry.attributes.uv.array.slice(), draai = (h) => { const u = kolk.geometry.attributes.uv, q = Math.cos(h) / 20, v = Math.sin(h) / 20; for (let i = 0; i < u.count; i++) { const x = uvB[i * 2], y = uvB[i * 2 + 1] - 2.6; u.setXY(i, 0.5 + x * q - y * v, 0.5 + x * v + y * q); } u.needsUpdate = true; };
+    // het tapijt waar je op vliegt
+    const N = Math.max(6, Math.min(10, (W.racers || 8) + 2)), kleed = inst(M.zweefkleed(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x3a1a2a }), N), op = new Map(), vorig = new Map(), C = new THREE.Vector3(); let slag = 9, st = 0;
+    const wereld = (x, y, z) => C.set(groep.position.x + cs0 * x - sn0 * z, groep.position.y + y, groep.position.z + sn0 * x + cs0 * z);
+    tikken.push((R, t, dt) => {
+      const pl = R.player, ver = c.s - pl.s, zicht = pl.path === 0 && ver < 420 && ver > -280; groep.visible = zicht && ver > -4; kleed.visible = zicht; if (!zicht) { slag = 9; op.clear(); return; } draai(-t * 1.9);
+      for (const r of R.racers) { const w = vorig.get(r); if (w != null && w < c.s && r.s >= c.s && r.s < c.s + 12 && r === pl) slag = 0; vorig.set(r, r.s); } slag += dt; const bij = clamp(1 - (ver - 6) / 80, 0, 1); lijf.material.emissiveIntensity = (nacht ? 0.9 : 0.6) + bij * 0.35 * (0.5 + 0.5 * Math.sin(t * 9)); lijf.scale.setScalar(1 + bij * 0.012 * Math.sin(t * 21));
+      if ((st += dt) > 0.05 && groep.visible) { st = 0; for (let i = 0; i < 2; i++) { wereld(rnd(1.4), 14.6, -31.6); glow(C.x, C.y, C.z, sn0 * 4 + rnd(1.4), 4 + Math.random() * 3, -cs0 * 4 + rnd(1.4), 1.6, 1.2, 4.6, i ? 0xb06aff : 0xe0a8ff, 0.5, 4, -2); } }
+      if (slag < 0.18 && dt > 0) for (let i = 0; i < 6; i++) { const k = i % 2 ? 1 : -1; P.at(pl.s, F); plek(pl.s, pl.d + k * (2.2 + Math.random() * 3), 1 + Math.random() * 3); glow(P3.x, P3.y, P3.z, Math.sin(F.th) * pl.v * 0.9 + Math.cos(F.th) * k * 6, (pl.wvy || 0) * 0.8 + rnd(3), -Math.cos(F.th) * pl.v * 0.9 + Math.sin(F.th) * k * 6, 0.8, 1.2, 4.2, [0xb06aff, 0xe0a8ff, 0xffe07a][i % 3], 0.6, 4, -1); }
+      let n = 0; for (const r of R.racers) {
+        if (r.path !== 0) continue; const vliegt = r.schiet === 'lamp' && r.air, eig = r === pl; let k = op.get(r); if (vliegt && !k) op.set(r, k = { t: 0 }); if (!k) continue; P.at(r.s, F);
+        if (!vliegt) { op.delete(r); plek(r.s, r.d, 0.4); for (let i = 0; i < (eig ? 26 : 10); i++) { const a = Math.random() * 6.3, v = 4 + Math.random() * 7; glow(P3.x, P3.y, P3.z, Math.sin(F.th) * r.v * 0.85 + Math.cos(a) * v, 1 + Math.random() * 5, -Math.cos(F.th) * r.v * 0.85 + Math.sin(a) * v, 0.5 + Math.random() * 0.3, 0.16, 0.05, [0xffe07a, 0xff7ac0, 0xb06aff][i % 3], 1, 1, 9, 0.06); } continue; }
+        if (n >= N) continue; k.t += dt; const g = ss(k.t / 0.16); plek(r.s, r.d, r.h - 0.55); Q.setFromEuler(E.set(Math.sin(k.t * 3.1) * 0.1, -F.th + PI / 2, nk(r) + Math.sin(k.t * 5) * 0.06)); kleed.setMatrixAt(n, M4.compose(P3, Q, S3.set(1.75 * g, 1.3 + 0.5 * Math.sin(k.t * 9), 1.6 * g))); n++;
+        if (Math.random() < dt * (eig ? 40 : 10)) { const f = r.v * (0.5 + Math.random() * 0.3), sn = Math.sin(F.th), cs = Math.cos(F.th); glow(P3.x - sn * 1.8 + rnd(1.2), P3.y, P3.z + cs * 1.8 + rnd(1.2), sn * f + rnd(2), r.wvy * 0.5 - 1, -cs * f + rnd(2), 0.6, 0.15, 0.04, [0xffe07a, 0xff9ad0, 0xc08aff][Math.random() * 3 | 0], 1, 1, 2, 0.06); }
+      }
+      for (let i = n; i < N; i++) kleed.setMatrixAt(i, NUL); kleed.instanceMatrix.needsUpdate = true;
     });
   }
 

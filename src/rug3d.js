@@ -6,13 +6,14 @@ import { baanhulp } from './baanhulp.js';
 import { grondbeeld, plaat } from './wereld-ronde1.js';
 import { balken, rook } from './wereld-ronde2.js';
 import { DIERHUID } from './rugdier3d.js';
+import { DRAAKHUID } from './rugdraak.js';
 
 const PI = Math.PI, ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // de kleuren van een huid, voor de schans aan het einde: [lijf, rug, vlek, buik]
-export const RUGKL = { dek: [0xe5352b, 0xfff6ea, 0xe5352b, 0x8a1e1a], graat: [0xe8dcb8, 0xf8f0d8, 0xc8b48a, 0xdccaa0], trein: [0x2c3345, 0x8a5a34, 0xffc02e, 0x191e2b], toren: [0x9a7048, 0xb98a58, 0xffd23a, 0x6e4a2c], nessie: [0x2c9676, 0x5ad0a2, 0xb98af2, 0xf6e8a8], walvis: [0x2c68aa, 0x4a94d8, 0x8ccaf4, 0xf4fbff] };
+export const RUGKL = { dek: [0xe5352b, 0xfff6ea, 0xe5352b, 0x8a1e1a], graat: [0xe8dcb8, 0xf8f0d8, 0xc8b48a, 0xdccaa0], trein: [0x2c3345, 0x8a5a34, 0xffc02e, 0x191e2b], toren: [0x9a7048, 0xb98a58, 0xffd23a, 0x6e4a2c], nessie: [0x2c9676, 0x5ad0a2, 0xb98af2, 0xf6e8a8], walvis: [0x2c68aa, 0x4a94d8, 0x8ccaf4, 0xf4fbff], draak: [0xc8283a, 0xf0705a, 0xffe0a0, 0xffcf7a] };
 
 // huiden met een eigen rand (kam, zeepokken): daar tekent view3d.js geen leuning
-export const EIGENRAND = new Set(['nessie', 'walvis', 'toren']);
+export const EIGENRAND = new Set(['nessie', 'walvis', 'toren', 'draak']);
 
 export function rugBeeld({ THREE, W, scene, F, bankY, surface }) {
   if (!HUIDEN[W.rugS]) return null;
@@ -43,7 +44,7 @@ function schraagbrug({ THREE, F, H, M, D, vk, scene, surface, veel, breed }, b) 
 }
 
 const HUIDEN = {
-  ...DIERHUID,
+  ...DIERHUID, ...DRAAKHUID,
   // ------------------------------------------------------------------------------ het dek van een ijsbreker die dwars over je weg ligt
   dek({ THREE, F, P, H, M, V, D, vk, scene, tikken, romp, op, veel, breed }, b) {
     const rood = 0xd8322a, dr = 0x8a1e1a, wit = 0xfff6ea, blauw = 0x1f3a63, geel = 0xffc928, oranje = 0xff8a1f, staal = 0xb8c4d2, van = b.s0 - 3, tip = b.s1 + 12, uit = b.s1, w = (s) => (breed(Math.min(s, uit)) + 0.75) * (s < uit - 6 ? 1 : Math.max(0.05, 1 - ((s - uit + 6) / 18) ** 1.7)), { slurf } = V;

@@ -99,7 +99,7 @@ export const ronde4 = () => {
         { len: 86, turn: 16, c: 'blue', torii: [12], items: [70], pads: [[22, -4], [22, 4]], dier: [['geitje', 44, { phase: 0.2 }], ['drakenei', 60, { d: 3 }]] },
         rand(), val(96, 1.0),
         // 1. De koppen aan de poort spuwen nog altijd vuur
-        { len: 150, turn: -58, c: 'red', slope: 0.3, bank: 0.3, dier: [['vuurkop', 34, { d: -3.2 }], ['drakenei', 34, { d: 3.4 }], ['vuurkop', 72, { d: 3.2, phase: 0.35 }], ['schub', 72, { d: -3.2 }], ['vuurkop', 110, { d: -2.8, phase: 0.7 }], ['drakenei', 128, { d: 0 }]], pads: [[54, 0], [92, -3.6]], items: [140], warn: [[2, 0, t('VUURKOPPEN!')]] },
+        { len: 150, turn: -58, c: 'red', slope: 0.3, bank: 0.3, dier: [['vuurkop', 34, { d: -4.4 }], ['drakenei', 34, { d: 3.4 }], ['vuurkop', 72, { d: 4.4, phase: 0.35 }], ['schub', 72, { d: -3.2 }], ['vuurkop', 110, { d: -4.4, phase: 0.7 }], ['drakenei', 128, { d: 0 }]], pads: [[54, 0], [92, -3.6]], items: [140], warn: [[2, 0, t('VUURKOPPEN!')]] },
         kuip({ len: 116, turn: 86, slope: 0.3, pads: [[40, 5], [84, 5]], items: [104], dier: [['draakje', 64, { phase: 0.4 }]] }),
         // 2. Van nest naar nest, van rots naar rots
         ...spring('drakennest', [[-2.6], [2.6], [0]], t('VAN NEST NAAR NEST!')),
