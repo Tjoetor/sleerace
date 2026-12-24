@@ -20,7 +20,9 @@ import { ronde1 } from './ronde1.js';
 import { ronde2 } from './ronde2.js'; import { ronde2b } from './ronde2b.js';
 import { ronde3 } from './ronde3.js';
 import { ronde3b } from './ronde3b.js';
+import { ronde4 } from './ronde4.js';
 import { HOEPEL, LICHT } from './kick11.js';
+import { SLALOM, WENS, wiekOp } from './kick12.js';
 import { banden, arendRingen } from './kick9.js';
 
 export const DS = 2;          // afstand tussen samples (m)
@@ -74,7 +76,7 @@ export class Path {
 // Bouwt een pad uit segmenten {len, turn (graden, + = rechts), c, hw?, mark?, jump?}
 function build(segs, start) {
   const k = [], sl = [], col = [], hw = [], eL = [], eR = [], bk = [];
-  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [], vallen = [], rails = [], hopen = [], dieren = [], schijn = [], planken = [], vlot = [], zeeen = [], stroom = [], rug = [], zuig = [], portalen = [], span = [], ruk = [], band = [], poorten = [], heggen = [], hoepels = [], lichtbanen = [], boem = [];
+  const zones = [], gaps = [], cannons = [], bullies = [], caves = [], lifts = [], chutes = [], dorp = [], stairs = [], overpasses = [], airs = [], softs = [], vallen = [], rails = [], hopen = [], dieren = [], schijn = [], planken = [], vlot = [], zeeen = [], stroom = [], rug = [], zuig = [], portalen = [], span = [], ruk = [], band = [], poorten = [], heggen = [], hoepels = [], lichtbanen = [], boem = [], slalom = [], wensen = [], welpen = []; let thuis = null;
   const marks = {}, jumps = [], trees = [], items = [], pads = [], gates = [], signs = [], stars = [], pins = [], reus = [];
   let s = 0; const ring = [];
   for (const g of segs) {
@@ -115,6 +117,9 @@ function build(segs, start) {
     (g.hoepel || []).forEach(([o, d, r, h]) => hoepels.push({ s: s + o, d: d || 0, r: r || HOEPEL.straal, h: h ?? null, zoek: h == null }));   // een brandende hoepel (kick11.js); zonder hoogte hangt hij in de boog van de sprong ervoor
     for (const [a, b, banen, per, fase] of g.lichtbaan || []) lichtbanen.push({ s0: s + a, s1: s + b, banen, per: per || LICHT.per, fase: fase || 0, hw: LICHT.hw });   // rijstroken die om de beurt groen worden (kick11.js)
     if (g.boem != null) boem.push(s + g.boem);   // hier barst de vulkaan uit
+    for (const [o, d, w] of g.slalom || []) slalom.push({ s: s + o, d, hw: w || SLALOM.hw, i: slalom.length });   // de genummerde poorten van de Nachtslalom (kick12.js), rood en blauw om en om
+    for (const [o, keuzes] of g.wens || []) wensen.push({ s: s + o, i: wensen.length, keuzes: keuzes.map((soort, i) => ({ d: WENS.plek[i], soort })) });   // drie wensen naast elkaar (kick12.js)
+    if (g.welp != null) welpen.push(s + g.welp); if (g.thuis != null) thuis = s + g.thuis;   // hier springt het ijsbeertje achterop, en hier is het weer thuis
     if (g.zuig) zuig.push({ s0: s, s1: s + n * DS, v: g.zuig });   // het zwarte gat trekt je naar de binnenkant van de bocht (ruimte.js)
     if (g.rug) rug.push({ s0: s, s1: s + n * DS, deel: g.rug });   // over de rug van een langnek: 'staart', 'lijf' of 'nek'
     if (g.vlot) { hopen.push(...vlotten(s, g, g.hw || HW, vlot)); zeeen.push({ s0: s, s1: s + n * DS, soort: g.zee, laag: g.laag || 0 }); }   // ijsschotsen, drakenschepen, wolken; laag: zoveel meter ligt het water lager dan de baan
@@ -148,7 +153,7 @@ function build(segs, start) {
     p.wl[i] = p.wlP[i] = -w; p.wr[i] = p.wrP[i] = w;
     p.col[i] = col[b]; p.eL[i] = eL[b]; p.eR[i] = eR[b];
   }
-  return { path: p, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen, schijn, planken, vlot, zeeen, stroom, rug, zuig, portalen, span, ruk, band, poorten, heggen, hoepels, lichtbanen, boem };
+  return { path: p, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen, schijn, planken, vlot, zeeen, stroom, rug, zuig, portalen, span, ruk, band, poorten, heggen, hoepels, lichtbanen, boem, slalom, wensen, welpen, thuis };
 }
 
 
@@ -1073,13 +1078,13 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
 });
-Object.assign(TRACKS, boerPistes(), woestijnPistes(), kermisPistes(), nieuwePistes(), dinoPistes(), ruimtePistes(), ronde1(), ronde2(), ronde2b(), ronde3(), ronde3b(), baasPistes());   // de werelden van 22 dec: elk in een eigen bestand; de baaspistes staan in geen enkele lijst (baas.js)
+Object.assign(TRACKS, boerPistes(), woestijnPistes(), kermisPistes(), nieuwePistes(), dinoPistes(), ruimtePistes(), ronde1(), ronde2(), ronde2b(), ronde3(), ronde3b(), ronde4(), baasPistes());   // de werelden van 22 dec: elk in een eigen bestand; de baaspistes staan in geen enkele lijst (baas.js)
 export const TRACK_IDS = Object.keys(TRACKS).filter((k) => !TRACKS[k].bouw && !TRACKS[k].uit && !TRACKS[k].baas);   // een arena in aanbouw (bouw) of vervangen (uit) staat niet in het menu (wel met ?p=)
 
-const GRIJPT = new Set(['liaan', 'arend']);
+const GRIJPT = new Set(['liaan', 'arend', 'wiek']);
 export function buildWorld(id = 'flachau') {
   const TR = TRACKS[id] || TRACKS.flachau, SC = TR.short;
-  const { path: main, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen, schijn, planken, vlot, zeeen, stroom, rug, zuig, portalen, span, ruk, band, poorten, heggen, hoepels, lichtbanen, boem } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
+  const { path: main, marks, jumps, trees, dieren, items, pads, gates, signs, stars, zones, gaps, cannons, bullies, caves, lifts, chutes, dorp, stairs, overpasses, airs, softs, pins, reus, vallen, rails, hopen, schijn, planken, vlot, zeeen, stroom, rug, zuig, portalen, span, ruk, band, poorten, heggen, hoepels, lichtbanen, boem, slalom, wensen, welpen, thuis } = build(TR.course, { x: 0, y: 0, z: 0, th: 0 });
   const sA = marks.forkA, sB = marks.forkB, iA = sA / DS, iB = sB / DS;
   if (TR.berg) {   // de lus sluit op een paar decimeter na (alles ligt op een raster van 2 m): die rest verdwijnt over de uitloop (of het laatste plein)
     const ring = TR.course.filter((g) => g.ring), iL = ring.reduce((a, g) => a + Math.round(g.len / DS), 0), i0 = softs.length ? Math.round(softs[softs.length - 1].s0 / DS) : iL - Math.round(ring[ring.length - 1].len / DS);
@@ -1183,7 +1188,7 @@ export function buildWorld(id = 'flachau') {
     for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; if (lips.some((l) => near(l, o, [-10, 55], l.ld + 2)) || stars.some((q) => near(q, o, [-6, 6], 3.2)) || pads.some((q) => near(q, o, [-10, 16], 5.5))) obstacles.splice(i, 1); }
   }
 
-  const railsW = rails.map((z) => ({ path: 0, ...z, sterren: z.soort === 'liaan' || z.soort === 'ufo' || z.soort === 'arend' ? [] : railSterren(z), ringen: z.soort === 'arend' ? arendRingen(z) : null }));
+  const railsW = rails.map((z) => ({ path: 0, ...z, sterren: z.soort === 'liaan' || z.soort === 'ufo' || z.soort === 'arend' || z.soort === 'wiek' ? [] : railSterren(z), ringen: z.soort === 'arend' ? arendRingen(z) : null }));
   const WR = {
     main, short: sh, paths: [main, sh],
     sA, sB, iA, iB, dB0, dSplit: -(SPLIT + RIDGE / 2),
@@ -1205,7 +1210,7 @@ export function buildWorld(id = 'flachau') {
     aurora: !!TR.aurora, ijs: zones.filter((z) => z.kind === 'ijs').map((z) => ({ s0: z.s0 - 2, s1: z.s1 + 2 })),   // bevroren meren: weinig grip
     // eigen kicks (stunts.js): duinvelden en water als aaneengesloten stukken, schijnbruggen, een houten brug die achter je instort, en een zandstorm
     duinen: aaneen(zones, 'duin'), water: aaneen(zones, 'water'), zand: aaneen(zones, 'zandstorm'), hal: aaneen(zones, 'hal'), schijn, planken, vlot, zeeen, wind: aaneen(zones, 'wind'), stroom, rug, rugS: TR.rug || null, zuig, portalen, zweef: aaneen(zones, 'zweef'), duister: aaneen(zones, 'duister'), ufos: railsW.some((q) => q.soort === 'ufo') ? railsW.filter((q) => q.soort === 'ufo') : null, lianen: railsW.some((q) => q.soort === 'liaan') ? railsW.filter((q) => q.soort === 'liaan') : null,
-    arenden: railsW.some((q) => q.soort === 'arend') ? railsW.filter((q) => q.soort === 'arend') : null, grijp: railsW.some((q) => GRIJPT.has(q.soort)) ? railsW.filter((q) => GRIJPT.has(q.soort)) : null, span, ruk, banden: band, poorten, heggen, lopers: stroom.filter((z) => z.tapijt), hoepels, lichtbanen, boem: boem.length ? boem[0] : null,   // grijp: wat je over de hele breedte vastgrijpt, ook in de lucht
+    arenden: railsW.some((q) => q.soort === 'arend') ? railsW.filter((q) => q.soort === 'arend') : null, grijp: railsW.some((q) => GRIJPT.has(q.soort)) ? railsW.filter((q) => GRIJPT.has(q.soort)) : null, span, ruk, banden: band, poorten, heggen, lopers: stroom.filter((z) => z.tapijt), hoepels, lichtbanen, boem: boem.length ? boem[0] : null, slalom: slalom.length ? slalom : null, wensen: wensen.length ? wensen : null, welpen: welpen.length ? welpen : null, thuis, wieken: railsW.some((q) => q.soort === 'wiek') ? railsW.filter((q) => q.soort === 'wiek') : null,   // grijp: wat je over de hele breedte vastgrijpt, ook in de lucht
     night: !!TR.night, free, lips, pipes: zones.filter((z) => z.kind === 'pipe').map((z) => ({ s0: z.s0, s1: z.s1, lane: z.lane })), rel: free || !!TR.berg,   // rel: de piste heeft eigen vormen (reliefH): free ride en de ballonnenberg
     massa: !!TR.massa, laatst: !!TR.laatst, exp: TR.exp || null,   // exp: een rit van een expeditie (expeditie.js)
    
@@ -1312,7 +1317,7 @@ export function mogulH(W, path, s, d) {
 // sterren naast de rail: om de 20 m links of rechts, in een vast patroon (je leunt ernaar, sim.js railRit)
 function railSterren(z) { const uit = []; let k = Math.round(z.s0) % 2 ? 1 : -1, i = 0; for (let s = z.s0 + 26; s < z.s1 - 8; s += 20, i++) { if ((i * 5 + Math.round(z.s0)) % 3) k = -k; uit.push({ s, kant: k }); } return uit; }
 export function railAt(q, s, o) {
-  if (q.soort === 'liaan') return liaanOp(q, s, o);
+  if (q.soort === 'liaan') return liaanOp(q, s, o); if (q.soort === 'wiek') return wiekOp(q, s, o);
   const n = q.pts.length - 1, u = clamp((s - q.s0) / (q.s1 - q.s0), 0, 1) * n, i = Math.min(n - 1, Math.floor(u)), f = u - i, p = (k) => q.pts[clamp(k, 0, n)];
   const cr = (c) => { const a = p(i - 1)[c], b = p(i)[c], d = p(i + 1)[c], e = p(i + 2)[c]; return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a))); };
   o.d = cr(0); o.h = Math.max(0, cr(1)); const r0 = p(i)[2], r1 = p(i + 1)[2]; o.rol = r0 + (r1 - r0) * f; return o;
