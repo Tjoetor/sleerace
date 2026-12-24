@@ -19,7 +19,7 @@ import { peil } from './meer.js';
 import { EIGENRAND } from './rug3d.js';
 import { ruimteBeeld } from './ruimte3d.js';
 import { portaalBeeld, knipBaan } from './portaal3d.js';
-import { jagerBeeld } from './jagers3d.js'; import { schietBeeld } from './schiet3d.js'; import { kick9Beeld } from './kick9beeld.js'; import { kick10Beeld } from './kick10beeld.js'; import { kick11Beeld } from './kick11beeld.js'; import { kick12Beeld } from './kick12beeld.js'; import { WIEK, wiekOp, WENS, reusNu } from './kick12.js'; import { weerBeeld } from './weer.js';
+import { jagerBeeld } from './jagers3d.js'; import { schietBeeld } from './schiet3d.js'; import { kick9Beeld } from './kick9beeld.js'; import { kick10Beeld } from './kick10beeld.js'; import { kick11Beeld } from './kick11beeld.js'; import { kick12Beeld } from './kick12beeld.js'; import { kick13Beeld } from './kick13beeld.js'; import { webOp } from './kick13.js'; import { WIEK, wiekOp, WENS, reusNu } from './kick12.js'; import { weerBeeld } from './weer.js';
 import { lawineBeeld, rolBeeld, rolt, ROLHOOG, rolhoek, hopje } from './lawine3d.js'; import { meerollen } from './lawine.js';
 import { LIAAN, liaanOp } from './stunts.js';
 import { baasBeeld } from './baas3d.js';
@@ -1244,7 +1244,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     };
     return new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xe8e4ff });
   })() : null;
-  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY }), poortTik = portaalBeeld({ THREE, W, scene, F, bankY }), jagerTik = jagerBeeld({ THREE, W, scene, F, bankY, surface, glow: (...a) => glow(...a) }), lawTik = lawineBeeld({ THREE, W, scene, F, bankY, surface }), schietTik = schietBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick9Tik = kick9Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick10Tik = kick10Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick11Tik = kick11Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick12Tik = kick12Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a), rijder: (id) => riders.get(id) }),
+  const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY }), poortTik = portaalBeeld({ THREE, W, scene, F, bankY }), jagerTik = jagerBeeld({ THREE, W, scene, F, bankY, surface, glow: (...a) => glow(...a) }), lawTik = lawineBeeld({ THREE, W, scene, F, bankY, surface }), schietTik = schietBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick9Tik = kick9Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick10Tik = kick10Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick11Tik = kick11Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick12Tik = kick12Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a), rijder: (id) => riders.get(id) }), kick13Tik = kick13Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a), rijder: (id) => riders.get(id) }),
     rolTik = rolBeeld({ THREE, W, scene, F, bankY, los: W.goud ? [0xfff1c4, 0xffb52e] : W.wereld && W.wereld.los || THEMA ? [LOS[0].getHex(), LOS[1].getHex()] : [0xffffff, W.night ? 0x3a4a78 : 0x6f8db8] });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
   for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan' && z.soort !== 'ufo' && z.soort !== 'arend' && z.soort !== 'wiek' && z.soort !== 'web')) {   // een reuzenrad heeft geen rail (stunts3d.js)
@@ -1313,7 +1313,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = true; scene.add(m);
   };
-  { const nat = (z) => z.soort === 'honing' || z.soort === 'slijm' || z.soort === 'room' || z.soort === 'lava', l = (W.hopen || []).filter((z) => z.soort !== 'zee' && z.soort !== 'lucht' && z.soort !== 'band' && z.soort !== 'doek'); if (l.some((z) => !nat(z))) hopenNet(l.filter((z) => !nat(z)), powderMat); const eigen = W.wereld && W.wereld.zeevel && l.some((z) => z.soort === 'lava') ? (W.zeevelMat = W.zeevelMat || W.wereld.zeevel(THREE)) : null; if (eigen) hopenNet(l.filter((z) => z.soort === 'lava'), eigen, 16); else if (l.some(nat)) hopenNet(l.filter(nat), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c0, shininess: 90, emissive: l.some((z) => z.soort === 'lava') ? 0xb03a00 : 0x3a1c00 })); }   // honing en slijm glanzen
+  { const nat = (z) => z.soort === 'honing' || z.soort === 'slijm' || z.soort === 'room' || z.soort === 'lava', l = (W.hopen || []).filter((z) => z.soort !== 'zee' && z.soort !== 'lucht' && z.soort !== 'band' && z.soort !== 'doek' && z.soort !== 'plak'); if (l.some((z) => !nat(z))) hopenNet(l.filter((z) => !nat(z)), powderMat); const eigen = W.wereld && W.wereld.zeevel && l.some((z) => z.soort === 'lava') ? (W.zeevelMat = W.zeevelMat || W.wereld.zeevel(THREE)) : null; if (eigen) hopenNet(l.filter((z) => z.soort === 'lava'), eigen, 16); else if (l.some(nat)) hopenNet(l.filter(nat), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c0, shininess: 90, emissive: l.some((z) => z.soort === 'lava') ? 0xb03a00 : 0x3a1c00 })); }   // honing en slijm glanzen
   bundel.klaar();
   const gate = (s, text, bg) => {
     W.main.at(s, F);
@@ -1968,6 +1968,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     o.yaw += (yawT - o.yaw) * k;
     const lq = (W.lianen || W.wieken) && r.path === 0 && r.mode === 'race' ? (W.lianen || W.wieken).find((q) => r.s > q.s0 && r.s < q.s1) : null, wq = lq && lq.soort === 'wiek';   // aan een liaan of een molenwiek (of ertussen): armen omhoog, en het lijf hangt schuin mee
     if (lq) (wq ? wiekOp : liaanOp)(lq, r.s, LIA); o.lia = (o.lia || 0) + ((wq ? LIA.hoek * 0.85 : lq && LIA.hang ? LIA.hoek : 0) - (o.lia || 0)) * Math.min(1, dt * 12); o.liaZ = (o.liaZ || 0) + ((wq ? -LIA.k * Math.sin(WIEK.draai) * LIA.hoek : lq && LIA.hang ? (r.d < -2 ? -1 : 1) * LIAAN.schuin : 0) - (o.liaZ || 0)) * Math.min(1, dt * 9);
+    const wbq = W.webben && r.path === 0 && r.mode === 'race' ? W.webben.find((q) => r.s > q.s0 && r.s < q.s1) : null; let juich = false;   // van web naar web: de neus volgt de boog, en in de lucht gaan de armen omhoog
+    if (wbq) { webOp(wbq, r.s, LIA); const h0 = LIA.h; juich = !LIA.in; webOp(wbq, r.s + 0.7, LIA); o.webK = (o.webK || 0) + (clamp(Math.atan((LIA.h - h0) / 0.7), -0.9, 0.9) * 0.75 - (o.webK || 0)) * Math.min(1, dt * 14); } else if (o.webK) o.webK = Math.abs(o.webK) < 0.01 ? 0 : o.webK * Math.exp(-dt * 7);
     const rk = reusNu(r) ? 1 : 0; if (rk || o.reusK > 0.002) { o.reusK = (o.reusK || 0) + (rk - (o.reusK || 0)) * Math.min(1, dt * 5); o.root.scale.setScalar(RS * (W.schaal || 1) * (1 + (WENS.schaal - 1) * o.reusK)); }   // Wonderlamp: een wens lang ben je een reus
     if (o.kmat) { const w = o.kmat.userData.wind; w.value += (clamp(r.v / 32, 0, 1) + (r.air ? 0.25 : 0) + (r.boosting ? 0.2 : 0) - w.value) * k; }   // kerstpak: de baard wappert harder met de snelheid
     o.lean += (clamp(-r.vd * 0.045, -0.35, 0.35) - o.lean) * k;
@@ -1988,7 +1990,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const grab = W.free && r.air && (r.grab || (r.remote && r.footL && r.footR));   // free ride: twee duimen = grab, de neus van de slee omhoog
     o.grabK = (o.grabK || 0) + ((grab ? 1 : 0) - (o.grabK || 0)) * Math.min(1, dt * 14);
     o.root.rotation.y = -F.th - o.yaw + sp * Math.PI * 2;
-    o.root.rotation.x = r.kanon && r.wvy != null ? clamp(Math.atan2(r.wvy, Math.max(4, r.v)), -0.8, 1.1) * 0.75 : -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0) + o.grabK * 0.45 + o.lia;   // kanon: de slee volgt de boog (neus omhoog, dan omlaag), niet de klim eronder
+    o.root.rotation.x = r.kanon && r.wvy != null ? clamp(Math.atan2(r.wvy, Math.max(4, r.v)), -0.8, 1.1) * 0.75 : -Math.atan(F.sl) + (r.air ? clamp(-r.vh * 0.03, -0.3, 0.3) : 0) + o.grabK * 0.45 + o.lia + (o.webK || 0);   // kanon: de slee volgt de boog (neus omhoog, dan omlaag), niet de klim eronder
     const pg = W.pipes && r.path === 0 && !r.air ? (pipeH(W, r.s, r.d + 0.3) - pipeH(W, r.s, r.d - 0.3)) / 0.6 : 0;   // halfpipe: op de wand ligt de slee schuin
     o.root.rotation.z = (r.rol || 0) * Math.PI * 2 + o.lean + (r.wob > 0 ? Math.sin(r.time * 22) * 0.28 : 0) + Math.atan(F.bk || 0) + Math.atan(pg) - o.liaZ;
     if (tr) TB.root(o);
@@ -2024,7 +2026,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const down = [r.footL && !r.air, r.footR && !r.air];
     if (o.pose) {
       // crash als lappenpop: in de lucht wisselen vier houdingen elkaar snel af (armen en benen zwaaien), in de sneeuw trappelen de benen
-      let want = lq && o.pose.H ? 'H' : (down[0] && down[1]) || r.braking ? 'B' : down[0] ? 'L' : down[1] ? 'R' : 'S';
+      let want = (lq || juich) && o.pose.H ? 'H' : (down[0] && down[1]) || r.braking ? 'B' : down[0] ? 'L' : down[1] ? 'R' : 'S';
       if (r.mode === 'crash') {
         const u = r.crashT / (r.crashDur || 2), fall = r.crashCause === 'afgrond' || r.crashCause === 'ravijn';
         if (r.hitch) want = 'S'; else if (rolt(r, W)) want = o.pose.X ? CRASH[Math.floor(r.crashT / 0.13) % 4] : 'S'; else if (r.lost && o.pose.X) want = r.lost.t < 0.4 ? CRASH[Math.floor(r.crashT / 0.11) % 4] : LIEPOSE[Math.floor(r.crashT / 0.19) % 4]; else
@@ -2633,7 +2635,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   function render(R, dt, stil) {
     { const br = scene.userData.brokken; if (br && br.length) for (let k = 0, n = Math.ceil(br.length / 6), c = camera.position; k < n; k++) { const b = br[brokI = (brokI + 1) % br.length]; b.m.visible = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < b.ver; } }   // decor dat te ver weg is niet tekenen (zetten() in wereldhulp.js): elk beeld een zesde nakijken
-    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position, camera); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (schietTik) schietTik(R, W.t || 0, dt); if (kick9Tik) kick9Tik(R, W.t || 0, dt); if (kick10Tik) kick10Tik(R, W.t || 0, dt); if (kick11Tik) kick11Tik(R, W.t || 0, dt); if (kick12Tik) kick12Tik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (poortTik) poortTik(R, W.t || 0, dt, camera); if (lawTik) lawTik(R, W.t || 0, dt); rolTik(R); if (jagerTik) jagerTik(R, W.t || 0, dt);
+    props.update(R, dt); if (toverTik) toverTik(R.t || 0, camera.position, camera); if (dierTik) dierTik(R, W.t || 0, dt); kicksTik(R, dt, camera); if (stuntsTik) stuntsTik(R, W.t || 0, dt); if (kickTik) kickTik(R, W.t || 0, dt); if (schietTik) schietTik(R, W.t || 0, dt); if (kick9Tik) kick9Tik(R, W.t || 0, dt); if (kick10Tik) kick10Tik(R, W.t || 0, dt); if (kick11Tik) kick11Tik(R, W.t || 0, dt); if (kick12Tik) kick12Tik(R, W.t || 0, dt); if (kick13Tik) kick13Tik(R, W.t || 0, dt); if (ruimteTik) ruimteTik(R, W.t || 0, dt, camera); if (poortTik) poortTik(R, W.t || 0, dt, camera); if (lawTik) lawTik(R, W.t || 0, dt); rolTik(R); if (jagerTik) jagerTik(R, W.t || 0, dt);
     if (W.water.length || W.zeeen.length) { const inZ = (z) => R.player.path === 0 && R.player.s > z.s0 && R.player.s < z.s1, nat = W.water.some(inZ) || W.zeeen.some((z) => z.soort === 'zee' && inZ(z)); if (nat !== wasNat) { wasNat = nat; stof(nat); } }   // op het water spat het
     if (first) { // de teksten van het startscherm komen uit het gedeelde spel; hier alleen het label van deze versie
       first = false; const el = (id) => document.getElementById(id), tag = el('tag'), sub = el('sub'), tips = el('tips');
