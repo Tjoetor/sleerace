@@ -80,6 +80,6 @@ export const FORT = {
   kl: {}, los: [0xf6faff, 0xdbe7f6], dicht: 0.75,
   koker: { keer: 1, buiten: 0xe6f1fb, binnen: 0xffffff, rand: 0x9fd0ff, licht: 0xffd08a, teken: gang },
   open: (W) => { const K = baanstukken(W), o = []; for (const s of [34, W.sFinish - 40, W.sFinish + 14]) o.push([s, 6.5, 6]); for (const [s, u] of [[K.r.s0 + 58, 6.4], [K.r.s0 + 108, 6.4], [K.g - 34, 5.6], [K.r.s0 - 40, 7], [K.g - 150, 6]]) o.push([s, u, 6]); return o; },
-  lucht: { dag: { haze: 0xd9e9f8, hor: 0xe4f3ff, mid: 0x62b2f5, zen: 0x1b68d6, warm: 0.4, pano: [0.95, 1.08, 1.2], zon: 0xfff0dc, zonK: 1.02, hemi: 0xd0e4ff, grond: 0xb0c8ea, hemiK: 0.9, wolk: 1 }, nacht: { haze: 0x1a2748, mist: 0.0024, mid: 0x122250, zen: 0x050a1e, pano: [0.09, 0.13, 0.26], hemi: 0x9ab2ee, grond: 0x4a5a80, hemiK: 1.35, zon: 0xc8d8ff, zonK: 1.15 } },
+  lucht: { dag: { haze: 0xd9e9f8, hor: 0xe4f3ff, mid: 0x62b2f5, zen: 0x1b68d6, warm: 0.4, pano: [0.95, 1.08, 1.2], zon: 0xffeed6, zonK: 0.88, hemi: 0xcfe2ff, grond: 0xa8c2e8, hemiK: 0.86, wolk: 1 }, nacht: { haze: 0x1a2748, mist: 0.0024, mid: 0x122250, zen: 0x050a1e, pano: [0.09, 0.13, 0.26], hemi: 0x9ab2ee, grond: 0x4a5a80, hemiK: 1.35, zon: 0xc8d8ff, zonK: 1.15 } },
   decor,
 };

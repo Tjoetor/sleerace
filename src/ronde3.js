@@ -108,8 +108,8 @@ export const ronde3 = () => {
         ...spring('pan', [[-2.6], [2.6], [0, 2.4]], t('VAN PAN NAAR PAN!')), val(120, 0.84),
         rood({ len: 160, turn: -56, slope: 0.33, hw: 8.5, bank: 0.25, dier: [['garde', 36, { phase: 0.1 }], ['spiegelei', 60, { d: 3 }], ['deegrol', 88, { phase: 0.4 }], ['peper', 112, { d: -3.4 }], ['garde', 132, { phase: 0.6 }]], pads: [[48, -4.4], [76, 4.4], [146, -4]], items: [152], warn: [[2, 0, t('DE KLOPPER!')]] }),
         ...railstuk('kurk', 1, 10, t('DE SPAGHETTI!')),
-        bocht(64, 110, { items: [84], dier: [['koekje', 50, { phase: 0.7 }]] }),
-        ketting(110, 'red', 0.38, 3, { turn: 'recht' }),
+        bocht(64, 110, { items: [84], pads: [[30, 3]], dier: [['koekje', 50, { phase: 0.7 }], ['bes', 66, { d: 1.5 }], ['bes', 104, { d: -1.5 }]] }),
+        ketting(110, 'red', 0.38, 3, { turn: 'recht', dier: [['bes', 38, { d: 2 }], ['bes', 74, { d: -2 }]] }),
         // 5. Recht in de slagroomtaart
         grote(t('IN DE TAART!'), { gap: 22 }), val(150, 1.06),
         rood({ len: 130, hw: 8, slope: 0.32, pads: [[26, 0], [104, 0]], dier: [['bes', 40, { d: -2.4 }], ['bes', 50, { d: 0 }], ['bes', 60, { d: 2.4 }]], poort: [[84, 'taart']] }),
