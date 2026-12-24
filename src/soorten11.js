@@ -13,7 +13,7 @@ export const SOORTEN11 = {
   eenwieler: { r: 0.5, l: 0.5, h: 2.4, raak: 'licht', gedrag: 'steek', period: 5 },
   clownauto: { r: 1.05, l: 1.5, h: 2.2, raak: 'stuiter', gedrag: 'rol', v: 16, len: 140, zwaai: 3.2 },                    // veel te klein voor vier clowns
   acrobaat: { r: 0.6, l: 0.55, h: 1.9, raak: 'licht', gedrag: 'kudde', n: 5, v: 4.6, gat: 9, tussen: 2.6 },               // radslagen, van de ene kant naar de andere
-  roomtaart: { r: 0.62, l: 0.62, h: 1.4, raak: 'splat', gedrag: 'boog', period: 2.7, hoog: 5.2 },
+  roomtaart: { r: 0.62, l: 0.62, h: 2.2, raak: 'splat', gedrag: 'gooi', goed: false, lokaal: true, ver: 64 },        // van de tribune recht naar jou gegooid: weg daar! De roze ring wijst waar hij neerkomt
   jongleur: { r: 0.6, l: 0.55, h: 2.0, raak: 'licht', gedrag: 'staat' },
   steltman: { r: 0.1, l: 0.1, h: 0, raak: 'geen', gedrag: 'stap', period: 8, uitw: 1.5, poten: 2.3, pootS: 'stelt', tweebenig: true },      // tussen zijn stelten door
   stelt: { r: 0.34, l: 0.4, h: 7, raak: 'stuiter', gedrag: 'stap', period: 8, uitw: 1.5 },

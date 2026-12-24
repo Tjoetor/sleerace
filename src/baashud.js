@@ -37,7 +37,7 @@ const TIPKEY = 'sleerace.baastip';
 
 export function createBaasHud({ $, stage, basis, munt, doe }) {   // doe = { snd, hap, groot, klein, kick, traag }: wat main.js laat horen, voelen en zien
   const doos = $('baasP'), kop = $('bKop'), hart = $('bHart'), ballon = tekstballon(stage, $('bZegt')), zeg = ballon.zeg, splat = $('bSplat'), lint = $('bNaam'), tip = $('tip'), hud = tip.parentElement;
-  let B = null, q = null, gez = '', hartN = -1, splatNr = 0, muntN = -1, auN = 0, tipNu = '', open = false, eind = false, wasOpen = false, ketstT = 0, geleerd = {};
+  let B = null, q = null, gez = '', hartN = -1, splatNr = 0, muntN = -1, auN = 0, tipNu = '', open = false, eind = false, wasOpen = false, ketstT = 0, geleerd = {}, spatT = 0;
   try { geleerd = JSON.parse(localStorage.getItem(TIPKEY)) || {}; } catch (e) { /* geen opslag */ }
   const leer = (k) => { geleerd[k] = (geleerd[k] || 0) + 1; try { localStorage.setItem(TIPKEY, JSON.stringify(geleerd)); } catch (e) { /* geen opslag */ } };
   const speel = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k); };
@@ -55,6 +55,8 @@ export function createBaasHud({ $, stage, basis, munt, doe }) {   // doe = { snd
     },
     start() { if (!q) return; B = null; hartN = -1; muntN = -1; auN = 0; splatNr = 0; eind = false; open = wasOpen = false; ketstT = 0; splat.textContent = ''; harten(q.hart); doos.className = 'baasP'; gezicht('lach'); wenk(''); speel(lint, 'toon'); zeg(ZIN[q.id].start, 3.2); doe.snd('baas:intro'); setTimeout(() => q && stem('lach'), 900); },
     hartjes,
+    // een taart in je gezicht buiten een baasgevecht (Circus)
+    spat(soort) { if (q) return; splat.className = 'los'; splat.innerHTML = `<div style="--r:${Math.round(Math.random() * 50 - 25)}deg">${SPAT[soort]}</div>`; clearTimeout(spatT); spatT = setTimeout(() => { if (!q) splat.textContent = ''; splat.className = ''; }, 1750); },
     stop() { ballon.stop(); splat.textContent = ''; wenk(''); lint.className = ''; },
     zin: (k) => { const z = q && ZIN[q.id][k]; return Array.isArray(z) ? z[0] : z || ''; },
     // één rekenstap: wat er net gebeurde. B.ev is een rij namen; na 'raak' en 'truc' volgt welke soort

@@ -3,7 +3,7 @@
 //              Zonder hoogte hangt hij in de boog van de sprong ervoor, en hij schuift mee met hoe hoog jij echt vliegt
 //   Neonstad   lichtbaan: [[van, tot, [rijstroken], periode, fase]]    rijstroken van licht: telkens is er één groen, en die trekt je mee. Vlak voor hij verspringt, knippert de volgende
 //   Onweer     een soort met raak 'laad' en gedrag 'inslag'            de bliksem slaat vlak voor je in en laat een knetterende lading achter. Drie ladingen = de bliksemboost
-//   Circus     raak 'splat'                                            een taart in je gezicht: even slagroom op je scherm
+//   Circus     raak 'splat'                                            een taart in je gezicht: even slagroom op je scherm (baashud.js, spat)
 //   Uitbarsting  hoop met soort 'lava'                                 de vloer is lava: AU, HEET
 import { SUPER, T as TUNE } from './tune.js';
 import { vluchtLijn, hoogOp } from './vlucht.js';
@@ -54,7 +54,7 @@ export function lichtStap(r, W) {
 }
 
 // ---------- wat je kan raken (soorten11.js) ----------
-export const RAAK11 = ['laad', 'splat'];   // hier wijkt de stuurautomaat niet voor uit
+export const RAAK11 = ['laad'];   // hier wijkt de stuurautomaat niet voor uit
 export const LADINGEN = 3;
 export function raakElf(r, o, W) {
   const q = o.dier, t = W.t || 0;
@@ -64,7 +64,7 @@ export function raakElf(r, o, W) {
     return true;
   }
   if (q.raak === 'splat') {
-    if (r.splatT > r.time) return true; r.splatT = r.time + 1.5; q.klap = t; r.dierS = q.soort; r.splatN = (r.splatN || 0) + 1; r.storm = Math.max(r.storm || 0, 1.3); r.v *= 0.92; r.wob = Math.max(r.wob, 0.25); r.ev.push('splat'); return true;
+    if (r.splatT > r.time || q.op > 2.4 + r.h || q.u2 > 1.12) return true; r.splatT = r.time + 1.5; q.klap = t; r.dierS = q.soort; r.splatN = (r.splatN || 0) + 1; r.v *= 0.92; r.wob = Math.max(r.wob, 0.25); r.ev.push('splat'); return true;
   }
   return false;
 }

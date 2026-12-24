@@ -1854,7 +1854,7 @@ function tick(dt) {
       else if (ev === 'opgeladen') { groot(t('OPGELADEN!'), 1.2, 'go'); view.kick && view.kick(); }
       else if (ev === 'afleider') { hud.banner(t('ALS DE BLIKSEM!'), 1.1, 'go'); view.kick && view.kick(); }
       else if (ev === 'groen') hud.klein(t(player.groenN > 2 ? 'GROENE GOLF!' : 'GROEN!'), 0.6, 'go');
-      else if (ev === 'splat') hud.klein(t('SPLAT!'), 1, 'crash');
+      else if (ev === 'splat') { hud.klein(t('SPLAT!'), 1, 'crash'); baasH.spat('taart'); }
       else if (ev === 'boem') { groot(t('DE VULKAAN BARST UIT!'), 1.6, 'go'); view.kick && view.kick(); }
       else if (ev === 'heet') hud.klein(t('AU, HEET!'), 0.9, 'crash');
       else if (ev === 'avalanche') { hud.achter(t(W.jager ? JAGERS[W.jager][0] : 'LAWINE')); hud.banner(t(W.jager ? JAGERS[W.jager][1] : (LAWTXT[(W.avalanches[player.avI || 0] || {}).nr] || 'LAWINE!')), 1.4, 'crash'); if (W.jager) snd.ev('dier:' + W.jager); }

@@ -155,6 +155,7 @@ export function erbij12(THREE, M) {
     lading: [['schicht', () => M.schicht(), gloei()], ['laadring', () => plat(new THREE.RingGeometry(0.8, 1.12, 34)), () => new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, opacity: 0.95, depthWrite: false, fog: false })], ['laadflits', () => new THREE.SphereGeometry(1, 16, 12), () => new THREE.MeshBasicMaterial({ color: 0xc8f0ff, transparent: true, opacity: 0.7, depthWrite: false, fog: false })]],
     tesla: [['tboog', () => M.tboog(), gloei()]],
     jongleur: [['ballen', () => M.ballen()]],
+    roomtaart: [['taartring', () => plat(new THREE.RingGeometry(0.8, 1.12, 34)), () => new THREE.MeshBasicMaterial({ color: 0xff5aa8, transparent: true, opacity: 0.95, depthWrite: false, fog: false })]],
     mime: [['glasdoos', () => M.glasdoos(), licht]],
     duiven: [['duifop', () => M.duifop()], ['duifneer', () => M.duifneer()]],
     compy: [['cbeen0', () => M.cbeen()], ['cbeen1', () => M.cbeen()]],
@@ -170,7 +171,7 @@ export const MAT12 = (THREE) => { const l = (e, o = {}) => new THREE.MeshLambert
   lading: k(), stelt: l(0, dub), gloeilamp: l(0x6a5414), lavabom: k(), dakpan: l(0x1c0c08, dub), paraplu: l(0x181818, dub), windhoos: l(0x1c2438), vat: l(0x0c240c), neus: l(0x4a0408), croissant: l(0x241404), noedels: l(0x2a1810), dreumes: l(0x141414), zweefauto: l(0x1c2040), tegenauto: l(0x1c2030), koerier: l(0x20283c), robohond: l(0x20283c), veegbot: l(0x241c08), mime: l(0x101218), macaron: l(0x181014) }; };
 
 // ---------- hoe het beweegt. Geeft true als het hier getekend is ----------
-const EIGEN = new Set(['lading', 'schicht', 'laadring', 'laadflits', 'tesla', 'tboog', 'professor', 'vat', 'gloeilamp', 'dakpan', 'paraplu', 'windhoos', 'eenwieler', 'clownauto', 'acrobaat', 'roomtaart', 'jongleur', 'ballen', 'steltman', 'stelt', 'neus', 'mime', 'glasdoos', 'ober', 'poedel', 'duiven', 'duifop', 'duifneer', 'schilder', 'terras', 'croissant', 'compy', 'cbeen0', 'cbeen1', 'vluchter', 'lavabom', 'lstaart', 'lplas', 'dreumes', 'zweefauto', 'licht', 'tegenauto', 'tlicht', 'bundel', 'koerier', 'klicht', 'wiek', 'robohond', 'hlicht', 'noedels', 'veegbot', 'borstel0', 'borstel1', 'vlicht']);
+const EIGEN = new Set(['lading', 'schicht', 'laadring', 'laadflits', 'tesla', 'tboog', 'professor', 'vat', 'gloeilamp', 'dakpan', 'paraplu', 'windhoos', 'eenwieler', 'clownauto', 'acrobaat', 'roomtaart', 'taartring', 'jongleur', 'ballen', 'steltman', 'stelt', 'neus', 'mime', 'glasdoos', 'ober', 'poedel', 'duiven', 'duifop', 'duifneer', 'schilder', 'terras', 'croissant', 'compy', 'cbeen0', 'cbeen1', 'vluchter', 'lavabom', 'lstaart', 'lplas', 'dreumes', 'zweefauto', 'licht', 'tegenauto', 'tlicht', 'bundel', 'koerier', 'klicht', 'wiek', 'robohond', 'hlicht', 'noedels', 'veegbot', 'borstel0', 'borstel1', 'vlicht']);
 export function teken11({ m, i, o, q, soort, t, F, P, bankY, M4, M5, E, Q, P3, S3, NUL, K }) {
   if (!EIGEN.has(soort)) return false;
   const niet = () => { m.setMatrixAt(i, NUL); return true; }, hel = -Math.atan(F.sl), k = q.i || 0, kant = q.kant || 1, w = o.weg > t && o.wegT <= t ? t - o.wegT : -1, VOOR = PI / 2, NAAR = -PI / 2, DWARS = kant > 0 ? 0 : PI, na = q.klap != null ? t - q.klap : 99;
@@ -187,7 +188,7 @@ export function teken11({ m, i, o, q, soort, t, F, P, bankY, M4, M5, E, Q, P3, S
     case 'laadring': { const u = q.u2 || 0; if (q.uit > 1.4 || u <= 0 || w >= 0) return niet(); return u < 1 ? leg(q.mik, 0.16, hel, 0, 0, (1.35 + (1 - u) * 2.6) * (1 + 0.1 * Math.sin(t * 30))) : leg(q.mik, 0.16, hel, 0, 0, 1.3 + 0.16 * Math.sin(t * 16)); }
     case 'laadflits': { const a = q.tv == null ? -1 : t - q.tv; if (a < 0 || a > 0.3 || q.uit > 1.4) return niet(); return leg(q.mik, 0.9, 0, 0, 0, 1 + a * 15, 0.7 + a * 9, 1 + a * 15); }
     case 'tesla': return leg(o.d, 0, 0, NAAR, 0);
-    case 'tboog': return q.aan ? leg(o.d, 0, 0, NAAR, 0, 1, 1, tik % 2 ? 1 : -1) && (prik(5) < 0.14 ? niet() : legMet(o.d, 0, 0, NAAR, 0, 1, 0, 2.26, 0, 0, prik(6) < 0.5 ? 0 : PI, (prik(7) - 0.5) * 1.6) && (m.setMatrixAt(i, M4.multiply(M5.makeTranslation(0, -2.26, 0))), true)) : niet();
+    case 'tboog': return q.aan && !(q.xs < -0.5) ? leg(o.d, 0, 0, NAAR, 0, 1, 1, tik % 2 ? 1 : -1) && (prik(5) < 0.14 ? niet() : legMet(o.d, 0, 0, NAAR, 0, 1, 0, 2.26, 0, 0, prik(6) < 0.5 ? 0 : PI, (prik(7) - 0.5) * 1.6) && (m.setMatrixAt(i, M4.multiply(M5.makeTranslation(0, -2.26, 0))), true)) : niet();
     case 'professor': return loop(10, 0.1, 0.09, 1.12); case 'ober': return loop(9, 0.05, 0.05, 1.12);
     case 'vat': return w >= 0 ? om(0, NAAR, 9) : leg(o.d, 0, 0, NAAR + (gok(o.s + o.d) - 0.5) * 0.8, 0);
     case 'gloeilamp': return zweef(0.6, 0.98); case 'neus': return zweef(0.95, 1.05, 0.7); case 'croissant': return zweef(0.75, 1.15); case 'noedels': return zweef(0.85, 1.12);
@@ -199,7 +200,10 @@ export function teken11({ m, i, o, q, soort, t, F, P, bankY, M4, M5, E, Q, P3, S
     case 'eenwieler': return loop(5, 0.02, 0.1, 1.08);
     case 'clownauto': return w >= 0 ? om(0, VOOR) : leg(o.d, Math.abs(Math.sin(t * 9 + k)) * 0.14, Math.sin(t * 6.5) * 0.09, VOOR, hel + Math.sin(t * 9) * 0.05, u01() * 1.12);
     case 'acrobaat': { if (w >= 0) return om(0.4, NAAR); if (q.uit > 1.6) return niet(); const g = (o.d - kant * k * 0.9) / 0.98; return legMet(o.d, 0, 0, NAAR, 0, 1.12, 0, 1.0, 0, g, 0, 0) && (m.setMatrixAt(i, M4.multiply(M5.makeTranslation(0, -1.0, 0))), true); }
-    case 'roomtaart': return q.uit > 1.4 || na < 1 ? niet() : legMet(o.d, 0.4 + (q.op || 0), 0, NAAR, 0, 1.15, 0, 0.62, 0, t * 6, 0, 0.5 * Math.sin(t * 4)) && (m.setMatrixAt(i, M4.multiply(M5.makeTranslation(0, -0.62, 0))), true);
+    case 'roomtaart': {   // van de tribune naar jou: hij komt aan op gezichtshoogte, precies als jij er bent
+      const u = q.u2 || 0, v = Math.min(1, u), van = kant * (q.hw + 7), x = van + ((q.mik ?? 0) - van) * v; if (q.uit > 1.4 || u <= 0) return niet();
+      return legMet(x, Math.max(0.05, 5.4 - 4.8 * v + 12 * v * (1 - v) - (u > 1 ? (u - 1) * 14 : 0)), 0, NAAR, 0, 1.3, 0, 0.62, 0, t * 5, 0, 0.5 * Math.sin(t * 4)) && (m.setMatrixAt(i, M4.multiply(M5.makeTranslation(0, -0.62, 0))), true); }
+    case 'taartring': { const u = q.u2 || 0; return q.uit > 1.4 || u <= 0 || u > 1.02 ? niet() : leg(q.mik ?? 0, 0.16, hel, 0, 0, 0.95 + (1 - u) * 2.2 + 0.08 * Math.sin(t * 24)); }
     case 'jongleur': return w >= 0 ? om(0, NAAR) : leg(o.d, Math.abs(Math.sin(t * 5 + o.s)) * 0.05, 0, NAAR - Math.sign(o.d || 1) * 0.35, 0, 1.12);
     case 'ballen': return w >= 0 ? (w > 0.9 ? niet() : leg(o.d, w * 6, 0, NAAR, w * 6, 1 + w * 2.4)) : legMet(o.d, 0, 0, NAAR - Math.sign(o.d || 1) * 0.35, 0, 1.12, 0, 2.1, 0, t * 3.6 + o.s, 0, 0);
     case 'steltman': return leg(o.d, -0.2 + Math.abs(q.loop || 0) * 0.14, (q.loop || 0) * 0.07, NAAR + Math.sin(t * 1.3 + o.s) * 0.3, 0);
