@@ -77,7 +77,7 @@ const poollicht = (D, sterk) => {
 const decor = (D) => {
   const { THREE, W, F, scene, tikken, zet, grond } = D, H = klaar(D), { M, l, vk } = H, V = vormhulp(THREE, M), { twee } = V, P = W.main, r = toeval(59), nacht = donker(W), K = plekken(W), G = modellen(THREE, H, V), fin = K.fin;
   const kies = (a, n, k) => a.filter((_, i) => i % n === k), zacht = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: nacht ? 0x2a3450 : 0x3a3040 }), ijm = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: nacht ? 0x0c3a5a : 0x10406a, emissiveIntensity: 0.7 });
-  horizon(D, pakijs(nacht), UITZICHT); horizon(D, verte(nacht), { w: 2048, h: 512, laag: -0.05, hoog: 0.42, keer: 2, orde: -6.6 }); sterren({ THREE, scene, doek: D.doek }, nacht ? 700 : 380, 6, { zaad: 11 }); poollicht(D, nacht ? 0.46 : 0.4);
+  horizon(D, pakijs(nacht), UITZICHT); horizon(D, verte(nacht), { w: 2048, h: 512, laag: -0.05, hoog: 0.42, keer: 2, orde: -6.6 }); sterren({ THREE, scene, doek: D.doek }, nacht ? 700 : 380, 6, { zaad: 11 }); poollicht(D, nacht ? 0.46 : W.licht === 'goud' ? 0.16 : 0.4);
   const gl = [], gk = [], lamp = (x, y, z, f = 1, k = [0.8, 0.44, 0.16]) => { gl.push(x, y, z); gk.push(k[0] * f, k[1] * f, k[2] * f); };
 
   // ---- ijsbergen en brokken pakijs, dichtbij en ver
@@ -131,7 +131,7 @@ const decor = (D) => {
 
 export const IJSBEERLAND = {
   eigenijs: true,   // het ijs ligt al in de weg zelf (ijsvloer), dus geen lichtblauwe platen eroverheen
-  schans: 0xbfe6f6, water: ['#1d5aa2', ['rgba(120,240,205,0.5)', 'rgba(10,30,90,0.45)', 'rgba(255,200,228,0.45)', 'rgba(60,150,200,0.6)', 'rgba(8,26,84,0.45)'], 0x14406e, 0x2a3a5a],
+  schans: 0xbfe6f6, lamp: 0.6, water: ['#1d5aa2', ['rgba(120,240,205,0.5)', 'rgba(10,30,90,0.45)', 'rgba(255,200,228,0.45)', 'rgba(60,150,200,0.6)', 'rgba(8,26,84,0.45)'], 0x14406e, 0x2a3a5a],
   kl: { snow: 0xf0f4fe, snowLo: 0xb4c6ee, under: 0x4a86b8, rock: 0x58acd4, rock2: 0x9adcf0, forest: 0xb8d0f0, forestFar: 0xb0c0ea, field: 0xdfe6fa, piste: 0xe8effc },
   los: [0xf4f8ff, 0xccdcf6], leeg: true, dicht: 0.3, railPaal: 0x7ab8dc, leuning: 0xff8a6a, stof: [[1.0, 1.05, 1.15], [0.7, 0.82, 1.02]],
   baan: (W) => { const K = plekken(W); return { naam: 'berenpad', map: sneeuwpad, ruw: 0.75, sterk: 0.35, tegel: 16, dekken: [{ naam: 'helderijs', map: ijsvloer, ruw: 0.16, gloei: ijsvloer, sterk: 0.1, maatG: 512 }, { naam: 'berenplein', map: pleinvloer, ruw: 0.7 }], dekVan: (s, pi) => (pi ? 0 : s < 46 || s > K.thuis + 8 ? 2 : K.ijs.some((q) => s > q.s0 && s < q.s1) || (s > K.buis.s0 - 10 && s < K.buis.s1 + 8) ? 1 : 0) }; },

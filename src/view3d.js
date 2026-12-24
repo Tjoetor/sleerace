@@ -14,6 +14,7 @@ import { dierenBeeld } from './dieren3d.js';
 import { kicksBeeld } from './kicks3d.js';
 import { stuntsBeeld } from './stunts3d.js';
 import { kickBeeld, huidVan } from './kick3d.js';
+import { RUGVEL } from './rug3d.js';
 import { peil } from './meer.js';
 import { EIGENRAND } from './rug3d.js';
 import { ruimteBeeld } from './ruimte3d.js';
@@ -1094,12 +1095,13 @@ export function* bouwView(canvas, W, bezig = {}) {
     for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.5})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 3, 1.5); }
   });
   const SCHANS = W.wereld && W.wereld.schans ? (typeof W.wereld.schans === 'function' ? W.wereld.schans(W) : W.wereld.schans) : null;   // elke wereld mag zijn schansen een eigen kleur geven
+  const velM = ([teken, kleur, meter]) => { const c = document.createElement('canvas'); c.width = c.height = 256; teken(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / meter, 1 / meter); t.rotation = -Math.PI / 2; t.anisotropy = 4; return new THREE.MeshLambertMaterial({ map: t, color: kleur }); };
   for (const j of W.jumps) { // schans: sneeuw met oranje zijkanten en een oranje rand op de lip
     const P = W.paths[j.path]; P.at(j.s, F);   // de schans ligt rond j.s, van j.s - len/2 tot de lip op j.s + len/2, net als in sim.js (stond een halve schans te vroeg)
     const jw = Math.min(j.hw, (F.wr - F.wl) / 2 - 0.3);   // een schans voor een ravijn is zo breed als de piste
     const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(j.len, 0); sh.lineTo(j.len, j.h); sh.lineTo(0, 0);
     const g = new THREE.ExtrudeGeometry(sh, { depth: jw * 2, bevelEnabled: false }); g.translate(-j.len / 2, 0, -jw);
-    const huid = huidVan(W, j.s), m = new THREE.Mesh(g, huid ? [lam(huid[2]), lam(huid[1])] : [orange, SCHANS ? lam(SCHANS) : snowL]); m.castShadow = true; m.receiveShadow = true;   // op de kop van een langnek: zijn vel
+    const huid = huidVan(W, j.s), vel = huid && RUGVEL[W.rugS], m = new THREE.Mesh(g, huid ? [lam(huid[2]), vel ? velM(vel) : lam(huid[1])] : [orange, SCHANS ? lam(SCHANS) : snowL]); m.castShadow = true; m.receiveShadow = true;   // op de kop van een langnek: zijn vel
     const lip = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, jw * 2), orange); lip.position.set(j.len / 2 - 0.22, j.h + 0.02, 0); lip.rotation.z = Math.atan(j.h / j.len); m.add(lip);
     { // pijlen in oranje sneeuwverf op de aanloop (16 dec): geen losse planken meer
       const L = Math.hypot(j.len, j.h), tx = jumpTex.clone(); tx.needsUpdate = true; tx.repeat.set(1, Math.max(1, Math.round(jw * 2 / 3.6)));

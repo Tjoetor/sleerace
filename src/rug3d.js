@@ -6,10 +6,12 @@ import { baanhulp } from './baanhulp.js';
 import { grondbeeld, plaat } from './wereld-ronde1.js';
 import { balken, rook } from './wereld-ronde2.js';
 import { DIERHUID } from './rugdier3d.js';
-import { DRAAKHUID } from './rugdraak.js';
+import { DRAAKHUID, draakvel } from './rugdraak.js';
 
 const PI = Math.PI, ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // de kleuren van een huid, voor de schans aan het einde: [lijf, rug, vlek, buik]
+// een schans op zo'n rug krijgt hetzelfde vel (view3d.js): [schilder van 256 x 256, kleur, meter per tegel]
+export const RUGVEL = { draak: [draakvel, 0xd2303c, 7] };
 export const RUGKL = { dek: [0xe5352b, 0xfff6ea, 0xe5352b, 0x8a1e1a], graat: [0xe8dcb8, 0xf8f0d8, 0xc8b48a, 0xdccaa0], trein: [0x2c3345, 0x8a5a34, 0xffc02e, 0x191e2b], toren: [0x9a7048, 0xb98a58, 0xffd23a, 0x6e4a2c], nessie: [0x2c9676, 0x5ad0a2, 0xb98af2, 0xf6e8a8], walvis: [0x2c68aa, 0x4a94d8, 0x8ccaf4, 0xf4fbff], draak: [0xc8283a, 0xf0705a, 0xffe0a0, 0xffcf7a] };
 
 // huiden met een eigen rand (kam, zeepokken): daar tekent view3d.js geen leuning

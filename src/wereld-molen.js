@@ -132,7 +132,7 @@ export const MOLEN = {
   lucht: {
     dag: { haze: 0xe2f2f8, mist: 0.00042, hor: 0xe8f6ff, mid: 0x86c6f6, zen: 0x2a7ee0, warm: 0.5, zon: 0xfff4d8, zonK: 1.0, hemi: 0xe6f4ff, grond: 0xa8cc7a, hemiK: 1.0, wolk: 0.35, zonOp: [2.2, 0.9] },
     avond: { haze: 0xf8d2a4, mist: 0.0006, hor: 0xffc878, mid: 0xf09aa0, zen: 0x5a66c8, warm: 1.2, zon: 0xffd49a, zonK: 1.0, hemi: 0xf6dcd0, grond: 0x9aa060, wolk: 0.5, zonOp: [2.3, 0.6] },
-    nacht: { haze: 0x22385c, mist: 0.0016, hor: 0x34507a, mid: 0x142a54, zen: 0x060e28, warm: 0.1, hemi: 0xa4bcf0, grond: 0x4a6a44, hemiK: 1.6, zon: 0xc4d6ff, zonK: 1.35, wolk: 0.15 },
+    nacht: { haze: 0x263e6e, mist: 0.0015, hor: 0x5272b4, mid: 0x223c84, zen: 0x0a1440, warm: 0, geenZon: true, hemi: 0xa4bcf0, grond: 0x4a6a44, hemiK: 1.6, zon: 0xc4d6ff, zonK: 1.35, wolk: 0.05 },
   },
   // een knotwilg: een dikke, scheve stam met een knobbel, en daarop een ronde kop van blad met wat jonge twijgen
   boom: (THREE, { limb, partsGeo, rng }) => (seed) => {
