@@ -7,7 +7,7 @@ const kant = (x) => Math.sign(x) || 1;
 
 // ---------- de poort ----------
 export const POORT = { v: 118 / 3.6, boost: 0.55, rem: 0.62 };
-export const ZACHTPOORT = new Set(['raam', 'taart']);   // die breken altijd
+export const ZACHTPOORT = new Set(['raam', 'taart', 'tentdoek']);   // die breken altijd
 // t = wanneer hij openvloog (raceklok), hard = met hoeveel vaart, tb = wanneer er een computer-slee door ging (dan klapt hij even open), db = waar
 export function poortStap(r, W, s0) {
   for (const q of W.poorten) {

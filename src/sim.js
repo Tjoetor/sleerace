@@ -8,6 +8,7 @@ import { zweefIn, zweefHoogte, ZWEEF, ufoKleur, ufoRit, ufoLos, zuigOp, ZUIG_DRU
 import { raakAcht, RAAK8, portaalStap } from './kick8.js';
 import { SPAN, spanStap, arendRit, arendLos, BAND_V } from './kick9.js';
 import { poortStap, hegStap, hegSprong, raakTien, RAAK10, zeilVang, zeilSprong } from './kick10.js';
+import { hangHoepels, hoepelVlucht, hoepelStap, lichtStap, lichtNu, raakElf, RAAK11, boemStap } from './kick11.js';
 import { zwaarte, duikIn } from './vlucht.js';
 import { lawStart, lawStap, meerollen, sleur } from './lawine.js';
 import { STAGE, AI_LEVEL, AI_EASY, SLIP, slipNiveau, T as TUNE, SUPER, SUPERNR } from './tune.js';
@@ -295,7 +296,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.draft = clamp((r.draft || 0) + (r.draftOn ? dt / T.draftTime : -dt / 0.5), 0, 1);
     if (r.draft >= 1 && !r.draftEv) { r.draftEv = true; r.ev.push('draft'); } else if (r.draft < 0.4) r.draftEv = false;
     vT += T.draftV / 3.6 * r.draft;
-    const vloed = W.stroom && W.stroom.length && r.path === 0 && !r.air ? stroomOp(W, r.s, r.d) : null; if (vloed) { vT += (vloed.band ? BAND_V : STROOM_V) / 3.6; if (r.vloed !== vloed && r.isPlayer && !(r.vloedT > r.time)) { r.vloedT = r.time + 2; r.ev.push(vloed.band ? 'bandMee' : vloed.tapijt ? 'tapijt' : 'stroom'); } } r.vloed = vloed;   // Piranharivier: in de snelle streep water
+    const vloed = W.stroom && W.stroom.length && r.path === 0 && !r.air ? stroomOp(W, r.s, r.d) : null; if (vloed) { vT += (vloed.band ? BAND_V : STROOM_V) / 3.6; if (r.vloed !== vloed && r.isPlayer && !(r.vloedT > r.time)) { r.vloedT = r.time + 2; r.ev.push(vloed.band ? 'bandMee' : vloed.tapijt ? 'tapijt' : 'stroom'); } } r.vloed = vloed; if (W.lichtbanen && W.lichtbanen.length && r.path === 0 && !r.air) vT += lichtStap(r, W) / 3.6;   // Neonstad: op de groene strook. Piranharivier: in de snelle streep water
     // Diepe sneeuw: zonder boost kom je er amper door.
     let snow = false;
     if (!r.air) for (const z of W.snow || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) snow = true;
@@ -357,7 +358,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
 
     if (W.avalanches) for (let i = 0; i < W.avalanches.length; i++) { const z = W.avalanches[i]; if ((!r.ai || z.all) && (!r.avDone || i > (r.avI || 0)) && r.av == null && z.path === r.path && s0 < z.s0 && r.s >= z.s0) lawStart(r, z.s0, i, T); }
     if (W.portalen && W.portalen.length && !r.ai && r.path === 0) portaalStap(r, W, s0);
-    if (r.path === 0 && r.mode === 'race') { if (W.poorten && W.poorten.length) poortStap(r, W, s0); if (W.heggen && W.heggen.length) hegStap(r, W, s0); }
+    if (r.path === 0 && r.mode === 'race') { if (W.poorten && W.poorten.length) poortStap(r, W, s0); if (W.heggen && W.heggen.length) hegStap(r, W, s0); if (W.hoepels && W.hoepels.length) hoepelStap(r, W, s0); if (W.boem != null) boemStap(r, W, s0); }
     // Lawinevlucht: wie bedolven was, krijgt de lawine opnieuw achter zich zodra hij weer rijdt (in de shortcut niet: de bosweg ontsnapt er even aan)
     // eerst 4 s rust, anders word je na het opstaan meteen weer bedolven (gemeten: 5 keer per slee per race)
     if (W.avalanches) for (let i = 0; i < W.avalanches.length; i++) { const z = W.avalanches[i]; if (z.all && r.avDone && r.av == null && r.mode === 'race' && (i === 0 && W.avalanches.length === 1 || (r.s > z.s0 && r.s < z.s1))) { r.avCool = (r.avCool || 0) + dt; if (r.avCool > 4 && r.path === z.path && r.s < z.s1 - 20) lawStart(r, r.s, i, T); } }
@@ -526,7 +527,7 @@ function rakelings(r, gap, k = 1) {
   const q = 1 - gap / RAKEL; r.rakT = r.time + 0.35; r.rakN = (r.rakN || 0) + 1; r.boost = Math.min(1, Math.max(r.boost, 0.12) + (0.18 + 0.32 * q) * k); r.boostK = Math.max(r.boostK, 1); r.ev.push(q > 0.6 ? 'rakel2' : 'rakel');
 }
 const RAKEL = 1.25;
-const HOOPEV = { honing: 'honing', slijm: 'slijm', band: 'tegenband', doek: 'doek' };   // een poel met een eigen geluid en tekst
+const HOOPEV = { honing: 'honing', slijm: 'slijm', band: 'tegenband', doek: 'doek', lava: 'heet' };   // een poel met een eigen geluid en tekst
 // Welke hindernissen liggen in de buurt? Wat stilstaat zit in vakken van 32 m langs de baan (een maïsveld telt er al gauw tweehonderd); wat beweegt, altijd.
 function vakken(W) {
   if (W.vak && W.vak.van === W.obstacles) return W.vak;
@@ -557,7 +558,7 @@ function raakDier(r, o, s0, W) {
   if (r.h > q.h) return false;
   if (Math.abs(ds) >= q.l + 0.85 || dwars >= 0) { if (voorbij && r.isPlayer) { r.rakS = q.soort; rakelings(r, dwars); } return false; }
   if (r.ai && q.raak !== 'zwaar') return false;   // een computer-slee rijdt niet door de kippen: dat zou je alleen maar wegkapen wat jij wilde raken
-  const sterk = sterkNu(r); if (raakRuimte(r, o, W, sterk) || raakAcht(r, o, W) || raakTien(r, o, W)) return false;
+  const sterk = sterkNu(r); if (raakRuimte(r, o, W, sterk) || raakAcht(r, o, W) || raakTien(r, o, W) || raakElf(r, o, W)) return false;
   if (q.gedrag === 'gooi' && (q.op > 2.6 + r.h || q.u2 > 1.12)) return false;
   if (q.raak === 'vang') { q.klap = W.t || 0; r.dierS = q.soort; r.boost = Math.min(1, r.boost + 0.45); r.boostK = Math.max(r.boostK, 1); r.vangN = (r.vangN || 0) + 1; r.ev.push('vang'); return false; }   // gevangen, en meteen teruggegooid
   if (q.raak === 'kolk') { if (sterk || r.stuitT > r.time) return false; r.stuitT = r.time + 1.4; r.dierS = q.soort; r.ice = 0.85; r.v *= 0.84; r.ev.push('kolk'); return false; }
@@ -740,7 +741,7 @@ function arenaPilot(R, r, T, dt) { R.W.paths[r.path].at(r.s, FA); return feestPi
 
 // Stuurautomaat: test het parcours in Node en bestuurt de tegenstanders.
 export const MASSA_WEIDE = 260;   // massastart: tot hier loopt de startweide met de trechter
-const ZACHT = new Set(['pluk', 'stuiter', 'nat', 'vang', ...RAAK8, ...RAAK10]);   // hier wijkt de automaat niet voor uit
+const ZACHT = new Set(['pluk', 'stuiter', 'nat', 'vang', ...RAAK8, ...RAAK10, ...RAAK11]);   // hier wijkt de automaat niet voor uit
 export function autopilot(r, W, T, o = {}) {
   const out = { l: false, r: false, auto: true, kort: !!o.shortcut };   // auto: de automaat drukt altijd precies gelijk, dus geen speling nodig
   if (r.mode !== 'race') return out;
@@ -762,6 +763,7 @@ export function autopilot(r, W, T, o = {}) {
   for (const z of W.hopen || []) if (z.path === r.path && z.s1 > r.s && z.s0 < r.s + 8 + r.v * 1.1 && Math.abs(target - z.d) < z.hw + 1) {
     let sg = z.wal ? -Math.sign(z.d) : Math.sign(r.d - z.d || o.bias || 1); if (z.d + sg * (z.hw + 1.2) > G.wr - 0.8 || z.d + sg * (z.hw + 1.2) < G.wl + 0.8) sg = -sg; target = z.d + sg * (z.hw + 1.2); break; }
   for (const q of W.gates || []) if (q.path === r.path && q.s > r.s && q.s < r.s + 22 && Math.abs(target - q.d) < q.hw + 1) { target = q.d; break; }   // poortje vlakbij: er middenin, niet tegen een stok
+  if (!r.ai && !near && W.lichtbanen && r.path === 0) { const z = opStuk(W.lichtbanen, r.s + 6); if (z) { const l = lichtNu(z, W.t || 0); target = z.banen[l.over < 0.5 ? l.straks : l.nu]; } }   // Neonstad: naar de groene strook
   if (G.eR === 1) target -= 1.8; if (G.eL === 1) target += 1.8;       // weg van de afgrond
   const mg = Math.min(1.6, half * 0.4);
   target = clamp(target, Math.max(G.wl, F.wl) + mg, Math.min(G.wr, F.wr) - mg);   // ook binnen de rand waar de slee nu rijdt: de trechter naar de shortcut gaat pas verderop open
@@ -966,7 +968,7 @@ function ko(pu, r) {
 
 // Eén simulatiestap voor de hele race. inp = voeten van de speler (of null: stuurautomaat).
 export function stepRace(R, inp, dt, T, S, t) {
-  if (!R.W.hangt) { R.W.hangt = true; hangBallonnen(R.W, T.grav * (R.W.grav || 1)); }
+  if (!R.W.hangt) { R.W.hangt = true; hangBallonnen(R.W, T.grav * (R.W.grav || 1)); if (R.W.hoepels && R.W.hoepels.length) hangHoepels(R.W); }
   const W = R.W, pl = R.player; R.t = t || 0;
   // pistenbully: steekt heen en weer over, op elk toestel volgens dezelfde raceklok
   for (const o of W.obstacles) if (o.mover) o.d = o.mover.amp * Math.sin((t || 0) * Math.PI * 2 / o.mover.period + (o.mover.phase || 0));
@@ -983,6 +985,7 @@ export function stepRace(R, inp, dt, T, S, t) {
     if (r.remote) { stepRemote(r, dt, W); continue; }
     if (r.ai) continue;
     stepRacer(r, inp || (W.arena ? arenaPilot(R, r, T, dt) : autopilot(r, W, T, {})), dt, W, T, S);
+    if (r.isPlayer && W.hoepels && W.hoepels.length) hoepelVlucht(W, r, dt);   // Circus: de hoepels schuiven op naar de lijn van je sprong
     if (r.ev.includes('finish')) r.finishT = R.net ? r.time : t;   // online telt ieders eigen racetijd: zo staat op elk toestel dezelfde volgorde, en ze klopt met de tijden in de uitslag
     // sterren (free ride): elk toestel raapt zijn eigen sterren. Een ster geeft een scheutje boost; een hele sliert van 9 een volle boost.
     if (r.isPlayer && R.stars.length && r.mode === 'race') {
