@@ -26,7 +26,7 @@
 //   draai (period, phase, armen, stralen) een beeld dat ronddraait: het midden is hard, tegen de armen stuiter je opzij
 //   wals  (period, phase, d, wijd)      een paar dat in een kring van `wijd` meter over de vloer walst (kick10.js)
 //   wiek  (period, phase, kant, H, L)   de wieken van een molen die over de weg staat (kick12.js)
-// En vier die niet op de raceklok lopen maar op jou (q.lokaal, functie richt): elk toestel doet dat voor zijn eigen speler, zodat het altijd vlak voor je neus gebeurt.
+// En een paar die niet op de raceklok lopen maar op jou (q.lokaal, functie richt): elk toestel doet dat voor zijn eigen speler, zodat het altijd vlak voor je neus gebeurt.
 //   omval  (ver, kant, deel)             een boom die over een deel van de piste valt als jij er op `ver` meter vandaan bent
 //   gooi   (ver, kant, goed)             een aap gooit: in de gele ring vang je een banaan (en hij krijgt hem terug), uit de rode ring blijf je weg
 //   inslag (ver, voor, d)                een meteoor slaat `voor` meter voor je in; daarna ligt er een hete krater
@@ -34,6 +34,8 @@
 //   sluis  (ver)                         een luik over de hele breedte dat zakt terwijl jij eraan komt (ruimte.js; q.op = hoogte van de onderkant)
 //   schuif (ver, dicht, kant, d)         een deur die uit de zijkant schuift; twee samen laten een gat van 4,6 m over op plek d
 //   haas   (hoog)                        rent voor je uit en laat zich niet zomaar vangen (haas.js, een expeditie)
+//   lont   (ver)                         een kist dynamiet: de lont brandt vanaf `ver` meter, en hij springt als je voorbijrijdt (kick13.js)
+//   samen  (mee, zwaai)                  rijdt met je mee aan een deel van jouw vaart: je haalt hem altijd in op zijn plek (kick13.js)
 // raak: 'zwaar' = crash; 'licht' = het vliegt opzij en je verliest wat vaart; 'zacht' = zelfde, maar je verliest veel vaart (hooi doet geen pijn);
 //       (stap 8: 'bump', 'flip', 'goal', 'spin' en 'blij' staan in soorten8.js en kick8.js)
 //       'stuiter' = je botst opzij, zonder crash; 'nat' = een duw opzij; 'pluk' = goed om te raken: boost; 'val' = het gat in; 'breek' = breekt met boost, anders een crash; 'geen' = enkel beeld. Met een boost knal je door alles wat niet zwaar is, zonder vaart te verliezen.
@@ -44,10 +46,12 @@ import { SOORTEN9, JAGERS9 } from './soorten9.js';
 import { SOORTEN10, JAGERS10 } from './soorten10.js';
 import { SOORTEN11, JAGERS11 } from './soorten11.js';
 import { SOORTEN12, JAGERS12 } from './soorten12.js';
+import { SOORTEN13, JAGERS13 } from './soorten13.js';
 import { walsPlek } from './kick10.js';
 import { wiekPlek } from './kick12.js';
+import { samenPlek } from './kick13.js';
 export const SOORTEN = {
-  ...SOORTEN8, ...SOORTEN9, ...SOORTEN10, ...SOORTEN11, ...SOORTEN12,   // de pistes van stap 8, ronde 1 tot 4
+  ...SOORTEN8, ...SOORTEN9, ...SOORTEN10, ...SOORTEN11, ...SOORTEN12, ...SOORTEN13,   // de pistes van stap 8, ronde 1 tot 4
   koe: { r: 1.0, l: 0.75, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 13 },
   stier: { r: 0.9, l: 1.2, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 8 },
   schaap: { r: 0.6, l: 0.5, h: 1.0, raak: 'licht', gedrag: 'kudde', n: 7, v: 2.6, gat: 7.5, tussen: 1.9 },
@@ -157,6 +161,7 @@ export function maakDier(soort, s, o, hw) {
   if (q.gedrag === 'sluis') uit[0].r = uit[0].dier.r = hw; if (q.gedrag === 'schuif') { const o1 = uit[0], w = hw + (q.kant || 1) * -(q.d || 0) - GAT_DEUR; o1.r = o1.dier.r = w / 2; o1.d = (q.kant || 1) * (hw + w / 2); }
   if (q.rand != null) uit[0].d = (q.kant || 1) * (hw - q.rand);   // hangt aan de kant (een flipper, een barst in de dam)
   if (q.gedrag === 'hap') uit[0].d = (q.kant || 1) * (hw - q.r - 0.1); if (q.gedrag === 'omval') { const o1 = uit[0], w = hw * 2 * q.deel; o1.r = o1.dier.r = w / 2; o1.d = (q.kant || 1) * (hw - w / 2); }
+  if (q.wielen) for (const a of [-1, 1]) for (const b of q.wielen) uit.push({ path: 0, s: s + b, d: (q.d || 0) + a * q.wijd, r: SOORTEN[q.wielS].r, dier: { ...SOORTEN[q.wielS], soort: q.wielS, been: a, off: b, zij: (q.d || 0) + a * q.wijd, mee: q.mee, zwaai: q.zwaai, i: 0, n: 1, s0: s, d: (q.d || 0) + a * q.wijd, hw, L: 0, kant: 1, phase: 0 } });   // de wielen van een truck rijden met hem mee
   if (q.poten) for (const a of [-1, 1]) for (const b of q.tweebenig ? [0] : [-1, 1]) uit.push({ path: 0, s: s + b * 0.95, d: (q.d || 0) + a * q.poten, r: SOORTEN[q.pootS || 'poot'].r, dier: { ...SOORTEN[q.pootS || 'poot'], soort: q.pootS || 'poot', voor: q.tweebenig ? a > 0 : a * b > 0, been: a, i: 0, n: 1, s0: s + b * 0.95, d: (q.d || 0) + a * q.poten, hw, L: 0, kant: 1, phase: q.phase || 0 } });
   return uit;
 }
@@ -213,9 +218,10 @@ export function zetDier(o, t) {
 }
 // Alles wat op jou reageert in plaats van op de raceklok (q.lokaal). pl = de speler op dit toestel. x = zo ver is het nog tot daar.
 export function richt(o, pl, t) {
-  const q = o.dier, x = pl.path === o.path ? q.s0 - pl.s : 999; if (q.gedrag === 'haas') { haasRicht(o, pl, t); return; } q.x = x;
-  if (x > (q.ver || q.voor) + 30) { q.tv = null; q.mik = null; q.klap = null; q.u2 = 0; q.op = 0; if (q.gedrag === 'bres') { q.open = false; o.weg = 0; } if (q.gedrag === 'sluis') { q.mis = false; q.weer = null; q.op = 5.2; } if (q.gedrag === 'schuif') o.d = q.kant * (q.hw + q.r); q.uit = q.gedrag === 'omval' || q.gedrag === 'bres' || q.gedrag === 'sluis' || q.gedrag === 'schuif' ? 0 : 9; return; }   // een nieuwe race, of nog lang niet
-  if (q.gedrag === 'omval') {
+  const q = o.dier, x = pl.path === o.path ? q.s0 - pl.s : 999; if (q.gedrag === 'haas') { haasRicht(o, pl, t); return; } if (q.gedrag === 'samen') { samenPlek(o, pl, t); return; } q.x = x;
+  if (x > (q.ver || q.voor) + 30) { q.tv = null; q.mik = null; q.klap = null; q.u2 = 0; q.op = 0; if (q.gedrag === 'bres') { q.open = false; o.weg = 0; } if (q.gedrag === 'sluis') { q.mis = false; q.weer = null; q.op = 5.2; } if (q.gedrag === 'schuif') o.d = q.kant * (q.hw + q.r); q.uit = q.gedrag === 'lont' || q.gedrag === 'omval' || q.gedrag === 'bres' || q.gedrag === 'sluis' || q.gedrag === 'schuif' ? 0 : 9; return; }   // een nieuwe race, of nog lang niet
+  if (q.gedrag === 'lont') { if (q.tv == null && x < q.ver && x > -4) q.tv = t; q.uit = q.klap != null ? 9 : 0; }   // de lont brandt; de knal zelf komt van knalStap (kick13.js)
+  else if (q.gedrag === 'omval') {
     if (q.tv == null && x < q.ver && x > -4) q.tv = t; q.u2 = q.tv == null ? 0 : Math.max(0, Math.min(1.6, (t - q.tv) / q.duur));
   } else if (q.gedrag === 'sluis') sluisRicht(o, pl, t, x);
   else if (q.gedrag === 'schuif') schuifRicht(o, pl, t, x);
@@ -233,6 +239,6 @@ export function richt(o, pl, t) {
   }
 }
 // wie er achter je aan zit (TR.jager): de naam in het vakje bovenaan, wat er staat als hij vertrekt, en als hij je heeft
-export const JAGERS = { ...JAGERS8, ...JAGERS9, ...JAGERS10, ...JAGERS11, ...JAGERS12, stier: ['STIER', 'DE STIER!', 'OP DE HOORNS!'], steen: ['STEEN', 'DE REUZENSTEEN!', 'PLAT!'], brug: ['BRUG', 'DE BRUG BREEKT!', 'MEEGESLEURD!'], koetsj: ['KOETS', 'OP HOL GESLAGEN!', 'OVERREDEN!'],
+export const JAGERS = { ...JAGERS8, ...JAGERS9, ...JAGERS10, ...JAGERS11, ...JAGERS12, ...JAGERS13, stier: ['STIER', 'DE STIER!', 'OP DE HOORNS!'], steen: ['STEEN', 'DE REUZENSTEEN!', 'PLAT!'], brug: ['BRUG', 'DE BRUG BREEKT!', 'MEEGESLEURD!'], koetsj: ['KOETS', 'OP HOL GESLAGEN!', 'OVERREDEN!'],
   domino: ['DOMINO', 'DE DOMINOSTENEN VALLEN!', 'ONDER DE STENEN!'], lont: ['LONT', 'DE LONT BRANDT!', 'BOEM!'],
   trex: ['T-REX', 'EEN T-REX!', 'OPGEGETEN!'], rover: ['MARSWAGEN', 'DE MARSWAGEN KOMT!', 'OVERREDEN!'], tegels: ['BAAN', 'DE BAAN VERDWIJNT!', 'WEG IS DE BAAN!'] };

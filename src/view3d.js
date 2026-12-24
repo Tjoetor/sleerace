@@ -1247,7 +1247,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   const dierTik = dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }), kicksTik = kicksBeeld({ THREE, W, scene, F }), stuntsTik = stuntsBeeld({ THREE, W, scene, F, bankY }), kickTik = kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut }), ruimteTik = ruimteBeeld({ THREE, W, scene, F, bankY }), poortTik = portaalBeeld({ THREE, W, scene, F, bankY }), jagerTik = jagerBeeld({ THREE, W, scene, F, bankY, surface, glow: (...a) => glow(...a) }), lawTik = lawineBeeld({ THREE, W, scene, F, bankY, surface }), schietTik = schietBeeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick9Tik = kick9Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick10Tik = kick10Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick11Tik = kick11Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a) }), kick12Tik = kick12Beeld({ THREE, W, scene, F, bankY, glow: (...a) => glow(...a), rijder: (id) => riders.get(id) }),
     rolTik = rolBeeld({ THREE, W, scene, F, bankY, los: W.goud ? [0xfff1c4, 0xffb52e] : W.wereld && W.wereld.los || THEMA ? [LOS[0].getHex(), LOS[1].getHex()] : [0xffffff, W.night ? 0x3a4a78 : 0x6f8db8] });   // koeien en tractoren (dieren3d.js), sterren langs de rail en de wraakring (kicks3d.js)
   // rails (22 dec): twee buizen met dwarsliggers op houten palen, met de kurkentrekker erin. Zelfde lijn als de sim (railAt).
-  for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan' && z.soort !== 'ufo' && z.soort !== 'arend' && z.soort !== 'wiek')) {   // een reuzenrad heeft geen rail (stunts3d.js)
+  for (const q of (W.rails || []).filter((z) => z.soort !== 'rad' && z.soort !== 'liaan' && z.soort !== 'ufo' && z.soort !== 'arend' && z.soort !== 'wiek' && z.soort !== 'web')) {   // een reuzenrad heeft geen rail (stunts3d.js)
     const P = W.paths[q.path], A = {}, L = [[], []], liggers = [], palen = [], M4 = new THREE.Matrix4(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
     for (let s = q.s0; s <= q.s1 + 0.01; s += 1.5) {
       railAt(q, s, A); P.at(s, F); const c = Math.cos(F.th), sn = Math.sin(F.th), x = F.x + c * A.d, z = F.z + sn * A.d, y0 = F.y + bankY(F, A.d), y = y0 + A.h, hoek = A.rol * Math.PI * 2, cr = Math.cos(hoek) * 0.34, sr = Math.sin(hoek) * 0.34;
@@ -2357,7 +2357,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (r.rail) { railAt(r.rail, ringS(r.s - back), RL); cam.railUp = Math.max(0, G.y + bankY(G, RL.d) + RL.h + 1.9 - camera.position.y) + 0.9; }
     if (cam.rail > 0) camera.position.y += (cam.railUp || 0) * cam.rail;
     // Arendsnest: aan haar klauwen gaat de camera twee meter achteruit, dan zie je de arend boven je en de ringen voor je
-    cam.ab = clamp((cam.ab || 0) + (r.rail && (r.rail.soort === 'arend' || r.rail.soort === 'wiek') || reusNu(r) ? dt * 1.4 : -dt * 1.8), 0, 1);   // ook aan een molenwiek, en als reus
+    cam.ab = clamp((cam.ab || 0) + (r.rail && (r.rail.soort === 'arend' || r.rail.soort === 'wiek' || r.rail.soort === 'web') || reusNu(r) ? dt * 1.4 : -dt * 1.8), 0, 1);   // ook aan een molenwiek, en als reus
     if (cam.ab > 0) { const k = ss(0, 1, cam.ab) * (W.arenden ? 2.3 : 3.4); if (!W.arenden && !W.wieken) camera.position.y += k * 0.4; camera.position.x -= fx * k; camera.position.z -= fz * k; camera.position.y += cam.sl * k; }
     camera.lookAt(look);
     // achtbaan (22 dec): in een kuip en op de rail kantelt het beeld mee

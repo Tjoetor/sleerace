@@ -153,7 +153,7 @@ export function createHud(W, R) {
   }
   // Een rail komt eraan (23 dec, Andy: "altijd aangeven"): vanaf 260 m ervoor RAIL met een pijl naar waar hij begint (◀ ▶ of ▲ als je goed zit),
   // geel de laatste 70 m. Niet voor de geheime rail achter de ijsmuur en niet voor een rail die boven je hangt.
-  const railEl = $('railWijs'), railL = (W.rails || []).filter((q) => !q.geheim && !q.hang && q.soort !== 'liaan' && q.soort !== 'arend' && q.soort !== 'wiek' && q.pts && q.pts.length); if (railEl) { railEl.classList.add('hide'); railEl.querySelector('span').textContent = t('RAIL'); }
+  const railEl = $('railWijs'), railL = (W.rails || []).filter((q) => !q.geheim && !q.hang && q.soort !== 'liaan' && q.soort !== 'arend' && q.soort !== 'wiek' && q.soort !== 'web' && q.pts && q.pts.length); if (railEl) { railEl.classList.add('hide'); railEl.querySelector('span').textContent = t('RAIL'); }
   function railWijs(r) {
     if (!railEl) return; let q = null; if (!r.rail && !r.finished && r.mode !== 'grid') for (const x of railL) if (x.path === r.path && x.s0 > r.s - 1 && x.s0 - r.s < 260) { q = x; break; }
     const ver = q ? q.s0 - r.s : 0, dd = q ? q.pts[0][0] - r.d : 0, pijl = !q ? '' : dd < -1.2 ? '◀' : dd > 1.2 ? '▶' : '▲', st = q ? pijl + (ver < 70 ? 2 : 1) : '';
