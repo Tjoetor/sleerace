@@ -142,6 +142,15 @@ const CSS = `
 #acKonto .kNames button { width:auto; font-size:.9em; padding:.45em .8em; background:rgba(255,255,255,.16); color:#fff; box-shadow:none; }
 #acKonto .ok { color:#c9ffb8; font-weight:800; text-align:center; margin:0; }
 #acKonto .ok:empty { display:none; }
+/* een telefoon liggend: naam en wachtwoord naast elkaar, zo staat ook TERUG zonder schuiven in beeld */
+@media (orientation: landscape) and (max-height: 560px) {
+  #acKonto.ac { width:min(36em, 64vw); gap:.55em; padding-top:max(.6em, env(safe-area-inset-top)); padding-bottom:max(.6em, env(safe-area-inset-bottom)); }
+  #acKonto .kLogo { width:34%; }
+  #acKonto .form { display:grid; grid-template-columns:1fr 1fr; gap:.5em .8em; padding:.9em; }
+  #acKonto .form > * { grid-column:1 / -1; }
+  #acKonto label[for=kName] { grid-area:3 / 1; } #acKonto #kName { grid-area:4 / 1; } #acKonto .kPwL { grid-area:3 / 2; } #acKonto .kPw { grid-area:4 / 2; }
+  #acKonto .kErr { grid-row:5; } #acKonto .kOk { grid-row:6; } #acKonto .kTip { grid-row:7; } #acKonto .kLater { grid-area:8 / 1; } #acKonto .kGo { grid-area:8 / 2; }
+}
 #setPop .seg.kRow button.me { pointer-events:none; }
 `;
 export function kontoScherm(host, { t, nameOk, cleanName, logo }) {

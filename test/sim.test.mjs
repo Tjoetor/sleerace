@@ -227,7 +227,7 @@ if (!['maan', 'snoep', 'station', 'vrij'].includes(W.id)) {   // op vaste meters
     const R = mk([s0, s0 - 10, s0 - 200], v0), [p, a] = R.racers; use(R, p, 'ster'); use(R, a, 'bal'); const ev = run(R, 1.5).get(p);
     const R0 = mk([s0, s0 - 200, s0 - 300], v0); run(R0, 1.5);
     if (!(p.star > 0 && !ev.includes('hit') && p.v > R0.player.v + 2)) bad.push(`ster: star ${p.star.toFixed(1)}, ${ev.join(',')}, ${(p.v * 3.6).toFixed(0)} tegen ${(R0.player.v * 3.6).toFixed(0)} km/u`);
-    run(R, 4); if (p.star > 0) bad.push('ster houdt niet op');
+    run(R, 4); if (p.star > 0 && !p.rail) bad.push('ster houdt niet op');   // op een rail of een trapeze staan de klokken van je items stil
     out.push(`ster: een sneeuwbal doet niets, ${(T.starTime)} s lang ${T.starV} km/u sneller`); }
   // sneeuwstorm: wie voor de gooier rijdt krijgt hem, wie erachter rijdt niet
   { const R = mk([1880, 1900, 1860]), [p, voor, achter] = R.racers; use(R, p, 'storm');
