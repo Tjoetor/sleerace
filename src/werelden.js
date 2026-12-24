@@ -39,6 +39,7 @@ import { DRAKENLAND } from './wereld-draak.js';
 import { WONDERLAMP } from './wereld-lamp.js';
 import { NACHTSLALOM } from './wereld-slalom.js';
 import { IJSBEERLAND } from './wereld-ijsbeer.js';
+import { CHINA } from './wereld-china.js';
 
 
 // ---------- lucht ----------
@@ -72,6 +73,7 @@ export const WERELDEN = {
   fort: FORT, paard: PAARD, keuken: KEUKEN, ijspal: IJSPAL, bazaar: BAZAAR,   // ronde 3
   onweer: ONWEER, circus: CIRCUS, parijs: PARIJS, uitbar: UITBAR, neon: NEON,
   molen: MOLEN, draak: DRAKENLAND, lamp: WONDERLAMP, slalom: NACHTSLALOM, ijsbeer: IJSBEERLAND,   // ronde 4
+  china: CHINA,
   ruimte: { per: (basis) => (RUIMTE[basis] || RUIMTE.saturn)() },   // hier is elke piste een andere plek in het heelal
   sneeuw: SNEEUW, speel: SPEEL, wolken: WOLKEN, poolzee: POOLZEE, zwart: ZWART, mijn: MIJN, stad: STAD, viking: VIKING, himal: HIMAL,   // stap 4: de nieuwe pistes op de vijf oude bergen
   // ------------------------------------------------------------------------------------------- Boerenberg

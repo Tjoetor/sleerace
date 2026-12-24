@@ -95,7 +95,7 @@ export const ronde4b = () => {
         { len: 84, turn: 14, c: 'blue', torii: [10], items: [70], pads: [[22, -4], [22, 4]], dier: [['kraanv', 46, { phase: 0.2 }], ['lantaarn', 60, { d: 0 }]] },
         rand(), val(96, 1.0),
         // 1. Hij danst voor je uit
-        { len: 216, turn: -28, c: 'red', slope: 0.28, hw: 8.5, dans: [[14, 206, 3.2, 66]], pads: [[8, 0]], torii: [4], warn: [[0, 0, t('DANS MEE MET DE DRAAK!')]] },
+        { len: 216, turn: -28, c: 'red', slope: 0.28, hw: 8.5, zee: 'dal', vlot: [], dans: [[14, 206, 3.2, 66]], pads: [[8, 0]], torii: [4], warn: [[0, 0, t('DANS MEE MET DE DRAAK!')]] },
         rood({ len: 104, slope: 0.42, hw: 8, trap: true, dier: [['panda', 6, { len: 94 }], ['lantaarn', 44, { d: -3 }], ['lantaarn', 72, { d: 3 }]], items: [94], warn: [[2, 0, t('DE TREDEN AF!')]] }),
         kuip({ len: 116, turn: 84, slope: 0.3, pads: [[40, 5], [84, 5]], items: [104], dier: [['vliegeraar', 66]] }),
         { len: 96, turn: -20, c: 'red', slope: 0.33, hw: 8, torii: [10], dier: [['leeuwdans', 44, { phase: 0.1 }], ['lantaarn', 66, { d: -3 }], ['kraanv', 82, { phase: 0.6 }]], pads: [[30, 0], [74, 3]], items: [90] },
@@ -105,7 +105,7 @@ export const ronde4b = () => {
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({}, { a: { dier: [['lantaarn', 24, { d: 0 }]] }, b: { dier: [['panda', 0, { len: 98 }]] }, c: { dier: [['vliegeraar', 28, { phase: 0.4 }]] } }),
         // 3. De draak nog een keer, en dan de lampions
-        { len: 250, turn: 26, c: 'red', slope: 0.3, hw: 8.5, dans: [[16, 240, 3.7, 62]], pads: [[10, 0]], torii: [4], warn: [[0, 0, t('DAAR IS HIJ WEER!')]] },
+        { len: 250, turn: 26, c: 'red', slope: 0.3, hw: 8.5, zee: 'dal', vlot: [], dans: [[16, 240, 3.7, 62]], pads: [[10, 0]], torii: [4], warn: [[0, 0, t('DAAR IS HIJ WEER!')]] },
         ...spring('lampion', [[2.6], [-2.6], [1]], t('VAN LAMPION NAAR LAMPION!')),
         // 4. De leeuwen aan de poort waren van steen. Waren
         bang(rood({ len: 46, slope: 0.34, pads: [[22, 0]] })), bang(rand()), bang(val(110, 1.04)),
