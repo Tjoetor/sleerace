@@ -97,7 +97,7 @@ export function raakTwaalf(r, o, W) {
     return true;
   }
   if (q.raak === 'klap') {   // een wiek veegt je opzij, en je draait een rondje
-    if (r.stuitT > r.time) return true; r.stuitT = r.time + 1.2; r.dierS = q.soort; r.vd = q.slaat * 9; r.ice = 0.6; r.klapN = (r.klapN || 0) + 1; if (!(r.boosting || r.vuur > 0 || r.star > 0)) r.v *= 0.86; r.ev.push('klapmolen'); return true;
+    if (r.stuitT > r.time) return true; r.stuitT = r.time + 1.2; r.dierS = q.soort; r.vd = (q.slaat || 1) * 9; r.ice = 0.6; r.klapN = (r.klapN || 0) + 1; if (!(r.boosting || r.vuur > 0 || r.star > 0)) r.v *= 0.86; r.ev.push('klapmolen'); return true;
   }
   return false;
 }

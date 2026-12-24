@@ -19,7 +19,7 @@ const EV = {
   hit: 'bonk', slip: 'bonk', rock: 'bonk',           // sneeuwbal, ijsplek, brok van de lawine
   boost: 'tik', pad: 'tik', veer: 'tik', rail: 'tik', super: 'tik', flits: 'tik', ram: 'tik', surf: 'tik', wissel: 'tik', pluk: 'tik', stuiter: 'bonk', nat: 'bonk', kar: 'boem', vang: 'tik', liaan: 'tik', los2: 'bonk', kolk: 'bonk', nek: 'bonk', zweef: 'tik', ufo: 'bonk', ufoLos: 'bonk', ufoVal: 'bonk', hoos: 'tik', til: 'tik', schok: 'bonk', sluis: 'tik', dicht: 'bonk', bumper: 'bonk', flip: 'bonk', goal: 'goed', kruis: 'tik', blij: 'tik', portaal: 'boem', bigstar: 'tik', pijlboem: 'bonk', span: 'bonk', ruk: 'bonk', arend: 'bonk', arendring: 'tik', arendLos: 'bonk', bandMee: 'tik',          // één tik als de boost begint, niet zolang hij duurt
   poort: 'bonk', poortbonk: 'boem', heg: 'tik', hegmis: 'bonk', foutloos: 'goed', zeil: 'tik', zeilrij: 'goed', tapijt: 'tik', rooster: 'bonk', doek: 'bonk', dans: 'tik', nies: 'bonk', hoepel: 'tik', applaus: 'goed', laad: 'tik', opgeladen: 'goed', afleider: 'bonk', groen: 'tik', splat: 'bonk', boem: 'boem', heet: 'bonk',   // ronde 3 (kick10.js, kick11.js)
-  slalom: 'tik', slalomstrak: 'tik', slalomrij: 'goed', slalomvol: 'goed', wiek: 'bonk', klapmolen: 'boem', broed: 'tik', draakjes: 'goed', draaknies: 'boem', welp: 'tik', visje: 'tik', buikvol: 'goed', welpthuis: 'goed', wens: 'goed', kleiner: 'tik', lamp: 'bonk',   // ronde 4 (kick12.js)
+  slalomstrak: 'tik', slalomrij: 'goed', slalomvol: 'goed', wiek: 'bonk', klapmolen: 'boem', broed: 'tik', draakjes: 'goed', draaknies: 'boem', welp: 'tik', visje: 'tik', buikvol: 'goed', welpthuis: 'goed', wens: 'goed', kleiner: 'tik', lamp: 'bonk',   // ronde 4 (kick12.js)
   item: 'tik', push: 'tik', pushed: 'tik', bump: 'tik',
   alarm: 'bonk', nipt: 'goed', gegrepen: 'boem', laatst: 'goed',   // Laatste Slee: de tellen als jij de laatste bent
   rocket: 'goed', finish: 'goed', starline: 'goed',  // raketstart, over de streep, een hele sliert sterren
@@ -28,7 +28,7 @@ const EV = {
 
 // Wat in een drukke race aan de lopende band gebeurt, trilt hoogstens één keer per zoveel seconden (per groep). Gemeten (17 dec):
 // in een veld van twaalf duw je 15 tot 25 keer per race en in de lawine raken je tot 17 brokken; elk een trilling is lawaai.
-const COOL = { bump: ['wand', 0.5], push: ['duw', 2.5], pushed: ['duw', 2.5], rock: ['brok', 1.5], drukgolf: ['golf', 8] };   // drukgolf: om de andere stoot (een stoot van wie achter je zit, zie en hoor je al)
+const COOL = { bump: ['wand', 0.5], push: ['duw', 2.5], pushed: ['duw', 2.5], rock: ['brok', 1.5], drukgolf: ['golf', 8], slalomstrak: ['slalom', 1.5] };   // drukgolf: om de andere stoot (een stoot van wie achter je zit, zie en hoor je al)
 
 // De landing: hoe langer je vloog, hoe harder. Een bobbel van een buckelpiste ('hop') en een hupje voel je niet.
 // Gemeten (23 dec, alle pistes, sinds je mee de val in duikt: vlucht.js): een gewone sprong 1,5 tot 2 s, een grote 2 tot 2,5 s, enkel op de maan en Mars langer.
