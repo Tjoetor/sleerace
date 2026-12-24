@@ -24,6 +24,7 @@
 //   hap   (period, phase, kant)          staat naast de piste en hapt ernaar (q.hap 0..1, q.op = hoogte van de kop)
 //   zweef (period, phase, d, zwaai)      zweeft traag op en neer en draait om zijn as (q.op = hoogte, q.w = hoek)
 //   draai (period, phase, armen, stralen) een beeld dat ronddraait: het midden is hard, tegen de armen stuiter je opzij
+//   wals  (period, phase, d, wijd)      een paar dat in een kring van `wijd` meter over de vloer walst (kick10.js)
 // En vier die niet op de raceklok lopen maar op jou (q.lokaal, functie richt): elk toestel doet dat voor zijn eigen speler, zodat het altijd vlak voor je neus gebeurt.
 //   omval  (ver, kant, deel)             een boom die over een deel van de piste valt als jij er op `ver` meter vandaan bent
 //   gooi   (ver, kant, goed)             een aap gooit: in de gele ring vang je een banaan (en hij krijgt hem terug), uit de rode ring blijf je weg
@@ -39,8 +40,10 @@ import { sluisRicht, schuifRicht } from './ruimte.js';
 import { haasRicht } from './haas.js';
 import { SOORTEN8, JAGERS8, DUIK } from './soorten8.js';
 import { SOORTEN9, JAGERS9 } from './soorten9.js';
+import { SOORTEN10, JAGERS10 } from './soorten10.js';
+import { walsPlek } from './kick10.js';
 export const SOORTEN = {
-  ...SOORTEN8, ...SOORTEN9,   // de pistes van stap 8, ronde 1 en 2
+  ...SOORTEN8, ...SOORTEN9, ...SOORTEN10,   // de pistes van stap 8, ronde 1 tot 3
   koe: { r: 1.0, l: 0.75, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 13 },
   stier: { r: 0.9, l: 1.2, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 8 },
   schaap: { r: 0.6, l: 0.5, h: 1.0, raak: 'licht', gedrag: 'kudde', n: 7, v: 2.6, gat: 7.5, tussen: 1.9 },
@@ -143,7 +146,7 @@ const frac = (x) => x - Math.floor(x), ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 :
 
 // de hindernissen van één regel uit een pistesegment. s = plek langs de baan, hw = halve breedte van de piste daar.
 export function maakDier(soort, s, o, hw) {
-  const q = { ...SOORTEN[soort], ...o }, uit = [], n = q.gedrag === 'kudde' || q.gedrag === 'rol' || q.gedrag === 'slang' || q.gedrag === 'duik' ? q.n || 1 : 1;
+  const q = { ...SOORTEN[soort], ...o }, uit = []; if (q.hop) q.hop = q.hop.map((h) => s + h); const n = q.gedrag === 'kudde' || q.gedrag === 'rol' || q.gedrag === 'slang' || q.gedrag === 'duik' ? q.n || 1 : 1;
   const L = q.gedrag === 'kudde' ? Math.max(n * q.tussen + q.gat, 2 * hw + 6) : 0;
   for (let i = 0; i < n; i++) uit.push({ path: 0, s, d: q.d || 0, r: q.r, dier: { ...q, soort, i, n, s0: s, hw, L, kant: q.kant || 1, phase: q.phase || 0 } });
   if (q.armen) for (let k = 0; k < q.armen; k++) for (const R of q.stralen) uit.push({ path: 0, s, d: q.d || 0, r: SOORTEN[q.armS || 'totemarm'].r, dier: { ...SOORTEN[q.armS || 'totemarm'], soort: q.armS || 'totemarm', period: q.period, phase: q.phase || 0, hoek: k * 6.2832 / q.armen, R, i: 0, n: 1, s0: s, d0: q.d || 0, hw, L: 0, kant: q.kant || 1 } });
@@ -164,6 +167,7 @@ export function zetDier(o, t) {
     const x = frac((t * q.v + q.i * q.tussen) / q.L + q.phase) * q.L - q.L / 2; o.d = x * q.kant; o.s = q.s0 + (q.langs ? 0 : Math.sin(q.i * 2.4) * 1.1); q.uit = Math.max(0, Math.abs(x) - q.hw - 0.4);   // uit: zo ver naast de piste
   } else if (q.gedrag === 'rol') {
     const per = q.len / q.v, u = frac(t / per + q.phase + q.i / q.n); o.s = q.s0 + u * q.len; o.d = (q.d || 0) + Math.sin(u * q.len / 17 + q.i * 2.1) * (q.zwaai || 0); q.u = u;
+    if (q.hop) { q.op = 0; for (const h of q.hop) { const x = (o.s - h) / 11; if (x > -1 && x < 1) q.op = Math.max(q.op, 2.1 * (1 - x * x)); } }   // hop: de plekken (m langs de piste) waar hij springt, zoals een renpaard over een heg
   } else if (q.gedrag === 'spring') {
     const u = frac(t / q.period + q.phase), A = q.hw - 1.2; o.d = Math.sin(u * 6.283) * A * 0.5 + Math.sin(u * 12.566 + q.i) * A * 0.4; q.op = Math.abs(Math.sin(u * 40)) * 0.35;
   } else if (q.gedrag === 'waai') {
@@ -195,6 +199,8 @@ export function zetDier(o, t) {
     const u = frac(t / q.period + q.phase); q.u2 = u; q.hap = u < 0.5 ? 0 : u < 0.63 ? -0.28 * ss((u - 0.5) / 0.13) : u < 0.675 ? -0.28 + 1.28 * (u - 0.63) / 0.045 : u < 0.8 ? 1 : 1 - ss((u - 0.8) / 0.2); q.op = (1 - Math.max(0, q.hap)) * 5.4;
   } else if (q.gedrag === 'zweef') {
     const w = t * 6.283 / q.period + q.phase * 6.283; q.op = 2.7 + Math.sin(w) * 2.5; q.w = t * 0.7 + q.phase * 9; o.d = (q.d || 0) + Math.sin(w * 0.5) * q.zwaai;
+  } else if (q.gedrag === 'wals') {
+    walsPlek(o, q, t);
   } else if (q.gedrag === 'draai') {
     const w = q.kant * t * 6.283 / q.period + q.phase * 6.283 + (q.hoek || 0); q.w = w; if (q.R) { o.s = q.s0 + Math.cos(w) * q.R; o.d = q.d0 + Math.sin(w) * q.R; }
   }
@@ -221,6 +227,6 @@ export function richt(o, pl, t) {
   }
 }
 // wie er achter je aan zit (TR.jager): de naam in het vakje bovenaan, wat er staat als hij vertrekt, en als hij je heeft
-export const JAGERS = { ...JAGERS8, ...JAGERS9, stier: ['STIER', 'DE STIER!', 'OP DE HOORNS!'], steen: ['STEEN', 'DE REUZENSTEEN!', 'PLAT!'], brug: ['BRUG', 'DE BRUG BREEKT!', 'MEEGESLEURD!'], koetsj: ['KOETS', 'OP HOL GESLAGEN!', 'OVERREDEN!'],
+export const JAGERS = { ...JAGERS8, ...JAGERS9, ...JAGERS10, stier: ['STIER', 'DE STIER!', 'OP DE HOORNS!'], steen: ['STEEN', 'DE REUZENSTEEN!', 'PLAT!'], brug: ['BRUG', 'DE BRUG BREEKT!', 'MEEGESLEURD!'], koetsj: ['KOETS', 'OP HOL GESLAGEN!', 'OVERREDEN!'],
   domino: ['DOMINO', 'DE DOMINOSTENEN VALLEN!', 'ONDER DE STENEN!'], lont: ['LONT', 'DE LONT BRANDT!', 'BOEM!'],
   trex: ['T-REX', 'EEN T-REX!', 'OPGEGETEN!'], rover: ['MARSWAGEN', 'DE MARSWAGEN KOMT!', 'OVERREDEN!'], tegels: ['BAAN', 'DE BAAN VERDWIJNT!', 'WEG IS DE BAAN!'] };

@@ -18,7 +18,7 @@ export function zwaarte(W, r, T) {
 const HOOG = { koker: 3, grot: 4.5, poort: 6.5 }, STEIL = 0.22, TRECHTER = 110;
 function daken(W) {
   if (W.daken) return W.daken;
-  return W.daken = [...(W.tunnels || []).filter((z) => !z.chute).map((z) => [z.path, z.s0, z.s1, z.cave ? HOOG.grot : HOOG.koker]), ...(W.portalen || []).map((q) => [0, q.s - 4, q.s + 6, HOOG.poort])];
+  return W.daken = [...(W.tunnels || []).filter((z) => !z.chute).map((z) => [z.path, z.s0, z.s1, z.cave ? HOOG.grot : HOOG.koker]), ...[...(W.portalen || []), ...(W.poorten || [])].map((q) => [0, q.s - 4, q.s + 6, HOOG.poort])];
 }
 // de hoogste plek waar de slee hier mag zitten, en hoe snel die plek zakt (m per m); null = vrije lucht
 export function dak(W, path, s, uit) {
