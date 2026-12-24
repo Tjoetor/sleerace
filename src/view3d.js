@@ -921,7 +921,7 @@ export function* bouwView(canvas, W, bezig = {}) {
           vec3 c = mix(cHor, cMid, smoothstep(-0.02, 0.2, h)); c = mix(c, cZen, smoothstep(0.1, 0.7, h));
           float sd = max(dot(d, sunDir), 0.0), az = max(dot(normalize(vec2(d.x, d.z) + 1e-5), normalize(vec2(sunDir.x, sunDir.z) + 1e-5)), 0.0);
           c = mix(c, vec3(1.0, 0.74, 0.44), uWarm * pow(az, 2.5) * (1.0 - smoothstep(0.0, 0.34, h)) * 0.7);
-          vec3 glow = vec3(1.0, 0.8, 0.52) * (pow(sd, 6.0) * 0.4 + pow(sd, 48.0) * 0.7) * mix(0.5, 1.0, uWarm) * (uWorld > 2.5 ? 0.25 : 1.0);   // op de maan is er geen lucht die gloeit
+          vec3 glow = vec3(1.0, 0.8, 0.52) * (pow(sd, 6.0) * 0.4 + pow(sd, 48.0) * 0.7) * mix(0.5, 1.0, uWarm) * (uWorld > 2.5 ? 0.25 : 1.0) * (uZon + uWarm < 0.01 ? 0.0 : 1.0);   // op de maan is er geen lucht die gloeit, en in de nacht is er geen zon
           c += glow + vec3(1.0, 0.96, 0.86) * smoothstep(0.99925, 0.99965, sd) * 9.0 * uZon;
           // wolken (16 dec): een laag sluiers hoog in de lucht, oranje waar de zon erdoor schijnt, lila in de schaduw
           if (uCloud > 0.0 && h > 0.015) {
