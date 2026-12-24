@@ -8,6 +8,7 @@
 import { t, dec, big } from './i18n.js';
 import { tijden, trede, medailles } from './ladder.js';
 import { STAR } from './doelen.js';
+import { zetKop } from './hud.js';
 import { bijnaam, nieuweBijnaam, kennissen } from './bijnaam.js';
 
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -85,7 +86,7 @@ export function createWereldHud(h) {
       || `<p class="leeg">${t('Rij een race uit, dan zie je hier waar je staat in de wereld.')}</p>`);
     $('rankList').closest('.in').scrollTop = 0;
   }
-  const teken = () => { tab(); $('rankTitle').textContent = blad === 'piste' ? h.naam(piste) : t(blad === 'comp' ? 'COMPETITIE' : 'MIJN PLAATSEN'); if (blad === 'piste') tekenPiste(); else if (blad === 'comp') tekenComp(); else tekenPlaatsen(); };
+  const teken = () => { tab(); zetKop($('rankTitle'), blad === 'piste' ? h.naam(piste) : t(blad === 'comp' ? 'COMPETITIE' : 'MIJN PLAATSEN')); if (blad === 'piste') tekenPiste(); else if (blad === 'comp') tekenComp(); else tekenPlaatsen(); };
   function tekenComp() { $('rankList').innerHTML = h.comp.blad(); const me = $('rankList').querySelector('.me'), vak = $('rankList').closest('.in'); vak.scrollTop = me && me.offsetTop + me.offsetHeight > vak.clientHeight ? me.offsetTop - vak.clientHeight / 2 : 0; }
   const compVers = () => h.comp.ververs().then((ja) => { if (ja && blad === 'comp' && !$('rankPop').classList.contains('hide')) teken(); });
   async function open(id, b = 'piste') {

@@ -298,7 +298,7 @@ const EN = {
  "Kamercode": "Room code",
  "bv. SNEEUW": "e.g. SNOW",
  "Weghalen": "Remove",
- "Kies een naam van 2 tot 12 letters of cijfers.": "Pick a name of 2 to 12 letters or numbers.",
+ "Kies een naam van 2 tot 12 letters of cijfers.": "Pick a name of 2 to 12 letters or numbers.", "Kies een andere naam.": "Pick another name.",
  "GOOI!": "THROW!",
  "TURBO!": "TURBO!",
  "SCHILD AAN!": "SHIELD UP!",

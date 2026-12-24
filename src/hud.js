@@ -20,6 +20,8 @@ const ICON = {
 
 // korte naam boven het itemvak (de lange zinnen vielen rechtop uit het vak); hoe je het gebruikt, leert de coach
 const ITEMNAAM = { bal: t('Sneeuwbal'), bal3: t('Sneeuwbal'), schild: t('Schild'), thermos: t('Thermos'), ijs: t('IJsplek'), ster: t('Komeet'), storm: t('Sneeuwstorm'), lawine: t('Lawine') };
+// de titel van een venster: een lange (Sneeuwpoppen-bowling, HOE HEET JULLIE PLOEG?) wordt kleiner in plaats van afgesneden
+export const zetKop = (e, s) => { e.textContent = s; e.classList.toggle('lang', s.length > 16 && s.length < 22); e.classList.toggle('lang2', s.length > 21); };
 export function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; }
 
 let pill0 = null;

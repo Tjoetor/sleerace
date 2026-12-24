@@ -2,6 +2,8 @@
 // Via onze eigen kamers op Cloudflare (23 dec 2026; tot dan Supabase Realtime). ?lokaal=1 gebruikt BroadcastChannel tussen tabbladen, om te testen;
 // met &vertraging=150 komen de berichten 150 ms later aan.
 import { t } from './i18n.js';
+import { zicht } from './naamfilter.js';
+const schoon = (l) => l.map((p) => (p && p.name ? { ...p, name: zicht(p.name) } : p));   // een lelijke naam wordt een bijnaam
 const KAMER_API = new URLSearchParams(location.search).get('kamerapi') || 'wss://sleddor.andy-636.workers.dev/api/kamer/';
 export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen over jou zien; on = { peers(lijst), msg(event, data, van), status(tekst) }
   const id = Math.random().toString(36).slice(2, 10), since = Date.now();
@@ -11,8 +13,8 @@ export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen o
     const hello = () => bc.postMessage({ e: '_hi', d: me(), f: id });
     const lag = Number(new URLSearchParams(location.search).get('vertraging')) || 0;   // alleen voor tests: berichten komen zoveel ms later aan, zoals tussen twee echte toestellen
     const got = ({ data: m }) => {
-      if (m.e === '_hi') { const isNew = !peers.has(m.f); peers.set(m.f, { ...m.d, seen: Date.now() }); on.peers([...peers.values()]); if (isNew) hello(); }
-      else if (m.e === '_bye') { peers.delete(m.f); on.peers([...peers.values()]); }
+      if (m.e === '_hi') { const isNew = !peers.has(m.f); peers.set(m.f, { ...m.d, seen: Date.now() }); on.peers(schoon([...peers.values()])); if (isNew) hello(); }
+      else if (m.e === '_bye') { peers.delete(m.f); on.peers(schoon([...peers.values()])); }
       else on.msg(m.e, m.d, m.f);
     };
     bc.onmessage = (ev) => { if (lag) setTimeout(() => got(ev), lag); else got(ev); };
@@ -40,7 +42,7 @@ export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen o
       let m; try { m = JSON.parse(data[0] === 'P' ? data.slice(1) : data); } catch (e) { return; }
       if (data[0] !== 'P') { on.msg(m.e, m.d, m.f); return; }
       if (!ready) { poging = 0; stand('', true); wacht(25000); }   // de eerste lijst: we staan in de kamer
-      on.peers(m.filter((p) => p.id !== id));
+      on.peers(schoon(m.filter((p) => p.id !== id)));
     };
     w.onclose = straks;
   }

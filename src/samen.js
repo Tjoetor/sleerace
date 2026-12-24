@@ -10,6 +10,7 @@ import { legMunten } from './goud.js';
 import { week } from './expeditie.js';
 import { dagVan, dagNr } from './virtueel.js';
 import { leerKennen } from './bijnaam.js';
+import { zicht } from './naamfilter.js';
 
 export const KIST = [{ n: 30, munt: 75 }, { n: 100, munt: 150 }, { n: 220, munt: 300 }], SLEE = 'schat';   // de derde kist geeft de eerste keer ook een slee die je alleen samen kan winnen
 export const PER = 5, KO_MAX = 5, MAX_PLOEG = 4, VANAF_RACE = 3;   // dingen per race, zoveel duwen tellen er per race, zoveel kisten tegelijk, en de eerste races blijven leeg (de coach leert je dan rijden)
@@ -49,7 +50,7 @@ export function rit(tel) {   // een 'rit' van 210 meter die precies zo lang duur
   return { t, g: { k: SLEUTEL, n, t, S: Array(n).fill(stap), D: nul, H: [], F: [] } };
 }
 export const bordVraag = '?k=' + SLEUTEL;
-export function bewaar(id, rijen) { leerKennen(rijen.map((r) => [r.dev, String(r.naam).slice(0, 16)])); const o = lees(BORDEN), w = id.slice(1, 7), uit = {}; for (const k of Object.keys(o)) if (k.slice(1, 7) >= w || Object.keys(o).length < 8) uit[k] = o[k]; uit[id] = rijen.filter((r) => r && typeof r.naam === 'string').map((r) => [r.dev, r.naam.slice(0, 16), telVan(r.ms)]); zet(BORDEN, uit); }
+export function bewaar(id, rijen) { rijen = rijen.map((r) => (r && typeof r.naam === 'string' ? { ...r, naam: zicht(r.naam) } : r)); leerKennen(rijen.map((r) => [r.dev, String(r.naam).slice(0, 16)])); const o = lees(BORDEN), w = id.slice(1, 7), uit = {}; for (const k of Object.keys(o)) if (k.slice(1, 7) >= w || Object.keys(o).length < 8) uit[k] = o[k]; uit[id] = rijen.filter((r) => r && typeof r.naam === 'string').map((r) => [r.dev, r.naam.slice(0, 16), telVan(r.ms)]); zet(BORDEN, uit); }
 
 // Hoe staat de kist van deze ploeg? leden = [{ dev, naam, n, ik }], de grootste eerst; vol = zoveel kisten zijn er bereikt; op = zoveel heb jij er al geopend; klaar = er is er nu een te openen
 export function stand(code, dev, naam, w = weekVan().id) {

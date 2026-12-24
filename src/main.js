@@ -4,7 +4,7 @@ import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, rank, use
 import { spullen, vlokVan } from './spullen.js'; import { vlokSvg } from './vlokken.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
-import { nameOk, cleanName } from './account.js';
+import { nameOk, cleanName, naamFout, naamVorm } from './account.js'; import { netjes, zicht } from './naamfilter.js';
 import { konto, kontoScherm } from './konto.js';
 import { roomOf, aliasOf } from './kamers.js';
 const GEZIN = roomOf('VANLAER');
@@ -17,7 +17,7 @@ import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js
 import { createView, bouwView } from './view.js';
 import { motor } from './view3d.js';
 import { createInput } from './input.js';
-import { createHud, fmtTime } from './hud.js'; import { bedolven } from './lawine.js';
+import { createHud, fmtTime, zetKop } from './hud.js'; import { bedolven } from './lawine.js';
 import { createCoach } from './coach.js';
 import { createMenu } from './menu.js';
 import { createSpook, trackKey, bewaard, ritOk } from './spook.js';
@@ -88,7 +88,7 @@ let LINKROOM = '';   // kamer uit een gedeelde link die net geopend werd (koude 
   } }
 // een ploeg uit een gedeelde link (?ploeg=CODE&n=naam): je komt erbij zodra we je naam weten (samenhud.js)
 let LINKPLOEG = null;
-const ploegUit = (q) => { const c = (q.get('ploeg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); return c.length > 2 ? { code: roomOf(c), naam: (q.get('n') || '').slice(0, 16) } : null; };
+const ploegUit = (q) => { const c = (q.get('ploeg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); return c.length > 2 ? { code: roomOf(c), naam: zicht((q.get('n') || '').slice(0, 16)) } : null; };
 if ((LINKPLOEG = ploegUit(Q))) { Q.delete('ploeg'); Q.delete('n'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : '')); try { localStorage.setItem('sleerace.ploegin', JSON.stringify(LINKPLOEG)); } catch (e) { /* geen opslag */ } }
 else try { LINKPLOEG = JSON.parse(localStorage.getItem('sleerace.ploegin') || 'null'); } catch (e) { /* oud */ }   // wie nieuw is, rijdt eerst en geeft dan pas een naam: tot zolang onthouden we de uitnodiging
 const KAMER0 = roomOf((Q.get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16));
@@ -171,7 +171,7 @@ function meldMenu(txt, goed) { const e = $('mMeld'); clearTimeout(meldT); e.text
 async function duelOpen(id, meteen, link) {
   let d; try { d = await haal(DUEL_API + id); } catch (e) { nietDaar(); return; }
   if (!TRACKS[d.p] || !ritOk(d.g)) { nietDaar(); return; }
-  const b = bewaard(d.p), naam = String(d.naam).slice(0, 16), e = link ? DU.ontvang({ id, p: d.p, naam, t: d.t, op: d.op }, b && b.t, true) : DU.alle().find((x) => x.hunId === id);
+  const b = bewaard(d.p), naam = zicht(String(d.naam).slice(0, 16)), e = link ? DU.ontvang({ id, p: d.p, naam, t: d.t, op: d.op }, b && b.t, true) : DU.alle().find((x) => x.hunId === id);
   if (link && !e) { hubSet('samen'); meldMenu(t('Dit is je eigen uitdaging'), true); return; }
   if (e && DU.beurt(e) === 'stuur') meld(e.k);
   duelStart({ ...d, naam }, e ? e.k : '', meteen);
@@ -201,7 +201,7 @@ async function duelsKijk() {
   const ids = DU.mijnIds(); if (!duelsKan || !ids.length || Date.now() - duelsT < 6000) return; duelsT = Date.now(); let l;
   try { const r = await fetch(DUEL_API + 'antwoorden?ids=' + ids.join(',')); if (r.status === 404) duelsKan = false; if (!r.ok) return; l = await r.json(); } catch (e) { return; }
   const race = () => DU.alle().filter((e) => DU.beurt(e) === 'race'), was = new Map(race().map((e) => [e.k, e.hunT])), alle = DU.alle();
-  for (const a of l.sort((x, y) => x.at - y.at)) { const m = alle.find((e) => (e.mijn || []).includes(a.op)); if (!m) continue; const b = bewaard(m.p); DU.ontvang({ id: a.id, p: m.p, naam: String(a.naam).slice(0, 16), t: a.t, op: a.op }, b && b.t); }
+  for (const a of l.sort((x, y) => x.at - y.at)) { const m = alle.find((e) => (e.mijn || []).includes(a.op)); if (!m) continue; const b = bewaard(m.p); DU.ontvang({ id: a.id, p: m.p, naam: zicht(String(a.naam).slice(0, 16)), t: a.t, op: a.op }, b && b.t); }
   duelsUi(); const vers = race().find((e) => was.get(e.k) !== e.hunT); if (vers && state === 'menu') { meldMenu(t('{0} WAS SNELLER!', vers.tegen.toUpperCase())); snd.ev('kopKwijt'); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) duelsKijk(); });
@@ -1203,7 +1203,7 @@ function setFavs(l) { try { localStorage.setItem('sleerace.kamers', JSON.stringi
 try { if (ROOM === GEZIN && !localStorage.getItem('sleerace.kamers')) setFavs(favs()); } catch (e) { /* geen opslag */ }   // blijft in de lijst, ook als je later in een andere kamer speelt
 const cleanCode = (c) => roomOf(String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16));   // een korte naam (VANLAER) mag ook
 function ploegIn(q) {   // de anderen moeten zien wie je bent
-  if (!nameOk(lsGet('sleerace.naam')) && !navigator.webdriver) { ask(t('Hoe heet je?'), t('bv. Lotte'), '', false, (n) => { if (nameOk(n)) { LINKPLOEG = q; asGuest(n); } }); return; }
+  if (!nameOk(lsGet('sleerace.naam')) && !navigator.webdriver) { ask(t('Hoe heet je?'), t('bv. Lotte'), '', false, (n) => { LINKPLOEG = q; asGuest(n); }, 12, '', naamFout); return; }
   samen.erin(q.code, q.naam);
 }
 // uitgenodigd in een ploeg: zodra het spel er staat en we je naam weten
@@ -1213,7 +1213,7 @@ function ploegNu() {
 }
 function goRoom(c) {
   c = cleanCode(c); roomPop(false); if (!c || c === ROOM) return;
-  if (!nameOk(lsGet('sleerace.naam')) && !navigator.webdriver) { ask(t('Hoe heet je?'), t('bv. Lotte'), '', false, (n) => { if (nameOk(n)) { asGuest(n); goRoom(c); } }); return; }   // de anderen moeten zien wie je bent
+  if (!nameOk(lsGet('sleerace.naam')) && !navigator.webdriver) { ask(t('Hoe heet je?'), t('bv. Lotte'), '', false, (n) => { asGuest(n); goRoom(c); }, 12, '', naamFout); return; }   // de anderen moeten zien wie je bent
   kamerIn(c);
 }
 let favEditing = false;
@@ -1235,7 +1235,7 @@ function roomPop(on) {
       const x = document.createElement('span'); x.className = 'del'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', t('Weghalen')); x.innerHTML = '<svg viewBox="0 0 12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
       x.addEventListener('click', (e) => { e.stopPropagation(); setFavs(favs().filter((_, k) => k !== i)); roomPop(true); });
       b.append(x);
-      b.addEventListener('click', () => ask(t('Nieuwe naam'), '', f.naam, false, (v) => { const all = favs(); if (all[i]) { all[i].naam = v; setFavs(all); } roomPop(true); }));
+      b.addEventListener('click', () => ask(t('Nieuwe naam'), '', f.naam, false, (v) => { const all = favs(); if (all[i]) { all[i].naam = v; setFavs(all); } roomPop(true); }, 16, '', lelijk));
     } else b.addEventListener('click', () => goRoom(f.code));
     box.append(b);
   });
@@ -1245,9 +1245,11 @@ $('roomClose').addEventListener('click', () => { favEditing = false; roomPop(fal
 $('codeGo').addEventListener('click', () => ask(t('Kamercode'), t('bv. SNEEUW'), '', true, goRoom));
 // Tekst intikken (code, naam van een kamer, link) gebeurt in een venster bovenaan: het toetsenbord van de iPhone bedekt de onderste helft.
 // uitleg = het venster van PLAK EEN LINK, met een knop en zonder meteen het toetsenbord.
-let typDone = null, typLink = false;
-function ask(label, hint, val, code, done, lang = 16, uitleg = '') {
-  const i = $('typIn'); i.maxLength = lang; $('typLbl').textContent = label; i.placeholder = hint; i.value = val; i.classList.toggle('code', code); typLink = !!uitleg;
+// keur(tekst) = wat er mis is met wat je intikte ('' = niets): dan blijft het venster open, met die uitleg erbij
+let typDone = null, typLink = false, typKeur = null;
+const lelijk = (v) => (netjes(v) ? '' : 'Kies een andere naam.');
+function ask(label, hint, val, code, done, lang = 16, uitleg = '', keur = null) {
+  const i = $('typIn'); i.maxLength = lang; typKeur = keur; zetKop($('typLbl'), label); i.placeholder = hint; i.value = val; i.classList.toggle('code', code); typLink = !!uitleg;
   $('typUit').textContent = uitleg; $('typUit').classList.toggle('hide', !uitleg); $('typPlak').classList.toggle('hide', !uitleg);
   i.setAttribute('autocapitalize', code ? 'characters' : uitleg ? 'none' : 'words'); typDone = done; $('typ').classList.remove('hide'); if (!uitleg) i.focus();
 }
@@ -1255,6 +1257,7 @@ const typClose = () => { $('typ').classList.add('hide'); $('typIn').blur(); typD
 const typOk = () => {
   const v = $('typIn').value.trim().slice(0, $('typIn').maxLength), d = typDone; if (!v) return;
   if (typLink) { if (d && d(v)) typClose(); else $('typUit').textContent = t('Dat was geen link van Sleddor. Kopieer het bericht van je vriend en tik op PLAKKEN.'); return; }
+  const mis = typKeur ? typKeur(v) : ''; if (mis) { $('typUit').textContent = t(mis); $('typUit').classList.remove('hide'); $('typIn').focus(); return; }
   typClose(); if (d) d(v);
 };
 $('typOk').addEventListener('click', typOk); $('typX').addEventListener('click', typClose);
@@ -1348,7 +1351,7 @@ $('mkSw').addEventListener('click', (e) => {
 });
 $('mkRnd').addEventListener('click', () => { mkLook = randomLook(); mkDraw(); });
 $('mkOk').addEventListener('click', () => {
-  const n = $('mkName').value; if (!nameOk(n)) { $('mkErr').textContent = t('Kies een naam van 2 tot 12 letters of cijfers.'); return; }
+  const n = $('mkName').value; if (!nameOk(n)) { $('mkErr').textContent = t(naamFout(n)); return; }
   $('mkName').blur(); window.scrollTo(0, 0);
   lsSet('sleerace.look', JSON.stringify(mkLook)); if (prev) prev.stop();
   asGuest(n); if (ONLINE && net) net.rename();
@@ -1380,20 +1383,20 @@ function naamUi() {
   $('resNaam').classList.toggle('hide', naam || !solo); $('resAcc').classList.toggle('hide', !naam || !solo || !konto.vraag);
 }
 function naamGo() {
-  const n = $('resNaamIn').value; if (!nameOk(n)) { $('resNaamErr').textContent = t('Kies een naam van 2 tot 12 letters of cijfers.'); return; }
+  const n = $('resNaamIn').value; if (!nameOk(n)) { $('resNaamErr').textContent = t(naamFout(n)); return; }
   $('resNaamErr').textContent = ''; $('resNaamIn').blur(); window.scrollTo(0, 0); asGuest(n); naamUi();
 }
 $('resNaamGo').addEventListener('click', naamGo); $('resNaamIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') naamGo(); });
 $('resAcc').addEventListener('click', () => kontoOpen('nieuw', true));
 // welkom: de eerste keer naam intikken, daarna meteen je sleeër kiezen
-const ks = kontoScherm($('acct'), { t, nameOk, cleanName, lang: LANG, logo: (($('logo') || {}).innerHTML || '<h1>SLEDDOR</h1>').replace(/id="(\w+)"/g, 'id="$1K"').replace(/#(snowcap|amber|letters\w*)\b/g, '#$1K') });
+const ks = kontoScherm($('acct'), { t, nameOk, cleanName, naamFout, naamVorm, lang: LANG, logo: (($('logo') || {}).innerHTML || '<h1>SLEDDOR</h1>').replace(/id="(\w+)"/g, 'id="$1K"').replace(/#(snowcap|amber|letters\w*)\b/g, '#$1K') });
 let kontoOpen = () => {}, kontoPaint = null;
 {
   for (const b of document.querySelectorAll('.langSw button')) { b.classList.toggle('on', b.dataset.lang === LANG); b.addEventListener('click', () => setLang(b.dataset.lang)); }
   if (LINKROOM) $('acInvTip').classList.remove('hide');
   $('gsName').value = lsGet('sleerace.naam');
   const gsGo = () => {
-    const n = $('gsName').value; if (!nameOk(n)) { $('gsErr').textContent = t('Kies een naam van 2 tot 12 letters of cijfers.'); return; }
+    const n = $('gsName').value; if (!nameOk(n)) { $('gsErr').textContent = t(naamFout(n)); return; }
     $('gsErr').textContent = ''; $('gsName').blur(); window.scrollTo(0, 0);
     const first = !lsGet('sleerace.look'); lsSet('sleerace.naam', cleanName(n));
     if (first) { const keep = LINKROOM; LINKROOM = ''; asGuest(n); LINKROOM = keep; openMaker(true); } else asGuest(n);
@@ -1660,7 +1663,7 @@ rad = createRad({ $, stage, snd, hap, munt: COIN, pano: ART + 'pano.webp', rende
   open: (aan) => { const c = $('c'); if (aan) { radDag = DAG.radDag(); radCv = [c.style.scale, c.style.transform]; c.style.scale = c.style.transform = ''; } else { if (radCv) [c.style.scale, c.style.transform] = radCv; radCv = null; dagKnop(); boekPrijs(); if (!$('endScr').classList.contains('hide')) eDag(); view.resetCamera(); } } });
 // ---- het samen-doel (23 dec): de kist van je ploegen
 samen = createSamenHud({ $, basis: ASSETS, snd, hap, ico: ICO.deel, api: RANK_API, dev: DEV, naam: mijnNaam, net: () => !navigator.webdriver || Q.has('rankapi'), favs, setFavs, meld: meldMenu,
-  vraag: (kop, hint, klaar) => ask(kop, hint, '', false, klaar), wortel: () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : 'https://tjoetor.github.io/sleddor/sleerace/'),
+  vraag: (kop, hint, klaar) => ask(kop, hint, '', false, klaar, 16, '', lelijk), wortel: () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : 'https://tjoetor.github.io/sleddor/sleerace/'),
   deel: async (tekst, link) => { tel.n('deel.ploeg'); try { if (navigator.share) { await navigator.share({ title: 'Sleddor', text: tekst + ' ' + link + ' ' }); return; } await navigator.clipboard.writeText(tekst + ' ' + link + ' '); meldMenu(t('GEKOPIEERD!'), true); } catch (e) { /* weggetikt */ } },
   naar: () => { if (state === 'end') naarMenu('samen'); else hubSet('samen'); }, open: (r) => kist.open(r) });
 // ---- het podium (23 dec): de uitslag van de piste van gisteren en van de weekcompetitie

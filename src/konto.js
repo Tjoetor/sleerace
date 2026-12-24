@@ -233,7 +233,7 @@ const laad = (src) => new Promise((ok, nee) => { const s = document.createElemen
 const nonce = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
 let gisLaden = null, appleLaden = null;
 
-export function kontoScherm(host, { t, nameOk, cleanName, logo, lang }) {
+export function kontoScherm(host, { t, nameOk, cleanName, naamFout, naamVorm, logo, lang }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.className = 'ac hide'; el.id = 'acKonto'; host.appendChild(el);
   const terug = (s) => `<button class="kTerug" type="button" data-terug="${s}" aria-label="${t('Terug')}">${ICO.terug}</button>`;
@@ -461,7 +461,7 @@ export function kontoScherm(host, { t, nameOk, cleanName, logo, lang }) {
   function vrij() {
     const n = cleanName(q('#kNm').value), p = q('.kVrij'), inp = q('#kNm');
     clearTimeout(vrijT); inp.classList.remove('goed'); p.className = 'kVrij'; p.textContent = '';
-    if (!n) return; if (!nameOk(n)) { p.classList.add('fout'); p.textContent = t('2 tot 12 letters of cijfers'); return; }
+    if (!n) return; if (!nameOk(n)) { p.classList.add('fout'); p.textContent = t(naamVorm(n) ? naamFout(n) : '2 tot 12 letters of cijfers'); return; }
     vrijT = setTimeout(async () => { vrijN = n; try { const r = await konto.naamVrij(n); if (vrijN !== n) return; p.classList.add(r.free ? 'goed' : 'fout'); inp.classList.toggle('goed', !!r.free); p.textContent = r.free ? t('Deze naam is nog vrij') : t('Die naam is al bezet'); } catch (e) { /* zonder internet: bij het bevestigen */ } }, 350);
   }
   q('#kNm').addEventListener('input', vrij);
@@ -474,7 +474,7 @@ export function kontoScherm(host, { t, nameOk, cleanName, logo, lang }) {
   }
   async function naamGo() {
     const n = cleanName(q('#kNm').value);
-    if (!nameOk(n)) { q('.kNErr').textContent = t('Kies een naam van 2 tot 12 letters of cijfers.'); return; }
+    if (!nameOk(n)) { q('.kNErr').textContent = t(naamFout(n)); return; }
     if (!q('#kJaar').value) { q('.kNErr').textContent = t('Kies je geboortejaar.'); return; }
     if (kind() && !q('.kOuder').checked) { q('.kNErr').textContent = t('Vraag je mama of papa om het vakje aan te tikken.'); return; }
     await bezig(q('.kNGo'), () => metFout('.kNErr')(async () => { const r = await konto.claim(ticket, n); ticket = null; try { LS.setItem('sleerace.naam', n); } catch (e) { /* */ } klaar(r); }));
@@ -486,7 +486,7 @@ export function kontoScherm(host, { t, nameOk, cleanName, logo, lang }) {
   // ---- oud account: één keer naam + wachtwoord, daarna een manier koppelen
   async function oudGo() {
     const n = cleanName(q('#kON').value), p = q('#kOP').value;
-    if (!nameOk(n) || !p) { q('.kOErr').textContent = t('Vul je naam en je wachtwoord in.'); return; }
+    if (!naamVorm(n) || !p) { q('.kOErr').textContent = t('Vul je naam en je wachtwoord in.'); return; }
     await bezig(q('.kOGo'), () => metFout('.kOErr')(async () => {
       const r = await konto.login(n, p); q('#kOP').value = '';
       const h = heeft();
@@ -534,7 +534,7 @@ export function kontoScherm(host, { t, nameOk, cleanName, logo, lang }) {
     rij.lastChild.replaceWith(d); gPlek = '.kAErr'; googleKnop(d.firstChild);
   }
   q('.kHernoem').addEventListener('click', () => { q('.kHer').classList.toggle('hide'); q('#kHN').value = konto.me ? konto.me.name : ''; q('#kHN').focus(); });
-  const hernoem = () => bezig(q('.kHOk'), () => metFout('.kAErr')(async () => { const n = cleanName(q('#kHN').value); if (!nameOk(n)) throw new Error('Kies een naam van 2 tot 12 letters of cijfers.'); await konto.rename(n); tekenAccount(); q('.kAOk').textContent = t('Je heet nu {0}.', n); if (api.onNaam) api.onNaam(n); }));
+  const hernoem = () => bezig(q('.kHOk'), () => metFout('.kAErr')(async () => { const n = cleanName(q('#kHN').value); if (!nameOk(n)) throw new Error(naamFout(n)); await konto.rename(n); tekenAccount(); q('.kAOk').textContent = t('Je heet nu {0}.', n); if (api.onNaam) api.onNaam(n); }));
   q('.kHOk').addEventListener('click', hernoem); q('#kHN').addEventListener('keydown', (e) => { if (e.key === 'Enter') hernoem(); });
   q('.kUit').addEventListener('click', () => bezig(q('.kUit'), async () => { await konto.logout(); if (api.onClose) api.onClose(true); }));
   q('.kReset').addEventListener('click', () => pwOpen('reset'));
@@ -562,7 +562,7 @@ export function kontoScherm(host, { t, nameOk, cleanName, logo, lang }) {
   q('.kNames').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { q('#kName').value = b.textContent; q('#kPw').focus(); } });
   async function pwGo() {
     const n = cleanName(q('#kName').value), p = q('#kPw').value; q('.kErr').textContent = ''; q('.kOk').textContent = '';
-    if (!nameOk(n)) { q('.kErr').textContent = t('Kies een naam van 2 tot 12 letters of cijfers.'); return; }
+    if (pwMode === 'reset' ? !naamVorm(n) : !nameOk(n)) { q('.kErr').textContent = t(naamFout(n)); return; }
     if (p.length < 4) { q('.kErr').textContent = t('Kies een wachtwoord van minstens 4 tekens.'); return; }
     await bezig(q('.kPGo'), () => metFout('.kErr')(async () => {
       if (pwMode === 'reset') { await konto.reset(n, p); q('.kOk').textContent = t('Klaar: {0} logt nu in met het nieuwe wachtwoord.', n); q('#kName').value = ''; q('#kPw').value = ''; }
