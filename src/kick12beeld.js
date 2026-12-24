@@ -84,7 +84,7 @@ export function kick12Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
     // de gouden ring waarin je loslaat krimpt naar je toe, zoals bij de lianen
     const rm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, fog: false }), rg = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.15, 8, 40), rm), rb = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.07, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.8, fog: false })), A = {}; for (const m of [rg, rb]) { m.rotation.order = 'YXZ'; m.visible = false; m.renderOrder = 3; scene.add(m); } let knal = 0, knalK = 0;
     tikken.push((Rs, t, dt) => {
-      const pl = Rs.player; knal = Math.max(0, knal - dt * 2.4); for (const e of pl.ev) if (/^los\d$/.test(e)) { knal = 1; knalK = +e[3]; }
+      const pl = Rs.player; knal = Math.max(0, knal - dt * 2.4); for (const e of pl.evB || pl.ev) if (/^los\d$/.test(e)) { knal = 1; knalK = +e[3]; }
       for (const o of l) {
         const x = pl.path === 0 ? pl.s - o.q.s0 : -999, m = o.m, ver = x < m.s0 ? m.s0 - x : x > m.s1 ? x - m.s1 : 0, f = ss((ver - 70) / 110); o.vrij += dt * 0.5 * f; if (f < 0.4) { const wil = Math.round(o.vrij / (PI / 2)) * (PI / 2); o.vrij += (wil - o.vrij) * Math.min(1, dt * 2.5); }   // ver weg draait hij rustig door, dichtbij wacht er precies op tijd een wiek op je
         const a = x < m.s0 ? m.a - 0.078 * 60 * (1 - Math.exp(-ver / 60)) : x > m.s1 ? m.b + 0.078 * 60 * (1 - Math.exp(-ver / 60)) : Math.asin(clamp((x - m.hub) / (R * c), -1, 1)); E.set(m.k * (a + o.vrij), 0, 0); Q.setFromEuler(E); M4.compose(o.hub, o.qy, S3.set(1, 1, 1)); M5.makeRotationFromQuaternion(Q); wielen[o.v].setMatrixAt(o.j, M4.multiply(M5));
@@ -121,7 +121,7 @@ export function kick12Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
   if (eieren) {
     const dm = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x181410 }), vm = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x3a1c08, side: THREE.DoubleSide }), l = DRAAKJES.map((_, i) => { const g = new THREE.Group(), b = new THREE.Mesh(M.draakje(i), dm); b.castShadow = true; g.add(b); const vl = [-1, 1].map((s) => { const q = new THREE.Group(), m = new THREE.Mesh(M.dvlerk(), vm); m.scale.set(1.35, 1.35, s * 1.35); q.position.set(-0.2, 0.98, s * 0.26); q.add(m); g.add(q); return { q, s }; }); g.visible = false; g.rotation.order = 'YXZ'; scene.add(g); return { g, vl, k: 0 }; }), PLEK = [[-2.7, 1.5, 1.4], [2.7, 1.7, 1.0], [0.0, 3.3, 0.2]]; let vuur = 9, st = 0;
     tikken.push((R, t, dt) => {
-      const pl = R.player; for (const e of pl.ev) if (e === 'draakjes') vuur = 0; vuur += dt; const n = vuur < 4 ? EIEREN : (pl.eiN || 0) % EIEREN, weg = vuur >= 4 && vuur < 5.2 ? (vuur - 4) / 1.2 : 0; st += dt; const adem = st > 0.03; if (adem) st = 0;
+      const pl = R.player; for (const e of pl.evB || pl.ev) if (e === 'draakjes') vuur = 0; vuur += dt; const n = vuur < 4 ? EIEREN : (pl.eiN || 0) % EIEREN, weg = vuur >= 4 && vuur < 5.2 ? (vuur - 4) / 1.2 : 0; st += dt; const adem = st > 0.03; if (adem) st = 0;
       l.forEach(({ g, vl }, i) => {
         const o = l[i], wil = i < n || weg > 0 ? 1 : 0; o.k += (wil - o.k) * Math.min(1, dt * 6); g.visible = o.k > 0.03 && pl.path != null; if (!g.visible) return; const [x, y, z] = PLEK[i], f = t * 17 + i * 2; const s = clamp(pl.s + z + 1.2 + (weg ? weg * 26 : 0) + Math.sin(t * 1.7 + i) * 0.5, 1, W.paths[pl.path].len - 2); W.paths[pl.path].at(s, F); const d = pl.d + x + Math.sin(t * 2.3 + i * 2) * 0.35;
         g.position.set(F.x + Math.cos(F.th) * d, F.y + bankY(F, d) + Math.max(pl.h, 0) + y + Math.sin(f) * 0.12 + (weg ? weg * weg * 14 : 0), F.z + Math.sin(F.th) * d); g.rotation.set(Math.sin(t * 2.1 + i) * 0.2, -F.th + PI / 2, -Math.atan(F.sl) + 0.1); g.scale.setScalar(0.72 * o.k); for (const { q, s: k } of vl) q.rotation.x = -k * (0.35 + 0.85 * Math.sin(f));
@@ -135,7 +135,7 @@ export function kick12Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
   if (draak) {
     let nies = 9, st = 0;
     tikken.push((R, t, dt) => {
-      const pl = R.player; for (const e of pl.ev) if (e === 'draaknies') nies = 0; nies += dt; if (nies > 1.0 || (st += dt) < 0.02) return; st = 0; P.at(clamp(pl.s, 1, P.len - 2), F); const fx = Math.sin(F.th), fz = -Math.cos(F.th), c = Math.cos(F.th), s = Math.sin(F.th), y = F.y + Math.max(0, pl.h);
+      const pl = R.player; for (const e of pl.evB || pl.ev) if (e === 'draaknies') nies = 0; nies += dt; if (nies > 1.0 || (st += dt) < 0.02) return; st = 0; P.at(clamp(pl.s, 1, P.len - 2), F); const fx = Math.sin(F.th), fz = -Math.cos(F.th), c = Math.cos(F.th), s = Math.sin(F.th), y = F.y + Math.max(0, pl.h);
       for (let i = 0; i < 4; i++) { const k = i % 2 ? 1 : -1, d = pl.d + k * (2.4 + Math.random() * 3.4), v = pl.v + 6 + Math.random() * 14; glow(F.x + c * d + fx * 2, y + 0.4 + rnd(1), F.z + s * d + fz * 2, fx * v + c * k * 3, 2 + rnd(3), fz * v + s * k * 3, 0.55, 0.8, 3.2, i < 2 ? 0xffb82a : 0xff5a14, 0.8, 3, -3); }
       if (nies < 0.5) for (const k of [-1, 1]) { const d = pl.d + k * (4 + Math.random() * 3); glow(F.x + c * d + fx * 6, y + 1 + Math.random() * 2, F.z + s * d + fz * 6, fx * pl.v * 1.1 + c * k * 5, 2, fz * pl.v * 1.1 + s * k * 5, 0.8, 0.9, 3.4, 0xf4ecff, 0.5, 4, -1); }
     });

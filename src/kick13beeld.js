@@ -68,7 +68,7 @@ export function kick13Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
   if (helmen) {
     const hm = licht(0x3a2804), geo = lijm(M.helm(0, 0, 0, 0.27)), l = Array.from({ length: HELMEN - 1 }, () => { const m = new THREE.Mesh(geo, hm); m.castShadow = true; m.visible = false; m.rotation.order = 'YXZ'; scene.add(m); return m; }); let weg = 9;
     tikken.push((R, t, dt) => {
-      const pl = R.player, n = (pl.helmN || 0) % HELMEN, o = rijder && rijder(pl.id), na = (W.t || 0) - (pl.helmT ?? -9); for (const e of pl.ev) if (e === 'helmop') weg = 0; weg += dt;
+      const pl = R.player, n = (pl.helmN || 0) % HELMEN, o = rijder && rijder(pl.id), na = (W.t || 0) - (pl.helmT ?? -9); for (const e of pl.evB || pl.ev) if (e === 'helmop') weg = 0; weg += dt;
       l.forEach((m, i) => {
         m.visible = !!o && o.root.visible && (i < n || weg < 0.5) && pl.mode === 'race'; if (!m.visible) return; if (m.parent !== o.root) o.root.add(m); const val = i === n - 1 && na < 0.3 ? (1 - na / 0.3) ** 2 * 1.6 : 0, sp = weg < 0.5 && i >= n ? weg * 5 : 0;
         m.position.set(Math.sin(t * 3 + i) * 0.012, 1.17 + i * 0.17 + val + sp + Math.abs(Math.sin(t * 9 + i)) * 0.012, 0.04); m.rotation.set(0, PI / 2 + sp * 4, Math.sin(t * 4 + i * 2) * 0.05 * (i + 1)); m.scale.setScalar(1 - Math.min(0.95, sp * 0.4));
@@ -80,7 +80,7 @@ export function kick13Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
   if (W.korrels) {
     const vlok = brokken(lijm(M.pof(0.32, 0, 0, 0, 4, 5)), licht(0x2c2418), 90, 13);
     tikken.push((R, t, dt) => {
-      const pl = R.player; vlok.tik(dt); let n = 0; for (const e of pl.ev) if (e === 'pof') n = Math.max(n, 7); else if (e === 'popcorn') n = 34; if (!n || !(dt > 0)) return;
+      const pl = R.player; vlok.tik(dt); let n = 0; for (const e of pl.evB || pl.ev) if (e === 'pof') n = Math.max(n, 7); else if (e === 'popcorn') n = 34; if (!n || !(dt > 0)) return;
       W.paths[pl.path].at(clamp(pl.s, 1, W.paths[pl.path].len - 2), F); const [fx, fz] = vooruit(pl.v * 0.93), c = Math.cos(F.th), s = Math.sin(F.th), y = F.y + bankY(F, pl.d) + pl.h + 0.2;
       for (let i = 0; i < n; i++) { const k = i % 2 ? 1 : -1, a = 2.4 + Math.random() * (n > 9 ? 9 : 5); V1.set(F.x + c * (pl.d + k * 0.9), y, F.z + s * (pl.d + k * 0.9)); vlok.gooi(V1, fx + c * k * a + rnd(1.5), 2 + Math.random() * (n > 9 ? 9 : 6), fz + s * k * a + rnd(1.5), 0.8 + Math.random() * 0.6, 0.6 + Math.random() * 0.8); }
       for (let i = 0; i < 5; i++) { const k = i % 2 ? 1 : -1; glow(F.x + c * (pl.d + k), y, F.z + s * (pl.d + k), fx + c * k * 4, 1 + Math.random() * 2, fz + s * k * 4, 0.4, 0.7, 2.2, 0xfff0d0, 0.5, 4, -1); }
@@ -121,7 +121,7 @@ export function kick13Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
       for (const m of dansers) m.instanceMatrix.needsUpdate = true;
       leg(z, s0 + LIJF + 5.2, 1, t, V1.q || (V1.q = {})); { const q = V1.q, f = t * 3.6, b = Math.floor(f) & 1, op = ss((s0 + LIJF - z.s1 + 12) / 14); parel.forEach((m, i) => { m.visible = i === b && op < 0.98; m.position.set(q.gx, F.y + bankY(F, 0) + Math.abs(Math.sin(f * PI)) * 0.2, q.gz); if (op > 0) { P.at(clamp(z.s1 + 4, 1, P.len - 2), F); const d = (Math.sign(z.a) || 1) * -5.4; m.position.lerp(V2.set(F.x + Math.cos(F.th) * d, F.y + bankY(F, d) + Math.abs(Math.sin(f * PI)) * 0.5, F.z + Math.sin(F.th) * d), op); } m.rotation.set(0, -q.th + PI / 2 + Math.sin(t * 2.2) * 0.4, 0); m.scale.setScalar(1.12); }); }
       // snippers: een paar zolang je in zijn spoor zit, een hele regen als de dans lukt
-      for (const e of pl.ev) if (e === 'drakendans') feest = 0; feest += dt; if ((st += dt) > 0.045 && (z.in && pl.s < z.s1 || feest < 1.2)) { st = 0; P.at(clamp(pl.s + 9, 1, P.len - 2), F); const [fx, fz] = vooruit(pl.v * 0.9), kl = [0xffd23a, 0xff3a3a, 0xffffff, 0xff9a2a]; for (let i = 0; i < (feest < 1.2 ? 6 : 1); i++) { const k = Math.random() < 0.5 ? -1 : 1, d = pl.d + k * (1.8 + Math.random() * 4); glow(F.x + Math.cos(F.th) * d, F.y + 3 + Math.random() * 3 + Math.max(0, pl.h), F.z + Math.sin(F.th) * d, fx + rnd(2), 1 + rnd(1.5), fz + rnd(2), 1.1, 0.2, 0.2, kl[Math.random() * 4 | 0], 1, 5, 4); } }
+      for (const e of pl.evB || pl.ev) if (e === 'drakendans') feest = 0; feest += dt; if ((st += dt) > 0.045 && (z.in && pl.s < z.s1 || feest < 1.2)) { st = 0; P.at(clamp(pl.s + 9, 1, P.len - 2), F); const [fx, fz] = vooruit(pl.v * 0.9), kl = [0xffd23a, 0xff3a3a, 0xffffff, 0xff9a2a]; for (let i = 0; i < (feest < 1.2 ? 6 : 1); i++) { const k = Math.random() < 0.5 ? -1 : 1, d = pl.d + k * (1.8 + Math.random() * 4); glow(F.x + Math.cos(F.th) * d, F.y + 3 + Math.random() * 3 + Math.max(0, pl.h), F.z + Math.sin(F.th) * d, fx + rnd(2), 1 + rnd(1.5), fz + rnd(2), 1.1, 0.2, 0.2, kl[Math.random() * 4 | 0], 1, 5, 4); } }
     });
   }
 
@@ -132,7 +132,7 @@ export function kick13Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
     const rol5 = (R, L, x, y) => new THREE.CylinderGeometry(R, R, L, 5, 1, true).rotateZ(PI / 2 - 0.2).translate(x, y, 0), rg = lijm([[rol5(0.09, 0.42, 0, 0), 0xf03a30], [rol5(0.094, 0.07, 0.17, 0.034), 0xffd23a], [new THREE.CircleGeometry(0.09, 5).rotateY(PI / 2).rotateZ(0.2).translate(0.206, 0.042, 0), 0xfff4d0]]), rm = inst(rg, licht(0x4a0c0a), l.length, false), zet1 = (q, i, vol) => { if (!vol) { rm.setMatrixAt(i, NUL); return; } plek(q.s, q.d, 0.15); E.set(Math.atan(F.bk || 0), -F.th + (gok(i) - 0.5) * 0.7 + (i % 2 ? 0 : PI), 0); Q.setFromEuler(E); rm.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar(1))); }; l.forEach((q, i) => { q.vol = true; zet1(q, i, true); }); rm.instanceMatrix.needsUpdate = true; let vorig = null;
     tikken.push((R, t, dt) => {
       const pl = R.player, dichtbij = pl.path === 0 && W.rotjes.some((z) => pl.s > z.s0 - 260 && pl.s < z.s1 + 40); rm.visible = dichtbij; if (!dichtbij) return; let anders = false, knal = null; for (let i = 0; i < l.length; i++) { const q = l[i], op = q.z.raak && (q.z.raak[q.k] != null || q.z.raak[q.k - 1] != null && q.k % 1 === 0 && false); if (q.vol === !!op) { q.vol = !op; zet1(q, i, q.vol); anders = true; } } if (anders) rm.instanceMatrix.needsUpdate = true;
-      for (const e of pl.ev) if (e === 'rotje' || e === 'rotjesvol') knal = e; if (!knal || !(dt > 0) || vorig === pl.roN && knal === 'rotje') return; vorig = pl.roN; plek(clamp(pl.s, 1, P.len - 2), pl.d, 0.35); const [fx, fz] = vooruit(pl.v * 0.9), c = Math.cos(F.th), s = Math.sin(F.th), vol = knal === 'rotjesvol';
+      for (const e of pl.evB || pl.ev) if (e === 'rotje' || e === 'rotjesvol') knal = e; if (!knal || !(dt > 0) || vorig === pl.roN && knal === 'rotje') return; vorig = pl.roN; plek(clamp(pl.s, 1, P.len - 2), pl.d, 0.35); const [fx, fz] = vooruit(pl.v * 0.9), c = Math.cos(F.th), s = Math.sin(F.th), vol = knal === 'rotjesvol';
       for (let i = 0; i < (vol ? 36 : 9); i++) { const k = i % 2 ? 1 : -1, a = 2 + Math.random() * (vol ? 9 : 6); glow(P3.x + c * k * 0.8, P3.y, P3.z + s * k * 0.8, fx + c * k * a, 2 + Math.random() * (vol ? 9 : 6), fz + s * k * a, 0.6 + Math.random() * 0.4, 0.17, 0.15, [0xff3a30, 0xffd23a, 0xff6a5a][i % 3], 1, 5, 9); }
       for (let i = 0; i < 4; i++) { const k = i % 2 ? 1 : -1; glow(P3.x + c * k * 1.1, P3.y, P3.z + s * k * 1.1, fx + c * k * 5, 2 + Math.random() * 3, fz + s * k * 5, 0.24, 0.12, 0.04, 0xfff0b0, 1, 1, 10, 0.05); glow(P3.x + c * k, P3.y, P3.z + s * k, fx * 0.94 + c * k * 3, 1.4, fz * 0.94 + s * k * 3, 0.45, 0.4, 1.4, 0xf0e4dc, 0.4, 4, -1); }
     });
@@ -140,10 +140,10 @@ export function kick13Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
 
   // =============================================================================================== de klank van de gong
   if (gongs) {
-    const rg = new THREE.TorusGeometry(1, 0.035, 6, 56), l = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffd86a, transparent: true, opacity: 0, depthWrite: false, fog: false })); m.visible = false; m.frustumCulled = false; m.rotation.order = 'YXZ'; m.renderOrder = 3; scene.add(m); return m; }); let klok = 9, s0 = 0, d0 = 0;
+    const rg = new THREE.TorusGeometry(1, 0.062, 6, 56), l = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffbe1e, transparent: true, opacity: 0, depthWrite: false, fog: false })); m.visible = false; m.frustumCulled = false; m.rotation.order = 'YXZ'; m.renderOrder = 3; scene.add(m); return m; }); let klok = 9, s0 = 0, d0 = 0;
     tikken.push((R, t, dt) => {
-      const pl = R.player; for (const e of pl.ev) if (e === 'gong' && dt > 0) { klok = 0; s0 = pl.s; d0 = pl.d; } klok += dt;
-      l.forEach((m, i) => { const u = (klok - i * 0.13) / 1.05; m.visible = u > 0 && u < 1 && pl.path === 0; if (!m.visible) return; const s = Math.min(P.len - 2, s0 + 6 + u * (GONG.ver + 24)); plek(s, d0 * (1 - u), 2.2 + u * 2.4); m.position.copy(P3); m.rotation.set(-Math.atan(F.sl), -F.th, 0); m.scale.setScalar(1.4 + 7.4 * ss(u * 1.3)); m.material.opacity = 0.9 * (1 - u) * Math.min(1, u * 8); });
+      const pl = R.player; for (const e of pl.evB || pl.ev) if (e === 'gong' && dt > 0) { klok = 0; s0 = pl.s; d0 = pl.d; } klok += dt;
+      l.forEach((m, i) => { const u = (klok - i * 0.13) / 1.05; m.visible = u > 0 && u < 1 && pl.path === 0; if (!m.visible) return; const s = Math.min(P.len - 2, s0 + 6 + u * (GONG.ver + 24)); plek(s, d0 * (1 - u), 2.2 + u * 2.4); m.position.copy(P3); m.rotation.set(-Math.atan(F.sl), -F.th, 0); m.scale.setScalar(1.4 + 7.4 * ss(u * 1.3)); m.material.opacity = 0.96 * (1 - u * u) * Math.min(1, u * 8); });
     });
   }
 
@@ -165,7 +165,7 @@ export function kick13Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
     // de gouden ring op het diepste punt: hij krimpt naar je toe, en wordt goud als je moet tikken
     const rm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, fog: false }), ring = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.15, 8, 40), rm), rb = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.07, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.8, fog: false })), A = {}, per = WEB.len + WEB.vlucht; for (const m of [ring, rb]) { m.rotation.order = 'YXZ'; m.visible = false; m.renderOrder = 3; scene.add(m); } let knal = 0, knalK = 0, in0 = null;
     tikken.push((R, t, dt) => {
-      const pl = R.player; knal = Math.max(0, knal - dt * 2.2); let schot = false; for (const e of pl.ev) { if (/^los\d$/.test(e)) { knal = 1; knalK = +e[3]; } if (e === 'webschot') schot = true; }
+      const pl = R.player; knal = Math.max(0, knal - dt * 2.2); let schot = false; for (const e of pl.evB || pl.ev) { if (/^los\d$/.test(e)) { knal = 1; knalK = +e[3]; } if (e === 'webschot') schot = true; }
       const q = pl.path === 0 ? W.webben.find((z) => pl.s > z.s0 - 90 && pl.s < z.s1 + 30) : null, op = q && pl.rail === q && pl.wb ? webOp(q, pl.s, A) : null, nu = op && op.in ? lijst.find((w) => w.q === q && w.i === op.i) : null; if (in0 && in0 !== nu) in0.tril = 0; in0 = nu;
       for (const w of lijst) { const x = w.s - pl.s; w.m.visible = pl.path === 0 && x < 420 && x > -40; if (!w.m.visible) continue; w.tril += dt; const u = w.u; if (w === nu) { const a = -(pl.s - w.s), z = a / RS, wr = Math.max(0.06, 1 - z * z); u.uBij.value.set(0, a, op.zak, 1 / wr); u.uTril.value.set(0, 0); } else { u.uBij.value.z = 0; const na = w.tril; u.uTril.value.set(na < 3 ? 1.1 * Math.exp(-na * 1.9) : 0.05, na < 3 ? na * 24 : t * 2 + w.i); } }
       if (schot && nu && dt > 0) { plek(pl.s, pl.d, pl.h + 0.4); const [fx, fz] = vooruit(pl.v * 0.8); for (let i = 0; i < 22; i++) { const h = i / 22 * 2 * PI, v = 4 + Math.random() * 5; glow(P3.x + Math.cos(h) * 1.6, P3.y, P3.z + Math.sin(h) * 1.6, fx + Math.cos(h) * v, 4 + Math.random() * 7, fz + Math.sin(h) * v, 0.6, 0.15, 0.05, i % 3 ? 0x9af4ff : 0xffffff, 1, 1, 12, 0.05); } }
@@ -184,14 +184,14 @@ export function kick13Beeld({ THREE, W, scene, F, bankY, glow, rijder }) {
   // =============================================================================================== de paardenbloem waar je aan hangt
   if (pluizen) {
     const m = new THREE.Mesh(M.pluis(), licht(0x6a7488)); m.castShadow = true; m.visible = false; m.rotation.order = 'YXZ'; scene.add(m); let vast = false, los = 9;
-    tikken.push((R, t, dt) => { const pl = R.player; for (const e of pl.ev) if (e === 'hoos') { vast = true; los = 0; } if (vast && !pl.air && los > 0.2) vast = false; los += dt; const o = rijder && rijder(pl.id); m.visible = !!o && o.root.visible && (vast || los < 0.01); if (!m.visible) return; if (m.parent !== o.root) o.root.add(m); m.position.set(0, 0.98, 0.05); m.scale.setScalar(0.62 * Math.min(1, 0.3 + los * 5)); m.rotation.set(-0.12 + Math.sin(t * 3) * 0.1, t * 0.8, Math.sin(t * 2.3) * 0.12); });
+    tikken.push((R, t, dt) => { const pl = R.player; for (const e of pl.evB || pl.ev) if (e === 'hoos') { vast = true; los = 0; } if (vast && !pl.air && los > 0.2) vast = false; los += dt; const o = rijder && rijder(pl.id); m.visible = !!o && o.root.visible && (vast || los < 0.01); if (!m.visible) return; if (m.parent !== o.root) o.root.add(m); m.position.set(0, 0.98, 0.05); m.scale.setScalar(0.62 * Math.min(1, 0.3 + los * 5)); m.rotation.set(-0.12 + Math.sin(t * 3) * 0.1, t * 0.8, Math.sin(t * 2.3) * 0.12); });
   }
 
   // =============================================================================================== visjes van licht
   if (vissen) {
     const N = SCHOOL, l = [0, 1, 2].map((v) => inst(M.gloeivis(v), licht(0x5a5a7a), Math.ceil(N / 3), false)), k = Array(N).fill(0); for (const m of l) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < m.count; i++) m.setMatrixAt(i, NUL); } let school = 9, st = 0;
     tikken.push((R, t, dt) => {
-      const pl = R.player; for (const e of pl.ev) if (e === 'school') school = 0; school += dt; const n = school < 3 ? N : (pl.glN || 0) % N, pad = W.paths[pl.path], samen = school < 3 ? ss(school * 2) * ss((3 - school) * 3) : 0; let zien = false;
+      const pl = R.player; for (const e of pl.evB || pl.ev) if (e === 'school') school = 0; school += dt; const n = school < 3 ? N : (pl.glN || 0) % N, pad = W.paths[pl.path], samen = school < 3 ? ss(school * 2) * ss((3 - school) * 3) : 0; let zien = false;
       for (let i = 0; i < N; i++) {
         k[i] += ((i < n ? 1 : 0) - k[i]) * Math.min(1, dt * 7); const m = l[i % 3], j = i / 3 | 0; if (k[i] < 0.03 || pl.mode !== 'race') { m.setMatrixAt(j, NUL); continue; } zien = true; const kant = i % 2 ? 1 : -1, rij = i >> 1, a = t * 5 + i * 0.63, x = kant * (1.55 + rij * 0.3) * (1 - samen) + samen * Math.cos(a) * 2.3, y = (0.55 + 0.35 * Math.sin(t * 3.1 + i)) * (1 - samen) + samen * (1.3 + Math.sin(a) * 1.7), z = (2.5 - rij * 0.85) * (1 - samen) + samen * (3.4 + (i % 3) * 0.7);
         pad.at(clamp(pl.s + z, 1, pad.len - 2), F); const d = pl.d + x; P3.set(F.x + Math.cos(F.th) * d, F.y + bankY(F, d) + Math.max(0, pl.h) + y, F.z + Math.sin(F.th) * d); E.set(0, -F.th + PI / 2 + Math.sin(t * 15 + i * 1.9) * 0.28, -Math.atan(F.sl)); Q.setFromEuler(E); m.setMatrixAt(j, M4.compose(P3, Q, S3.setScalar(0.62 * k[i])));

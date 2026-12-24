@@ -1783,6 +1783,7 @@ function tick(dt) {
     if (state === 'race' && !W.arena && !W.free) {   // iemand ingehaald (één plaats beter dan net): alleen voor de ho-ho-ho van het kerstmanpak
       if (player.rank < (player.rankWas || 99) && raceT > 4) { snd.ev('inhaal'); toet(); } player.rankWas = player.rank; prijs.plaats(player.rank, R.racers.length, raceT);
     } else player.rankWas = 99;
+    { const b = player.evB || (player.evB = []); if (b.length < 60) b.push(...player.ev); }   // één beeld telt soms twee stapjes: het beeld (view3d.js) moet van allebei weten wat er gebeurde
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
       snd.ev(klank(ev), ev === 'slalom' || ev === 'slalomstrak' ? 0.92 + 0.04 * ((player.slN - 1) % 10) : ev === 'pof' ? 0.9 + 0.07 * ((player.pofN - 1) % 5) : ev === 'gloei' ? 0.88 + 0.035 * ((player.glN - 1) % 10) : 1); if (ev === 'go') { toetT = -9; toet(); } else if (ev === 'pushOff') samen.duw(); coach.ev(ev, player); prijs.ev(ev); if (!auto) { klus.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
       if (ev[0] === 'x' && R.exp && expH.ev(ev, R.exp, R)) { if (ev === 'xhart' && view.exp && W.exp.taak === 'heel') view.exp.verlies(); }

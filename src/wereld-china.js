@@ -6,7 +6,7 @@ import { klaar, naarBaan } from './wereld-berg.js';
 import { plaat, railpunten } from './wereld-ronde1.js';
 import { rook } from './wereld-ronde2.js';
 import { langsStukken, naast, laatsteGat, punt } from './wereld-ronde3.js';
-import { kijkend, bh, brok, wolken, totVer } from './wereld-ronde4.js';
+import { kijkend, bh, brok, wolken, totVer, lichtpunten } from './wereld-ronde4.js';
 import { vormhulp } from './vormhulp.js';
 import { steenleeuw } from './jagers13.js';
 import { muurweg, metsel, bergen, dalen, vaandel } from './china-doeken.js';
@@ -113,7 +113,7 @@ const decor = (D) => {
   // ---- in de lucht: kraanvogels en vliegers
   zwermen(D, l([[ei(0, 0, 0, 0.72, 0.2, 0.2, 9), WIT], [M.rol(0.05, 1.0, 0.95, 0.06, 0, 0, 0, PI / 2 - 0.1, 0.09, 5), DONKER], [M.bol(0.12, 1.46, 0.12, 0, 1, 1, 1, 7), ROOD], [M.kegel(0.05, 0.5, 1.75, 0.12, 0, 0, 0, -PI / 2, 5), 0xe8c060], [M.doos(1.2, 0.04, 0.08, -1.1, -0.02, 0), DONKER]]), 0xffffff, { n: 6, zw: 3, maat: 1.5, slag: 4, hoog: 34, breed: 2.4 });
   { const li = [], KL = [[ROOD, GOUD, 0], [0x2a7a9a, 0xffffff, 1], [0xff8a26, ROOD, 1], [0x3a8a6a, GOUD, 0]]; KL.forEach(([a, b, s], v) => { const p = [[96, 22, 32], [190, -24, 34], [330, 26, 34], [440, -25, 36], [650, 24, 34], [860, -23, 32], [1010, 25, 36], [1200, 24, 33], [1420, 26, 34], [1700, -25, 33], [1830, 25, 36], [2020, -24, 33], [2150, 24, 35], [2480, -25, 36], [2760, 24, 34], [2880, -24, 36], [fin + 20, 23, 38]].filter((_, i) => i % 4 === v).map(([q, d, h]) => { const e = punt(D, Math.min(q, P.len - 2), d, h), u = punt(D, Math.min(q, P.len - 2), Math.sign(d) * 8.6, 1.2); li.push(e[0], e[1], e[2], u[0], u[1], u[2]); return [e[0], e[1], e[2], [0.4, -e[3], 0], 1.7]; }), g = zetten(THREE, scene, s ? G.karper(a, b) : G.zwaluw(a, b), dub, p, false); if (g) tikken.push((t) => { g.position.x = Math.sin(t * 0.7 + v) * 1.3; g.position.y = Math.sin(t * 1.1 + v * 2) * 0.8; }); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(li, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })); m.frustumCulled = false; scene.add(m); }
-  if ((nacht || avond) && lampen.length) D.lichtpunten(lampen, lampkl, nacht ? 2.1 : 1.2); void warm; void naarBaan;
+  if ((nacht || avond) && lampen.length) lichtpunten(D, lampen, lampkl, nacht ? 2.1 : 1.2); void warm; void naarBaan;
 };
 
 export const CHINA = {

@@ -85,7 +85,7 @@ export function kickBeeld({ THREE, W, scene, F, bankY, surface, nearCut = (m) =>
     const plaats = (q, i, k, x, h) => { liaanOp(q, q.s0 + i * U + x, A); return zet(q.s0 + i * U + x, banen[k], A.h + h); };
     tikken.push((R, t, dt) => {
       const pl = R.player, dichtbij = W.lianen.find((q) => pl.path === 0 && pl.s > q.s0 - 170 && pl.s < q.s1 + 90); knal = Math.max(0, knal - dt * 2.4);
-      for (const e of pl.ev) if (/^los\d$/.test(e)) { knal = 1; knalK = +e[3]; }
+      for (const e of pl.evB || pl.ev) if (/^los\d$/.test(e)) { knal = 1; knalK = +e[3]; }
       rg.visible = rb.visible = pijl.visible = false; if (!dichtbij) return;
       const q = dichtbij, v = Math.max(16, pl.v), op = pl.rail === q && pl.lia ? pl.lia : null;
       for (const o of touw) {   // elk touw slingert: naar jou toe als je eraan komt, met jou mee als je eraan hangt, en dan nog wat na

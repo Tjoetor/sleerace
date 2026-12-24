@@ -6,7 +6,7 @@ import { klaar, naarBaan } from './wereld-berg.js';
 import { plaat, railpunten } from './wereld-ronde1.js';
 import { rook } from './wereld-ronde2.js';
 import { langsStukken, naast, punt } from './wereld-ronde3.js';
-import { strook, vrij, draaiers, kijkend, brok, samen } from './wereld-ronde4.js';
+import { strook, vrij, draaiers, kijkend, brok, samen, lichtpunten } from './wereld-ronde4.js';
 import { vormhulp } from './vormhulp.js';
 import { UITZICHT } from './uitzicht.js';
 import { mijnweg, wand, strepen, bord, bekken, wanden, kuil } from './groeve-doeken.js';
@@ -111,7 +111,7 @@ const decor = (D) => {
     tikken.push((t) => { const ik = W.kijkS || 0; p.forEach((q, i) => { const u = (t * 0.16 + i * 0.37) % 1, ver = ik < q[3] - 420 || ik > q[3] + 40; for (let j = 0; j < 9; j++) { if (ver || u > 0.8) { m.setMatrixAt(i * 9 + j, leeg); continue; } const v = u / 0.8, a = j * 2.4, o = 1 - Math.pow(1 - v, 3), R = (2.4 + (j % 3)) * (0.4 + o * 1.5) * (1 - Math.max(0, v - 0.6) / 0.4 * 0.95); m.setMatrixAt(i * 9 + j, M4.compose(T.set(q[0] + Math.cos(a) * 6 * o, q[1] + o * (8 + j * 2.1), q[2] + Math.sin(a) * 6 * o), Q, S.setScalar(Math.max(0.01, R)))); } }); m.instanceMatrix.needsUpdate = true; }); }
   rook(D, [[1206, 1, 44], [1760, 1, 40], [2960, -1, 40]].map(([s, k, u]) => { const q = naast(D, s, k, u); return [q[0], q[1] + 2, q[2], 1.6]; }), { n: 3, kleur: 0xfff0d8, hoog: 14, dekt: 0.22 });
   zwermen(D, l([[ei(0, 0, 0, 0.5, 0.14, 0.14, 8), 0x2f3850], [M.kegel(0.06, 0.2, 0.55, 0.02, 0, 0, 0, -PI / 2, 5), 0xffb030], [M.doos(0.5, 0.03, 0.16, -0.6, 0, 0), 0x2f3850]]), 0x3a4664, { n: 7, zw: 2, maat: 1.1, slag: 9, hoog: 26, breed: 1.8 });
-  if ((nacht || avond) && lampen.length) D.lichtpunten(lampen, lampkl, nacht ? 2.4 : 1.2); void naarBaan; void bankY;
+  if ((nacht || avond) && lampen.length) lichtpunten(D, lampen, lampkl, nacht ? 2.4 : 1.2); void naarBaan; void bankY;
 };
 
 export const GROEVE = {

@@ -5,7 +5,7 @@ import { zetten, land, langs, publiek, toeval, horizon, tent, zwermen } from './
 import { klaar } from './wereld-berg.js';
 import { plaat, railpunten } from './wereld-ronde1.js';
 import { langsStukken, naast, punt } from './wereld-ronde3.js';
-import { bh, brok, opGrond, strook, draaiers, kijkend, totVer } from './wereld-ronde4.js';
+import { bh, brok, opGrond, strook, draaiers, kijkend, totVer, lichtpunten } from './wereld-ronde4.js';
 import { vormhulp } from './vormhulp.js';
 import { UITZICHT } from './uitzicht.js';
 import { film, karamel, boter, staal, loper, popveld, doosstreep, rietwand, gevel, scherm, aftel, bergen, vlakte } from './popcorn-doeken.js';
@@ -144,7 +144,7 @@ const decor = (D) => {
 
   // ---- de lampjes
   { const g = new THREE.IcosahedronGeometry(0.24, 1), ms = [0, 1].map(() => new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); LA.forEach((p, i) => zetten(THREE, scene, g, ms[i], p, false)); tikken.push((t) => { const aan = Math.floor(t * 2) % 2; ms.forEach((m, i) => m.color.setHex(i === aan ? 0xfffbe0 : 0xffa040)); }); }
-  if ((nacht || avond) && lampen.length) D.lichtpunten(lampen, lampkl, nacht ? 2.4 : 1.2); void dub;
+  if ((nacht || avond) && lampen.length) lichtpunten(D, lampen, lampkl, nacht ? 2.4 : 1.2); void dub;
 };
 
 export const POPCORN = {
