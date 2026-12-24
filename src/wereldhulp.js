@@ -24,6 +24,8 @@ export function blokje(THREE, b, h, d, r = 0.08) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }
 export const toeval = (zaad) => { let q = zaad; return () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; };
+// een wereld leest haar hellingen soms op nummer (de tweede, de derde). Een gemaakte piste heeft er minder: dan telt de laatste nog eens mee
+export const minstens = (l, n) => { const u = [...l]; while (u.length < n) u.push(u[u.length - 1] || { s0: 400, s1: 500 }); return u; };
 // plekken in het land naast de piste: om de `stap` meter, `van` tot `tot` meter buiten de rand. Geeft [x, y, z, richting van de piste, kant, s].
 export function land({ W, F, grond }, { stap, van, tot, zaad, los = 0.6 }) {
   const P = W.main, r = toeval(zaad), uit = [];

@@ -104,9 +104,10 @@ const lachzon = (g, w) => {
   g.fillStyle = '#5a2a12'; for (const k of [-1, 1]) { g.beginPath(); g.ellipse(m + k * R * 0.32, m - R * 0.12, R * 0.1, R * 0.16, 0, 0, 6.3); g.fill(); } g.strokeStyle = '#5a2a12'; g.lineWidth = R * 0.09; g.lineCap = 'round'; g.beginPath(); g.arc(m, m + R * 0.08, R * 0.42, 0.35, PI - 0.35); g.stroke();
   g.fillStyle = '#fff'; for (const k of [-1, 1]) { g.beginPath(); g.arc(m + k * R * 0.32 - R * 0.03, m - R * 0.19, R * 0.045, 0, 6.3); g.fill(); }
 };
-// het midden van de spiraal: het gemiddelde van de draaipunten van de laatste vijf stukken
+// het midden van de spiraal: het gemiddelde van de draaipunten van de laatste vijf stukken. Zonder spiraal (de pistemaker) ligt het gat recht voorbij de finish
 export function gatPlek(W, F) {
-  const P = W.main; let x = 0, z = 0, n = 0; for (const q of W.zuig.slice(-5)) for (let s = q.s0 + 10; s < q.s1 - 10; s += 14) { P.at(s, F); const R = clamp(1 / (F.k || 1e-3), -160, 160); x += F.x + Math.cos(F.th) * R; z += F.z + Math.sin(F.th) * R; n++; }
+  const P = W.main; if (!(W.zuig || []).length) { P.at(W.sFinish, F); return { x: F.x + Math.sin(F.th) * 330, z: F.z - Math.cos(F.th) * 330, y: F.y }; }
+  let x = 0, z = 0, n = 0; for (const q of W.zuig.slice(-5)) for (let s = q.s0 + 10; s < q.s1 - 10; s += 14) { P.at(s, F); const R = clamp(1 / (F.k || 1e-3), -160, 160); x += F.x + Math.cos(F.th) * R; z += F.z + Math.sin(F.th) * R; n++; }
   P.at(W.zuig[W.zuig.length - 1].s1, F); return { x: x / n, z: z / n, y: F.y };
 }
 function zwartGat(D) {
@@ -249,7 +250,7 @@ const ZWEVEND = {
     schijf(D, 0.5, 0.36, 0.06, 512, planeet({ kl: [0xd8d6e4], kraters: 22, gloed: 0xe6ecff, lx: -0.6 })); 
     zetten(THREE, scene, M.module(), vk, strooi(D, pt, { stap: 74, van: 16, tot: 46, laag: -14, hoog: 16, maat: [0.8, 1.5], zaad: 51 }).map((q) => [q[0], q[1], q[2], q[3], q[4]]));
     // het grote wiel van het station: een ring met spaken die traag draait, waar de baan dwars doorheen rijdt
-    const t0 = (W.buizen || []).find((q) => q.path === 0 && !q.cave); if (t0) { W.main.at(t0.s0 - 4, F); const g = new THREE.Group(), R = 34, l = [[new THREE.TorusGeometry(R, 3.4, 10, 36), 0xe4e9f4], [new THREE.TorusGeometry(R, 3.55, 6, 36, PI * 2).scale(1, 1, 0.22), 0xff8a2a]]; for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI; l.push([M.rol(0.9, R - 12, Math.cos(a) * (R / 2 + 5), Math.sin(a) * (R / 2 + 5), 0, 0, 0, a + PI / 2), 0x9aa6bd]); } for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; l.push([M.bol(0.8, Math.cos(a) * (R - 2.6), Math.sin(a) * (R - 2.6), 2.2, 1, 1, 0.6, 7), 0xffe08a]); } l.push([new THREE.TorusGeometry(11.6, 1.3, 8, 26), 0x7f8ca8]);
+    const t0 = (W.buizen || []).find((q) => q.path === 0 && !q.cave && !q.chute); if (t0) { W.main.at(t0.s0 - 4, F); const g = new THREE.Group(), R = 34, l = [[new THREE.TorusGeometry(R, 3.4, 10, 36), 0xe4e9f4], [new THREE.TorusGeometry(R, 3.55, 6, 36, PI * 2).scale(1, 1, 0.22), 0xff8a2a]]; for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI; l.push([M.rol(0.9, R - 12, Math.cos(a) * (R / 2 + 5), Math.sin(a) * (R / 2 + 5), 0, 0, 0, a + PI / 2), 0x9aa6bd]); } for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; l.push([M.bol(0.8, Math.cos(a) * (R - 2.6), Math.sin(a) * (R - 2.6), 2.2, 1, 1, 0.6, 7), 0xffe08a]); } l.push([new THREE.TorusGeometry(11.6, 1.3, 8, 26), 0x7f8ca8]);
       const m = new THREE.Mesh(M.lijm(l), vk); g.add(m); g.position.set(F.x + Math.cos(F.th) * (F.wl + F.wr) / 2, F.y + 2.6, F.z + Math.sin(F.th) * (F.wl + F.wr) / 2); g.rotation.set(-Math.atan(F.sl), -F.th, 0, 'YXZ'); scene.add(g); tikken.push((t) => { m.rotation.z = t * 0.12; }); }
     zetten(THREE, scene, M.brok(8, (n, q) => (q < 0.3 ? 0xff9a3a : n > 0.5 ? 0xd8e0ee : 0x8794ac), { deuk: 0.6 }), vk, strooi(D, pt, { stap: 24, van: 5, tot: 26, laag: -8, hoog: 8, maat: [0.25, 1.1], zaad: 53 }));
   },
@@ -262,7 +263,7 @@ const ZWEVEND = {
   gat(D, M, vk, st) {
     const { THREE, W, F, scene, tikken } = D, pt = baanpunten(W, F), q = zwartGat(D);
     schijf(D, -0.5, 0.34, 0.09, 512, planeet({ kl: [0x3a6ae0, 0x5a9aff, 0x2f52c8, 0x86c0ff, 0x3a6ae0], gloed: 0x7ab0ff, lx: 0.5, stormen: 2 })); schijf(D, 0.6, 0.5, 0.04, 256, planeet({ kl: [0xe07a5a], kraters: 10, gloed: 0xffa080, lx: -0.5, zaad: 8 }));
-    const steen = (n, k) => (n > 0.6 ? 0x8a78c8 : n > 0.35 ? 0x5f4f9e : 0x3a2f70), l = strooi(D, pt, { stap: 13, van: 4, tot: 40, laag: -16, hoog: 9, maat: [0.6, 6.5], zaad: 71, s1: W.zuig[0].s0 }), sm = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x352a66 }); for (let i = 0; i < 2; i++) zetten(THREE, scene, M.brok(i + 21, steen), sm, l.filter((_, j) => j % 2 === i));
+    const steen = (n, k) => (n > 0.6 ? 0x8a78c8 : n > 0.35 ? 0x5f4f9e : 0x3a2f70), l = strooi(D, pt, { stap: 13, van: 4, tot: 40, laag: -16, hoog: 9, maat: [0.6, 6.5], zaad: 71, s1: (W.zuig[0] || { s0: W.sFinish + 60 }).s0 }), sm = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x352a66 }); for (let i = 0; i < 2; i++) zetten(THREE, scene, M.brok(i + 21, steen), sm, l.filter((_, j) => j % 2 === i));
     // alles wat het gat al te pakken heeft, draait mee: koeien, schuren vol hooi, ufo's, satellieten, een hele ton van een ruimtestation
     const soorten = [[M.koe(), 2.2, 9], [M.baal(), 2.4, 7], [M.brok(23, steen), 6, 26], [M.schotel(2.6), 1.6, 5], [M.module(), 1, 4], [M.alien(), 2.4, 6], [M.kist ? M.kist() : M.baal(), 2.6, 7]], r = toeval(73), X = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
     for (const [g, maat, n] of soorten) { const im = new THREE.InstancedMesh(g, sm, n), z = Array.from({ length: n }, () => [r(), 26 + r() * 330, r() * 6.3, (0.6 + r() * 0.8) * maat, r()]); im.frustumCulled = false; scene.add(im); q.delen.push(im);
