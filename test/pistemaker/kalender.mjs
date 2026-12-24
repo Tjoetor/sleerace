@@ -39,4 +39,6 @@ export const PAREN = {
 const DRUK = ['kerst', 'spelen', 'slalom', 'paard', 'molen', 'parijs', 'stad', 'neon', 'bazaar', 'rad', 'circus', 'japan', 'china', 'noord', 'himal', 'nessie', 'schuur', 'alm', 'husky', 'viking'];
 export const NOOIT = { groeve: DRUK, uitbar: ['japan', 'bazaar'], lamp: ['japan'], china: ['japan'], kasteel: ['safari', 'bazaar'], neon: ['bazaar'], safari: ['circus'] };
 // een andere regel (of regel:gast) dan de kalender koos: zoals het viel, vond de maker geen goede baan (te weinig winst op de binnenweg, te veel koeien)
-export const ANDERS = { 102: 'ram:china', 106: 'platen', 131: 'spiegel', 217: 'platen', 414: 'ram', 516: 'mini', 523: 'spiegel:lamp', 609: 'spiegel', 703: 'glad:draak', 918: 'mini', 1009: 'nacht', 1119: 'nieuw:kasteel' };
+export const ANDERS = { 102: 'ram:china', 106: 'platen', 131: 'spiegel', 217: 'platen', 414: 'ram', 516: 'mini', 523: 'spiegel:lamp', 609: 'spiegel', 703: 'glad:draak', 918: 'mini', 1009: 'nacht', 1119: 'nieuw:kasteel', 1226: 'nieuw' };
+// na het kiezen nog deze dagen wisselen, in deze volgorde: zo is 26 december 2026 de eerste (met De T-rex in Parijs) zonder dat de rest van het jaar verschuift
+export const RUIL = [[1226, 1228], [1227, 1228]];

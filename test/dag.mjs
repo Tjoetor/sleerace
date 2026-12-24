@@ -28,7 +28,7 @@ if (!process.argv[2]) {
   }
   ok(langst < 60, 'elke opdracht is haalbaar (hoogstens ' + langst + ' races in deze proef)'); ok(vriend > 20, 'op ' + vriend + ' van de 60 dagen is er een opdracht met een vriend'); ok(D.opdrBetaal() === null, 'elke opdracht betaalt één keer, meteen aan de finish, en 150 erbij voor de derde');
   const wie = {}; let stuk = ''; for (let d = 0; d < 365; d++) { const x = new Date(2027, 0, 1 + d), k = V.dagKeuze(V.dagVan(x)), q = TRACKS[k.id]; wie[k.p + (k.gast || '') + (k.gast ? '' : k.r.id)] = 1; if (!q || !q.course || !q.name || !q.regel || k.id.length > 24 || !/^[a-z0-9]+$/.test(k.id) || !V.isDag(k.id)) stuk += ' ' + k.id; } ok(Object.keys(wie).length > 360 && !stuk, 'een jaar piste van de dag: ' + Object.keys(wie).length + ' verschillende' + (stuk && ', maar fout:' + stuk));
-  { const k = V.dagKeuze(20261227), m = V.dagKeuze(20261228); ok(!k.gast && m.gast === 'trex' && TRACKS[m.id].name === 'De T-rex in Parijs', 'tot 27 december een gewone piste met een gekke regel, vanaf de 28e een gemaakte: ' + TRACKS[m.id].name); }
+  { const k = V.dagKeuze(20261225), m = V.dagKeuze(20261226); ok(!k.gast && m.gast === 'trex' && TRACKS[m.id].name === 'De T-rex in Parijs', 'tot en met Kerst een gewone piste met een gekke regel, vanaf 26 december een gemaakte: ' + TRACKS[m.id].name); }
 }
 const welke = (process.argv[2] || V.REGELS.map((r) => r.id).join()).split(',');
 for (const id of welke) {

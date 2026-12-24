@@ -1295,8 +1295,9 @@ function asGuest(naam) {
   $('meChip').classList.remove('hide');
   lookLaad();
   $('drHi').textContent = t('Hoi {0}!', cleanName(naam));
-  if (LINKROOM && !ONLINE) { const c = LINKROOM; LINKROOM = ''; goRoom(c); return; }   // uitgenodigd via een link: meteen de kamer in
-  acMode = ''; acRender(); layout(); ploegNu();
+  acMode = ''; acRender(); layout();   // eerst Mijn sleeër sluiten: de kamer opent zonder herladen, dus anders bleef dat venster erover staan
+  if (LINKROOM && !ONLINE) { const c = LINKROOM; LINKROOM = ''; setTimeout(() => goRoom(c)); return; }   // uitgenodigd via een link: meteen de kamer in (met een tel uitstel: wie al een naam heeft, komt hier nog tijdens het opstarten, en dan bestaat de helft van het spel nog niet)
+  ploegNu();
 }
 shopLoad();
 // ---- karaktermaker: na je naam (eerste keer), en later via je naam > MIJN SLEEËR of op het draai-scherm

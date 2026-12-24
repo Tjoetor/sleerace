@@ -5,10 +5,10 @@
 //   node test/pistemaker.mjs schrijf <map>          zet het resultaat in src/pistemaker-dagen.js en test/pistemaker/stand.json
 import fs from 'node:fs';
 import { meet, mis, TRACKS } from './pistemaker/meet.mjs';
-import { VAST, SEIZOEN, PAREN, NOOIT, ANDERS } from './pistemaker/kalender.mjs';
+import { VAST, SEIZOEN, PAREN, NOOIT, ANDERS, RUIL } from './pistemaker/kalender.mjs';
 const { HUIS, GAST, maakId, maakPiste } = await import('../src/pistemaker.js'), { bergVan } = await import('../src/beker.js'), { REGELS, dagNr } = await import('../src/virtueel.js'), { zonderSneeuw } = await import('../src/spullen.js');
 const [, , wat = 'kijk', a1 = '', a2 = ''] = process.argv, STAND = new URL('./pistemaker/stand.json', import.meta.url), BRON = new URL('../src/pistemaker-dagen.js', import.meta.url);
-const FEEST = [1224, 1225, 1231, 101], EERSTE = 20261228;   // op een feestdag ligt de piste al vast (virtueel.js)
+const FEEST = [1224, 1225, 1231, 101], EERSTE = 20261226;   // op een feestdag ligt de piste al vast (virtueel.js)
 const LETTER = { nieuw: 'n', koe: 'k', turbo: 't', spiegel: 's', reus: 'r', platen: 'p', nacht: 'd', bal: 'b', mini: 'm', ram: 'a', glad: 'g', ster: 'c' };
 const huizen = HUIS.map((q) => q[0]), gasten = GAST.map((q) => q[0]), pad = (n) => String(n).padStart(2, '0');
 const warm = (h) => zonderSneeuw({ mood: TRACKS[h].mood, basis: TRACKS[h].decor || TRACKS[h].beeld || h });
@@ -42,11 +42,13 @@ function kies() {
   }
   // de gekke regel: op woensdag, zaterdag en zondag, vanaf 2 januari. Elke regel komt even vaak langs
   const regels = REGELS.filter((q) => LETTER[q.id]), teller = Object.fromEntries(regels.map((q) => [q.id, 0])); let vorige = [];
-  return dagen.map((d) => {
+  const uit = dagen.map((d) => {
     const o = op[d.i]; if (!o) return { ...d, vrij: true }; let regel = 'nieuw';
     if ([0, 3, 6].includes(d.week) && d.jmd >= 20270102) { const l = regels.filter((q) => !(q.niet || []).includes(o[0]) && !(q.niet || []).includes(o[1]) && !vorige.includes(q.id)).sort((x, y) => teller[x.id] - teller[y.id] || (x.id < y.id ? -1 : 1)); regel = l[Math.floor(r() * Math.min(3, l.length))].id; teller[regel]++; vorige = [regel, ...vorige].slice(0, 3); }
     const [an, gast] = (ANDERS[d.md] || regel).split(':'); return { ...d, h: o[0], g: gast || o[1], regel: an };
   });
+  for (const [x, y] of RUIL) { const a = uit.find((d) => d.md === x), b = uit.find((d) => d.md === y), [h, g, regel] = [a.h, a.g, a.regel]; Object.assign(a, { h: b.h, g: b.g, regel: b.regel }); Object.assign(b, { h, g, regel }); }
+  return uit;
 }
 const plek = (md) => { const D = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]; return D[Math.floor(md / 100) - 1] + md % 100 - 1; };   // de hoeveelste dag van het jaar, met 29 februari erbij
 const idVan = (d, w) => 'd' + String(d.jmd).slice(2) + maakId(d.h, d.g, w, d.regel), deel = (a) => (a || '1/1').split('/').map(Number);

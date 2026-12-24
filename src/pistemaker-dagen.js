@@ -1,6 +1,6 @@
 // De kalender van de pistemaker: voor elke dag van het jaar (1 januari eerst, met 29 februari erbij) zes tekens: huis, gast, worp en regel (pistemaker.js).
 // Gemaakt en nagereden door test/pistemaker.mjs, nooit met de hand. Elk jaar komt dezelfde piste op dezelfde dag terug, met een nieuwe ranking.
-export const EERSTE = 20261228;   // vanaf deze dag is de piste van de dag gemaakt; daarvoor was het een gewone piste met een gekke regel
+export const EERSTE = 20261226;   // vanaf deze dag is de piste van de dag gemaakt; daarvoor was het een gewone piste met een gekke regel
 const LETTER = { n: 'nieuw', k: 'koe', t: 'turbo', s: 'spiegel', r: 'reus', p: 'platen', d: 'nacht', b: 'bal', m: 'mini', a: 'ram', g: 'glad', c: 'ster' };
 export const DAGEN = [
   '------0s0l1a08090m0j010n03080n0d031p1b0n0n1n0b0n140a2g050u5r0e070n0w0i1n0h0e0s000k3n0p0o0n0f0c0p1c0w2c120d0n0v0s0n0k0h1d',
@@ -21,7 +21,7 @@ export const DAGEN = [
   '120s0c1b0g0n000h3n0m0i1t0e0p0g0t002n09080n040t0s150c1n0z060n1k010r100j0b140u1n1m0h1n1t0b0p110g0n02023n1a0c1d1o059k170n1n',
   '0a080n1s0m0r1i040n05070n0w0e0a1r0h0s0q0c0n180j8n0r0k0t0f0s1n0p080n0s02gb1u0n1m0u0g4n1c0d0n070p3k190u2n0i0i3n0x030g160e0p',
   '0d040n060k1n030o0m1f0h2n080c0n1g0u1c1n0j1a0b095n0n022n1h040r1p0e0n1d013n0j000t0l080c1j0t1n0b0h1n150o0b0c0c0n------------',
-  '0b027k040w1n1g000n0b0c7n0c020n------',
+  '1g000n0b020n040w1n0b0c7n0c020n------',
 ].join('');
 const BEGIN = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
 // de piste van deze dag zonder de datum ervoor (mk1g001nieuw), of null als er geen gemaakte piste is
