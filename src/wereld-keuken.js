@@ -129,7 +129,7 @@ const decor = (D) => {
 export const KEUKEN = {
   schans: GEEL, water: ['#4aa8d8', ['rgba(255,255,255,0.6)', 'rgba(24,96,170,0.4)', 'rgba(190,236,255,0.6)', 'rgba(90,180,230,0.7)', 'rgba(20,90,160,0.4)'], 0x1c5a80],
   kl: { snow: 0xfff2de, snowLo: 0xe8d2b2, under: 0xc98a4a, rock: 0xd8a868, rock2: 0xf0cfa0, forest: 0xe8d0a4, forestFar: 0xf2e2c2, field: 0xfff6e6, piste: 0xffd8cc },
-  los: [0xffffff, 0xeadcc8], leeg: true, dicht: 0.5, railPaal: STAAL, leuning: HOUT, stof: [[1.06, 1.0, 0.92], [0.8, 0.7, 0.58]],
+  los: [0xf4c878, 0xbe7e38], leeg: true, dicht: 0.5, railPaal: STAAL, leuning: HOUT, stof: [[1.06, 1.0, 0.92], [0.8, 0.7, 0.58]],
   baan: () => ({ naam: 'keuken', map: kleed, ruw: 0.95, sterk: 0.35, tegel: 16 }),
   koker: { keer: 2, buiten: 0xc4d4de, binnen: 0xffffff, rand: 0xe8f4fa, licht: 0xaee6ff, teken: buis },
   open: (W) => { const K = bijzonder(W), o = [[K.kom.s0 - 48, -14, 9], [K.rail.s0 - 14, 7, 9], [K.rail.s0 + 96, -8, 9]]; for (let s = 10; s < K.plank + 10; s += 12) o.push([s, 4, 8], [s, -4, 8]); for (let s = K.fornuis[0]; s < K.fornuis[1]; s += 14) o.push([s, 8, 9], [s, -8, 9]); for (let s = K.kom.s0; s < K.kom.s1; s += 14) o.push([s, -4, 7]); return o; },
