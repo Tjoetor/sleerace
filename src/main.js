@@ -1471,7 +1471,7 @@ function layout() {
   const w = stage.clientWidth, h = stage.clientHeight;
   // De HUD schaalt op wat echt zichtbaar is. Safari op iOS rekent 'vh' zonder adresbalk en tabbladen: dan was de HUD te groot en schoof het itemvak over de snelheid.
   // Staand (20 dec, Andy: "dan portrait zetten"): het spel speelt ook rechtop. De maat rekent dan op de breedte: 40 em breed, zoals de hoogte van een liggende iPhone.
-  const st = h > w * 1.05; stage.classList.toggle('staand', st); document.documentElement.classList.toggle('staand', st);
+  const st = h > w * 1.05; stage.classList.toggle('staand', st); document.documentElement.classList.toggle('staand', st); stage.style.setProperty('--h', h + 'px');
   stage.style.fontSize = (st ? Math.min(w * 0.025, h * 0.0135) : Math.min(w * 0.0125, h * 0.025)) + 'px';
   view.resize(w, h); hud.layout(); eindPas(); if (rad) rad.maat(); if (kist) kist.maat(); if (podium) podium.maat();
   acRender();
@@ -1535,7 +1535,7 @@ function menuData(m) {
     const id = l[k], berg = BK.bergVan(id), prijzen = [TROF, () => prijsOpen(), t('Prijzenkast')], rang = [(weekOpen() ? chud.knop() : ICO.podium) + (whud.aantal() ? `<em>${whud.aantal()}</em>` : ''), () => rankOpen(), t('Ranking')];
     if (m === 'race' && isDag(id)) {   // een gemaakte piste (pistemaker.js) heet naar wie er achter je aan zit, en die zie je ook; anders heet de dag naar zijn gekke regel
       const rec = records()[id], Q = TRACKS[id], st = gastSticker(id), tijd = rec ? `<b>${fmtTime(rec)}</b>${whud.plaats(id)}${whud.terug(id)}` : '';
-      return { wereld: [id, false], naam: st ? naamVan(id) : t(Q.regel.naam).replace('!', ''), doek: t('Piste van de dag'), kleur: '#e5352b', go: 'START', rij: (st ? `<img class="mGast" src="${st}" alt="">` : '') + tijd, zin: st ? gastZin(id) : Q.name + ': ' + t(Q.regel.zin), links: rang, rechts: prijzen };
+      return { wereld: [id, false], naam: st ? naamVan(id) : t(Q.regel.naam).replace('!', ''), doek: t('Piste van de dag'), kleur: '#e5352b', go: 'START', rij: tijd, gast: st, zin: st ? gastZin(id) : Q.name + ': ' + t(Q.regel.zin), links: rang, rechts: prijzen };
     }
     if (m === 'race' && isExp(id)) {   // de expeditie van de week: het hoofdstuk van vandaag, de zeven stappen en de slee die je wint
       const X = expVan(id), q = TRACKS[id].exp, los = open(id), s = stand(X.id);

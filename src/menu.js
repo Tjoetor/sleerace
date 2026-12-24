@@ -44,7 +44,7 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
 
   function kopTeken(q, ri) {
     const [g, naam] = titel(q.naam);
-    kop.innerHTML = `${q.doek ? `<span class="doek" style="--k:${q.kleur || '#2f8dff'}">${q.doek}</span>` : ''}<h1 style="--g:${g}em">${naam}</h1>${q.rij ? `<div class="mRij">${q.rij}</div>` : ''}${q.zin ? `<p>${q.zin}</p>` : ''}`;
+    kop.innerHTML = `${q.doek ? `<span class="doek" style="--k:${q.kleur || '#2f8dff'}">${q.doek}</span>` : ''}<h1 style="--g:${g}em">${naam}</h1>${q.rij ? `<div class="mRij">${q.rij}</div>` : ''}${q.zin ? `<p${q.gast ? ' class="praat"' : ''}>${q.gast ? `<img class="mGast" src="${q.gast}" alt="">` : ''}${q.zin}</p>` : ''}`;
     kop.classList.toggle('kaal', !q.doek);   // zonder lint schuift de titel omlaag, anders ligt hij over de knop KAART
     kop.style.animation = 'none'; if (ri != null) { kop.getBoundingClientRect(); kop.style.setProperty('--van', ri * 3 + 'em'); kop.style.animation = ''; }
   }
