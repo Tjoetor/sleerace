@@ -43,6 +43,7 @@ import { CHINA } from './wereld-china.js';
 import { GROEVE } from './wereld-groeve.js';
 import { POPCORN } from './wereld-popcorn.js';
 import { SPIN } from './wereld-spin.js';
+import { KOMEET } from './wereld-komeet.js';
 
 
 // ---------- lucht ----------
@@ -76,7 +77,7 @@ export const WERELDEN = {
   fort: FORT, paard: PAARD, keuken: KEUKEN, ijspal: IJSPAL, bazaar: BAZAAR,   // ronde 3
   onweer: ONWEER, circus: CIRCUS, parijs: PARIJS, uitbar: UITBAR, neon: NEON,
   molen: MOLEN, draak: DRAKENLAND, lamp: WONDERLAMP, slalom: NACHTSLALOM, ijsbeer: IJSBEERLAND,   // ronde 4
-  china: CHINA, groeve: GROEVE, popcorn: POPCORN, spin: SPIN,
+  china: CHINA, groeve: GROEVE, popcorn: POPCORN, spin: SPIN, komeet: KOMEET,
   ruimte: { per: (basis) => (RUIMTE[basis] || RUIMTE.saturn)() },   // hier is elke piste een andere plek in het heelal
   sneeuw: SNEEUW, speel: SPEEL, wolken: WOLKEN, poolzee: POOLZEE, zwart: ZWART, mijn: MIJN, stad: STAD, viking: VIKING, himal: HIMAL,   // stap 4: de nieuwe pistes op de vijf oude bergen
   // ------------------------------------------------------------------------------------------- Boerenberg
