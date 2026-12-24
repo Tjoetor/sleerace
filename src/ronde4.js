@@ -112,7 +112,7 @@ export const ronde4 = () => {
         ...opDraak(t('SSST... HIJ SLAAPT!'), { turn: -16 }),
         // 4. En nu niet meer
         bang(rood({ len: 60, slope: 0.36, pads: [[20, -3], [44, 3]] })),
-        bang(rood({ len: 130, turn: 40, slope: 0.36, bank: 0.25, dier: [['vuurbal', 36, { d: -2.4 }], ['pilaar', 74, { kant: -1 }], ['vuurbal', 106, { d: 2.4 }]], pads: [[56, 4], [92, 4]], items: [122] })),
+        bang(rood({ len: 130, turn: 40, slope: 0.36, bank: 0.25, dier: [['vuurbal', 36, { d: -2.4 }], ['pilaar', 74, { kant: -1 }], ['vuurbal', 106, { d: 3.2 }]], pads: [[56, 4], [92, -0.4]], items: [122] })),
         bang(rand()), bang(val(110, 1.04)),
         bang(kuip({ len: 116, turn: -84, slope: 0.32, pads: [[38, -5], [82, -5]], items: [100] })),
         bang(rood({ len: 104, turn: 'recht', slope: 0.36, bank: 0.3, dier: [['vuurbal', 34, { d: 0 }], ['pilaar', 70, { kant: 1 }]], pads: [[22, -3], [54, -4], [92, 0]] })),
