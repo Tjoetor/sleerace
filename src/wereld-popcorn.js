@@ -12,7 +12,7 @@ import { film, karamel, boter, staal, loper, popveld, doosstreep, rietwand, geve
 
 const PI = Math.PI, WIT = 0xffffff, ROOM = 0xfff4de, ROOD = 0xe62a34, ROOD2 = 0xb81626, GOUD = 0xffc83a, GOUD2 = 0xd8941a, ZEE = 0x2ab0a8, GEEL = 0xffd646, ZWART = 0x2c2226, STAAL = 0xb8c2d0, POP = [0xfff8e2, 0xffe6a2, 0xfffdf2], SCHIL = 0xc8782a;
 const plekken = (W) => {
-  const q0 = (l) => (l || []).filter((q) => !(q.path || 0)), r = q0(W.rails).find((q) => q.s1 - q.s0 > 150) || { s0: 1082, s1: 1264 }, t = q0(W.tunnels), v = q0(W.vallen), j = (W.avalanches || [])[0] || { s0: 2024, s1: 2436 }, c = (W.cannons || []).find((q) => q.soort === 'pan') || { s: 2809, s1: 2998 }, b = q0(W.ijs)[0] || { s0: 408, s1: 558 }, st = q0(W.pads).filter((q) => q.vel === 'klapstoel');
+  const q0 = (l) => (l || []).filter((q) => !(q.path || 0)), r = q0(W.rails).find((q) => q.s1 - q.s0 > 150) || { s0: 1082, s1: 1264 }, t = q0(W.buizen), v = q0(W.vallen), j = (W.avalanches || [])[0] || { s0: 2024, s1: 2436 }, c = (W.cannons || []).find((q) => q.soort === 'pan') || { s: 2809, s1: 2998 }, b = q0(W.ijs)[0] || { s0: 408, s1: 558 }, st = q0(W.pads).filter((q) => q.vel === 'klapstoel');
   const ronde = t.find((q) => q.s1 - q.s0 > 250) || { s0: 2444, s1: 2774 }, kuip1 = t.find((q) => q.s1 - q.s0 < 200) || { s0: 558, s1: 674 }, zaal = [(st[0] || { s: 702 }).s - 26, (st.at(-1) || { s: 950 }).s + 16];
   const buis = t.find((q) => q.s0 > ronde.s1 - 4 && !q.chute) || { s0: ronde.s1 + 6, s1: ronde.s1 + 124 };
   return { r, v, j, c, ronde, kuip1, buis, boter: b, zaal, fin: W.sFinish, plaat: [W.sB + 60, j.s0 - 20] };

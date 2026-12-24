@@ -21,7 +21,7 @@ const CY = 0x2ae8ff, RO = 0xff3ad0, GE = 0xffd83a, GR = 0x3affa0, PA = 0xa06aff,
 
 // waar wat ligt op de baan
 const stukken = (W) => {
-  const op0 = (l) => (l || []).filter((q) => !(q.path || 0)), val = op0(W.vallen), dal = op0(W.zeeen)[0] || { s0: -99, s1: -98 }, buis = op0(W.tunnels).filter((q) => !q.chute && !q.goot)[0] || { s0: -99, s1: -98 }, gat = laatsteGat(W) || { s0: W.sFinish - 300, s1: W.sFinish - 280 }, kruis = [...new Set(vind(W, 'zweefauto').map((o) => Math.round(o.dier.s0 ?? o.s)))].sort((a, b) => a - b);
+  const op0 = (l) => (l || []).filter((q) => !(q.path || 0)), val = op0(W.vallen), dal = op0(W.zeeen)[0] || { s0: -99, s1: -98 }, buis = op0(W.buizen).filter((q) => !q.chute && !q.goot)[0] || { s0: -99, s1: -98 }, gat = laatsteGat(W) || { s0: W.sFinish - 300, s1: W.sFinish - 280 }, kruis = [...new Set(vind(W, 'zweefauto').map((o) => Math.round(o.dier.s0 ?? o.s)))].sort((a, b) => a - b);
   return { val, dal, buis, gat, kruis, fin: W.sFinish, jacht: (W.avalanches || [])[0] || { s0: W.sFinish, s1: W.sFinish }, gevel: val[val.length - 1] || { s0: 0, s1: 0 }, goot: op0(W.tunnels).filter((q) => q.chute || q.goot)[0] || { s0: -99, s1: -98 } };
 };
 // losse vormen met een tekening erop tot één vorm samenvoegen

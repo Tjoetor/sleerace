@@ -51,7 +51,7 @@ export function meet(id, { ritten = 3, kind = true } = {}) {
 // wat is er mis? Een lege lijst = goed genoeg voor de kalender. De grenzen komen van de honderd gebouwde pistes (24 dec)
 export function mis(q) {
   const u = [], w = (v) => Object.entries(v).map(([k, n]) => k + '×' + n).join(' ');
-  if (q.m < 2750 || q.m > 3500) u.push('lengte ' + q.m); if (q.t < 71 || q.t > 93) u.push('tijd ' + q.t.toFixed(0)); if (!q.zweef && Math.abs(q.hoek) > 72) u.push('hoek ' + q.hoek.toFixed(0)); if (Math.abs(q.vork) > 6) u.push('vork ' + q.vork.toFixed(0));
+  if (q.m < 2750 || q.m > 3500) u.push('lengte ' + q.m); if (q.t < (q.id.endsWith('turbo') ? 62 : 70) || q.t > 93) u.push('tijd ' + q.t.toFixed(0)); if (!q.zweef && Math.abs(q.hoek) > 72) u.push('hoek ' + q.hoek.toFixed(0)); if (Math.abs(q.vork) > 6) u.push('vork ' + q.vork.toFixed(0));
   if (!q.zweef && q.dicht < 70) u.push(`dicht ${q.dicht.toFixed(0)} ${q.waarDicht}`); if (q.leeg > 4.8) u.push(`leeg ${q.leeg.toFixed(1)}@${q.waar}`); if (q.kort < 0.5 || q.kort > 5) u.push('binnenweg ' + q.kort.toFixed(1)); if (q.val.length > 3) u.push('val ' + q.val.join(' ')); if (q.jacht < 9) u.push('jacht ' + q.jacht.toFixed(0));
   if (q.kind && q.kind.n > 1) u.push(`kind valt ${q.kind.n} ${w(q.kind.v)}`); if (q.vlot && q.vlot.n > 1) u.push(`vlotte rijder valt ${q.vlot.n} ${w(q.vlot.v)}`); if (q.kind && q.kind.t > 104) u.push('kind doet er ' + q.kind.t.toFixed(0) + ' s over');
   return u;

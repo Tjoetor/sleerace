@@ -104,7 +104,7 @@ const decor = (D) => {   // SP = -1 op een spiegelpiste: het hele beeld wordt om
     const ms = [[klein[0], 0.72], [klein[1], 1.3], [klein[2], 1.1]].map(([g, s], i) => zetten(THREE, scene, g, vk, v.filter((_, j) => (j * 7) % 3 === i).map((q) => [q[0], q[1], q[2], q[3], s]), false)); tikken.push((t) => ms.forEach((m, i) => { if (m) m.position.y = Math.abs(Math.sin(t * 5 + i * 1.3)) * 0.42; })); }
 
   // ---- de korf: rollen stro op elkaar, je rijdt er dwars doorheen
-  const hal = (W.tunnels || []).filter((q) => q.path === 0 && !q.chute && !q.cave); if (hal.length) {
+  const hal = (W.buizen || []).filter((q) => q.path === 0 && !q.chute && !q.cave); if (hal.length) {
     P.at(hal[0].s0 + 8, F); const g = new THREE.Group(), R0 = 17, HH = 21, op = (F.wr - F.wl) / 2 + 2.9, hb = op * 0.94, w = [], n = 14; for (let i = 0; i < n; i++) { const y = 0.7 + i * HH / n, R = R0 * Math.pow(1 - Math.pow(y / (HH + 1.4), 2.3), 0.55), k = i % 2 ? 0xffc85c : 0xeaa838, ring = (a0, boog) => { const q = new THREE.TorusGeometry(R, HH / n * 0.62, 8, Math.max(8, Math.round(34 * boog / (2 * PI))), boog); q.rotateZ(a0); q.rotateX(PI / 2); q.translate(0, y, 0); w.push([q, k]); }; if (y < hb) { const u = Math.asin(Math.min(0.99, op * Math.sqrt(1 - (y / hb) ** 2) / R)); ring(-(PI / 2 - u), PI - 2 * u); ring(PI / 2 + u, PI - 2 * u); } else ring(0, 2 * PI); }
     for (const z of [-1, 1]) { const q = new THREE.TorusGeometry(op + 0.5, 0.95, 9, 26, PI); q.scale(1, 0.94, 1); q.translate(0, -0.4, z * (R0 - 1.3)); w.push([q, 0x9a5a1e]); } w.push([M.bol(1.5, 0, HH + 0.6, 0, 1, 0.8, 1, 14), 0xb87a2a]); const m = new THREE.Mesh(l(w), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x9a6212 })); m.castShadow = m.receiveShadow = true; g.add(m); D.zet(g, hal[0].s0 + 12, (F.wl + F.wr) / 2, -0.4);
     // druipende honing boven elke ingang, en blokken raat ervoor
@@ -143,7 +143,7 @@ export const BIJEN = {
   los: [0xa8c84a, 0x5a8a24], leeg: true, dicht: 0.85, railPaal: 0x4a9a2a, stof: [[1.0, 1.02, 0.55], [0.62, 0.62, 0.2]],
   baan: () => ({ naam: 'bijen', map: blad, ruw: 0.72, sterk: 0.7, tegel: 16 }),
   koker: { keer: 2, buiten: 0xffb43a, binnen: 0xffffff, rand: 0xffd24a, licht: 0xffc23a, teken: raat },
-  open: (W) => [[424, 25, 15], [250, -20, 12], [2262, 19, 12], [2520, -17, 9], [1420, 24, 13], [3060, 20, 12], [1240, 27, 10], [W.sFinish + 40, 17, 15], [W.sFinish + 34, -15, 15], [W.tunnels && W.tunnels[0] ? W.tunnels[0].s0 + 10 : 640, 6, 15], [W.tunnels && W.tunnels[0] ? W.tunnels[0].s0 + 10 : 640, -6, 15]],
+  open: (W) => [[424, 25, 15], [250, -20, 12], [2262, 19, 12], [2520, -17, 9], [1420, 24, 13], [3060, 20, 12], [1240, 27, 10], [W.sFinish + 40, 17, 15], [W.sFinish + 34, -15, 15], [W.buizen && W.buizen[0] ? W.buizen[0].s0 + 10 : 640, 6, 15], [W.buizen && W.buizen[0] ? W.buizen[0].s0 + 10 : 640, -6, 15]],
   lucht: {
     dag: { haze: 0xdcf0c4, mist: 0.0007, hor: 0xf4ffdc, mid: 0x86d4f6, zen: 0x2c8ae6, warm: 0.7, zon: 0xfff2c4, zonK: 1.0, hemi: 0xe8f8dc, grond: 0x9ac264, wolk: 1 },
     avond: { haze: 0xf4c890, mist: 0.0006, hor: 0xffc060, mid: 0xf08a8a, zen: 0x5a58b8, warm: 1.3, zon: 0xffd08a, zonK: 1.05, hemi: 0xf6dcd0, grond: 0x9aa05a, wolk: 1 },

@@ -4,13 +4,14 @@
 // Achter dat beeld bouwt main.js de echte wereld (wissel) en dan vloeit het beeld erin over: geen laadscherm, geen herladen.
 // Vegen moet je zíén (22 dec, Andy: "onduidelijk dat je moet swipen"): onder de naam een strook met alle pistes, ronde pijlen, en zolang je nog nooit
 // veegde schuift de volgende piste even een stukje in beeld.
-//   data(modus)  -> { n, i, tegel(k): [piste, dicht, nieuwe berg], stuk(k) } ; stuk = { wereld: [id, vr], naam, doek, kleur, rij, zin, dicht, go, goUit, links, rechts }
+//   data(modus)  -> { n, i, tegel(k): [piste, dicht, nieuwe berg, nieuw, merk, eigen beeld, sticker erop], stuk(k) } ; stuk = { wereld: [id, vr], naam, doek, kleur, rij, zin, dicht, go, goUit, links, rechts }
 //   kies(modus, k) = de speler koos dit; vast() = true: vegen kan nu niet (een ander kiest de piste)
 import { t } from './i18n.js';
 import { ik } from './iconen.js';
 const SLOT = ik('slot', 'slot');   // 23 dec: icoon in logostijl
 // een naam staat op één of twee regels, zo groot als past; drie regels zouden op de knoppen links en rechts vallen. -> [letterhoogte in em, html]
 export function titel(naam) {
+  if (Array.isArray(naam)) return [Math.min(6.4, 49.5 / Math.max(...naam.map((x) => x.length))).toFixed(2), naam.join(' <br>')];   // de regels liggen vast (De T-rex / in Parijs)
   const w = naam.replace(/([^\s-]{3,}-)(?=\S)/g, '$1 ').split(/\s+/).filter(Boolean), plak = (l) => l.join(' ').replace(/- /g, '-'), langst = (r) => Math.max(...r.map((x) => x.length)), maat = (r) => Math.min(6.4, 49.5 / langst(r));
   let best = [plak(w)];
   for (let i = 1; i < w.length; i++) { const r = [plak(w.slice(0, i)), plak(w.slice(i))]; if (best.length > 1 ? langst(r) < langst(best) : maat(r) > maat(best) * 1.15) best = r; }
@@ -68,7 +69,7 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
   // de strook: elke piste een beeldje, de gekozen piste in het midden. Tikken kiest, de strook zelf schuift met je vinger
   function strookTeken(d, ri) {
     const l = Array.from({ length: n }, (_, i) => d.tegel(i)), wie = mode + l.map((x) => x[0]).join();
-    if (wie !== strook) { strook = wie; ri = null; rij.innerHTML = l.map(([id, , berg, , merk, eigen], i) => `<button data-i="${i}" class="${berg ? 'berg' : ''}${eigen ? ' baas' : ''}" style="background-image:url(${eigen || `${basis}start/${van(id).p}-k.webp`})" aria-label="${d.stuk(i).naam}" data-nw="${merk || t('NIEUW')}">${SLOT}</button>`).join(''); }
+    if (wie !== strook) { strook = wie; ri = null; rij.innerHTML = l.map(([id, , berg, , merk, eigen, sticker], i) => `<button data-i="${i}" class="${berg ? 'berg' : ''}${eigen ? ' baas' : ''}" style="background-image:url(${eigen || `${basis}start/${van(id).p}-k.webp`})" aria-label="${d.stuk(i).naam}" data-nw="${merk || t('NIEUW')}">${sticker ? `<img class="gast" src="${sticker}" alt="">` : ''}${SLOT}</button>`).join(''); }
     l.forEach((x, i) => { const b = rij.children[i]; if (x[4] !== undefined) b.dataset.nw = x[4] || t('NIEUW'); b.classList.toggle('on', i === k); b.classList.toggle('dicht', !!x[1]); b.classList.toggle('nieuw', !!x[3]); });
     const b = rij.children[k]; rij.scrollTo({ left: b.offsetLeft - (rij.clientWidth - b.offsetWidth) / 2, behavior: ri == null ? 'auto' : 'smooth' });
   }

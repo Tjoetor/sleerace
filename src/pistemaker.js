@@ -21,12 +21,12 @@ export const HUIS = [
   ['trex', 'in de Jungle'], ['botten', 'in het Bottenravijn'], ['moeras', 'in het Moeras'], ['uitbar', 'bij de Vuurberg'], ['spin', 'in het Spinnenbos'],
   ['mars', 'op Mars'], ['saturn', 'op Saturnus'], ['station', 'in het Ruimtestation'], ['ontvoer', 'bij de Aliens'], ['gat', 'in het Zwarte Gat'], ['fabriek', 'in de Robotfabriek'], ['neon', 'in Neonstad'], ['komeet', 'op de Komeet'],
 ];
-// wie er achter je aan zit: [piste waar hij woont, zijn naam]
+// wie er achter je aan zit: [piste waar hij woont, zijn naam, zijn sticker]
 export const GAST = [
-  ['trex', 'De T-rex'], ['stier', 'De Stier'], ['kaas', 'De Reuzenkaas'], ['bijen', 'De Bijenzwerm'], ['paard', 'De Renpaarden'], ['molen', 'De Boze Zwaan'], ['speel', 'De Dominostenen'], ['kasteel', 'De Zwarte Ridder'], ['draak', 'De Vuurdraak'], ['ijsbeer', 'Mama Beer'],
-  ['piramide', 'De Reuzensteen'], ['zandworm', 'De Zandworm'], ['trein', 'De Stoomtrein'], ['lamp', 'De Goudgolf'], ['onweer', 'De Donderwolk'], ['groeve', 'De Reuzentruck'], ['circus', 'De Reuzenhalter'], ['popcorn', 'De Popcornkar'], ['safari', 'De Olifanten'], ['nessie', 'Nessie'],
-  ['parijs', 'Het Peloton'], ['china', 'De Stenen Leeuwen'], ['botten', 'Het Dinoskelet'], ['moeras', 'De Krokodil'], ['uitbar', 'De Lavagolf'], ['spin', 'De Reuzenspin'], ['mars', 'De Marswagen'], ['fabriek', 'De Dozenberg'], ['neon', 'De Politie'], ['komeet', 'De Zonnevlam'],
-  ['slalom', 'De Reuzenkoebel'], ['fort', 'De Reuzensneeuwbal'], ['breker', 'De IJsbreker'],
+  ['trex', 'De T-rex', 'trex'], ['stier', 'De Stier', 'stier'], ['kaas', 'De Reuzenkaas', 'kaas'], ['bijen', 'De Bijenzwerm', 'zwerm'], ['paard', 'De Renpaarden', 'renpaard'], ['molen', 'De Boze Zwaan', 'boezwaan'], ['speel', 'De Dominostenen', 'dominos'], ['kasteel', 'De Zwarte Ridder', 'ridderz'], ['draak', 'De Vuurdraak', 'vuurdraak'], ['ijsbeer', 'Mama Beer', 'mamabeer'],
+  ['piramide', 'De Reuzensteen', 'steen'], ['zandworm', 'De Zandworm', 'worm'], ['trein', 'De Stoomtrein', 'trein'], ['lamp', 'De Goudgolf', 'dukaat'], ['onweer', 'De Donderwolk', 'bui'], ['groeve', 'De Reuzentruck', 'remtruck'], ['circus', 'De Reuzenhalter', 'halter'], ['popcorn', 'De Popcornkar', 'popkar'], ['safari', 'De Olifanten', 'olifant'], ['nessie', 'Nessie', 'nessie'],
+  ['parijs', 'Het Peloton', 'peloton'], ['china', 'De Stenen Leeuwen', 'steenleeuw'], ['botten', 'Het Dinoskelet', 'botrex'], ['moeras', 'De Krokodil', 'krokodil'], ['uitbar', 'De Lavagolf', 'lavagolf'], ['spin', 'De Reuzenspin', 'sokkenspin'], ['mars', 'De Marswagen', 'rover'], ['fabriek', 'De Dozenberg', 'dozen'], ['neon', 'De Politie', 'politie'], ['komeet', 'De Zonnevlam', 'zonnevlam'],
+  ['slalom', 'De Reuzenkoebel', 'koebel'], ['fort', 'De Reuzensneeuwbal', 'reuzebal'], ['breker', 'De IJsbreker', 'breker'],
 ];
 
 // ---------- knippen ----------
@@ -151,5 +151,5 @@ export const leesId = (x) => { const m = /^mk([0-9a-z]{2})([0-9a-z]{2})([0-9a-z]
 export function maakPiste({ h, g, worp }, basis) {
   const H = basis[h[0]], G = basis[g[0]]; if (!H || !G) return null;
   const { lawine, overal, jager, jagerMaat, ...B } = H;
-  return { ...B, ...leg(h[0], g[0], worp, basis), name: t(g[1]) + ' ' + t(h[1]), btn: t(g[1]), sub: t(h[1]), hook: t('een gloednieuwe piste, enkel vandaag'), jager: G.jager, jagerMaat: G.jagerMaat, jachten: true, decor: H.decor || h[0], beeld: h[0], gast: g[0] };
+  return { ...B, ...leg(h[0], g[0], worp, basis), name: t(g[1]) + ' ' + t(h[1]), btn: t(g[1]), sub: t(h[1]), hook: t('een gloednieuwe piste, enkel vandaag'), jager: G.jager, jagerMaat: G.jagerMaat, jachten: true, decor: H.decor || h[0], beeld: h[0], gast: g[0], sticker: g[2] };
 }

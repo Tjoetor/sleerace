@@ -14,7 +14,7 @@ import { blad, bladG, schors, schorsG, mos, mosG, zijde, zijdeG, hout, ringen, w
 const PI = Math.PI, TAU = 2 * PI, WIT = 0xf4f6ff, ROOD = 0xf0443c, GEEL = 0xffd23a, HOUT = 0xd8a878, HOUT2 = 0xa87850, BAST = 0x6e4e64, BAST2 = 0x4a3048, HALM = [0x1e6a5c, 0x2f8a68, 0x58b87a], ZIJDE = 0xeaf4ff;
 const GL = [0x5af6ff, 0xff6ee2, 0xb890ff, 0xc8ff6a], GD = [0x2a7ac0, 0xb0389c, 0x6a48d0, 0x6a9a3a], GF = [[0.3, 0.95, 1], [1, 0.36, 0.86], [0.66, 0.46, 1], [0.74, 1, 0.32]];
 const plekken = (W) => {
-  const q0 = (l) => (l || []).filter((q) => !(q.path || 0)), wb = W.webben || [], r = q0(W.rails).find((q) => !wb.some((z) => Math.abs(z.s0 - q.s0) < 1) && q.s1 - q.s0 > 150) || { s0: 1188, s1: 1370 }, t = q0(W.tunnels), v = q0(W.vallen), j = (W.avalanches || [])[0] || { s0: 2138, s1: 2534 }, st = q0(W.pads).filter((q) => q.vel === 'gloeizwam'), kp = t.filter((q) => q.chute);
+  const q0 = (l) => (l || []).filter((q) => !(q.path || 0)), wb = W.webben || [], r = q0(W.rails).find((q) => !wb.some((z) => Math.abs(z.s0 - q.s0) < 1) && q.s1 - q.s0 > 150) || { s0: 1188, s1: 1370 }, t = q0(W.buizen), v = q0(W.vallen), j = (W.avalanches || [])[0] || { s0: 2138, s1: 2534 }, st = q0(W.pads).filter((q) => q.vel === 'gloeizwam'), kp = t.filter((q) => q.chute);
   return { r, v, j, stam: t.find((q) => !q.chute) || { s0: 1892, s1: 2020 }, kuip1: kp[0] || { s0: 1028, s1: 1144 }, kuip2: kp[1] || { s0: 2426, s1: 2542 }, kl: (W.zeeen || []).filter((q) => q.soort === 'kloof'), zwam: [(st[0] || { s: 390 }).s - 20, (st.at(-1) || { s: 638 }).s + 90], fin: W.sFinish };
 };
 // de grote paddenstoelen langs de weg: [s, kant, meter buiten de rand, schaal, vorm, kleur]. Ook `open` leest deze rij, zo groeit er geen boom doorheen

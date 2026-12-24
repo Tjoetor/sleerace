@@ -10,7 +10,7 @@ import { vormhulp } from './vormhulp.js';
 const PI = Math.PI, WIT = 0xffffff, ROOD = 0xe5352b, BLAUW = 0x2f6fe0, GEEL = 0xffc928, GROEN = 0x2a7a3a, PAARS = 0x8a4ad8, ROZE = 0xff7ab8, GOUD = 0xffc23a, HOUT = 0x8a5a30, DONKER = 0x3a2418, PAN = 0xc2543a, CREME = 0xfff4e2;
 const BLOEM = [0xff5a5a, 0xffc928, 0xff7ab8, 0xffffff, 0xa86aff, 0xff8a2a];
 // waar er iets gebeurt: het parcours (de heggen), de rail over de stallen, de stal en de startboxen
-const plekken = (W) => { const h = (W.heggen || []).map((q) => q.s), v = h.length > 11 ? h : [164, 218, 272, 576, 630, 684, 738, 2336, 2394, 2452, 2510, 3034], r = W.rails.find((q) => !q.path) || { s0: 1096, s1: 1278 }, st = (W.tunnels || []).find((q) => !q.path && !q.chute && !q.cave) || { s0: 1830, s1: 1954 }, j = (W.avalanches || [])[0] || { s0: 2098, s1: 2776 }; return { h: v, r, st, j, een: [v[0] - 42, v[2] + 22], twee: [v[3] - 42, v[6] + 24], drie: [v[7] - 44, v[10] + 24], dres: [900, 1050] }; };
+const plekken = (W) => { const h = (W.heggen || []).map((q) => q.s), v = h.length > 11 ? h : [164, 218, 272, 576, 630, 684, 738, 2336, 2394, 2452, 2510, 3034], r = W.rails.find((q) => !q.path) || { s0: 1096, s1: 1278 }, st = (W.buizen || []).find((q) => !q.path && !q.chute && !q.cave) || { s0: 1830, s1: 1954 }, j = (W.avalanches || [])[0] || { s0: 2098, s1: 2776 }; return { h: v, r, st, j, een: [v[0] - 42, v[2] + 22], twee: [v[3] - 42, v[6] + 24], drie: [v[7] - 44, v[10] + 24], dres: [900, 1050] }; };
 
 // ---------- het gras: gemaaid in vakken van 8 m, licht en donker om en om (tegel van 16 m; het midden van de piste ligt op de naad) ----------
 const gras = (g, w, h) => {

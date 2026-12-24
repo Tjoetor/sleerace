@@ -12,7 +12,7 @@ import { vuurwerk } from './vuurwerk3d.js';
 const PI = Math.PI, WIT = 0xffffff, ROOD = 0xe0242e, DIEP = 0xa81420, GEEL = 0xffc628, GOUD = 0xf0a81a, CREME = 0xfff0d0, BLAUW = 0x2f6fe0, GROEN = 0x35b04a, HOUT = 0x9a6234, ZWART = 0x1c1e2a;
 const css = (k) => '#' + k.toString(16).padStart(6, '0');
 // waar je binnen bent: van net voor de ingang tot waar het doek scheurt; en het stuk met de trapeze
-const plekken = (W) => { const g = laatsteGat(W) || { s0: W.sFinish - 330 }, b = (W.tunnels || []).find((q) => !q.path && !q.chute && !q.cave) || { s0: 164, s1: 208 }, z = (W.zeeen || [])[0] || { s0: 1822, s1: 1968 }; return { in: b.s0 - 7, buis: b, uit: (W.poorten || []).length ? W.poorten[W.poorten.length - 1].s : g.s0 + 16, net: z, fin: W.sFinish }; };
+const plekken = (W) => { const g = laatsteGat(W) || { s0: W.sFinish - 330 }, b = (W.buizen || []).find((q) => !q.path && !q.chute && !q.cave) || { s0: 164, s1: 208 }, z = (W.zeeen || [])[0] || { s0: 1822, s1: 1968 }; return { in: b.s0 - 7, buis: b, uit: (W.poorten || []).length ? W.poorten[W.poorten.length - 1].s : g.s0 + 16, net: z, fin: W.sFinish }; };
 
 // ---------- de vloer: zaagsel met een rand van gekleurde ruiten (tegel van 16 m; het midden van de piste ligt op de naad) ----------
 const zaagsel = (g, w, h) => {

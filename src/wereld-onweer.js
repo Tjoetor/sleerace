@@ -10,7 +10,7 @@ import { bliksems } from './weer.js';
 
 const PI = Math.PI, WIT = 0xffffff, KOPER = 0xd07a3c, KOPER2 = 0x8a4418, STAAL = 0x8a96aa, ZILVER = 0xe2eaf4, DONKER = 0x2a3040, GEEL = 0xffc628, HOUT = 0x5a4636, GROEN = 0x5aff6a;
 // waar er iets gebeurt: het lab, de lijn, de afleider en het gat in de wolken
-const plekken = (W) => ({ lab: (W.tunnels || []).find((q) => !q.path && !q.chute && !q.cave) || { s0: 586, s1: 738 }, lijn: W.rails.find((q) => !q.path) || { s0: 1180, s1: 1330 }, af: (W.cannons || [])[0] || { s: 1720, s1: 1880 }, zon: (laatsteGat(W) || { s0: W.sFinish - 330 }).s0 + 4, fin: W.sFinish });
+const plekken = (W) => ({ lab: (W.buizen || []).find((q) => !q.path && !q.chute && !q.cave) || { s0: 586, s1: 738 }, lijn: W.rails.find((q) => !q.path) || { s0: 1180, s1: 1330 }, af: (W.cannons || [])[0] || { s: 1720, s1: 1880 }, zon: (laatsteGat(W) || { s0: W.sFinish - 330 }).s0 + 4, fin: W.sFinish });
 
 // ---------- vonken die tussen twee punten springen: elke keer op een andere weg. paren = [[x, y, z], [x, y, z]] ----------
 export function vonkbogen(D, paren, { stap = 7, uit = 0.5, dik = 0.06, per = 0.07, kans = 0.6, ver = 200, kleur = 0xffffff, gloed = 0x6ad4ff } = {}) {

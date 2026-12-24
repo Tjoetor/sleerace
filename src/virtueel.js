@@ -1,6 +1,7 @@
 // Virtuele pistes (22 dec): een gewone piste met iets eraan veranderd. Ze staan nergens in een lijst; TRACKS (track.js) maakt ze zodra iemand naar het id vraagt.
 // Zo werkt alles vanzelf: je spook, de ranking, een link om een vriend uit te dagen (?p=d261222schuurmini) en de Worker (die neemt elk id van letters en cijfers).
 //   d<jjmmdd><piste><regel>   de piste van de dag (d261222schuurmini): voor iedereen dezelfde piste met dezelfde gekke regel. Piste en regel staan in het id,
+//                             (d261228mk1g000nieuw = een gemaakte piste: zie pistemaker.js)
 //                             zo blijft een oude uitdaging kloppen als er later pistes of regels bij komen. Hoogstens 24 tekens (de Worker).
 //   goud<piste>              de gouden versie van een piste (goud.js): in spiegelbeeld, in goudgeel licht, met munten op de baan
 //   laatst<piste>            Laatste Slee (laatst.js): acht sleeën, en om de paar tellen grijpt een klauw de laatste. Eén piste per berg
@@ -11,6 +12,7 @@ import { isGoud, gewoon } from './goud.js';
 import { isLaatst, laatstBerg } from './laatst.js';
 import { isExp, expVan, ritVan, nrVan, wieVan } from './expeditie.js';
 import { leesId, maakPiste } from './pistemaker.js';
+import { gemaakt } from './pistemaker-dagen.js';
 
 // De gekke regels. mul = waarden uit tune.js maal zoveel (voor iedereen in het veld); w = velden op de piste zelf; baan(course) = de baan aanpassen; niet = past niet op deze pistes
 const vrij = (g) => g.len >= 50 && !['zee', 'vlot', 'jump', 'gap', 'val', 'goot', 'zone', 'rail', 'brug', 'bridge', 'lift', 'grot', 'cave', 'dorp', 'trap', 'cliff', 'dier', 'mark', 'ring', 'air', 'mogul', 'moguls', 'tunnel', 'span', 'ruk', 'band', 'rug', 'poort', 'heg', 'loper', 'schiet', 'hoepel', 'lichtbaan', 'boem', 'slalom', 'wens', 'welp', 'thuis', 'dans', 'rotjes', 'tol'].some((k) => g[k]) && (g.hw || 6) >= 5 && !(g.slope > 0.6);
@@ -43,7 +45,9 @@ const VANAF = Object.fromEntries(['school', 'blazer', 'speel', 'wolken', 'pingui
   'spelen', 'kaas', 'regenb', 'breker', 'zandworm', 'stuwdam', 'flipper', 'safari', 'botten', 'wormgat'].map((p) => [p, 20261224]).concat([['vuurwerk', 20261225]], ['husky', 'bijen', 'kasteel', 'trein'].map((p) => [p, 20261227]), ['walvis', 'arend', 'nessie', 'moeras', 'fabriek'].map((p) => [p, 20261228]), ['fort', 'paard', 'keuken', 'ijspal', 'bazaar'].map((p) => [p, 20261229]), ['onweer', 'circus', 'parijs', 'uitbar', 'neon'].map((p) => [p, 20261230]), ['slalom', 'molen', 'draak', 'ijsbeer', 'lamp'].map((p) => [p, 20270102]), ['groeve', 'popcorn', 'china', 'spin', 'komeet'].map((p) => [p, 20270105])));
 // op een feestdag ligt vast welke piste het is (maand en dag)
 const FEESTDAG = { 1224: 'kerst', 1225: 'kerst', 1231: 'vuurwerk', 101: 'vuurwerk' };
+// Vanaf 28 dec 2026 is de piste van de dag een gemaakte piste: het landschap van de ene, de achtervolger van de andere (pistemaker.js; welke dag wat krijgt, staat in pistemaker-dagen.js)
 export function dagKeuze(jjjjmmdd) {
+  const mk = FEESTDAG[jjjjmmdd % 10000] ? null : gemaakt(jjjjmmdd), m = mk && leesId(mk); if (m && regel(m.regel)) return { p: m.h[0], gast: m.g[0], r: regel(m.regel), id: 'd' + String(jjjjmmdd).slice(2) + mk };
   const n = dagNr(jjjjmmdd), l = PISTES.filter((p) => !(VANAF[p] > jjjjmmdd)).sort((a, b) => husselen(a) - husselen(b)), p = FEESTDAG[jjjjmmdd % 10000] || l[n % l.length];
   let k = n % REGELS.length; while ((REGELS[k].niet || []).includes(p)) k = (k + 1) % REGELS.length;
   return { p, r: REGELS[k], id: 'd' + String(jjjjmmdd).slice(2) + p + REGELS[k].id };

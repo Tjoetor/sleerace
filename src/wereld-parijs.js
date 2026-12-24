@@ -15,7 +15,7 @@ const PI = Math.PI, CREME = 0xfff2dc, STEEN = 0xeadcc2, STEEN2 = 0xcdb898, GOUD 
 const int = (s) => parseInt(s.slice(1), 16);
 // de stukken van de piste
 const stukken = (W) => {
-  const t = (W.tunnels || []).filter((q) => !q.path), r = (W.rails || []).find((q) => !(q.path || 0)) || { s0: 1048, s1: 1242 }, z = (W.zeeen || []).find((q) => q.soort === 'meer') || { s0: 528, s1: 698 }, tr = (W.stairs || []).find((q) => !q.path) || { s0: 128, s1: 232 }, deel = (n, a, b) => (W.rug || []).find((q) => q.deel === n) || { s0: a, s1: b }, brug = deel('brug', 2510, 2610), pas = t.find((q) => !q.chute) || { s0: 864, s1: 1002 };
+  const t = (W.buizen || []).filter((q) => !q.path), r = (W.rails || []).find((q) => !(q.path || 0)) || { s0: 1048, s1: 1242 }, z = (W.zeeen || []).find((q) => q.soort === 'meer') || { s0: 528, s1: 698 }, tr = (W.stairs || []).find((q) => !q.path) || { s0: 128, s1: 232, geen: true }, deel = (n, a, b) => (W.rug || []).find((q) => q.deel === n) || { s0: a, s1: b }, brug = deel('brug', 2510, 2610), pas = t.find((q) => !q.chute) || { s0: 864, s1: 1002 };
   return { trap: tr, seine: z, passage: pas, daken: [pas.s1 + 8, r.s1 + 20], brug, plein: deel('plein', 2610, 2650), poot: deel('poot', 2650, 2766), boog: brug.s0 - 592, laan: [brug.s0 - 610, brug.s0 - 10], fin: W.sFinish };
 };
 
@@ -93,7 +93,7 @@ const decor = (D) => {
     for (let v = 0; v < 8; v++) { const g = Z.doos(v); zetten(THREE, scene, g, gm, per[v]); zetten(THREE, scene, Z.boven(v, true), vk, per[v], false); if (v !== 7) zetten(THREE, scene, Z.luifel(v), dub, per[v], false); zetten(THREE, scene, g, gm, ver[v], false); zetten(THREE, scene, Z.boven(v, false), vk, ver[v], false); } }
 
   // ---- de trap: bleke treden met een donkere neus, muurtjes met lantaarns ernaast
-  { const tr = [[], [], [], [], []], z = K.trap; let i = 0; for (let a = z.s0; a < z.s1 - 0.1; a += z.step || 3.2, i++) { const b = Math.min(a + (z.step || 3.2), z.s1), L = b - a; P.at(a, F); const y = F.y; P.at((a + b) / 2, F); const m = mid(F), w1 = F.wr - F.wl + 0.8, bij = (d, u, h) => [F.x + Math.cos(F.th) * d + Math.sin(F.th) * u, y + h, F.z + Math.sin(F.th) * d - Math.cos(F.th) * u, -F.th]; tr[0].push([...bij(m, 0, 0.02), [w1, 0.05, L], i % 2 ? 0xf2e6d2 : 0xd6c4ac]); tr[1].push([...bij(m, L / 2 - 0.1, 0.05), [w1, 0.05, 0.2], 0x9a8672]); for (const k of [-1, 1]) tr[2].push([...bij(k < 0 ? F.wl - 0.75 : F.wr + 0.75, 0, 0.0), [0.7, 2.6, L + 0.02], 0xe4d4ba]), tr[3].push([...bij(k < 0 ? F.wl - 0.75 : F.wr + 0.75, 0, 1.36), [0.95, 0.18, L + 0.02], CREME]); }
+  if (!K.trap.geen) { const tr = [[], [], [], [], []], z = K.trap; let i = 0; for (let a = z.s0; a < z.s1 - 0.1; a += z.step || 3.2, i++) { const b = Math.min(a + (z.step || 3.2), z.s1), L = b - a; P.at(a, F); const y = F.y; P.at((a + b) / 2, F); const m = mid(F), w1 = F.wr - F.wl + 0.8, bij = (d, u, h) => [F.x + Math.cos(F.th) * d + Math.sin(F.th) * u, y + h, F.z + Math.sin(F.th) * d - Math.cos(F.th) * u, -F.th]; tr[0].push([...bij(m, 0, 0.02), [w1, 0.05, L], i % 2 ? 0xf2e6d2 : 0xd6c4ac]); tr[1].push([...bij(m, L / 2 - 0.1, 0.05), [w1, 0.05, 0.2], 0x9a8672]); for (const k of [-1, 1]) tr[2].push([...bij(k < 0 ? F.wl - 0.75 : F.wr + 0.75, 0, 0.0), [0.7, 2.6, L + 0.02], 0xe4d4ba]), tr[3].push([...bij(k < 0 ? F.wl - 0.75 : F.wr + 0.75, 0, 1.36), [0.95, 0.18, L + 0.02], CREME]); }
     const w1 = new THREE.MeshLambertMaterial(), d1 = new THREE.BoxGeometry(1, 1, 1); for (const q of tr) zetten(THREE, scene, d1, w1, q, false); }
 
   // ---- de straat: stoepranden, lantaarns, affichezuilen, kiosken, bankjes, terrassen en bomen

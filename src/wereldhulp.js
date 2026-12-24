@@ -4,10 +4,11 @@
 // Geeft een groep terug: verschuif die gerust een beetje om alles samen te laten deinen.
 export const zetten = (THREE, scene, geo, mat, lijst, schaduw = true) => {
   if (!lijst.length) return null; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), groep = new THREE.Group(), per = new Map();
+  const weg = [].concat(mat).every((m) => m.transparent && m.depthWrite === false) ? null : scene.userData.weg;   // wegvrij.js: niets in de weg (licht en gloed mogen er wel over)
   if (!geo.boundingSphere) geo.computeBoundingSphere(); let gr = 0; for (const [, , , , sc = 1] of lijst) gr = Math.max(gr, Array.isArray(sc) ? Math.max(...sc) : sc); gr *= geo.boundingSphere.radius + geo.boundingSphere.center.length();
   const ver = Math.min(3200, Math.max(300, gr * 150)), stuk = Math.min(900, Math.max(180, ver * 0.45)); for (const q of lijst) { const k = Math.floor(q[2] / stuk); per.has(k) ? per.get(k).push(q) : per.set(k, [q]); }
   for (const l of per.values()) {
-    const im = new THREE.InstancedMesh(geo, mat, l.length); l.forEach(([x, y, z, ry = 0, sc = 1, kl], i) => { if (Array.isArray(ry)) Q.setFromEuler(E.set(ry[0], ry[1], ry[2], 'YXZ')); else Q.setFromAxisAngle(Y, ry); M.compose(V.set(x, y, z), Q, Array.isArray(sc) ? S.set(...sc) : S.setScalar(sc)); im.setMatrixAt(i, M); if (kl > 1) im.setColorAt(i, c.setHex(kl)); });   // 1 en -1 zijn geen kleur maar de kant van de baan (strooi)
+    const im = new THREE.InstancedMesh(geo, mat, l.length); l.forEach(([x, y, z, ry = 0, sc = 1, kl], i) => { if (Array.isArray(ry)) Q.setFromEuler(E.set(ry[0], ry[1], ry[2], 'YXZ')); else Q.setFromAxisAngle(Y, ry); M.compose(V.set(x, y, z), Q, Array.isArray(sc) ? S.set(...sc) : S.setScalar(sc)); if (weg) weg(geo, M); im.setMatrixAt(i, M); if (kl > 1) im.setColorAt(i, c.setHex(kl)); });   // 1 en -1 zijn geen kleur maar de kant van de baan (strooi)
     im.castShadow = schaduw; im.receiveShadow = true; im.computeBoundingSphere(); const b = im.boundingSphere; b.radius += 3; groep.add(im); (scene.userData.brokken = scene.userData.brokken || []).push({ m: im, x: b.center.x, y: b.center.y, z: b.center.z, r: b.radius, ver });
   }
   scene.add(groep); return groep;

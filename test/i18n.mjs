@@ -1,15 +1,15 @@
 // Zoekt Nederlandse teksten in src/ die nog geen Engelse vertaling hebben: node test/i18n.mjs
 import { readFileSync, readdirSync } from 'node:fs';
-const d = new URL('../src/', import.meta.url).pathname, i = readFileSync(d + 'i18n.js', 'utf8') + readFileSync(d + 'en2.js', 'utf8');
+const d = new URL('../src/', import.meta.url).pathname, EN = readdirSync(d).filter((x) => x === 'i18n.js' || x === 'en2.js' || /^en-/.test(x)), i = EN.map((x) => readFileSync(d + x, 'utf8')).join('\n');
 const have = new Set([...i.matchAll(/"((?:[^"\\]|\\.)*)"\s*:/g)].map((m) => m[1].replace(/\\"/g, '"')).concat([...i.matchAll(/'((?:[^'\\]|\\.)*)'\s*:/g)].map((m) => m[1])));
 const need = new Map();
-for (const f of readdirSync(d).filter((x) => x.endsWith('.js') && x !== 'i18n.js' && x !== 'en2.js')) {
+for (const f of readdirSync(d).filter((x) => x.endsWith('.js') && !EN.includes(x))) {
   const s = readFileSync(d + f, 'utf8');
   for (const m of s.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) { const k = m[1].replace(/\\'/g, "'"); if (/[a-z]/i.test(k) && !have.has(k)) need.set(k, f); }
   for (const m of s.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)) if (m[1].trim() && !have.has(m[1])) need.set(m[1], f);
 }
 // t(iets ? 'één' : 'ander'): allebei de teksten tellen
-for (const f of readdirSync(d).filter((x) => x.endsWith('.js') && x !== 'i18n.js' && x !== 'en2.js')) for (const m of readFileSync(d + f, 'utf8').matchAll(/\bt\([^'"`;]{1,90}\?\s*'((?:[^'\\]|\\.)*)'\s*:\s*'((?:[^'\\]|\\.)*)'/g)) for (const x of [m[1], m[2]]) { const k = x.replace(/\\'/g, "'"); if (/[a-z]{2}/i.test(k) && !have.has(k)) need.set(k, f); }
+for (const f of readdirSync(d).filter((x) => x.endsWith('.js') && !EN.includes(x))) for (const m of readFileSync(d + f, 'utf8').matchAll(/\bt\([^'"`;]{1,90}\?\s*'((?:[^'\\]|\\.)*)'\s*:\s*'((?:[^'\\]|\\.)*)'/g)) for (const x of [m[1], m[2]]) { const k = x.replace(/\\'/g, "'"); if (/[a-z]{2}/i.test(k) && !have.has(k)) need.set(k, f); }
 // teksten die als gegevens in tabellen staan: pistes, bergen, dagregels, rad, opdrachten, stickers, dieren
 const { TRACKS } = await import('../src/track.js'), { REGELS } = await import('../src/virtueel.js'), { PRIJS, POOL } = await import('../src/dag.js'), { DIEREN } = await import('../src/stickers.js'), { BERGEN } = await import('../src/beker.js'), { JAGERS } = await import('../src/dieren.js');
 const { TRUC } = await import('../src/baas.js');
@@ -20,6 +20,7 @@ for (const b of BERGEN) { wil(b.naam, 'beker'); wil(b.name, 'beker'); }
 for (const r of [...REGELS, ...Object.values(PRIJS)]) for (const k of ['naam', 'een', 'zin', 'zin1']) wil(r[k], 'dag');
 for (const o of POOL) wil(o[1], 'opdracht'); for (const [, n] of Object.values(DIEREN).flat()) wil(n, 'sticker'); for (const j of Object.values(JAGERS)) { wil(j[0], 'jager'); wil(j[1], 'jager'); wil(j[2], 'jager'); }
 for (const x of Object.values(TRUC)) wil(x.roep, 'baas');
+{ const { HUIS, GAST } = await import('../src/pistemaker.js'), { regel } = await import('../src/virtueel.js'); for (const q of [...HUIS, ...GAST]) wil(q[1], 'pistemaker'); for (const k of ['naam', 'zin']) wil(regel('nieuw')[k], 'pistemaker'); }
 const { PRIJZEN } = await import('../src/prijzen.js'); for (const q of PRIJZEN) { wil(q[1], 'prijs'); wil(q[2], 'prijs'); }
 // de expedities (expeditie.js) en de opdrachten op het lint (exphud.js)
 const { EXPEDITIES } = await import('../src/expeditie.js');

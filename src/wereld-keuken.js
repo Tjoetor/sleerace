@@ -9,7 +9,7 @@ import { laatsteGat, langsStukken, punt, naast, duiker } from './wereld-ronde3.j
 import { vormhulp } from './vormhulp.js';
 
 const PI = Math.PI, WIT = 0xffffff, ROOD = 0xe8432f, MINT = 0x8fdcc0, GEEL = 0xffcf3a, BLAUW = 0x3a8ee0, GROEN = 0x4aa84a, ORANJE = 0xff8a2a, CHROOM = 0xdfe8ee, STAAL = 0xa8b8c4, HOUT = 0xd29a5a, HOUT2 = 0xa86a34, ZWART = 0x23262e, ROOM = 0xfff6e2;
-const bijzonder = (W) => { const t = (W.tunnels || []).filter((q) => !q.path), k = t.find((q) => q.chute) || { s0: 498, s1: 828 }, p = t.find((q) => !q.chute && !q.cave) || { s0: 834, s1: 952 }, c = (W.cannons || [])[0] || { s: 1023, s1: 1212 }, r = W.rails.filter((q) => !q.path).pop() || { s0: 2342, s1: 2524 }, g = laatsteGat(W); return { kom: k, buis: p, kan: c, rail: r, gat: g ? g.s0 : 2856, taart: ((W.poorten || [])[0] || { s: 3086 }).s, plank: (W.jumps[0] || { s0: 152 }).s0 ?? (W.jumps[0] || { s: 152 }).s ?? 152, fornuis: [W.sB + 36, W.sB + 330], plankhout: [W.sB + 450, W.sB + 606] }; };
+const bijzonder = (W) => { const t = (W.buizen || []).filter((q) => !q.path), k = t.find((q) => q.chute) || { s0: 498, s1: 828 }, p = t.find((q) => !q.chute && !q.cave) || { s0: 834, s1: 952 }, c = (W.cannons || [])[0] || { s: 1023, s1: 1212 }, r = W.rails.filter((q) => !q.path).pop() || { s0: 2342, s1: 2524 }, g = laatsteGat(W); return { kom: k, buis: p, kan: c, rail: r, gat: g ? g.s0 : 2856, taart: ((W.poorten || [])[0] || { s: 3086 }).s, plank: (W.jumps[0] || { s0: 152 }).s0 ?? (W.jumps[0] || { s: 152 }).s ?? 152, fornuis: [W.sB + 36, W.sB + 330], plankhout: [W.sB + 450, W.sB + 606] }; };
 
 // ---------- het tafelkleed: rode ruiten van 2 m, met de draad van de stof (tegel van 16 m) ----------
 const kleed = (g, w, h) => {

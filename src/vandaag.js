@@ -3,12 +3,12 @@
 import { t } from './i18n.js';
 import * as D from './dag.js';
 const VINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-// h: { $, munt (svg), dag() -> { id, naam, regel, zin, beeld, tijd }, start(id), daag(id, knop), rank(id), terug() }
+// h: { $, munt (svg), dag() -> { id, naam, regel, zin, beeld, tijd, sticker (wie er achter je aan zit) }, start(id), daag(id, knop), rank(id), terug() }
 export function createVandaag(h) {
   const { $ } = h, pop = $('dagPop');
   function teken() {
     const d = h.dag(); $('dagKaart').style.setProperty('--f', `url(${d.beeld})`); $('dagKaart').classList.toggle('sp', !!d.spiegel);
-    $('dagNaam').textContent = d.naam; $('dagRegel').textContent = d.regel; $('dagZin').textContent = d.zin; $('dagTijd').textContent = d.tijd || '';
+    $('dagNaam').textContent = d.naam; $('dagRegel').textContent = d.regel; $('dagZin').textContent = d.zin; $('dagTijd').textContent = d.tijd || ''; $('dagGast').src = d.sticker || ''; $('dagGast').classList.toggle('hide', !d.sticker); $('dagKaart').classList.toggle('gast', !!d.sticker);
     const l = D.opdrachten(), alle = l.length === 3 && l.every(D.opdrKlaar);
     $('opdrLijst').innerHTML = l.map((q) => {
       const doel = D.opdrDoel(q), ok = D.opdrKlaar(q);

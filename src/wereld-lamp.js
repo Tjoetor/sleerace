@@ -19,7 +19,7 @@ const donker = (W) => W.licht === 'nacht';
 const LAMPKL = [[1, 0.62, 0.2], [1, 0.3, 0.62], [0.22, 0.9, 0.82], [0.72, 0.4, 1]], LAMPHEX = [0xffc45a, 0xff6ab0, 0x5af0dc, 0xc88aff];
 // waar er iets gebeurt
 const plekken = (W) => {
-  const vrij = (l) => (l || []).filter((q) => !(q.path || 0)), r = vrij(W.rails)[0] || { s0: 872, s1: 1054 }, kist = vrij(W.tunnels).find((q) => !q.chute) || { s0: 464, s1: 582 }, j = (W.avalanches || [])[0] || { s0: 2046, s1: 2518 }, c = (W.cannons || []).find((q) => q.soort === 'lamp') || { s: 2561, s1: 2750 }, wens = (W.wensen || []).map((q) => q.s), kleed = (W.pads || []).filter((q) => q.vel === 'zweefkleed').map((q) => q.s);
+  const vrij = (l) => (l || []).filter((q) => !(q.path || 0)), r = vrij(W.rails)[0] || { s0: 872, s1: 1054 }, kist = vrij(W.buizen).find((q) => !q.chute) || { s0: 464, s1: 582 }, j = (W.avalanches || [])[0] || { s0: 2046, s1: 2518 }, c = (W.cannons || []).find((q) => q.soort === 'lamp') || { s: 2561, s1: 2750 }, wens = (W.wensen || []).map((q) => q.s), kleed = (W.pads || []).filter((q) => q.vel === 'zweefkleed').map((q) => q.s);
   return { r, kist, j, c, duin: [kist.s1 + 2, r.s0 - 38], wens: wens.length ? wens : [176, 1618, 2276], kleed: kleed.length ? kleed : [1778, 1902, 2026], fin: W.sFinish };
 };
 

@@ -38,3 +38,5 @@ export const PAREN = {
 // Nooit samen. Een vrachtwagen of een vloedgolf hoort niet tussen de mensen, sneeuw en een ijsbreker niet in een wereld zonder sneeuw (dat laatste weet test/pistemaker.mjs zelf)
 const DRUK = ['kerst', 'spelen', 'slalom', 'paard', 'molen', 'parijs', 'stad', 'neon', 'bazaar', 'rad', 'circus', 'japan', 'china', 'noord', 'himal', 'nessie', 'schuur', 'alm', 'husky', 'viking'];
 export const NOOIT = { groeve: DRUK, uitbar: ['japan', 'bazaar'], lamp: ['japan'], china: ['japan'], kasteel: ['safari', 'bazaar'], neon: ['bazaar'], safari: ['circus'] };
+// een andere regel (of regel:gast) dan de kalender koos: zoals het viel, vond de maker geen goede baan (te weinig winst op de binnenweg, te veel koeien)
+export const ANDERS = { 102: 'mini', 106: 'platen', 131: 'spiegel', 217: 'platen', 414: 'ram', 516: 'mini', 523: 'spiegel:lamp', 609: 'spiegel', 703: 'reus', 918: 'mini', 1009: 'nacht', 1119: 'nieuw:kasteel' };

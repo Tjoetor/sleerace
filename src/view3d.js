@@ -23,6 +23,7 @@ import { jagerBeeld } from './jagers3d.js'; import { schietBeeld } from './schie
 import { lawineBeeld, rolBeeld, rolt, ROLHOOG, rolhoek, hopje } from './lawine3d.js'; import { meerollen } from './lawine.js';
 import { LIAAN, liaanOp } from './stunts.js';
 import { baasBeeld } from './baas3d.js';
+import { wegvrij } from './wegvrij.js';
 import { isTover, toverKleuren, toverBoom, toverLucht, toverDecor, pompoen } from './toverdecor.js';
 import { maakBoostFx } from './boostfx.js';
 import { luchtVan } from './werelden.js';
@@ -1140,6 +1141,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const plekken = [], Mx = new THREE.Matrix4(), Vx = new THREE.Vector3(), Qx = new THREE.Quaternion(), Sx = new THREE.Vector3(), cx = new THREE.Color(), P = W.main;
     for (let i = 0; i < P.n; i += 11) for (const kant of [0, 1]) { if ((W.mood !== 'kerst' && (i / 11 + kant) % 2) || (kant ? P.eR[i] : P.eL[i]) === 1 || gapAt(0, i) || zeeAt(0, i)) continue; const d = kant ? P.wr[i] + 1.3 : P.wl[i] - 1.3; plekken.push([P.x[i] + Math.cos(P.th[i]) * d, P.y[i] + bankYi(P, i, kant ? P.wr[i] : P.wl[i]), P.z[i] + Math.sin(P.th[i]) * d, P.th[i], kant, i * DS]); }
     const inst = (geo, m, list) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach(([x, y, z, sc, kl], i) => { Mx.compose(Vx.set(x, y, z), Qx, Sx.setScalar(sc)); im.setMatrixAt(i, Mx); im.setColorAt(i, cx.setHex(kl)); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im; };
+    scene.userData.weg = wegvrij(W, (x, z) => surface(x, z, {}).h);
     toverTik = toverDecor({ THREE, W, scene, lam, inst, plekken, bomen: lichtBomen, F, grond: (x, z) => surface(x, z, {}) });
   }
   // Vulkaan: een stroom gloeiende lava langs beide randen van de piste (buiten de baan: je kan er niet in rijden)

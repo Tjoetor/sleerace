@@ -86,7 +86,7 @@ const decor = (D) => {
   const bouw = ({ s, k }, lijst, dieper) => { if (!lijst.length) return; zetten(THREE, scene, metsel(s), steenM, lijst); if (k.length) zetten(THREE, scene, l(k), dieper || dub, lijst); };
   const op = (s, d) => { P.at(s, F); const x = F.x + Math.cos(F.th) * d, z = F.z + Math.sin(F.th) * d, g = grond(x, z); return [x, g.h, z, F.th, g.e]; };
 
-  const kan = (W.cannons || [])[0], hal = (W.tunnels || []).find((q) => q.path === 0 && !q.chute && !q.cave), rl = W.rails.filter((q) => (q.path || 0) === 0).sort((a, b) => (b.s1 - b.s0) - (a.s1 - a.s0))[0], brug = (W.vallen || []).find((v) => hal && v.s0 > hal.s1);
+  const kan = (W.cannons || [])[0], hal = (W.buizen || []).find((q) => q.path === 0 && !q.chute && !q.cave), rl = W.rails.filter((q) => (q.path || 0) === 0).sort((a, b) => (b.s1 - b.s0) - (a.s1 - a.s0))[0], brug = (W.vallen || []).find((v) => hal && v.s0 > hal.s1);
   if (kan) {
     // ---- de burcht ligt onder de vlucht: een voormuur met een gesloten poort, het stadje erachter en een tweede muur vlak voor de landing
     const dwarsmuur = (s0, B, h, tor) => { const m = [], stap = 7; for (let d = -B; d <= B; d += stap) { const [x, y, z, th, e] = op(s0, d); if (Math.abs(d) > 20 && e < 9) continue; m.push([x, y, z, -th + PI / 2, 1]); } bouw(muur(stap + 0.5, h, 16), m); const t1 = []; for (const d of tor) { const [x, y, z, th, e] = op(s0, d); if (Math.abs(d) > 20 && e < 12) continue; t1.push([x, y, z, -th, 1]); } bouw(torentje(4.1, h + 7, 18), t1); };

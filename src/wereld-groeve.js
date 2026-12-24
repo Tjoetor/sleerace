@@ -14,7 +14,7 @@ import { mijnweg, wand, strepen, bord, bekken, wanden, kuil } from './groeve-doe
 const PI = Math.PI, GEEL = 0xffb81a, GEEL2 = 0xe59c10, ZWART = 0x2c2926, STAAL = 0x868c98, WIT = 0xffffff, ORANJE = 0xff6a1e, ROOD = 0xe03a2a, OKER = 0xdaa05c, GLAS = 0xbfe8ff, BRUIN = 0x9a5a34;
 const HOPEN = [0xe8b878, 0xa8a4a8, 0xc86a3c, 0x5a525a, 0xf2dcae, 0x54b8ac];
 const plekken = (W) => {
-  const q0 = (l) => (l || []).filter((q) => !(q.path || 0)), r = q0(W.rails).find((q) => !q.geheim) || { s0: 950, s1: 1132 }, t = q0(W.tunnels), v = q0(W.vallen), j = (W.avalanches || [])[0] || { s0: 2108, s1: 2640 }, c = (W.cannons || []).find((q) => q.soort === 'graver') || { s: 2683, s1: 2882 }, kuip1 = t[0] || { s0: 546, s1: 662 }, kuip2 = t[1] || { s0: 2422, s1: 2538 };
+  const q0 = (l) => (l || []).filter((q) => !(q.path || 0)), r = q0(W.rails).find((q) => !q.geheim) || { s0: 950, s1: 1132 }, t = q0(W.buizen), v = q0(W.vallen), j = (W.avalanches || [])[0] || { s0: 2108, s1: 2640 }, c = (W.cannons || []).find((q) => q.soort === 'graver') || { s: 2683, s1: 2882 }, kuip1 = t[0] || { s0: 546, s1: 662 }, kuip2 = t[1] || { s0: 2422, s1: 2538 };
   return { r, v, j, c, kuip1, kuip2, fin: W.sFinish,
     // de trappen langs de baan: [van, tot, kant, afstand, hoeveel treden]
     trappen: [[14, v[0].s0 - 8, 1, 10, 3], [v[0].s1 + 12, kuip1.s0 - 6, -1, 9, 3], [kuip1.s1 + 10, v[1].s0 - 8, -1, 6.5, 2], [kuip1.s1 + 10, v[1].s0 - 8, 1, 6.5, 2], [r.s0 + 14, W.sA - 34, 1, 10, 3], [W.sB + 34, W.sB + 292, -1, 10, 3], [W.sB + 372, j.s0 + 58, 1, 9, 3], [v[2].s1 + 14, kuip2.s0 - 6, -1, 7.5, 2], [v[2].s1 + 14, kuip2.s0 - 6, 1, 7.5, 2], [kuip2.s1 + 10, c.s - 40, -1, 9, 3], [c.s1 + 24, W.sFinish + 60, 1, 11, 3]] };

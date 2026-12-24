@@ -1206,6 +1206,7 @@ export function buildWorld(id = 'flachau') {
       .concat(SC.cave ? [{ path: 1, s0: 0, s1: sh.len, cave: true }] : [])
       .concat(chutes.map((c) => ({ path: 0, s0: c.s0, s1: c.s1, chute: true })))
       .concat(SC.goot ? [{ path: 1, s0: 0, s1: sh.len, chute: true }] : []),   // bobsleegoot: ijswanden zonder dak, tegen de wand botsen is geen crash   // grot = een lange ijskoker: tegen de wand rijden is geen crash
+    get buizen() { return this.tunnels.filter((q) => !q.huid); },   // de tunnels van het landschap zelf, zonder die van de gast (pistemaker.js): enkel daar staat zijn eigen bouwwerk omheen
     lifts: lifts.map((l) => ({ path: 0, s0: l.s0, s1: l.s1, v: l.v })), airs: airs.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })).concat(SC.weg ? [{ path: 1, s0: -20, s1: 1e5 }] : []), softs: softs.map((l) => ({ path: 0, s0: l.s0, s1: l.s1 })),
     moguls: zones.filter((z) => z.kind === 'moguls').map((z) => mogulZone(main, z.s0, z.s1)),
     // achtbaan (22 dec): vallen (de zwaartekracht sleurt je mee), rails, en een eigen snelheid op blauw

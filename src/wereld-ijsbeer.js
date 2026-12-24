@@ -19,7 +19,7 @@ const PI = Math.PI, ROOD = 0xe5352b, WIT = 0xf8fbff, BLAD = 0xfdf8ec, HOUT = 0x8
 const donker = (W) => W.licht === 'nacht';
 // waar er iets gebeurt
 const plekken = (W) => {
-  const buis = (W.tunnels || []).filter((q) => !(q.path || 0) && !q.chute).pop() || { s0: 1720, s1: 1848 }, r = (W.rails || []).find((q) => !(q.path || 0)) || { s0: 1016, s1: 1198 }, zee = (W.zeeen || [])[0] || { s0: 868, s1: 972 }, g = laatsteGat(W) || { s0: 2588, s1: 2614 }, ijs = (W.ijs || []).filter((q) => !(q.path || 0)), jacht = W.avalanches || [];
+  const buis = (W.buizen || []).filter((q) => !(q.path || 0) && !q.chute).pop() || { s0: 1720, s1: 1848 }, r = (W.rails || []).find((q) => !(q.path || 0)) || { s0: 1016, s1: 1198 }, zee = (W.zeeen || [])[0] || { s0: 868, s1: 972 }, g = laatsteGat(W) || { s0: 2588, s1: 2614 }, ijs = (W.ijs || []).filter((q) => !(q.path || 0)), jacht = W.avalanches || [];
   return { buis, r, zee, g, ijs: ijs.length ? ijs : [{ s0: 328, s1: 482 }, { s0: 2312, s1: 2436 }], jacht, welp: (W.welpen || [172])[0], thuis: W.thuis || 2760, fin: W.sFinish };
 };
 

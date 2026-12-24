@@ -15,7 +15,7 @@ const PI = Math.PI, WIT = 0xffffff, ROOD = 0xe0342c, BLAUW = 0x2a5fc4, GEEL = 0x
 const KOP = [0xf0303c, 0xffd028, 0xff7ab6, 0xffffff, 0x9a54e0, 0xff8a26];
 // waar er iets gebeurt
 const plekken = (W) => {
-  const r = (W.rails || []).find((q) => !(q.path || 0) && q.soort !== 'wiek') || { s0: 850, s1: 1032 }, m = (W.zeeen || []).find((q) => q.soort === 'meer') || { s0: 1584, s1: 1776 }, j = (W.avalanches || [])[0] || { s0: 1986, s1: 2508 }, v = (W.vallen || []).filter((q) => !(q.path || 0)).pop() || { s0: 2556, s1: 2706 }, t = (W.tunnels || []).find((q) => !(q.path || 0)) || { s0: 576, s1: 806 }, v0 = (W.vallen || [])[0] || { s0: 260, s1: 360 };
+  const r = (W.rails || []).find((q) => !(q.path || 0) && q.soort !== 'wiek') || { s0: 850, s1: 1032 }, m = (W.zeeen || []).find((q) => q.soort === 'meer') || { s0: 1584, s1: 1776 }, j = (W.avalanches || [])[0] || { s0: 1986, s1: 2508 }, v = (W.vallen || []).filter((q) => !(q.path || 0)).pop() || { s0: 2556, s1: 2706 }, t = (W.buizen || []).find((q) => !(q.path || 0)) || { s0: 576, s1: 806 }, v0 = (W.vallen || [])[0] || { s0: 260, s1: 360 };
   return { r, m, j, brug: v.s0 - 6, dal: v.s1, buis: t, v0, tulp: [[6, v0.s0 - 4], [m.s1 + 6, j.s0 + 40], [v.s1 + 8, v.s1 + 58]], wei: [[v0.s1 - 30, t.s0 - 8], [t.s1 + 6, r.s0 - 30], [r.s1 + 40, m.s0 - 40], [j.s0 + 60, v.s0 - 40]], dijk: [r.s0 - 34, r.s1 + 30], dorp: [v.s1 + 46, W.sFinish + 34], fin: W.sFinish };
 };
 

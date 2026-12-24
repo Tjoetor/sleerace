@@ -35,6 +35,7 @@ import { JAGERS } from './dieren.js';
 import * as DAG from './dag.js';
 import * as ST from './stickers.js';
 import { dagId, dagVan, isDag } from './virtueel.js';
+import { leesId } from './pistemaker.js';
 import { isGoud, gewoon, goudId, verseMunten, raapMunten, VOL, BERGPRIJS } from './goud.js';
 import { createVandaag } from './vandaag.js';
 import { createRad, miniRad } from './rad.js';
@@ -1519,6 +1520,8 @@ let HUB = CUP ? 'beker' : kindOf(PISTE);
 const vrijIds = () => ['vrij', ...BK.PISTES.filter((p) => BK.gereden(p))], samenIds = () => { const oud = PAD.lees().oud, st = totalStars(), l = [...RACE_IDS.filter((id) => !TRACKS[id].baas && (oud || open(id))), ...BK.gouden().filter(BK.goudOpen), ...(PAD.padOpen('feest', st) ? [...laatstIds().filter((id) => oud || open(id)), ...TRACK_IDS.filter(isFeest)] : []), ...(PAD.padOpen('vrij', st) ? TRACK_IDS.filter((i) => TRACKS[i].free) : [])], k = keuze.samen; return !k || l.includes(k) ? l : [...l, k]; };   // wat de starter van een kamer koos, zie je ook als je het zelf nog niet vrijspeelde
 const naamP = (id) => (TRACKS[id].free ? t('Trickrun') : TRACKS[id].name);
 const beeldVan = (id) => { if (isGoud(id)) return { p: id, sp: false, nacht: false }; const q = TRACKS[id] || {}, b = q.beeld || id; return { p: b, sp: !!q.spiegel, nacht: !!q.night && b !== id && !TRACKS[b].night }; };
+// de gemaakte piste van de dag: de sticker van wie er achter je aan zit, en wat er vandaag speciaal is ('Turbodag: iedereen rijdt veel sneller')
+const naamVan = (id) => { const m = leesId(id.slice(7)); return [t(m.g[1]), t(m.h[1])]; }, gastSticker = (id) => (TRACKS[id].sticker ? stickBeeld(TRACKS[id].sticker) : ''), gastZin = (id) => { const r = TRACKS[id].regel, n = t(r.naam).replace('!', ''); return r.id === 'nieuw' ? t(r.zin) : n[0] + n.slice(1).toLowerCase() + ': ' + t(r.zin); };
 const goudLijst = () => { const l = BK.gouden(); return l.includes(keuze.race) ? l : [keuze.race, ...l]; };   // de gouden piste van een uitdaging hoort erbij, ook als je die berg zelf nog niet won
 // RACE: de piste van de dag (vanaf je tweede dag), de expeditie, en dan het pad: alles van de bergen die open zijn, en van elke berg op slot de eerste piste. Zo zie je wat er nog komt.
 const raceLijst = () => { const st = totalStars(), l = [...(dagMag() || isDag(keuze.race) ? [dagId()] : []), ...(isExp(keuze.race) ? [keuze.race] : weekOpen() ? [expNu()] : []), ...RACE_IDS.filter((id) => { const c = BK.bergVan(id); return !c || PAD.padOpen(c.id, st) || c.pistes[0] === id || BK.gereden(id); })]; return l.includes(keuze.race) || !TRACKS[keuze.race] ? l : [...l, keuze.race]; };
@@ -1527,9 +1530,12 @@ function menuLijst(m) { return m === 'race' ? isGoud(keuze.race) ? goudLijst() :
 function menuData(m) {
   const l = menuLijst(m), i = Math.max(0, l.indexOf(keuze[m]));
   if (m === 'samen' && !ONLINE) { const id = bouwt ? bouwt.id : PISTE, vr = bouwt ? bouwt.vr : VRIJP; return { n: 1, i: 0, tegel: () => [id, false, false], stuk: () => ({ hub: true, wereld: [id, vr], naam: t('SAMEN'), go: '' }) }; }
-  return { n: l.length, i, tegel: (k) => (m === 'race' ? (isDag(l[k]) ? [l[k], false, false, true, t('VANDAAG')] : isExp(l[k]) ? [l[k], !open(l[k]), false, true, t('EXPEDITIE'), `${ASSETS}exp/tegel-${expVan(l[k]).id}.webp`] : TRACKS[l[k]].baas ? [l[k], !open(l[k]), false, !BK.baasWinst(TRACKS[l[k]].baas), t('BAAS'), `${ASSETS}bazen/${TRACKS[l[k]].baas}-${BK.baasWinst(TRACKS[l[k]].baas) ? 'au' : 'boos'}.webp`] : [l[k], !open(l[k]), !!k && BK.bergVan(l[k]) !== BK.bergVan(l[k - 1]), !BK.gereden(l[k]) && (open(l[k]) ? PAD.nodig((BK.bergVan(l[k]) || {}).id) > 0 || isGoud(l[k]) : !!bergSlot(BK.bergVan(l[k]))), open(l[k]) || !bergSlot(BK.bergVan(l[k])) ? '' : '★ ' + PAD.nodig(BK.bergVan(l[k]).id)]) : m === 'beker' ? [BK.CUPS[k].pistes[0], !BK.cupOpen(l[k]), false] : TRACKS[l[k]].laatst ? [l[k], m === 'feest' && !open(l[k]), false, m === 'feest' && !(laatstLees()[l[k]] || {}).w, '', `${ASSETS}laatst/${BK.bergVan(l[k]).id}.webp`] : [l[k], false, false]), stuk: (k) => {
+  return { n: l.length, i, tegel: (k) => (m === 'race' ? (isDag(l[k]) ? [l[k], false, false, true, t('VANDAAG'), '', gastSticker(l[k])] : isExp(l[k]) ? [l[k], !open(l[k]), false, true, t('EXPEDITIE'), `${ASSETS}exp/tegel-${expVan(l[k]).id}.webp`] : TRACKS[l[k]].baas ? [l[k], !open(l[k]), false, !BK.baasWinst(TRACKS[l[k]].baas), t('BAAS'), `${ASSETS}bazen/${TRACKS[l[k]].baas}-${BK.baasWinst(TRACKS[l[k]].baas) ? 'au' : 'boos'}.webp`] : [l[k], !open(l[k]), !!k && BK.bergVan(l[k]) !== BK.bergVan(l[k - 1]), !BK.gereden(l[k]) && (open(l[k]) ? PAD.nodig((BK.bergVan(l[k]) || {}).id) > 0 || isGoud(l[k]) : !!bergSlot(BK.bergVan(l[k]))), open(l[k]) || !bergSlot(BK.bergVan(l[k])) ? '' : '★ ' + PAD.nodig(BK.bergVan(l[k]).id)]) : m === 'beker' ? [BK.CUPS[k].pistes[0], !BK.cupOpen(l[k]), false] : TRACKS[l[k]].laatst ? [l[k], m === 'feest' && !open(l[k]), false, m === 'feest' && !(laatstLees()[l[k]] || {}).w, '', `${ASSETS}laatst/${BK.bergVan(l[k]).id}.webp`] : [l[k], false, false]), stuk: (k) => {
     const id = l[k], berg = BK.bergVan(id), prijzen = [TROF, () => prijsOpen(), t('Prijzenkast')], rang = [(weekOpen() ? chud.knop() : ICO.podium) + (whud.aantal() ? `<em>${whud.aantal()}</em>` : ''), () => rankOpen(), t('Ranking')];
-    if (m === 'race' && isDag(id)) { const rec = records()[id]; return { wereld: [id, false], naam: t(TRACKS[id].regel.naam).replace('!', ''), doek: t('Piste van de dag'), kleur: '#e5352b', go: 'START', rij: rec ? `<b>${fmtTime(rec)}</b>${whud.plaats(id)}${whud.terug(id)}` : '', zin: TRACKS[id].name + ': ' + t(TRACKS[id].regel.zin), links: rang, rechts: prijzen }; }
+    if (m === 'race' && isDag(id)) {   // een gemaakte piste (pistemaker.js) heet naar wie er achter je aan zit, en die zie je ook; anders heet de dag naar zijn gekke regel
+      const rec = records()[id], Q = TRACKS[id], st = gastSticker(id), tijd = rec ? `<b>${fmtTime(rec)}</b>${whud.plaats(id)}${whud.terug(id)}` : '';
+      return { wereld: [id, false], naam: st ? naamVan(id) : t(Q.regel.naam).replace('!', ''), doek: t('Piste van de dag'), kleur: '#e5352b', go: 'START', rij: (st ? `<img class="mGast" src="${st}" alt="">` : '') + tijd, zin: st ? gastZin(id) : Q.name + ': ' + t(Q.regel.zin), links: rang, rechts: prijzen };
+    }
     if (m === 'race' && isExp(id)) {   // de expeditie van de week: het hoofdstuk van vandaag, de zeven stappen en de slee die je wint
       const X = expVan(id), q = TRACKS[id].exp, los = open(id), s = stand(X.id);
       return { wereld: [id, false], naam: TRACKS[id].name, doek: t(X.naam), kleur: X.kleur, dicht: !los, go: 'START', rij: `<span class="mWeg x">${wegHtml({ basis: ASSETS, exp: X.id, nr: q.nr, klaar: s, slee: X.slee, kan: (n) => open(expId(X.id, n)) })}</span>`, zin: los ? t(q.zeg) : t('Morgen gaat het verhaal verder!'), rechts: prijzen };
@@ -1634,7 +1640,7 @@ function daagVanaf(id, knop) {
   duelShare(knop, id, '', () => { knop.innerHTML = ICO.deel; });
 }
 function rijNu(id) { if (HUB !== 'race') hubSet('race'); keuze.race = id; if (!isDag(id)) store('sleerace.race', id); goudTeken(); rij(id); }
-const vandaag = createVandaag({ $, munt: COIN, dag: () => { const id = dagId(), q = TRACKS[id], rec = records()[id]; return { id, naam: q.name, regel: t(q.regel.naam), zin: t(q.regel.zin), beeld: kBeeld(id), spiegel: q.spiegel, tijd: rec ? fmtTime(rec) : '' }; },
+const vandaag = createVandaag({ $, munt: COIN, dag: () => { const id = dagId(), q = TRACKS[id], rec = records()[id]; const st = gastSticker(id); return { id, naam: st ? '' : q.name, regel: st ? q.name : t(q.regel.naam), zin: st ? gastZin(id) : t(q.regel.zin), beeld: kBeeld(id), spiegel: q.spiegel, sticker: st, tijd: rec ? fmtTime(rec) : '' }; },
   start: rijNu, daag: daagVanaf, rank: rankOpen, terug: dagKnop });
 // het dagelijkse rad (rad.js): een eigen scherm, getekend door dezelfde 3D-motor. Zolang het open is, staat de wereld erachter stil (frame, onderaan).
 let radCv = null, radDag = 0;

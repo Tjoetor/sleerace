@@ -1,0 +1,19 @@
+// Engelse teksten van de pistemaker (24 dec 2026, pistemaker.js): wie er achter je aan zit, en waar. i18n.js voegt ze toe aan de rest.
+export const EN_MAKER = {
+  'SPLINTERNIEUW!': 'BRAND NEW!', 'deze piste bestaat enkel vandaag': 'this run exists today only', 'een gloednieuwe piste, enkel vandaag': 'a brand-new run, today only',
+  // wie
+  'De T-rex': 'The T-Rex', 'De Stier': 'The Bull', 'De Reuzenkaas': 'The Giant Cheese', 'De Bijenzwerm': 'The Bee Swarm', 'De Renpaarden': 'The Racehorses', 'De Boze Zwaan': 'The Angry Swan', 'De Dominostenen': 'The Dominoes', 'De Zwarte Ridder': 'The Black Knight',
+  'De Vuurdraak': 'The Fire Dragon', 'Mama Beer': 'Mama Bear', 'De Reuzensteen': 'The Giant Boulder', 'De Zandworm': 'The Sandworm', 'De Stoomtrein': 'The Steam Train', 'De Goudgolf': 'The Gold Wave', 'De Donderwolk': 'The Thundercloud', 'De Reuzentruck': 'The Giant Truck',
+  'De Reuzenhalter': 'The Giant Barbell', 'De Popcornkar': 'The Popcorn Cart', 'De Olifanten': 'The Elephants', 'Nessie': 'Nessie', 'Het Peloton': 'The Cyclists', 'De Stenen Leeuwen': 'The Stone Lions', 'Het Dinoskelet': 'The Dino Skeleton', 'De Krokodil': 'The Crocodile',
+  'De Lavagolf': 'The Lava Wave', 'De Reuzenspin': 'The Giant Spider', 'De Marswagen': 'The Mars Rover', 'De Dozenberg': 'The Box Mountain', 'De Politie': 'The Police', 'De Zonnevlam': 'The Solar Flare', 'De Reuzenkoebel': 'The Giant Cowbell', 'De Reuzensneeuwbal': 'The Giant Snowball', 'De IJsbreker': 'The Icebreaker',
+  // waar
+  'in de Alpen': 'in the Alps', 'op de Winterspelen': 'at the Winter Games', 'bij de Husky’s': 'with the Huskies', 'in het Sneeuwkasteel': 'in the Snow Castle', 'op de Nachtslalom': 'on the Night Slalom', 'op de Alm': 'in the Alpine Meadow', 'in de Modder': 'in the Mud', 'op de Boerderij': 'on the Farm',
+  'in de Bijenkorf': 'in the Beehive', 'op de Renbaan': 'at the Racetrack', 'bij de Molens': 'by the Windmills', 'in het Kerstdorp': 'in the Christmas Village', 'op de Maan': 'on the Moon', 'op de Snoepberg': 'on Candy Mountain', 'in het Spookbos': 'in the Haunted Forest', 'in de Speelkamer': 'in the Playroom',
+  'in de Wolken': 'in the Clouds', 'op de Regenboog': 'on the Rainbow', 'in het Kasteel': 'in the Castle', 'in de Keuken': 'in the Kitchen', 'in het Drakenland': 'in Dragon Land', 'in het Donker': 'in the Dark', 'bij de Pinguïns': 'with the Penguins', 'op de Poolzee': 'on the Polar Sea',
+  'in de IJstijd': 'in the Ice Age', 'in het IJspaleis': 'in the Ice Palace', 'op de Noordpool': 'at the North Pole', 'in de Woestijn': 'in the Desert', 'in Egypte': 'in Egypt', 'in de Canyon': 'in the Canyon', 'in de Oase': 'in the Oasis', 'in het Wilde Westen': 'in the Wild West',
+  'op de Bazaar': 'at the Bazaar', 'in de Wonderlamp': 'in the Magic Lamp', 'op de Stuwdam': 'on the Dam', 'bij de Arenden': 'with the Eagles', 'in het Onweer': 'in the Thunderstorm', 'in de Steengroeve': 'in the Quarry', 'in de Mijn': 'in the Mine', 'op de Kermis': 'at the Funfair',
+  'in de Flipperkast': 'in the Pinball Machine', 'in het Vuurwerk': 'in the Fireworks', 'in het Circus': 'at the Circus', 'in de Popcorn': 'in the Popcorn', 'in Lapland': 'in Lapland', 'in Japan': 'in Japan', 'in de Vulkaan': 'in the Volcano', 'in de Grote Stad': 'in the Big City',
+  'bij de Vikingen': 'with the Vikings', 'in de Himalaya': 'in the Himalayas', 'op Safari': 'on Safari', 'in Schotland': 'in Scotland', 'in Parijs': 'in Paris', 'in China': 'in China', 'in de Jungle': 'in the Jungle', 'in het Bottenravijn': 'in Bone Canyon', 'in het Moeras': 'in the Swamp',
+  'bij de Vuurberg': 'at Fire Mountain', 'in het Spinnenbos': 'in the Spider Forest', 'op Mars': 'on Mars', 'op Saturnus': 'on Saturn', 'in het Ruimtestation': 'on the Space Station', 'bij de Aliens': 'with the Aliens', 'in het Zwarte Gat': 'in the Black Hole', 'in de Robotfabriek': 'in the Robot Factory',
+  'in Neonstad': 'in Neon City', 'op de Komeet': 'on the Comet',
+};
