@@ -694,7 +694,7 @@ DAG.NAMEN.piste = (id) => (TRACKS[id] ? TRACKS[id].name : id);
 const dagTel = DAG.createTeller(); let raket = false, startItem = '', dagNieuw = [];
 function dagEv(ev) {
   const klaar = dagTel.ev(ev); if (klaar) { hud.klein(t('DAGOPDRACHT KLAAR!'), 1.6, 'go'); snd.ev('starline'); }
-  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'bumper' || ev === 'flip' || ev === 'kruis' || ev === 'goal' || ev === 'blij' || ev === 'onder' || ev === 'vang' || ev === 'hoos' || ev === 'til' || ev === 'dans' || ev === 'nies' || ev === 'kolk' || ev === 'laad' || ev === 'opgeladen' || ev === 'splat' || ev === 'schok' || ev === 'broed' || ev === 'draakjes' || ev === 'visje' || ev === 'buikvol' || ev === 'klapmolen' ? player.dierS : ev === 'wiek' ? 'reuzemolen' : ev === 'welp' ? 'welpje' : ev === 'wens' ? 'geest' : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? (W.jager === 'ren' ? 'renpaard' : W.jager) : ev === 'portaal' ? 'wormgat' : ev === 'arend' ? 'arend' : ev === 'span' ? 'husky' : ev === 'ruk' ? 'haasje' : '';
+  const s = ev === 'rakel' || ev === 'rakel2' ? player.rakS : ev === 'dier' || ev === 'beuk' ? player.dierS : ev === 'veer' ? player.velS : ev === 'stuiter' || ev === 'nat' || ev === 'pluk' || ev === 'bumper' || ev === 'flip' || ev === 'kruis' || ev === 'goal' || ev === 'blij' || ev === 'onder' || ev === 'vang' || ev === 'hoos' || ev === 'til' || ev === 'dans' || ev === 'nies' || ev === 'kolk' || ev === 'laad' || ev === 'opgeladen' || ev === 'splat' || ev === 'schok' || ev === 'broed' || ev === 'draakjes' || ev === 'visje' || ev === 'buikvol' || ev === 'klapmolen' || ev === 'dyna' || ev === 'dynarij' || ev === 'helm' || ev === 'helmop' || ev === 'pof' || ev === 'popcorn' || ev === 'gong' || ev === 'gloei' || ev === 'school' ? player.dierS : ev === 'wiek' ? 'reuzemolen' : ev === 'drakendans' || ev === 'dansok' ? 'dansdraak' : ev === 'welp' ? 'welpje' : ev === 'wens' ? 'geest' : ev === 'vlot' ? player.vlotS : ev === 'avEnd' ? (W.jager === 'ren' ? 'renpaard' : W.jager) : ev === 'portaal' ? 'wormgat' : ev === 'arend' ? 'arend' : ev === 'span' ? 'husky' : ev === 'ruk' ? 'haasje' : '';
   if (s && ST.vind(s)) { dagNieuw.push(s); hud.klein(t('NIEUWE STICKER: {0}', t(ST.naamVan(s)).toUpperCase()), 1.8, 'go'); }
 }
 // Een dagopdracht betaalt zichzelf meteen uit; op het eindscherm staat welke het was en wat ze opbracht (23 dec, Andy: "En wat is een quest?")
@@ -1421,7 +1421,7 @@ let kontoOpen = () => {}, kontoPaint = null;
   }); }
 
 // in een gewone race zeggen het beeld en het geluid genoeg: hier komt geen tekst meer bij
-const VELTXT = { varken: 'KNOR!', kroko: 'HAP!', blazer: 'OMHOOG!', wolk: 'BOING!', taxi: 'TAXI!', schild: 'BOING!', kurk: 'PLOP!', bloem: 'BOING!', pluis: 'WIEEE!', kikker: 'KWAAAK!', trommel: 'BOEM BOEM!', geiser: 'PSSSJT!', drone: 'ZOEM!', luchtkussen: 'BOING!', drakennest: 'PIEP PIEP!', zweefkleed: 'FLAP FLAP!' };   // wat er staat als je op een levende trampoline springt
+const VELTXT = { varken: 'KNOR!', kroko: 'HAP!', blazer: 'OMHOOG!', wolk: 'BOING!', taxi: 'TAXI!', schild: 'BOING!', kurk: 'PLOP!', bloem: 'BOING!', pluis: 'WIEEE!', kikker: 'KWAAAK!', trommel: 'BOEM BOEM!', geiser: 'PSSSJT!', drone: 'ZOEM!', luchtkussen: 'BOING!', drakennest: 'PIEP PIEP!', zweefkleed: 'FLAP FLAP!', bandstapel: 'BOING!', klapstoel: 'WIP!', lampion: 'BOING!', gloeizwam: 'BOING!', ruimtekwal: 'BLUB!' };   // wat er staat als je op een levende trampoline springt
 const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken: 'KNOR!', bus: 'KLETTER!', pop: 'ZOEF!', mais: 'KRAAK!',
   cactus: 'AU!', tuimel: 'RITSEL!', mummie: 'BOEHOE!', schorp: 'PRIK!', gier: 'KRAAA!', kokos: 'TOK!', clown: 'TOET!', spiegel: 'RINKEL!', blik: 'KLETTER!',
   skier: 'PARDON!', pion: 'TOK!', stuitbal: 'BOING!', robot: 'BIEP BIEP!', speeltrein: 'TUUT TUUT!', blok: 'BONK!', donder: 'KRAAAK!', pinguin: 'KWAAK!', zeehond: 'ARF ARF!', orka: 'SPLASH!', poot: 'STAMP!', pegel: 'TING!', kist: 'KRAK!', vleer: 'FLADDER!', dynamiet: 'KABOEM!', duif: 'ROEKOE!', metro: 'TRING TRING!', bijl: 'ZWIEP!', ton: 'BONK!', yak: 'MOEEE!',
@@ -1432,10 +1432,12 @@ const DIERTXT = { schaap: 'BÈÈÈ!', kip: 'TOK TOK!', gans: 'GAK GAK!', varken:
   meeuw: 'KRIII KRIII!', vin: 'SPLASH!', walkind: 'WOEOEOE!', krab: 'KNIP KNAP!', geit: 'MÈÈÈ!', marmot: 'FIEEET!', steenslag: 'BONK!', hooglander: 'BOEOEOE!', doedel: 'TOEOEOET!', paal: 'BONK!', bootje: 'KLOTS!', haggis: 'PIEP PIEP PIEP!', libel: 'ZOEF!', vleesplant: 'HAP SLIK!', kikkertje: 'KWAK!', pers: 'PLET!', karton: 'PATS!', robotje: 'BLIEP BLOEP!',
   soldaat: 'POEF!', worp: 'PATS!', rolbal: 'PLOF!', sleetje: 'KIJK UIT!', jockey: 'WACHT OP MIJ!', keukenei: 'KRAK!', koekje: 'NIET OPETEN!', ijsbeeld: 'RINKEL!', luster: 'TINGELING!', butler: 'MIJN DIENBLAD!', koopman: 'KOOPJE!', kruik: 'KLETTER!', handkar: 'MELOENEN!', karavaan: 'PTOE!', straatkat: 'MIAUW!',
   professor: 'EUREKA!', vat: 'BLUB BLUB!', dakpan: 'KLETTER!', paraplu: 'FLAP FLAP!', eenwieler: 'WIEBEL WIEBEL!', acrobaat: 'HOPLA!', jongleur: 'MIJN KEGELS!', ober: 'UW SOEP!', poedel: 'KEF KEF!', schilder: 'MIJN SCHILDERIJ!', terras: 'MIJN KOFFIE!', macaron: 'KNAPPERIG!', brommer: 'PRUT PRUT!', compy: 'TJIRP TJIRP!', lavabom: 'SISSS!', koerier: 'MIJN PAKJE!', veegbot: 'BORSTEL BORSTEL!',
-  fakkel: 'PAS OP, VUUR!', camman: 'MIJN CAMERA!', trainer: 'FLUIIIT!', fietser: 'TRING TRING!', zwanen: 'SSSSS!', kaasduo: 'OEPS, KAAS!', meelzak: 'POEF!', wafel: 'KNAPPERIG!', ooievaar: 'KLEPPER KLEPPER!', vuurkop: 'AU, HEET!', pilaar: 'BONK!', vuurbal: 'SISSS!', geitje: 'MÈÈÈ!', narwal: 'SPLASH!', poolvos: 'KEF KEF!', puffin: 'FLADDER!', ijsbrok: 'KRAK!', hapkist: 'HAP!', dukaat: 'TING!', gouddief: 'MIJN GOUD!', goudzuil: 'RINKELDEKINKEL!' };
-const BOTSTXT = { zweefkoe: 'MOEOEOE!', keeper: 'REDDING!', boei: 'DING DONG!', kogel: 'KLONK!', tand: 'AU, EEN TAND!', zonwiel: 'AU, HEET!', vonkarm: 'AU, HEET!', grondbloem: 'SISSS!', hondenslee: 'WOEF WOEF!', lieveheer: 'BOING!', kwal: 'BLUB!', schildpad: 'TOK!', robotarm: 'ZWIEP!', renpaard: 'HIIIH!', dressuur: 'HINNIK!', deegrol: 'PLATGEROLD!', garde: 'KLOP KLOP!', cobra: 'SSSSS!', clownauto: 'TOET TOET!', stelt: 'OEPS, EEN STELT!', mime: 'EEN ONZICHTBARE DOOS!', vluchter: 'HRMPF!', zweefauto: 'TUUT TUUT!', valmat: 'BOING!', klomp: 'KLIK KLAK!', stekel: 'AU, PRIK!', walrus: 'WAT EEN BUIK!' };   // wat er staat als je ervan terugkaatst
-const PLUKTXT = { dinoei: 'EI GEPAKT!', astro: 'ASTRONAUT GERED!', zuurstof: 'ZUURSTOF!', valster: 'DOE EEN WENS!', potgoud: 'EEN POT GOUD!', vonkbal: 'VONKEN!', worst: 'WORST!', dauw: 'DAUWDRUPPEL!', buit: 'BUIT!', goudvis: 'GOUDVIS!', arendsei: 'EEN ARENDSEI!', vuurvlieg: 'EEN LICHTJE!', choco: 'CHOCOMELK!', hoefijzer: 'DAT BRENGT GELUK!', bes: 'EEN AARDBEI!', muiltje: 'EEN GLAZEN MUILTJE!', kruiden: 'KRUIDEN!', gloeilamp: 'EEN GOED IDEE!', neus: 'EEN CLOWNSNEUS!', croissant: 'EEN CROISSANT!', dreumes: 'SPRING MAAR ACHTEROP!', noedels: 'SLURP!', tinkel: 'TINGELING!', tulp: 'TULPEN!', schub: 'EEN DRAKENSCHUB!', vis: 'VIS!', lampje: 'EVEN WRIJVEN!' };
-const BLIJTXT = { duiven: 'ROEKOE!', robohond: 'BLIEP WOEF!', mascotte: 'HIGH FIVE!', draakje: 'RAAWR!' };   // wie blij is dat je langskomt
+  fakkel: 'PAS OP, VUUR!', camman: 'MIJN CAMERA!', trainer: 'FLUIIIT!', fietser: 'TRING TRING!', zwanen: 'SSSSS!', kaasduo: 'OEPS, KAAS!', meelzak: 'POEF!', wafel: 'KNAPPERIG!', ooievaar: 'KLEPPER KLEPPER!', vuurkop: 'AU, HEET!', pilaar: 'BONK!', vuurbal: 'SISSS!', geitje: 'MÈÈÈ!', narwal: 'SPLASH!', poolvos: 'KEF KEF!', puffin: 'FLADDER!', ijsbrok: 'KRAK!', hapkist: 'HAP!', dukaat: 'TING!', gouddief: 'MIJN GOUD!', goudzuil: 'RINKELDEKINKEL!',
+  shovel: 'PIEP, ACHTERUIT!', drilboor: 'DRRRRRR!', rotsblok: 'BONK!', popdoos: 'KNISPER!', filmrol: 'ACTIE!', hotdog: 'WAF WAF!', zoutvat: 'TE ZOUT!', plof: 'PLOF!', kraanv: 'KROE KROE!', vliegeraar: 'MIJN VLIEGER!', duizendp: 'AL DIE SCHOENEN!', mot: 'FLADDER!', komeetbrok: 'KRAK!', kwijt: 'GEVONDEN!' };
+const BOTSTXT = { zweefkoe: 'MOEOEOE!', keeper: 'REDDING!', boei: 'DING DONG!', kogel: 'KLONK!', tand: 'AU, EEN TAND!', zonwiel: 'AU, HEET!', vonkarm: 'AU, HEET!', grondbloem: 'SISSS!', hondenslee: 'WOEF WOEF!', lieveheer: 'BOING!', kwal: 'BLUB!', schildpad: 'TOK!', robotarm: 'ZWIEP!', renpaard: 'HIIIH!', dressuur: 'HINNIK!', deegrol: 'PLATGEROLD!', garde: 'KLOP KLOP!', cobra: 'SSSSS!', clownauto: 'TOET TOET!', stelt: 'OEPS, EEN STELT!', mime: 'EEN ONZICHTBARE DOOS!', vluchter: 'HRMPF!', zweefauto: 'TUUT TUUT!', valmat: 'BOING!', klomp: 'KLIK KLAK!', stekel: 'AU, PRIK!', walrus: 'WAT EEN BUIK!', truckwiel: 'BOINK!', losband: 'BOING!', panda: 'KOPROL!', kever: 'HOP, OPZIJ!', slak: 'RUSTIG AAN!' };   // wat er staat als je ervan terugkaatst
+const PLUKTXT = { dinoei: 'EI GEPAKT!', astro: 'ASTRONAUT GERED!', zuurstof: 'ZUURSTOF!', valster: 'DOE EEN WENS!', potgoud: 'EEN POT GOUD!', vonkbal: 'VONKEN!', worst: 'WORST!', dauw: 'DAUWDRUPPEL!', buit: 'BUIT!', goudvis: 'GOUDVIS!', arendsei: 'EEN ARENDSEI!', vuurvlieg: 'EEN LICHTJE!', choco: 'CHOCOMELK!', hoefijzer: 'DAT BRENGT GELUK!', bes: 'EEN AARDBEI!', muiltje: 'EEN GLAZEN MUILTJE!', kruiden: 'KRUIDEN!', gloeilamp: 'EEN GOED IDEE!', neus: 'EEN CLOWNSNEUS!', croissant: 'EEN CROISSANT!', dreumes: 'SPRING MAAR ACHTEROP!', noedels: 'SLURP!', tinkel: 'TINGELING!', tulp: 'TULPEN!', schub: 'EEN DRAKENSCHUB!', vis: 'VIS!', lampje: 'EVEN WRIJVEN!', kaartje: 'EEN GOUDEN KAARTJE!', lantaarn: 'EEN LAMPION!', lichtworm: 'EEN GLIMWORM!', sonde: 'SONDE GERED!' };
+const BLIJTXT = { duiven: 'ROEKOE!', robohond: 'BLIEP WOEF!', mascotte: 'HIGH FIVE!', draakje: 'RAAWR!', mol: 'KIEKEBOE!', leeuwdans: 'TSJING BOEM!' };   // wie blij is dat je langskomt
+const HOOSTXT = { cola: 'BRUISSSS!', pluis: 'ZWEEEEF!' };   // wie je de lucht in tilt
 const POORTGELUID = { raam: 'poortraam', taart: 'poorttaart', tentdoek: 'poortdoek' };   // het glas en de taart klinken bovenop de klap
 // een liaan die een trapeze is, een arend die een taxi is: zelfde rit, eigen klank en tekst
 const opRail = (look) => (W.rails || []).some((q) => q.look === look), isTaxi = () => opRail('taxi'), isTrapeze = () => opRail('trapeze');
@@ -1782,7 +1784,7 @@ function tick(dt) {
       if (player.rank < (player.rankWas || 99) && raceT > 4) { snd.ev('inhaal'); toet(); } player.rankWas = player.rank; prijs.plaats(player.rank, R.racers.length, raceT);
     } else player.rankWas = 99;
     for (const ev of netEv.length ? [...player.ev, ...netEv.splice(0)] : player.ev) {
-      snd.ev(klank(ev), ev === 'slalom' || ev === 'slalomstrak' ? 0.92 + 0.04 * ((player.slN - 1) % 10) : 1); if (ev === 'go') { toetT = -9; toet(); } else if (ev === 'pushOff') samen.duw(); coach.ev(ev, player); prijs.ev(ev); if (!auto) { klus.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
+      snd.ev(klank(ev), ev === 'slalom' || ev === 'slalomstrak' ? 0.92 + 0.04 * ((player.slN - 1) % 10) : ev === 'pof' ? 0.9 + 0.07 * ((player.pofN - 1) % 5) : ev === 'gloei' ? 0.88 + 0.035 * ((player.glN - 1) % 10) : 1); if (ev === 'go') { toetT = -9; toet(); } else if (ev === 'pushOff') samen.duw(); coach.ev(ev, player); prijs.ev(ev); if (!auto) { klus.ev(ev); hap.ev(ev, raceT); dagEv(ev); } if (vrij) vrij.ev(ev);
       if (ev[0] === 'x' && R.exp && expH.ev(ev, R.exp, R)) { if (ev === 'xhart' && view.exp && W.exp.taak === 'heel') view.exp.verlies(); }
       else if (ev === 'xmis') { if (state !== 'race') continue; state = 'end'; endAt = performance.now(); endT = 1.9; player.mode = 'done'; $('item').classList.add('hide'); groot(t({ tijd: 'TE LAAT!', vlucht: 'GEVANGEN!', heel: 'ALLES STUK!' }[W.exp.taak] || 'NET NIET!'), 1.9, 'crash'); if (view.exp && W.exp.taak === 'heel') view.exp.verlies(); }
       else if (RUSTIG && STIL.has(ev)) { if (ev === 'shortcut') { usedShort = true; hud.banner(t('BINNENWEG!'), 1.1, 'go'); } else if (ev === 'boost') nSlides++; else if (ev === 'trickland') nTricks++; }
@@ -1877,6 +1879,28 @@ function tick(dt) {
       else if (ev === 'wens') { hud.banner(t('JE WENS IS MIJN BEVEL!'), 1.3, 'go', t({ snel: 'zo snel als een raket', vlieg: 'vleugels voor jou', reus: 'jij bent een reus' }[player.wensS] || '')); view.kick && view.kick(); }
       else if (ev === 'kleiner') hud.klein(t('POEF! WEER KLEIN'), 0.9, 'crash');
       else if (ev === 'lamp') { hud.banner(t('UIT DE LAMP!'), 1.1, 'go'); view.kick && view.kick(); }
+      // ronde 4, tweede helft (kick13.js)
+      else if (ev === 'dyna') { hud.klein(t('KABOEM!'), 0.9, 'go'); view.kick && view.kick(); }
+      else if (ev === 'dynarij') { hud.banner(t('KABOEM!'), 1.3, 'go', t('drie op rij: een raket')); view.kick && view.kick(); }
+      else if (ev === 'dynaver') hud.klein(t('TE VER WEG!'), 0.7, 'crash');
+      else if (ev === 'helm') { hud.klein(t('HELM {0} VAN 3', (player.helmN - 1) % 3 + 1), 0.9, 'go'); snd.ev('dier:' + player.dierS); }
+      else if (ev === 'helmop') { hud.banner(t('HELM OP!'), 1.2, 'go', t('jij kan tegen een stootje')); view.kick && view.kick(); }
+      else if (ev === 'graver') { hud.banner(t('OPGESCHEPT!'), 1.1, 'go'); view.kick && view.kick(); }
+      else if (ev === 'pof') hud.klein(player.pofN > 1 ? t('{0} OP RIJ!', player.pofN) : t('POF!'), 0.5, 'go');
+      else if (ev === 'popcorn') { groot(t('POPCORN!'), 1.2, 'go'); view.kick && view.kick(); }
+      else if (ev === 'pan') { hud.banner(t('DE PAN PLOFT!'), 1.1, 'go'); view.kick && view.kick(); }
+      else if (ev === 'drakenspoor') hud.klein(t('DANS MEE!'), 0.9, 'go');
+      else if (ev === 'drakendans') { groot(t('WAT EEN DANS!'), 1.3, 'go'); view.kick && view.kick(); }
+      else if (ev === 'dansok') hud.klein(t('GOED GEDANST!'), 0.9, 'go');
+      else if (ev === 'dansmis') hud.klein(t('UIT DE MAAT!'), 0.8, 'crash');
+      else if (ev === 'rotjesvol') { groot(t('WAT EEN KNALLERS!'), 1.2, 'go'); view.kick && view.kick(); }
+      else if (ev === 'gong') { hud.banner(t('GONGGG!'), 1.1, 'go', t('wie voor je rijdt, siddert')); view.kick && view.kick(); }
+      else if (ev === 'web') { if (player.wb && player.wb.i === 0) hud.banner(t('IN HET WEB!'), 1.0, 'go', t('tik als je diep zit')); view.kick && view.kick(); }
+      else if (ev === 'webtop') { groot(t('ALLE WEBBEN RAAK!'), 1.4, 'go'); view.kick && view.kick(); }
+      else if (ev === 'plak') hud.klein(t('PLAKKERIG!'), 0.9, 'crash');
+      else if (ev === 'gloei') { const n = (player.glN - 1) % 10 + 1; hud.klein(n > 1 ? t('{0} LICHTVISJES', n) : t('EEN LICHTVISJE!'), 0.6, 'go'); }
+      else if (ev === 'school') { hud.banner(t('EEN HELE SCHOOL!'), 1.3, 'go', t('ze trekken je voort')); view.kick && view.kick(); }
+      else if (ev === 'zwiep') { hud.banner(t('DE STAART ZWIEPT!'), 1.1, 'go'); view.kick && view.kick(); }
       else if (ev === 'avalanche') { hud.achter(t(W.jager ? JAGERS[W.jager][0] : 'LAWINE')); hud.banner(t(W.jager ? JAGERS[W.jager][1] : (LAWTXT[(W.avalanches[player.avI || 0] || {}).nr] || 'LAWINE!')), 1.4, 'crash'); if (W.jager) snd.ev('dier:' + W.jager); }
       else if (ev === 'avStoot') hud.achterRoep(t(W.jager ? 'ACHTER JE!' : 'ZE KOMT!'), 2.2, true);
       else if (ev === 'drukgolf') hud.achterRoep(t(W.jager ? 'SPRINT!' : 'DRUKGOLF!'), 1.3, false);
@@ -1906,7 +1930,7 @@ function tick(dt) {
       else if (ev === 'wissel') hud.klein(t(player.wisselK ? 'NAAR RECHTS!' : 'NAAR LINKS!'), 0.8, 'go');
       else if (ev === 'plons') hud.klein(t(W.zeeen.some((z) => z.soort === 'lucht') ? 'ERNAAST!' : 'PLONS!'), 0.9, 'crash');
       else if (ev === 'vlot') hud.klein(t('HOP!'), 0.6, 'go');
-      else if (ev === 'onder') { hud.banner(t('ERONDERDOOR!'), 1.1, 'go', t('je boost laadt op')); view.kick && view.kick(); }
+      else if (ev === 'onder') { hud.banner(t('ERONDERDOOR!'), 1.1, 'go', t('je boost laadt op')); if (player.dierS === 'mijntruck') snd.ev('dier:mijntruck'); view.kick && view.kick(); }
       else if (ev === 'kar') { hud.banner(t(W.basis === 'kabel' ? 'BOEM! EEN GONDEL' : 'BOEM! EEN KARRETJE'), 1.1, 'crash'); view.kick && view.kick(); }
       else if (ev === 'stuiter') { const q = BOTSTXT[player.dierS]; if (q) snd.ev('dier:' + player.dierS); if (player.dierS !== 'kogel' || !kast(50)) hud.klein(t(q || 'BOTS!'), 0.7, 'crash'); }
       // ronde 1 van de honderd pistes (kick8.js)
@@ -1923,7 +1947,7 @@ function tick(dt) {
       else if (ev === 'goudliaan') hud.klein(t(isTrapeze() ? 'GOUDEN TRAPEZE!' : 'GOUDEN LIAAN!'), 0.9, 'go');
       else if (ev === 'los2') hud.klein(t('PERFECT!'), 0.7, 'go');
       else if (ev === 'los1') hud.klein(t('GOED ZO!'), 0.7, 'go');
-      else if (ev === 'los0') hud.klein(t('TIK IN DE RING!'), 0.9, 'crash');
+      else if (ev === 'los0') hud.klein(t(W.grijp && W.grijp[0].soort === 'web' ? 'TIK ALS JE DIEP ZIT!' : 'TIK IN DE RING!'), 0.9, 'crash');
       else if (ev === 'vang') { hud.klein(t('GEVANGEN EN TERUG!'), 0.9, 'go'); snd.ev('dier:aap'); }
       else if (ev === 'kolk') { const ei = player.dierS === 'spiegelei'; if (ei) snd.ev('dier:spiegelei'); hud.klein(t(ei ? 'SPIEGELEI!' : 'DRAAIKOLK!'), 0.9, 'crash'); }
       else if (ev === 'stroom') hud.klein(t('STROOMVERSNELLING!'), 0.8, 'go');
@@ -1935,7 +1959,7 @@ function tick(dt) {
       else if (ev === 'ufoMis') hud.klein(t('FOUTE STRAAL!'), 1, 'crash');
       else if (ev === 'ufoLos') hud.klein(t('VOORUIT GESTRAALD!'), 1, 'go');
       else if (ev === 'ufoVal') hud.klein(t('GEFOPT!'), 0.9, 'crash');
-      else if (ev === 'hoos') hud.klein(t('OPGETILD!'), 0.9, 'go');
+      else if (ev === 'hoos') { hud.klein(t(HOOSTXT[player.dierS] || 'OPGETILD!'), 0.9, 'go'); if (HOOSTXT[player.dierS]) snd.ev('dier:' + player.dierS); }
       else if (ev === 'til') hud.klein(t('BETRAPT!'), 0.9, 'crash');
       else if (ev === 'schok') hud.klein(t('BZZZT!'), 0.9, 'crash');
       else if (ev === 'sluis') { hud.klein(t('NET OP TIJD!'), 1, 'go'); view.kick && view.kick(); }

@@ -310,7 +310,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
     r.draft = clamp((r.draft || 0) + (r.draftOn ? dt / T.draftTime : -dt / 0.5), 0, 1);
     if (r.draft >= 1 && !r.draftEv) { r.draftEv = true; r.ev.push('draft'); } else if (r.draft < 0.4) r.draftEv = false;
     vT += T.draftV / 3.6 * r.draft;
-    const vloed = W.stroom && W.stroom.length && r.path === 0 && !r.air ? stroomOp(W, r.s, r.d) : null; if (vloed) { vT += (vloed.band ? BAND_V : STROOM_V) / 3.6; if (r.vloed !== vloed && r.isPlayer && !(r.vloedT > r.time)) { r.vloedT = r.time + 2; r.ev.push(vloed.band ? 'bandMee' : vloed.tapijt ? 'tapijt' : vloed.dans ? 'dans' : 'stroom'); } } r.vloed = vloed; if (W.lichtbanen && W.lichtbanen.length && r.path === 0 && !r.air) vT += lichtStap(r, W) / 3.6; if (r.slN > 0) vT += slalomV(r) / 3.6;   // Nachtslalom: hoe langer je keten, hoe sneller. Neonstad: op de groene strook. Piranharivier: in de snelle streep water
+    const vloed = W.stroom && W.stroom.length && r.path === 0 && !r.air ? stroomOp(W, r.s, r.d) : null; if (vloed) { vT += (vloed.band ? BAND_V : STROOM_V) / 3.6; if (r.vloed !== vloed && r.isPlayer && !(r.vloedT > r.time)) { r.vloedT = r.time + 2; r.ev.push(vloed.band ? 'bandMee' : vloed.tapijt ? 'tapijt' : vloed.dans ? 'drakenspoor' : 'stroom'); } } r.vloed = vloed; if (W.lichtbanen && W.lichtbanen.length && r.path === 0 && !r.air) vT += lichtStap(r, W) / 3.6; if (r.slN > 0) vT += slalomV(r) / 3.6;   // Nachtslalom: hoe langer je keten, hoe sneller. Neonstad: op de groene strook. Piranharivier: in de snelle streep water
     // Diepe sneeuw: zonder boost kom je er amper door.
     let snow = false;
     if (!r.air) for (const z of W.snow || []) if (z.path === r.path && r.s > z.s0 && r.s < z.s1) snow = true;
@@ -778,8 +778,8 @@ export function autopilot(r, W, T, o = {}) {
     let sg = z.wal ? -Math.sign(z.d) : Math.sign(r.d - z.d || o.bias || 1); if (z.d + sg * (z.hw + 1.2) > G.wr - 0.8 || z.d + sg * (z.hw + 1.2) < G.wl + 0.8) sg = -sg; target = z.d + sg * (z.hw + 1.2); break; }
   for (const q of W.gates || []) if (q.path === r.path && q.s > r.s && q.s < r.s + 22 && Math.abs(target - q.d) < q.hw + 1) { target = q.d; break; }   // poortje vlakbij: er middenin, niet tegen een stok
   if (!r.ai && !near && W.lichtbanen && r.path === 0) { const z = opStuk(W.lichtbanen, r.s + 6); if (z) { const l = lichtNu(z, W.t || 0); target = z.banen[l.over < 0.5 ? l.straks : l.nu]; } }   // Neonstad: naar de groene strook
-  if (W.slalom && r.path === 0 && !near) { const d = slalomDoel(W, r); if (d != null) target = d; }
-  if (!r.ai && !near && r.path === 0 && (W.korrels || W.dansen || W.rotjes || W.tnt)) { const d = doel13(W, r); if (d != null) target = d; }   // Nachtslalom: van poort naar poort
+  if (W.slalom && r.path === 0 && !near) { const d = slalomDoel(W, r); if (d != null) target = d; }   // Nachtslalom: van poort naar poort
+  if (!r.ai && !near && r.path === 0 && (W.korrels || W.dansen || W.rotjes || W.tnt)) { const d = doel13(W, r); if (d != null) target = d; }   // ronde 4b: korrels, het spoor van de draak, rotjes en dynamiet
   if (G.eR === 1) target -= 1.8; if (G.eL === 1) target += 1.8;       // weg van de afgrond
   const mg = Math.min(1.6, half * 0.4);
   target = clamp(target, Math.max(G.wl, F.wl) + mg, Math.min(G.wr, F.wr) - mg);   // ook binnen de rand waar de slee nu rijdt: de trechter naar de shortcut gaat pas verderop open

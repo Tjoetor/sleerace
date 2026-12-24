@@ -29,9 +29,9 @@ export function knalStap(r, W, s0) {
   if (!r.isPlayer) return;
   for (const o of W.tnt) {
     const q = o.dier; if (!(s0 < o.s - 0.6 && r.s >= o.s - 0.6)) continue; q.klap = W.t || 0; const dd = r.d - o.d;
-    if (Math.abs(dd) > KNAL.wijd || r.h > KNAL.hoog) { r.knN = 0; r.ev.push('knalver'); continue; }
+    if (Math.abs(dd) > KNAL.wijd || r.h > KNAL.hoog) { r.knN = 0; r.ev.push('dynaver'); continue; }
     r.knN = (r.knN || 0) + 1; r.knT = (r.knT || 0) + 1; r.dierS = q.soort; r.boost = 1; r.boostK = Math.max(r.boostK, 1.15); r.bk = 4; r.v += KNAL.v; r.vd += (Math.sign(dd) || 1) * 2.4;
-    const vol = r.knN % KNAL.rij === 0; if (vol) superboost(r, 4, 2.2); r.ev.push(vol ? 'knalrij' : 'knal'); opveren(r, W, KNAL.op + (vol ? 1.6 : 0));
+    const vol = r.knN % KNAL.rij === 0; if (vol) superboost(r, 4, 2.2); r.ev.push(vol ? 'dynarij' : 'dyna'); opveren(r, W, KNAL.op + (vol ? 1.6 : 0));
   }
 }
 export const HELMEN = 3, SCHOOL = 10;
@@ -97,7 +97,7 @@ export function webRit(r, inp, dt, q, adv) {
   const V = (l.v || WEB.v) * Math.min(1.05, r.spdMul), diep = WA.in ? Math.sin(Math.PI * WA.u) : 0, vT = WA.in ? V + (WEB.traag - V) * Math.pow(diep, 0.8) : V; r.v += clamp((vT - r.v) * (WA.in ? 14 : 5), WA.in ? -150 : -30, WA.in && WA.u > 0.5 ? 170 : 40) * dt; if (r.v < 4) r.v = 4; if (r.v > r.topV) r.topV = r.v;
   adv(); webOp(q, r.s, WA); const a = clamp((r.s - l.s0) / 5, 0, 1), e = a * a * (3 - 2 * a); r.d = l.d0 * (1 - e * 0.9) + 0; r.h = l.h0 * (1 - e) + WA.h; r.vh = (r.h - h0) / dt;
   if (r.s < q.s1) return false;
-  const top = l.n >= q.n; r.webN = (r.webN || 0) + l.n; r.wb = null; r.rail = null; r.boost = 1; r.boostK = top ? 1.7 : 1.2; r.bk = 4; r.v = Math.max(r.v, 24) + (top ? 4 : 0); r.ev.push(top ? 'railtop' : 'railuit'); if (top) r.ev.push('webtop'); return true;
+  const top = l.n >= q.n; r.webN = (r.webN || 0) + l.n; r.wb = null; r.rail = null; r.boost = 1; r.boostK = top ? 1.7 : 1.2; r.bk = 4; r.v = Math.max(r.v, 24) + (top ? 4 : 0); r.ev.push(top ? 'webtop' : 'railuit'); return true;
 }
 export const webWeg = (r) => WS * Math.min(r.v, 27);   // zo hard ga je omhoog uit het laatste web (m/s)
 
