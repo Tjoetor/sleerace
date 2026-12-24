@@ -15,7 +15,7 @@ export const SOORTEN11 = {
   acrobaat: { r: 0.6, l: 0.55, h: 1.9, raak: 'licht', gedrag: 'kudde', n: 5, v: 4.6, gat: 9, tussen: 2.6 },               // radslagen, van de ene kant naar de andere
   roomtaart: { r: 0.62, l: 0.62, h: 1.4, raak: 'splat', gedrag: 'boog', period: 2.7, hoog: 5.2 },
   jongleur: { r: 0.6, l: 0.55, h: 2.0, raak: 'licht', gedrag: 'staat' },
-  steltman: { r: 0.1, l: 0.1, h: 0, raak: 'geen', gedrag: 'stap', period: 8, uitw: 1.5, poten: 2.3, pootS: 'stelt' },      // tussen zijn stelten door
+  steltman: { r: 0.1, l: 0.1, h: 0, raak: 'geen', gedrag: 'stap', period: 8, uitw: 1.5, poten: 2.3, pootS: 'stelt', tweebenig: true },      // tussen zijn stelten door
   stelt: { r: 0.34, l: 0.4, h: 7, raak: 'stuiter', gedrag: 'stap', period: 8, uitw: 1.5 },
   neus: { r: 0.95, l: 0.9, h: 2.6, raak: 'pluk', gedrag: 'staat' },                                                      // een clownsneus. TOET
   // Parijs

@@ -154,7 +154,7 @@ export function maakDier(soort, s, o, hw) {
   if (q.gedrag === 'sluis') uit[0].r = uit[0].dier.r = hw; if (q.gedrag === 'schuif') { const o1 = uit[0], w = hw + (q.kant || 1) * -(q.d || 0) - GAT_DEUR; o1.r = o1.dier.r = w / 2; o1.d = (q.kant || 1) * (hw + w / 2); }
   if (q.rand != null) uit[0].d = (q.kant || 1) * (hw - q.rand);   // hangt aan de kant (een flipper, een barst in de dam)
   if (q.gedrag === 'hap') uit[0].d = (q.kant || 1) * (hw - q.r - 0.1); if (q.gedrag === 'omval') { const o1 = uit[0], w = hw * 2 * q.deel; o1.r = o1.dier.r = w / 2; o1.d = (q.kant || 1) * (hw - w / 2); }
-  if (q.poten) for (const a of [-1, 1]) for (const b of [-1, 1]) uit.push({ path: 0, s: s + b * 0.95, d: (q.d || 0) + a * q.poten, r: SOORTEN[q.pootS || 'poot'].r, dier: { ...SOORTEN[q.pootS || 'poot'], soort: q.pootS || 'poot', voor: a * b > 0, i: 0, n: 1, s0: s + b * 0.95, d: (q.d || 0) + a * q.poten, hw, L: 0, kant: 1, phase: q.phase || 0 } });
+  if (q.poten) for (const a of [-1, 1]) for (const b of q.tweebenig ? [0] : [-1, 1]) uit.push({ path: 0, s: s + b * 0.95, d: (q.d || 0) + a * q.poten, r: SOORTEN[q.pootS || 'poot'].r, dier: { ...SOORTEN[q.pootS || 'poot'], soort: q.pootS || 'poot', voor: q.tweebenig ? a > 0 : a * b > 0, been: a, i: 0, n: 1, s0: s + b * 0.95, d: (q.d || 0) + a * q.poten, hw, L: 0, kant: 1, phase: q.phase || 0 } });
   return uit;
 }
 // de plek van één hindernis op tijd t. weg = net omvergereden (enkel op dit toestel): dan is hij er even niet.

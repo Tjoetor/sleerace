@@ -7,9 +7,10 @@ import { vormhulp } from './vormhulp.js';
 import { spoorOp, inTunnel } from './spoor.js';
 import { jager9 } from './jagers9.js';
 import { jager10, JAGER10 } from './jagers10.js';
+import { jager11, JAGER11 } from './jagers11.js';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, frac = (x) => x - Math.floor(x), gok = (i, k = 0) => frac(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453);
-export const EIGENJAGER = new Set(['breker', 'worm', 'golf', 'kudde', 'zwerm', 'trein', 'nessie', 'krokodil', 'dozen', ...JAGER10]);
+export const EIGENJAGER = new Set(['breker', 'worm', 'golf', 'kudde', 'zwerm', 'trein', 'nessie', 'krokodil', 'dozen', 'lavagolf', ...JAGER10, ...JAGER11]);
 
 export function jagerBeeld({ THREE, W, scene, F, bankY, surface, glow }) {
   if (!EIGENJAGER.has(W.jager)) return null;
@@ -61,15 +62,15 @@ export function jagerBeeld({ THREE, W, scene, F, bankY, surface, glow }) {
   }
 
   // ---------- de vloedgolf: twee armen water die langs de piste naar voren lopen en naar je toe krullen ----------
-  if (W.jager === 'golf') {
-    const N = 42, PROF = [[14, -0.4], [10.5, 0.14], [7.6, 0.45], [5.2, 0.74], [3.4, 0.94], [2.0, 1.03], [0.9, 1.01], [0.15, 0.9], [-0.1, 0.76], [0.35, 0.58], [1.0, 0.38], [1.6, 0.18], [1.9, -0.02]], NP = PROF.length, pos = new Float32Array(2 * (N + 1) * NP * 3), uv = [], idx = [];   // [zo ver buiten de rand, hoogte], van buiten over de kop naar de piste
+  if (W.jager === 'golf' || W.jager === 'lavagolf') {   // van water (Stuwdam) of van lava (Uitbarsting)
+    const LAVA = W.jager === 'lavagolf', N = 42, PROF = [[14, -0.4], [10.5, 0.14], [7.6, 0.45], [5.2, 0.74], [3.4, 0.94], [2.0, 1.03], [0.9, 1.01], [0.15, 0.9], [-0.1, 0.76], [0.35, 0.58], [1.0, 0.38], [1.6, 0.18], [1.9, -0.02]], NP = PROF.length, pos = new Float32Array(2 * (N + 1) * NP * 3), uv = [], idx = [];   // [zo ver buiten de rand, hoogte], van buiten over de kop naar de piste
     for (const z of [0, 1]) { const b0 = z * (N + 1) * NP; for (let i = 0; i <= N; i++) for (let j = 0; j < NP; j++) uv.push(i / 5, j / (NP - 1)); for (let i = 0; i < N; i++) for (let j = 0; j < NP - 1; j++) { const a = b0 + i * NP + j, c = a + NP; idx.push(a, c, a + 1, a + 1, c, c + 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     // water als in een tekenfilm: donker aan de voet, licht waar de zon erdoor valt, een dikke rand schuim op de kop en strepen die naar boven gezogen worden
-    const doek = document.createElement('canvas'); doek.width = 256; doek.height = 512; { const q = doek.getContext('2d'), z = q.createLinearGradient(0, 512, 0, 0); for (const [u, k] of [[0, '#0f4f86'], [0.22, '#1a78b4'], [0.38, '#36b6dc'], [0.44, '#e8fbff'], [0.56, '#ffffff'], [0.62, '#bff2fb'], [0.68, '#4cc8e4'], [0.86, '#1f8cc4'], [0.95, '#d8f6ff'], [1, '#ffffff']]) z.addColorStop(u, k); q.fillStyle = z; q.fillRect(0, 0, 256, 512); for (let i = 0; i < 70; i++) { const x = gok(i) * 256, b = 2 + gok(i, 1) * 7, onder = i % 2, y0 = onder ? 300 + gok(i, 2) * 90 : 26 + gok(i, 2) * 60, L = 50 + gok(i, 3) * 90; q.fillStyle = i % 3 ? 'rgba(255,255,255,0.4)' : 'rgba(10,70,130,0.3)'; for (const o of [-256, 0, 256]) { q.beginPath(); q.ellipse(x + o, y0 + L / 2, b, L / 2, 0, 0, 7); q.fill(); } } q.fillStyle = '#ffffff'; for (let i = 0; i < 46; i++) for (const o of [-256, 0, 256]) { q.beginPath(); q.arc(gok(i, 5) * 256 + o, (i % 2 ? 214 : 292) + (gok(i, 6) - 0.5) * 34, 8 + gok(i, 7) * 17, 0, 7); q.fill(); } }
+    const doek = document.createElement('canvas'); doek.width = 256; doek.height = 512; { const q = doek.getContext('2d'), z = q.createLinearGradient(0, 512, 0, 0); for (const [u, k] of LAVA ? [[0, '#7a1408'], [0.2, '#d83a0c'], [0.36, '#ff7a12'], [0.44, '#ffd23a'], [0.52, '#fff6b8'], [0.6, '#ffc22a'], [0.7, '#ff6a10'], [0.86, '#c82a0a'], [0.95, '#ffb02a'], [1, '#fff0a0']] : [[0, '#0f4f86'], [0.22, '#1a78b4'], [0.38, '#36b6dc'], [0.44, '#e8fbff'], [0.56, '#ffffff'], [0.62, '#bff2fb'], [0.68, '#4cc8e4'], [0.86, '#1f8cc4'], [0.95, '#d8f6ff'], [1, '#ffffff']]) z.addColorStop(u, k); q.fillStyle = z; q.fillRect(0, 0, 256, 512); for (let i = 0; i < 70; i++) { const x = gok(i) * 256, b = 2 + gok(i, 1) * 7, onder = i % 2, y0 = onder ? 300 + gok(i, 2) * 90 : 26 + gok(i, 2) * 60, L = 50 + gok(i, 3) * 90; q.fillStyle = LAVA ? (i % 3 ? 'rgba(255,214,80,0.5)' : 'rgba(70,10,4,0.55)') : i % 3 ? 'rgba(255,255,255,0.4)' : 'rgba(10,70,130,0.3)'; for (const o of [-256, 0, 256]) { q.beginPath(); q.ellipse(x + o, y0 + L / 2, b, L / 2, 0, 0, 7); q.fill(); } } q.fillStyle = LAVA ? '#fff2a0' : '#ffffff'; for (let i = 0; i < 46; i++) for (const o of [-256, 0, 256]) { q.beginPath(); q.arc(gok(i, 5) * 256 + o, (i % 2 ? 214 : 292) + (gok(i, 6) - 0.5) * 34, 8 + gok(i, 7) * 17, 0, 7); q.fill(); } }
     const water = new THREE.CanvasTexture(doek); water.colorSpace = THREE.SRGBColorSpace; water.wrapS = THREE.RepeatWrapping; water.anisotropy = 4;
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: water, side: THREE.DoubleSide, emissive: 0x1a4a62 })); m.frustumCulled = false; m.visible = false; scene.add(m);
-    const NS = 56, schuim = inst(new THREE.SphereGeometry(1, 9, 7), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x6a8a9a }), NS, false); let st = 0;
+    const m = new THREE.Mesh(g, LAVA ? new THREE.MeshBasicMaterial({ map: water, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map: water, side: THREE.DoubleSide, emissive: 0x1a4a62 })); m.frustumCulled = false; m.visible = false; scene.add(m);
+    const NS = 56, schuim = inst(LAVA ? new THREE.DodecahedronGeometry(1, 0) : new THREE.SphereGeometry(1, 9, 7), LAVA ? new THREE.MeshBasicMaterial({ color: 0xffd84a }) : new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x6a8a9a }), NS, false); let st = 0;
     return (R, t, dt) => {
       const pl = R.player, n = stand(pl, dt); m.visible = schuim.visible = n > 0.02; if (!m.visible) return; const P = W.paths[pl.path], top = -10 + 70 * n + val * 40, L = 84; let o = 0, si = 0;
       const H = (x, k, s) => (8.2 + val * 5) * ss(x / 34) * (1 + 0.1 * Math.sin(s * 0.42 - t * 5 + k) + 0.05 * Math.sin(s * 1.1 + t * 7));
@@ -79,7 +80,7 @@ export function jagerBeeld({ THREE, W, scene, F, bankY, surface, glow }) {
         if (si < NS && i % 1 === 0) { const d = rand + k * (1.4 + dc + Math.sin(t * 6 + i) * 0.3), q = (0.25 + 0.16 * Math.sin(t * 9 + i * 2.4)) * Math.min(1, h / 2.5) * (1 + (i % 3) * 0.55); P3.set(F.x + c * d, y0 + h * 1.0 - 0.2 + Math.sin(t * 8 + i * 1.7) * 0.2, F.z + sn * d); Q.identity(); schuim.setMatrixAt(si++, M4.compose(P3, Q, S3.setScalar(Math.max(0.01, q * 1.7)))); }
       }
       g.attributes.position.needsUpdate = true; g.computeVertexNormals(); schuim.instanceMatrix.needsUpdate = true;
-      if ((st += dt) > 0.06) { st = 0; for (const k of [-1, 1]) { const x = 4 + Math.random() * 22, s = pl.s + top - x; naast(P, s, k, 1.2); glow(V.x, V.y + H(x, k, s), V.z, -Math.cos(F.th) * k * 3 + Math.sin(F.th) * 14, 1 + Math.random() * 3, -Math.sin(F.th) * k * 3 - Math.cos(F.th) * 14, 0.7, 0.35, 1.3, 0xeaffff, 0.7, 4, 12); } }
+      if ((st += dt) > 0.06) { st = 0; for (const k of [-1, 1]) { const x = 4 + Math.random() * 22, s = pl.s + top - x; naast(P, s, k, 1.2); glow(V.x, V.y + H(x, k, s), V.z, -Math.cos(F.th) * k * 3 + Math.sin(F.th) * 14, 1 + Math.random() * 3, -Math.sin(F.th) * k * 3 - Math.cos(F.th) * 14, 0.7, LAVA ? 0.3 : 0.35, LAVA ? 0.1 : 1.3, LAVA ? (k > 0 ? 0xffd23a : 0xff7a1a) : 0xeaffff, LAVA ? 1 : 0.7, LAVA ? 2 : 4, 12); } }
     };
   }
 
@@ -128,7 +129,7 @@ export function jagerBeeld({ THREE, W, scene, F, bankY, surface, glow }) {
     };
   }
 
-  naast.V = V; const los = { THREE, W, M, F, mat, inst, naast, stand, glow, scene, H: { get val() { return val; }, get kant() { return kant; } } }; return jager10(los) || jager9(los);
+  naast.V = V; const los = { THREE, W, M, F, mat, inst, naast, stand, glow, scene, H: { get val() { return val; }, get kant() { return kant; } } }; return jager11({ ...los, bankY }) || jager10(los) || jager9(los);
 }
 
 // de locomotief van de Westerntrein, met een gezicht op zijn ketel en een koevanger als gebit. Kijkt naar +x, y = 0 op de rails

@@ -9,13 +9,7 @@ export const VACHT = [[0x9a5426, 0x2a1810, 0x2a1810], [0x4a2c1c, 0x1a1210, 0x1a1
 const ZIJDE = [[0xe5352b, 0xffffff], [0x2f6fe0, 0xffd23a], [0x2fae5a, 0xffffff], [0xffc21a, 0x7a2ab8], [0xff6ab0, 0x1c2a6a]];   // de jockeys: hun trui en de band erop
 
 export function stap11(THREE, M) {
-  const { lijm, zet, bol, doos, rol, kegel } = M, { twee, ring, slurf, plaat, ei, oog, kom } = vormhulp(THREE, M);
-  // een dunne slurf (arm, been, teugel): zes kanten is genoeg
-  const dun = (p, k) => p.slice(1).flatMap(([x, y, z, r], i) => { const [a, b, c, q] = p[i], v = new THREE.Vector3(x - a, y - b, z - c), g = new THREE.CylinderGeometry(r, q, v.length(), 6, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize())); g.translate((x + a) / 2, (y + b) / 2, (z + c) / 2); const kl = Array.isArray(k) ? k[i % k.length] : k; return r > 0.03 ? [[g, kl], [new THREE.IcosahedronGeometry(r * 1.02, 0).translate(x, y, z), kl]] : [[g, kl]]; });
-  const draad = (p, r, k) => [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(([x, y, z]) => new THREE.Vector3(x, y, z))), p.length * 2, r, 4), k];
-  const lach = (x, y, R, k = zwart, d = 0.03) => [zet(new THREE.TorusGeometry(R, d, 6, 14, PI), x, y, 0, 0, PI / 2, PI), k];
-  // een mens van ±1,75 m. armen = twee rijen punten [x, y, z, r] (links en rechts), stap = hoe ver de benen uit elkaar staan
-  const mens = ({ jas, broek = 0x2f3f66, h = huid, haar = 0x5a3418, schoen = 0x2a1c14, stap = 0.2, armen, kop = [] }) => [[ei(0, 1.0, 0, 0.25, 0.38, 0.3, 16), jas], ...twee((s) => [[rol(0.1, 0.6, s * stap * 0.45, 0.38, s * 0.14, 0, 0, s * stap * 0.9), broek], [doos(0.34, 0.13, 0.17, 0.07 + s * stap, 0.07, s * 0.14), schoen], ...(armen ? slurf(armen[s < 0 ? 0 : 1], jas) : []), ...(armen ? [[bol(0.085, ...armen[s < 0 ? 0 : 1].at(-1).slice(0, 3)), h]] : [])]), [bol(0.22, 0.02, 1.52, 0, 1, 1, 1, 16), h], [ei(-0.05, 1.6, 0, 0.21, 0.2, 0.235, 14), haar], ...oog(0.19, 1.55, 0.08, 0.042, zwart), [bol(0.035, 0.245, 1.48, 0), 0xe8a080], ...kop];
+  const { lijm, zet, bol, doos, rol, kegel } = M, { twee, ring, slurf, plaat, ei, oog, kom, dun, draad, lach, mens } = vormhulp(THREE, M);
   const been = (k, hoef, sok) => lijm([[ei(0, -0.2, 0, 0.17, 0.3, 0.13, 10), k], [rol(0.075, 0.62, 0.02, -0.66, 0, 0, 0, 0.06, 0.1, 8), (x, y) => (sok && y < -0.78 ? sok : k)], [bol(0.09, 0.03, -0.72, 0, 1, 1, 1, 8), k], [rol(0.115, 0.16, 0.05, -1.05, 0, 0, 0, 0, 0.09, 8), hoef]]);
   const staand = (k, hoef, sok, [x, y, z]) => [[ei(x, y - 0.2, z, 0.17, 0.3, 0.13, 10), k], [rol(0.075, 0.62, x + 0.02, y - 0.66, z, 0, 0, 0.06, 0.1, 8), sok ? (a, b) => (b < 0.42 ? sok : k) : k], [bol(0.09, x + 0.03, y - 0.72, z, 1, 1, 1, 8), k], [rol(0.115, 0.16, x + 0.05, y - 1.1, z, 0, 0, 0, 0.09, 8), hoef]];   // een stilstaand been, met de heup op [x, y, z]
   // een paard zonder benen (die bewegen apart). v = vacht
