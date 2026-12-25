@@ -19,7 +19,8 @@ const naar = (p, wat) => p.waitForFunction((w) => __game.state === w && !__game.
 const aftel = (p) => p.evaluate(() => { const g = __game; for (let i = 0; i < 400 && g.state === 'count'; i++) g.tick(1 / 60); }), kader = (p) => p.evaluate(() => new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k))));
 
 let p = await open('&duel=zzzzzzz9'); let S = await lees(p); ok(S.alg.nieuw === 1 && S.alg.dag === 1 && S.alg['open.web'] === 1 && S.alg['link.duel'] === 1, 'een nieuwe speler, binnengekomen via een uitdaging'); ok(S.alg['laadn.iphone'] === 1 && S.alg['laadms.iphone'] > 300 && Object.keys(S.alg).some((k) => /^laad\.iphone\.\d+$/.test(k)), 'hoe lang het laden duurde: ' + S.alg['laadms.iphone'] + ' ms'); ok(await brief(p) === '', 'geen briefje als er niets bezig is');
-// een race uitrijden
+// een race uitrijden, nadat het eerste bericht (vier seconden na het laden) weg is: anders zit de start van de race daar al in
+await p.waitForFunction(() => JSON.parse(localStorage['sleerace.tel']).ok === 1, null, { timeout: 20000 });
 await p.evaluate(() => { __game.setAuto(true, true); __game.start(); }); await naar(p, 'count'); await kader(p); ok(await brief(p) === 'race boost', 'tijdens een race ligt er een briefje klaar'); await aftel(p); await kader(p);
 await p.evaluate(() => { const g = __game, r = g.player; g.pauze(true); let k = 0; while (!r.finished && k++ < 20000) g.tick(1 / 60); g.pauze(false); }); await naar(p, 'end'); await kader(p); S = await lees(p); ok(S.pis['boost.s'] === 1 && S.pis['boost.f'] === 1 && S.pis['boost.t'] > 60 && S.pis['boost.p'] >= 1 && S.alg['race.1'] === 1 && S.alg['rit.race'] === 1 && S.alg['doe.race'] === 1, `uitgereden: ${JSON.stringify(S.pis)}`);
 // meteen nog eens, en halverwege weg
