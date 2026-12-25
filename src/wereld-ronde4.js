@@ -45,4 +45,4 @@ export const samen = (THREE, l) => {
   const g = new THREE.BufferGeometry(); for (const k in uit) g.setAttribute(k, new THREE.Float32BufferAttribute(uit[k], 3)); return g;
 };
 // teken een groep van zetten() enkel tot `ver` meter: voor kleine dingen waar er honderden van staan
-export const totVer = ({ scene }, groep, ver) => { if (groep) for (const b of scene.userData.brokken || []) if (b.m.parent === groep) b.ver = Math.min(b.ver, ver); return groep; };
+export const totVer = (D, groep, ver) => { if (groep) groep.userData.veel.ver = Math.min(groep.userData.veel.ver, ver); return groep; };

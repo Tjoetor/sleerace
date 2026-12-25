@@ -74,14 +74,27 @@ export function maakBoostFx(THREE, scene, camera, los = [0xe4f1ff, 0xf4f9ff]) { 
     for (let j = 0; j < HOOG; j++) for (let i = 0; i < RAD; i++) { const a = j * (RAD + 1) + i, b = a + RAD + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
   })();
-  const VLAM_FRAG = `uniform vec3 uA, uB, uC; varying float vZ, vF, vN; void main(){ float t = vZ + (vN - 0.5) * 0.7; vec3 c = mix(uA, uB, smoothstep(0.08, 0.42, t + (1.0 - vF) * 0.25)); c = mix(c, uC, smoothstep(0.42, 0.95, t + (1.0 - vF) * 0.3)); float a = (1.0 - smoothstep(0.62, 0.86, t + (1.0 - vF) * 0.22)) * smoothstep(0.0, 0.35, vF + 0.1); if (a < 0.01) discard; gl_FragColor = vec4(c, a);
+  const VLAM_FRAG = `varying vec3 uA, uB, uC; varying float vZ, vF, vN; void main(){ float t = vZ + (vN - 0.5) * 0.7; vec3 c = mix(uA, uB, smoothstep(0.08, 0.42, t + (1.0 - vF) * 0.25)); c = mix(c, uC, smoothstep(0.42, 0.95, t + (1.0 - vF) * 0.3)); float a = (1.0 - smoothstep(0.62, 0.86, t + (1.0 - vF) * 0.22)) * smoothstep(0.0, 0.35, vF + 0.1); if (a < 0.01) discard; gl_FragColor = vec4(c, a);
     #include <colorspace_fragment>
     }`;
-  const straalMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uL: { value: 1 }, uW: { value: 1 }, uA: { value: kleur(0xffffff) }, uB: { value: kleur(0xffffff) }, uC: { value: kleur(0xffffff) } },
-    vertexShader: `uniform float uT, uL, uW; varying float vZ, vF, vN; ${RUIS}
-      void main(){ float t = position.y, an = position.x * 6.28318, n = ruis(vec2(position.x * 6.0, t * 4.0 - uT * 11.0), 6.0); float r = uW * mix(0.7, 1.0, smoothstep(0.0, 0.16, t)) * pow(1.0 - t, 0.95) * (0.62 + 0.75 * n);
-        vec3 p = vec3(cos(an) * r + sin(uT * 31.0 + t * 5.0) * 0.05 * t, sin(an) * r + 0.10 * t * t, t * uL * (0.9 + 0.14 * sin(uT * 43.0))); vec4 mv = modelViewMatrix * vec4(p, 1.0); vec3 nn = normalize(normalMatrix * vec3(cos(an), sin(an), 0.35)); vF = abs(dot(nn, normalize(-mv.xyz))); vZ = t; vN = n; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: VLAM_FRAG });
+  // alle vlammen van alle sleeën in één tekening (bij de start boosten er twaalf tegelijk). Elk exemplaar heeft zijn eigen stand, tijd, lengte, breedte en drie kleuren
+  const NV = 64, SLEEEN = new Set(), eigen = (n) => new THREE.InstancedBufferAttribute(new Float32Array(NV * n), n).setUsage(THREE.DynamicDrawUsage), vT = eigen(3), vA = eigen(3), vB = eigen(3), vC = eigen(3), _vm = new THREE.Matrix4(), _vo = new THREE.Matrix4();
+  const vlamGeo = new THREE.BufferGeometry(); vlamGeo.setAttribute('position', straalGeo.attributes.position); vlamGeo.setIndex(straalGeo.index); for (const [k, v] of [['iT', vT], ['iA', vA], ['iB', vB], ['iC', vC]]) vlamGeo.setAttribute(k, v);
+  const vlammen = new THREE.InstancedMesh(vlamGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: `attribute vec3 iT, iA, iB, iC; varying float vZ, vF, vN; varying vec3 uA, uB, uC; ${RUIS}
+      void main(){ float uT = iT.x, uL = iT.y, uW = iT.z; uA = iA; uB = iB; uC = iC; float t = position.y, an = position.x * 6.28318, n = ruis(vec2(position.x * 6.0, t * 4.0 - uT * 11.0), 6.0); float r = uW * mix(0.7, 1.0, smoothstep(0.0, 0.16, t)) * pow(1.0 - t, 0.95) * (0.62 + 0.75 * n);
+        vec3 p = vec3(cos(an) * r + sin(uT * 31.0 + t * 5.0) * 0.05 * t, sin(an) * r + 0.10 * t * t, t * uL * (0.9 + 0.14 * sin(uT * 43.0))); vec4 mv = modelViewMatrix * instanceMatrix * vec4(p, 1.0); vec3 nn = normalize(normalMatrix * mat3(instanceMatrix) * vec3(cos(an), sin(an), 0.35)); vF = abs(dot(nn, normalize(-mv.xyz))); vZ = t; vN = n; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: VLAM_FRAG }), NV);
+  vlammen.instanceMatrix.setUsage(THREE.DynamicDrawUsage); vlammen.renderOrder = 4; vlammen.frustumCulled = false; vlammen.count = 1; vlammen.visible = false; vlammen.userData.fx = true; scene.add(vlammen);
+  // vlak voor het tekenen: waar hangen de vlammen nu precies? (de sleeën staan dan op hun plek van dit beeld)
+  function klaar() {
+    let n = 0;
+    for (const q of SLEEEN) {
+      if (!q.vlam || n > NV - 2) continue; let o = q.g; while (o && o.visible) o = o.parent; if (o) continue; q.g.updateWorldMatrix(true, false);
+      for (const sd of [0, 1]) { vlammen.setMatrixAt(n, _vm.multiplyMatrices(q.g.matrixWorld, _vo.makeTranslation(sd ? 0.3 : -0.3, 0.2, 0.62))); vT.setXYZ(n, q.vt + sd * 3.7, q.vl, q.vw); [vA, vB, vC].forEach((v, k) => v.setXYZ(n, q.kl[k].r, q.kl[k].g, q.kl[k].b)); n++; }
+    }
+    vlammen.count = n; vlammen.visible = n > 0; if (n) for (const v of [vlammen.instanceMatrix, vT, vA, vB, vC]) { v.clearUpdateRanges(); v.addUpdateRange(0, n * v.itemSize); v.needsUpdate = true; }
+  }
 
   // ---------- komeet: het schild van de grote boost ----------
   const komeetMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uK: { value: 1 }, uIJs: { value: 0 }, uReg: { value: 0 }, uA: { value: kleur(0xffffff) }, uB: { value: kleur(0xffffff) }, uC: { value: kleur(0xffffff) } },
@@ -96,20 +109,24 @@ export function maakBoostFx(THREE, scene, camera, los = [0xe4f1ff, 0xf4f9ff]) { 
       }` });
 
   // ---------- ringen ----------
-  const ringGeo = new THREE.RingGeometry(0.66, 1, 48, 1), RINGEN = [];
-  for (let i = 0; i < 8; i++) {
-    const m = new THREE.Mesh(ringGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uB: { value: kleur(0xffffff) }, uA: { value: 0 } },
-      vertexShader: 'varying float vR; void main(){ vR = length(position.xy); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 uB; uniform float uA; varying float vR; void main(){ float u = (vR - 0.66) / 0.34; float a = smoothstep(0.0, 0.75, u) * smoothstep(1.0, 0.93, u) * uA; vec3 c = mix(uB, vec3(1.0), smoothstep(0.72, 0.95, u)); gl_FragColor = vec4(c, a);
-        #include <colorspace_fragment>
-      }` }));
-    m.frustumCulled = false; m.renderOrder = 3; m.visible = false; scene.add(m); RINGEN.push({ m, t: 1, max: 1, v: new THREE.Vector3(), s0: 1, s1: 4 });
-  }
-  let ri = 0;
+  // ook alle ringen in één tekening: per exemplaar een stand, een kleur en hoe doorzichtig hij is
+  const RN = 8, RINGEN = Array.from({ length: RN }, () => ({ t: 1, max: 1, p: new THREE.Vector3(), q: new THREE.Quaternion(), v: new THREE.Vector3(), kl: new THREE.Color(), s0: 1, s1: 4 })), ringGeo = new THREE.RingGeometry(0.66, 1, 48, 1), rK = new THREE.InstancedBufferAttribute(new Float32Array(RN * 4), 4).setUsage(THREE.DynamicDrawUsage); ringGeo.setAttribute('iK', rK);
+  const ringen = new THREE.InstancedMesh(ringGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: 'attribute vec4 iK; varying float vR; varying vec4 vK; void main(){ vR = length(position.xy); vK = iK; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying float vR; varying vec4 vK; void main(){ float u = (vR - 0.66) / 0.34; float a = smoothstep(0.0, 0.75, u) * smoothstep(1.0, 0.93, u) * vK.a; vec3 c = mix(vK.rgb, vec3(1.0), smoothstep(0.72, 0.95, u)); gl_FragColor = vec4(c, a);
+      #include <colorspace_fragment>
+    }` }), RN);
+  ringen.instanceMatrix.setUsage(THREE.DynamicDrawUsage); ringen.frustumCulled = false; ringen.renderOrder = 3; ringen.count = 1; ringen.visible = false; scene.add(ringen);
+  let ri = 0; const _re = new THREE.Euler(0, 0, 0, 'YXZ'), _rs = new THREE.Vector3();
   // plat = op de sneeuw, anders rechtop dwars op de rijrichting; mee = welk deel van de vaart hij houdt
   function ring(x, y, z, th, sl, v, kl, plat, s0, s1, dur, mee) {
-    const q = RINGEN[ri]; ri = (ri + 1) % RINGEN.length; q.t = 0; q.max = dur; q.s0 = s0; q.s1 = s1; const fx = Math.sin(th), fz = -Math.cos(th); q.v.set(fx * v * mee, -sl * v * mee, fz * v * mee);
-    q.m.position.set(x, y, z); q.m.rotation.order = 'YXZ'; q.m.rotation.set(plat ? -Math.PI / 2 - Math.atan(sl) : -Math.atan(sl), -th, 0); q.m.material.uniforms.uB.value.copy(kl); q.m.visible = true;
+    const q = RINGEN[ri]; ri = (ri + 1) % RN; q.t = 0; q.max = dur; q.s0 = s0; q.s1 = s1; const fx = Math.sin(th), fz = -Math.cos(th); q.v.set(fx * v * mee, -sl * v * mee, fz * v * mee);
+    q.p.set(x, y, z); q.q.setFromEuler(_re.set(plat ? -Math.PI / 2 - Math.atan(sl) : -Math.atan(sl), -th, 0)); q.kl.copy(kl);
+  }
+  function ringTik(dt) {
+    let n = 0;
+    for (const q of RINGEN) if (q.t < 1) { q.t += dt / q.max; if (q.t >= 1) continue; const u = q.t, e = 1 - (1 - u) * (1 - u); q.p.addScaledVector(q.v, dt); ringen.setMatrixAt(n, _vm.compose(q.p, q.q, _rs.setScalar(q.s0 + (q.s1 - q.s0) * e))); rK.setXYZW(n++, q.kl.r, q.kl.g, q.kl.b, (1 - u) * 0.95); }
+    ringen.count = n; ringen.visible = n > 0; if (n) ringen.instanceMatrix.needsUpdate = rK.needsUpdate = true;
   }
 
   // ---------- linten ----------
@@ -173,14 +190,13 @@ export function maakBoostFx(THREE, scene, camera, los = [0xe4f1ff, 0xf4f9ff]) { 
 
   // ---------- één slee ----------
   function maak(o) {   // hangt aan de slee; userData.fx = eigen materiaal (fadeNear blijft eraf)
-    const g = new THREE.Group(), q = { g, stralen: [], lint: maakLint(), bliksem: maakBliksem(), vleugels: [], was: false, wasS: 0, slip: 0, kl: 0 };
-    for (const sd of [-1, 1]) { const m = new THREE.Mesh(straalGeo, straalMat()); m.position.set(sd * 0.3, 0.2, 0.62); m.renderOrder = 4; m.frustumCulled = false; m.visible = false; g.add(m); q.stralen.push(m); }
+    const g = new THREE.Group(), q = { g, vlam: false, vt: 0, vl: 1, vw: 1, lint: maakLint(), bliksem: maakBliksem(), vleugels: [], was: false, wasS: 0, slip: 0, kl: 0 };
     q.komeet = new THREE.Mesh(straalGeo, komeetMat()); q.komeet.frustumCulled = false; q.komeet.renderOrder = 5; q.komeet.visible = false; g.add(q.komeet); g.add(q.bliksem.m);
     q.staart = maakStaart();
     for (const sd of [-1, 1]) { const m = new THREE.Mesh(vleugelGeo, vleugelMat); m.scale.x = sd; m.position.set(sd * 0.12, 0.75, 0.15); m.renderOrder = 5; m.frustumCulled = false; m.visible = false; g.add(m); q.vleugels.push(m); }
-    g.traverse((m) => { m.userData.fx = true; m.castShadow = false; }); o.sled.add(g); o.bfx = q;
+    g.traverse((m) => { m.userData.fx = true; m.castShadow = false; }); o.sled.add(g); o.bfx = q; SLEEEN.add(q);
   }
-  function weg(o) { if (o.bfx) for (const { m } of [o.bfx.lint, o.bfx.staart]) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }
+  function weg(o) { if (o.bfx) SLEEEN.delete(o.bfx); if (o.bfx) for (const { m } of [o.bfx.lint, o.bfx.staart]) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }
 
   // het item Komeet: een schild in alle kleuren, een regenboog als staart en vonken; in de laatste seconde flakkert alles: dan is het zo voorbij
   const TINT = (h, l) => _t.setHSL(((h % 1) + 1) % 1, 1, l), _t = new THREE.Color();
@@ -204,7 +220,7 @@ export function maakBoostFx(THREE, scene, camera, los = [0xe4f1ff, 0xf4f9ff]) { 
     // stralen: rekken uit bij het vertrek, krimpen weg op het eind
     q.k = (q.k || 0) + ((boost ? 1 : 0) - (q.k || 0)) * (1 - Math.exp(-(boost ? 16 : 11) * dt)); const k = q.k, groot = (sup ? 1.5 : 1 + (r.boostK > 1.3 ? 0.28 : 0)) * (boost && !sup ? 0.75 + 0.35 * Math.min(1, r.boost * 1.6) : 1);
     if (boost) q.kl = kl;
-    q.stralen.forEach((m, i) => { m.visible = k > 0.03 && rijdt; if (!m.visible) return; const u = m.material.uniforms; u.uT.value = t + i * 3.7; u.uL.value = (0.5 + 1.35 * groot) * k; u.uW.value = 0.15 * groot * (0.6 + 0.4 * k); u.uA.value.copy(q.kl[0]); u.uB.value.copy(q.kl[1]); u.uC.value.copy(q.kl[2]); });
+    q.vlam = k > 0.03 && rijdt; if (q.vlam) { q.vt = t; q.vl = (0.5 + 1.35 * groot) * k; q.vw = 0.15 * groot * (0.6 + 0.4 * k); }
     // vertrek: je schiet door een ring, en vonkstrepen spatten achteruit
     if (boost && (!q.was || (sup && !q.wasS))) {
       ring(x + bx * 0.4, y + 0.75, z + bz * 0.4, F.th, F.sl, r.v, kl[1], false, 0.9, sup ? 5.2 : 3.4, sup ? 0.5 : 0.38, 0.86); if (sup) ring(x, y + 0.1, z, F.th, F.sl, r.v, kl[2], true, 0.8, 6.5, 0.55, 0.92);
@@ -258,8 +274,8 @@ export function maakBoostFx(THREE, scene, camera, los = [0xe4f1ff, 0xf4f9ff]) { 
       } else aSize[i] = 0;
     }
     mesh.visible = leeft > 0; if (leeft) for (const k of ['aPos', 'aVel', 'aSize', 'aCol', 'aShape']) geo.attributes[k].needsUpdate = true;
-    for (const q of RINGEN) if (q.t < 1) { q.t += dt / q.max; const u = Math.min(1, q.t), e = 1 - (1 - u) * (1 - u); q.m.visible = q.t < 1; q.m.position.addScaledVector(q.v, dt); q.m.scale.setScalar(q.s0 + (q.s1 - q.s0) * e); q.m.material.uniforms.uA.value = (1 - u) * 0.95; }
+    ringTik(dt);
   }
   const _v = new THREE.Vector3();
-  return { korrel, maak, weg, slee, tick, ring };
+  return { korrel, maak, weg, slee, tick, ring, klaar };
 }

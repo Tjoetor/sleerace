@@ -147,7 +147,7 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
     const l = per[soort], n = WISSEL[soort] ? 0 : Math.min(l.length, KLEUREN[soort] || 1);
     if (WISSEL[soort]) for (let v = 0; v < KLEUREN[soort]; v++) erbij(M[soort](v), mat, l, soort, true, v);   // alle versies liggen klaar; er is er altijd één te zien
     for (let v = 0; v < n; v++) erbij(M[soort](v), eigen[soort] || mat, l.filter((o, i) => (PER_RIJ.has(soort) ? o.dier.i : i) % n === v), soort);   // botsauto's in vier kleuren, de locomotief voorop
-    for (const [naam, geo, m2, schaduw] of extra[soort] || []) { const im = erbij(geo(), m2 ? m2() : mat, l, naam, !m2); if (m2 && naam !== 'krater') im.renderOrder = 1; if (naam === 'mik') for (let i = 0; i < l.length; i++) im.setColorAt(i, KL.setHex(0xffffff)); }   // dieren5.js
+    for (const [naam, geo, m2, schaduw] of extra[soort] || []) { const im = erbij(geo(), m2 ? m2() : mat, l, naam, !m2); if (m2 && naam !== 'krater') im.renderOrder = 1; if (naam === 'mik' || naam === 'glasdoos') for (let i = 0; i < l.length; i++) im.setColorAt(i, KL.setHex(0xffffff)); }   // dieren5.js
     if (soort === 'luik') erbij(M.tegel(), mat, l, 'tegel', false);   // hetzelfde luik als het dicht is
     if (soort === 'straal') erbij(M.jet(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.8 }), l, 'jet', false);
     if (soort === 'donder' || soort === 'dynamiet') erbij(M[soort === 'donder' ? 'bliksem' : 'boem'](), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), l, 'knal', false);   // de flits en de ontploffing
@@ -224,8 +224,7 @@ export function dierenBeeld({ THREE, W, scene, F, bankY, spiegelbeeld }) {
         if (q.gedrag === 'slinger') rz = q.schuin;
         E.set(rx, ry, rz + (mee || q.gedrag === 'luik' ? -Math.atan(F.sl) * (mee ? 1 : -1) : 0)); Q.setFromEuler(E); m.setMatrixAt(i, M4.compose(P3, Q, S3.setScalar(sc * (q.maat || 1))));
       });
-      // wat nog ver weg is, staat achteraan in de rij met schaal 0: dat hoeft de videochip niet te tekenen
-      const a = m.instanceMatrix.array; let n = l.length; while (n > 1 && !a[n * 16 - 16] && !a[n * 16 - 15] && !a[n * 16 - 14]) n--; m.count = n; m.visible = zicht; m.instanceMatrix.needsUpdate = true;
+      m.visible = zicht; m.instanceMatrix.needsUpdate = true;   // wat schaal 0 heeft of niet in beeld is, tekent de videochip niet: zie kijkLos() in veel.js
     }
   };
 }

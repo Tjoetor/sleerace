@@ -1,17 +1,17 @@
 // Hulpjes voor het decor van de nieuwe werelden (werelden.js en wereld-*.js). Three.js komt altijd als argument binnen: dit bestand draait ook in de Node-tests.
-// hekken, huizen, dieren in de wei: alles geïnstantieerd. lijst = [x, y, z, draai, schaal, kleur]
-// 23 dec: per vorm in brokken langs de berg, zodat enkel getekend wordt wat in beeld en dichtbij genoeg is (view3d.js zet brokken uit die te ver zijn: hoe groter het ding, hoe verder je het ziet).
-// Geeft een groep terug: verschuif die gerust een beetje om alles samen te laten deinen.
+import { veel } from './veel.js';
+
+// hekken, huizen, dieren in de wei: alles geïnstantieerd (veel.js). lijst = [x, y, z, draai, schaal, kleur]
+// Hoe groter het ding, hoe verder je het ziet. Geeft een groep terug: verschuif die gerust een beetje om alles samen te laten deinen.
 export const zetten = (THREE, scene, geo, mat, lijst, schaduw = true) => {
-  if (!lijst.length) return null; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), groep = new THREE.Group(), per = new Map();
+  if (!lijst.length) return null; const n = lijst.length, A = new Float32Array(n * 16), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); let K = null, gr = 0;
   const weg = [].concat(mat).every((m) => m.transparent && m.depthWrite === false) ? null : scene.userData.weg;   // wegvrij.js: niets in de weg (licht en gloed mogen er wel over)
-  if (!geo.boundingSphere) geo.computeBoundingSphere(); let gr = 0; for (const [, , , , sc = 1] of lijst) gr = Math.max(gr, Array.isArray(sc) ? Math.max(...sc) : sc); gr *= geo.boundingSphere.radius + geo.boundingSphere.center.length();
-  const ver = Math.min(3200, Math.max(300, gr * 150)), stuk = Math.min(900, Math.max(180, ver * 0.45)); for (const q of lijst) { const k = Math.floor(q[2] / stuk); per.has(k) ? per.get(k).push(q) : per.set(k, [q]); }
-  for (const l of per.values()) {
-    const im = new THREE.InstancedMesh(geo, mat, l.length); l.forEach(([x, y, z, ry = 0, sc = 1, kl], i) => { if (Array.isArray(ry)) Q.setFromEuler(E.set(ry[0], ry[1], ry[2], 'YXZ')); else Q.setFromAxisAngle(Y, ry); M.compose(V.set(x, y, z), Q, Array.isArray(sc) ? S.set(...sc) : S.setScalar(sc)); if (weg) weg(geo, M); im.setMatrixAt(i, M); if (kl > 1) im.setColorAt(i, c.setHex(kl)); });   // 1 en -1 zijn geen kleur maar de kant van de baan (strooi)
-    im.castShadow = schaduw; im.receiveShadow = true; im.computeBoundingSphere(); const b = im.boundingSphere; b.radius += 3; groep.add(im); (scene.userData.brokken = scene.userData.brokken || []).push({ m: im, x: b.center.x, y: b.center.y, z: b.center.z, r: b.radius, ver });
-  }
-  scene.add(groep); return groep;
+  if (!geo.boundingSphere) geo.computeBoundingSphere(); for (const [, , , , sc = 1] of lijst) gr = Math.max(gr, Array.isArray(sc) ? Math.max(...sc) : sc); gr *= geo.boundingSphere.radius + geo.boundingSphere.center.length();
+  lijst.forEach(([x, y, z, ry = 0, sc = 1, kl], i) => {
+    if (Array.isArray(ry)) Q.setFromEuler(E.set(ry[0], ry[1], ry[2], 'YXZ')); else Q.setFromAxisAngle(Y, ry); M.compose(V.set(x, y, z), Q, Array.isArray(sc) ? S.set(...sc) : S.setScalar(sc)); if (weg) weg(geo, M); M.toArray(A, i * 16);
+    if (kl > 1) { if (!K) K = new Float32Array(n * 3).fill(1); c.setHex(kl).toArray(K, i * 3); }   // 1 en -1 zijn geen kleur maar de kant van de baan (strooi)
+  });
+  const ver = Math.min(3200, Math.max(300, gr * 150)); return veel(THREE, scene, { geo, mat, M: A, K, schaduw, ver, vak: Math.min(240, Math.max(56, ver * 0.12)) });
 };
 // een blok met afgeronde randen (44 driehoeken): sneeuwblokken, ijsblokken, kisten
 export function blokje(THREE, b, h, d, r = 0.08) {
@@ -49,8 +49,8 @@ export function hek({ THREE, W, scene, F, bankY }, { hout, sneeuw, over = () => 
   }
   const pg = new THREE.BoxGeometry(0.18, 1.7, 0.18); pg.translate(0, 0.85, 0); zetten(THREE, scene, pg, new THREE.MeshLambertMaterial({ color: hout }), palen);
   const lg = new THREE.BoxGeometry(1, 0.14, 0.07), lm = new THREE.MeshLambertMaterial({ color: sneeuw });
-  for (let n0 = 0; n0 < latten.length; n0 += 60) { const deel = latten.slice(n0, n0 + 60), im = new THREE.InstancedMesh(lg, lm, deel.length * 2); deel.forEach(([a, b], i) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz); E.set(0, -Math.atan2(dz, dx), Math.asin(dy / L)); Q.setFromEuler(E); [0.55, 1.0].forEach((h, k) => im.setMatrixAt(i * 2 + k, M.compose(V.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + h, (a[2] + b[2]) / 2), Q, S.set(L, 1, 1)))); });
-    im.castShadow = true; im.computeBoundingSphere(); const q = im.boundingSphere; (scene.userData.brokken = scene.userData.brokken || []).push({ m: im, x: q.center.x, y: q.center.y, z: q.center.z, r: q.radius, ver: 420 }); scene.add(im); }
+  const A = new Float32Array(latten.length * 32); latten.forEach(([a, b], i) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz); E.set(0, -Math.atan2(dz, dx), Math.asin(dy / L)); Q.setFromEuler(E); [0.55, 1.0].forEach((h, k) => M.compose(V.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + h, (a[2] + b[2]) / 2), Q, S.set(L, 1, 1)).toArray(A, i * 32 + k * 16)); });
+  if (latten.length) veel(THREE, scene, { geo: lg, mat: lm, M: A, schaduw: true, vang: false, ver: 420, vak: 56 });
 }
 // een pol gras van n losse sprieten (één driehoek per spriet, van twee kanten te zien): R = straal, L = lengte, kl = [voet, top, andere top]
 export const sprieten = (THREE, n, R, L, kl, zaad = 3) => {
