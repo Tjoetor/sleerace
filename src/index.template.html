@@ -814,6 +814,48 @@
   .kbTus span { position:relative; display:flex; align-items:center; gap:.25em; padding:.2em .7em .2em .45em; border-radius:1em; font-size:1.35em; font-weight:800; color:#fff; background:var(--lijn); border:.12em solid rgba(255,255,255,.7); }
   .kbTus span.kist::before { content:""; width:1.6em; height:1.4em; margin-right:.2em; background:url(assets/kist/1.webp) center / contain no-repeat; } .kbTus span.kist.aan { color:var(--lijn); background:#ffd23a; } .kbTus span.kist.leeg { opacity:.55; }
   #stage:not(.staand) section.kb { max-width:64em; } #stage:not(.staand) .kb > header { min-height:5.4em; } #stage:not(.staand) .kbP { grid-template-columns:repeat(auto-fill, minmax(7.4em, 1fr)); }
+  /* KAART MET JOUW BERG (25 dec, kaart.js; Andy: "je ziet niet direct waar je zit en wat er nog moet komen"): een rij bergen (.kBg), één berg met genummerde
+     pistes en JIJ BENT HIER, VOLGENDE OPENING (.kVolg), en het tweede scherm WAT KOMT ER NOG (.kLad). Geen kisten meer onder de kaart. */
+  .kBg { display:flex; gap:.9em; max-width:44em; margin:0 auto 1em; padding:1.1em .2em 1.3em; overflow-x:auto; scrollbar-width:none; touch-action:pan-x pan-y; } .kBg::-webkit-scrollbar { display:none; }
+  button.kbg { flex:none; width:6.4em; margin:0; padding:0; min-height:0; display:flex; flex-direction:column; align-items:center; gap:.45em; background:none; border:0; box-shadow:none; font:inherit; text-transform:none; color:#fff; }
+  .kbg > i { position:relative; display:grid; place-items:center; width:6.4em; height:6.4em; border-radius:1.2em; background:#5a6f99 center / cover; border:.22em solid var(--lijn); box-shadow:0 .25em 0 var(--diep); box-sizing:border-box; }
+  .kbg.dicht > i { filter:grayscale(1) brightness(.6); } .kbg > i svg.slot { width:2.4em; height:2.5em; } .kbg.vol > i { border-color:#ffc21a; }
+  .kbg.aan > i { border:.3em solid #ffc21a; box-shadow:0 0 0 .22em var(--lijn), 0 0 1.4em rgba(255,194,26,.7); }
+  .kbg > i > em { position:absolute; left:50%; bottom:-.75em; transform:translateX(-50%); display:flex; align-items:center; gap:.1em; padding:.05em .45em .05em .25em; border-radius:1em; font-style:normal; font-size:1.05em; font-weight:800; white-space:nowrap; color:var(--lijn); background:#fff; border:.12em solid var(--lijn); }
+  .kbg.dicht > i > em { color:#fff; background:var(--lijn); border-color:#fff; } .kbg > i > em .ster { width:1.05em; height:1.05em; fill:#ffc928; stroke:var(--lijn); stroke-width:3.5; }
+  .kbg > b { max-width:100%; font-size:1.05em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kPin { position:absolute; top:-.85em; left:50%; transform:translateX(-50%); padding:0 .45em; border-radius:.5em; font-size:1em; font-weight:900; color:var(--lijn); background:#ffc21a; border:.12em solid var(--lijn); z-index:2; }
+  #kaart .kbP { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:1.5em .7em; padding:1.6em .9em .9em; }
+  .kt > span > u.nr { position:absolute; left:-.45em; top:-.55em; display:grid; place-items:center; width:1.9em; height:1.9em; border-radius:50%; font-size:.95em; font-weight:900; text-decoration:none; color:#fff; background:var(--lijn); border:.13em solid #fff; }
+  .kt.gedaan > span > u.nr { background:#1b8a44; } .kt.dicht > span > u.nr { background:#9fb0c9; } .kt.nu > span > u.nr { display:none; }
+  #kaart .kt.dicht:not(.baas) > span { background-image:none !important; background-color:#dbe3ef; border-color:#b9c6da; box-shadow:none; filter:none; } #kaart .kt.dicht:not(.baas) > span svg.slot { opacity:.45; }
+  .kt.nu > span { border:.3em solid #ffc21a; box-shadow:0 0 0 .2em var(--lijn), 0 0 1.2em rgba(255,179,0,.85); }
+  .kt > span > i.jij { top:-1.25em; z-index:2; font-size:.92em; font-weight:900; padding:.1em .5em; background:#ffc21a; border-width:.14em; }
+  .kt > span > i.jij::after { content:""; position:absolute; left:50%; bottom:-.75em; margin-left:-.4em; border:.4em solid transparent; border-top-color:var(--lijn); }
+  .kbUit { margin:0 1em 1em; font-size:1.15em; font-weight:700; text-align:center; color:#4a628d; }
+  button.kVolg { display:flex; align-items:center; gap:.9em; width:100%; max-width:44em; margin:1.2em auto 0; padding:.8em 1em; min-height:0; box-sizing:border-box; text-align:left; text-transform:none; font:inherit; color:var(--lijn); background:#fff; border:.22em solid var(--lijn); border-radius:1.4em; box-shadow:0 .35em 0 var(--diep); }
+  .kVb { flex:none; display:grid; place-items:center; width:5em; height:5em; border-radius:1em; background:var(--k) center / cover; border:.18em solid var(--lijn); box-sizing:border-box; overflow:hidden; } .kVb svg { width:75%; height:75%; } .kVb.kist { background:#fff6d6 center / contain no-repeat; } .kVb img { width:80%; }
+  .kVolg > span:not(.kVr) { flex:1; min-width:0; display:flex; flex-direction:column; gap:.15em; } .kVolg small { font-size:1em; font-weight:800; letter-spacing:.04em; color:#e5352b; }
+  .kVolg > span > b { font-family:"Russo One", "Rubik", sans-serif; font-weight:400; font-synthesis:none; font-size:1.7em; line-height:1.1; text-transform:uppercase; transform:skewX(-9deg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kVolg u { display:block; height:.8em; border-radius:1em; background:#dbe5f3; overflow:hidden; text-decoration:none; } .kVolg u s { display:block; height:100%; border-radius:1em; background:linear-gradient(#ffe27a, #ffb21f); }
+  .kVr { flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:.3em; } .kVr b { display:flex; align-items:center; gap:.15em; font-size:1.35em; font-weight:800; } .kVr em { font-style:normal; font-size:1.05em; font-weight:800; color:#2f7de1; }
+  .kVr .ster, .kLn .ster, .kL em .ster, .kLjij .ster { width:1.1em; height:1.1em; fill:#ffc928; stroke:var(--lijn); stroke-width:3.5; }
+  #kaart.lad #kKies { display:none; } #kaart.lad > header h3 { font-size:2.3em; white-space:nowrap; }
+  button.kTerug { display:block; margin:0 auto 1em 0; padding:.35em 1em; min-height:0; font-size:1.3em; font-weight:800; color:#fff; background:rgba(255,255,255,.14); border:.14em solid rgba(255,255,255,.5); border-radius:1em; box-shadow:none; }
+  .kLad { max-width:44em; margin:0 auto; } .kLuit { margin:0 .3em .9em; font-size:1.3em; font-weight:600; color:#cfe0ff; } .kLuit.klein { margin:1em .3em 0; font-size:1.15em; text-align:center; }
+  .kLrij { position:relative; padding:.6em 0; background:#fff; border:.22em solid var(--lijn); border-radius:1.5em; box-shadow:0 .35em 0 var(--diep); color:var(--lijn); }
+  .kLrij::before { content:""; position:absolute; left:2.75em; top:1.5em; bottom:1.5em; width:.25em; background:#e3e8f2; }
+  .kL { position:relative; display:flex; align-items:center; gap:.9em; width:100%; margin:0; padding:.55em 1.1em; min-height:0; box-sizing:border-box; text-align:left; text-transform:none; font:inherit; color:var(--lijn); background:none; border:0; border-radius:0; box-shadow:none; }
+  button.kL:disabled { opacity:1; } .kL.open { opacity:.55; } .kL.volg { background:#fff6d6; box-shadow:inset 0 .14em 0 #e8b400, inset 0 -.14em 0 #e8b400; }
+  .kLn { position:relative; flex:none; width:3.4em; display:flex; align-items:center; justify-content:center; gap:.1em; font-size:1.2em; font-weight:900; background:inherit; }
+  .kLb { flex:none; display:grid; place-items:center; width:3.8em; height:3.8em; border-radius:.9em; background:var(--k) center / cover; border:.16em solid var(--lijn); box-sizing:border-box; overflow:hidden; } .kLb svg { width:72%; height:72%; } .kLb img.tk { width:90%; }
+  .kL:not(.open):not(.volg) .kLb { filter:grayscale(.85) brightness(.9); }
+  .kLt { flex:1; min-width:0; display:flex; flex-direction:column; } .kLt b { font-size:1.35em; font-weight:800; text-transform:uppercase; } .kLt small { font-size:1.02em; font-weight:600; line-height:1.25; color:#5a6a8c; }
+  .kL > em { flex:none; display:flex; align-items:center; gap:.1em; font-style:normal; font-size:1.15em; font-weight:800; } .kL.volg > em { color:#e5352b; } .kL > em.ok { font-size:1.6em; color:#1b8a44; }
+  .kL.kist { padding-top:.2em; padding-bottom:.2em; } .kL.kist .kLb { width:2.8em; height:2.8em; margin:0 .5em; border:0; background:transparent center / contain no-repeat; filter:none !important; } .kL.kist > b { flex:1; font-size:1.15em; font-weight:800; color:#8a6a00; display:flex; align-items:center; gap:.2em; } .kL.kist .coin { width:1.1em; height:1.1em; margin:0; }
+  .kLjij { position:relative; display:flex; align-items:center; gap:.6em; padding:.3em 1.1em; } .kLjij::after { content:""; flex:1; border-top:.25em dashed #ffc21a; }
+  .kLjij span { display:flex; align-items:center; gap:.15em; padding:.1em .6em; border-radius:.7em; font-size:1.15em; font-weight:900; color:var(--lijn); background:#ffc21a; border:.14em solid var(--lijn); }
+  #stage:not(.staand) .kBg, #stage:not(.staand) .kLad, #stage:not(.staand) button.kVolg { max-width:64em; } #stage:not(.staand) #kaart .kbP { grid-template-columns:repeat(6, minmax(0, 1fr)); }
   /* EÉN PAD MET STERREN, DEEL 3 (23 dec): kisten en volle bergen op de kaart, de momenten (volle berg, trofee), tricks en sporen in Mijn sleeër, en de ene prijzenkast */
   .kbTus span.kist { gap:.5em; padding:.3em .9em .3em .5em; border-radius:1.1em; background:#fff; color:var(--lijn); border:.16em solid var(--lijn); box-shadow:0 .2em 0 var(--diep); } .kbTus span.kist::before { display:none; }
   .kist img { width:3.4em; height:2.7em; object-fit:contain; } .kist b, .kist small { display:flex; align-items:center; gap:.15em; font-size:1em; font-weight:800; } .kist .coin { width:1.15em; height:1.15em; margin:0; }
