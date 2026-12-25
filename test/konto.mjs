@@ -13,7 +13,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FOUT ') + m); if (!c) process
 const kid = 'K' + Math.random().toString(36).slice(2, 8), pw = 'sneeuw1';
 async function device() {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-  await ctx.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); });
+  await ctx.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); localStorage.setItem('sleerace.feestdag', '{"alle":1}'); });
   const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('pagefout', e.message));
   return page;
 }

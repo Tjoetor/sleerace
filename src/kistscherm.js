@@ -11,7 +11,7 @@ const TAU = Math.PI * 2, klem = (v, a, b) => Math.max(a, Math.min(b, v)), mix = 
 const stuit = (u) => { const n = 7.5625, d = 2.75; return u < 1 / d ? n * u * u : u < 2 / d ? n * (u -= 1.5 / d) * u + 0.75 : u < 2.5 / d ? n * (u -= 2.25 / d) * u + 0.9375 : n * (u -= 2.625 / d) * u + 0.984375; };
 const LUCHT = ['hout', 'ijs', 'goud'], MAAT = 1.02, esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
-// h: { $, stage, snd, hap, munt (svg), pano, renderer(), munten(), verdien(n), slee() -> { naam, beeld, id } | null, rijErmee(id), basis, open(aan) }
+// h: { $, stage, snd, hap, munt (svg), pano, renderer(), munten(), verdien(n), slee(id of true) -> { naam, beeld, id } | null, rijErmee(id), basis, open(aan) }
 export function createKist(h) {
   const { $, stage } = h, el = $('kistScr'), kop = $('kiKop'), knop = $('kiKnop'), uitEl = $('kiUit'), lucht = $('kiVlieg'), snd = (n) => h.snd.ev(n), tril = (k) => h.hap.ask(k);
   let R = null, K = null, U = null, fase = '', acts = [], ft = 0, toon = 0, cx = 0, cy = 0, r = 100, W = 1, H = 1, hoek = 0, hop = 0, hopV = 0, schud = 0, klaarMet = null;
@@ -43,7 +43,7 @@ export function createKist(h) {
   function open(u) {
     if (fase) return; U = u; acts = []; hoek = hop = hopV = schud = 0; toon = h.munten(); telToon(); klaarMet = null;
     // meteen geboekt: ook wie nu het spel sluit, heeft zijn munten en zijn slee. Op het scherm komen ze straks
-    h.verdien(u.munt); U.prijs = u.slee ? h.slee() : null;
+    h.verdien(u.munt); U.prijs = u.slee ? h.slee(u.slee) : null;
     el.classList.remove('hide'); stage.classList.add('kistAan'); $('kiDoek').style.opacity = 1; uitEl.innerHTML = lucht.innerHTML = ''; zetKnop(''); zegKop(u.naam); h.open(true); zetFase('laden');
   }
   function bouw() {   // één beeld later: eerst staat het doek er, dan pas het zware werk

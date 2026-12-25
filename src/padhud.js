@@ -1,5 +1,5 @@
 // Eén pad met sterren op het scherm (23 dec 2026). Andy: "Duidelijke journey aangeven. Wat unlocked wanneer.", "Waar dienen de sterren voor?", "ik begrijp het spel zelf niet meer".
-//   startscherm  links de knop KAART met een beeld van wat er het eerst opengaat, op slot, en hoeveel sterren je al hebt
+//   startscherm  links de knop KAART met een beeld van je verste berg, en hoeveel sterren je al hebt van wat er voor het volgende nodig zijn
 //   sloten       alles wat nog dicht is, zegt in dezelfde woorden hoeveel sterren er nog ontbreken
 //   eindscherm   de drie sterren van deze piste, hoeveel je tekortkomt voor de gouden tijd, en daarna de kroon van de baas
 //   NIEUW        wat opengaat, zie je één keer groot: één zin en één knop die er meteen heen gaat
@@ -46,8 +46,9 @@ export function createPadHud(h) {
   // ---- het startscherm: de knop KAART, met wat er het eerst opengaat
   const knop = $('sPad'); knop.addEventListener('click', () => h.kaart());
   function teken() {
-    const st = totalStars(), v = PAD.volgende(st), q = v && wat(v.id);
-    knop.innerHTML = `<span class="${q ? 'dicht' : ''}" style="--k:${q ? q.kleur : 'var(--blue)'}${q && q.beeld ? `;background-image:url(${q.beeld})` : ''}">${q ? (q.beeld ? '' : q.ico) + SLOT : h.ico.kaart}<i>${STAR(true)}${v ? `${st}/${v.n}` : st}</i></span><b>${t('KAART')}</b>`;
+    // het beeld is de verste berg die open is. Vroeger stond hier wat er het eerst opengaat, met een slot erop: naast het woord KAART las dat alsof de kaart zelf dicht was (25 dec)
+    const st = totalStars(), v = PAD.volgende(st), q = v && wat(v.id), berg = h.bergen().filter((b) => PAD.padOpen(b.id, st)).pop() || h.bergen()[0];
+    knop.innerHTML = `<span style="--k:${berg.kleur};background-image:url(${h.basis}kaart/${berg.id}.webp)"><i>${STAR(true)}${v ? `${st}/${v.n}` : st}</i></span><b>${t('KAART')}</b>`;
     knop.setAttribute('aria-label', t('KAART') + (v ? ': ' + nogTekst(v.nog) + ', ' + q.naam : ''));
   }
 

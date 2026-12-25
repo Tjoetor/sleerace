@@ -92,6 +92,12 @@ export function samenShop(a, b) {
   const w = newest(a, b), extra = (w === a ? b : a).k.filter((id) => !w.k.includes(id)); if (!extra.length) return w;
   return { ...w, k: [...w.k, ...extra], p: Math.max(0, w.p - extra.reduce((s, id) => s + ((BY[id] && BY[id].prijs) || 0), 0)) };
 }
+// Waar je munten voor dienen, in één slee: ging je tijdens deze rit (voor = wat je bij de start had) voorbij de prijs van een gekke slee, dan die; anders de volgende
+// die eraan komt (nog = hoeveel munten er ontbreken). null = je hebt ze allemaal.
+export function muntDoel(s, voor = s.p) {
+  const l = ITEMS.filter((i) => i.cat === 'vorm' && i.prijs > 0 && !owns(s, i.id)).sort((a, b) => a.prijs - b.prijs), net = l.filter((i) => i.prijs <= s.p && i.prijs > voor).pop(), v = l.find((i) => i.prijs > s.p);
+  return net ? { item: net, nog: 0 } : v ? { item: v, nog: v.prijs - s.p } : l.length ? { item: l[l.length - 1], nog: 0 } : null;
+}
 export const owns = (s, id) => gratis(BY[id]) || s.k.includes(id);
 export const win = (s, id) => { if (!BY[id] || owns(s, id)) return false; s.k.push(id); return true; };   // een slee die je van een baas wint
 export function buy(s, id) { const it = BY[id]; if (!it || teWinnen(it) || owns(s, id) || s.p < it.prijs) return false; s.p -= it.prijs; s.k.push(id); s.a[it.cat] = id; return true; }

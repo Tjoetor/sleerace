@@ -12,7 +12,7 @@ import { gearCode, gearFromCode, gearKey, NO_GEAR } from './gear.js';
 import { PARTS, LABEL, PALETTE, DEFAULT as LOOK0, randomLook, cleanLook, lookKey, STAR_COLORS, STAR_STEPS, starNeed, GOUD, GOUDEN } from './look.js';
 import { createPreview } from './preview.js';
 import * as BK from './beker.js';
-import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, samenShop, owns, buy, wear, win as winSlee, teWinnen as wintJe, gear, gearTune, racePoints, RECORD } from './shop.js';
+import { CATS, CAT_LABEL, ITEMS, item, emptyShop, cleanShop, samenShop, owns, buy, wear, muntDoel, win as winSlee, teWinnen as wintJe, gear, gearTune, racePoints, RECORD } from './shop.js';
 import { T, DEFAULTS, FIELDS, S, STAGE, loadStored, saveStored } from './tune.js';
 import { createView, bouwView } from './view.js';
 import { motor } from './view3d.js';
@@ -50,6 +50,7 @@ import { createExpHud, wegHtml, eindHtml } from './exphud.js';
 import { legSamen, kanSamen, VANAF_RACE, SLEE as KISTSLEE } from './samen.js';
 import { createSamenHud } from './samenhud.js';
 import { createKist } from './kistscherm.js';
+import * as FDAG from './feestdag.js';
 import { createWereld } from './wereld.js';
 import { createWereldHud } from './wereldhud.js';
 import * as LADDER from './ladder.js';
@@ -416,6 +417,7 @@ maakSpel();
 // ---- winkel (8 dec 2026): punten verdienen en onderdelen kopen voor slee, boots en hoofd (regels en onderdelen: shop.js).
 // De toestand staat op dit toestel (per speler) en bij je account; de kopie die het meest verdiende, telt. Zonder account: alleen op dit toestel.
 const COIN = '<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="19" fill="#b9690a"/><circle cx="20" cy="19" r="18.500" fill="#ffc21f"/><path d="M4.500 16a15.500 15.500 0 0 1 31 0a15.500 12 0 0 0-31 0z" fill="#fff0a0" opacity=".85"/><circle cx="20" cy="19" r="13.600" fill="none" stroke="#fff3bd" stroke-width="1.300" opacity=".9"/><g stroke="#8a4a04" stroke-width="2.700" stroke-linecap="round"><path d="M20 9.500v19M11.800 14.300l16.400 9.400M11.800 23.700l16.400-9.400"/></g></svg>';
+let muntN = 0, muntVoor = 0;   // op het eindscherm: munten van deze rit, en wat je bij de start had
 let shop = emptyShop(), shopCat = 'vorm', nTricks = 0, nSlides = 0, shopSaving = null, shopDirty = false;
 const shopKey = () => 'sleerace.winkel.' + (me ? me.id : 'gast');
 function shopApply() {   // wat je draagt, werkt alleen op je eigen slee
@@ -423,8 +425,11 @@ function shopApply() {   // wat je draagt, werkt alleen op je eigen slee
   // 17 dec: wat je draagt, zie je ook (gear3d.js). Online horen de anderen het één keer, bij het binnenkomen en als je iets anders aantrekt.
   if (gearKey(player.gear) !== gearKey(shop.a)) { player.gear = { ...shop.a }; if (view.setGear) view.setGear(player); if (net) net.rename(); }
   snd.setSanta(shop.a.pak === 'pak1', () => player.rank === 1 && !W.arena);   // kerstmanpak: ho-ho-ho (sound.js); winnen = als eerste over de streep
-  $('chipPts').textContent = shop.p; $('shPts').textContent = shop.p;
+  $('chipPts').textContent = shop.p; $('shPts').textContent = shop.p; chipStip();
 }
+// een rood bolletje op je eigen gezicht: er is een gekke slee die je nu kan betalen en die je nog niet zag staan. Tikken = erop zitten in het voorbeeld (25 dec: wie nieuw is, vond de winkel niet)
+const koopbaar = () => { const zag = +lsGet('sleerace.winkelzag') || 0; return ITEMS.filter((i) => i.cat === 'vorm' && i.prijs > zag && i.prijs <= shop.p && !owns(shop, i.id)).pop(); };
+function chipStip() { const it = koopbaar(); $('meStip').classList.toggle('hide', !it); $('meChip').setAttribute('aria-label', t('Mijn sleeër') + (it ? ': ' + t('genoeg voor deze slee!') + ' ' + it.naam : '')); }
 function shopLoad() {   // bij het openen en na inloggen
   let loc = null; try { loc = JSON.parse(localStorage.getItem(shopKey())); } catch (e) { /* geen opslag */ }
   shop = cleanShop(loc); if (me && me.winkel) shop = samenShop(shop, cleanShop(me.winkel));
@@ -438,7 +443,7 @@ async function shopSave() {
   while (shopDirty) { shopDirty = false; shopSaving = ACC.saveShop(shop); try { await shopSaving; me.winkel = cleanShop(shop); } catch (e) { /* geen internet: het staat op dit toestel en gaat de volgende keer mee */ } }
   shopSaving = null;
 }
-function earn(n) { shop.p += n; shop.t += n; shopApply(); shopSave(); }
+function earn(n) { shop.p += n; shop.t += n; shopApply(); shopSave(); if (muntN) munt(muntN); }
 function shopDraw() {
   const base = location.pathname.includes('/grijs/') ? '../assets/winkel/' : 'assets/winkel/';
   $('shTabs').innerHTML = [CATS[0], 'truc', 'spoor', ...CATS.slice(1)].map((c) => `<button data-c="${c}" class="${mkMode === 'shop' && c === shopCat ? 'on' : ''}">${CAT_LABEL[c] || KRTAB[c]}</button>`).join('');
@@ -479,7 +484,7 @@ function garageDraw(base) {
   g.innerHTML = rij.map((i) => {
     const on = shop.a.vorm === i.id, has = owns(shop, i.id), pr = !has && i.baas ? `<span class="pr baas"><img src="${ASSETS}bazen/${i.baas}-lach.webp" alt="">${t('BAAS')}</span>` : !has && i.exp ? `<span class="pr baas xp"><img src="${ASSETS}bazen/${EXPEDITIES[i.exp].wie}-lach.webp" alt="">${t('EXPEDITIE')}</span>` : !has && i.samen ? `<span class="pr baas"><img src="${ASSETS}kist/3.webp" alt="">${t('SAMEN')}</span>` : on ? `<span class="pr aan">${t('IN GEBRUIK')}</span>` : has ? `<span class="pr van">${t('VAN JOU')}</span>` : `<span class="pr${shop.p >= i.prijs ? ' kan' : ''}">${COIN}${i.prijs}</span>`;
     return `<div class="shCard${on ? ' on' : ''}${has ? '' : ' nog'}${!on && nu === i.id ? ' pas' : ''}" data-id="${i.id}" role="button" tabindex="0" aria-label="${i.naam}"><div class="pic"><img src="${base}${i.beeld || i.id}.webp" alt="" loading="lazy" draggable="false"></div><b>${i.naam}</b>${pr}</div>`;
-  }).join(''); g.scrollTop = y; koopKnop();
+  }).join(''); g.scrollTop = y; koopKnop(); lsSet('sleerace.winkelzag', String(shop.p)); chipStip();   // gezien: het bolletje komt pas terug als er een duurdere in zicht komt
 }
 function koopKnop() {
   const k = $('shKoop'), it = item((mkTry && mkTry.vorm) || shop.a.vorm), wil = shopCat === 'vorm' && mkMode === 'shop' && it && !owns(shop, it.id), kan = wil && shop.p >= it.prijs;
@@ -494,17 +499,20 @@ function garageTik(it) {
   if (prev) { prev.setGear(mkTry); prev.focus('vorm', false); } shopDraw();
 }
 $('shKoop').addEventListener('click', () => {
-  if (KRTAB[shopCat]) { const naam = nameOk($('mkName').value); $('mkOk').click(); if (!naam || ONLINE) return; if (state === 'end') naarMenu('vrij'); else hubSet('vrij'); return; }   // kristallen vind je in VRIJ
+  if (KRTAB[shopCat]) { $('mkOk').click(); if (acMode || ONLINE) return; if (state === 'end') naarMenu('vrij'); else hubSet('vrij'); return; }   // kristallen vind je in VRIJ
   const it = item(mkTry && mkTry.vorm); if (!it || owns(shop, it.id)) return;
-  if (it.baas) { const naam = nameOk($('mkName').value); $('mkOk').click(); if (!naam || ONLINE) return; if (state === 'end') naarMenu('race'); kaart.open(BAZEN[it.baas].piste); return; }
-  if (it.samen) { const naam = nameOk($('mkName').value); $('mkOk').click(); if (!naam || ONLINE) return; if (state === 'end') naarMenu('samen'); else hubSet('samen'); return; }
-  if (it.exp) { if (week().exp !== it.exp) { snd.ev('brakeEmpty'); return; } const naam = nameOk($('mkName').value); $('mkOk').click(); if (!naam || ONLINE) return; if (state === 'end') naarMenu('race'); keuze.race = expNu(); hubSet('race'); return; }
+  if (it.baas) { $('mkOk').click(); if (acMode || ONLINE) return; if (state === 'end') naarMenu('race'); kaart.open(BAZEN[it.baas].piste); return; }
+  if (it.samen) { $('mkOk').click(); if (acMode || ONLINE) return; if (state === 'end') naarMenu('samen'); else hubSet('samen'); return; }
+  if (it.exp) { if (week().exp !== it.exp) { snd.ev('brakeEmpty'); return; } $('mkOk').click(); if (acMode || ONLINE) return; if (state === 'end') naarMenu('race'); keuze.race = expNu(); hubSet('race'); return; }
   if (shop.p < it.prijs) { snd.ev('brakeEmpty'); return; }
   if (koopZeker !== it.id) { koopZeker = it.id; koopKnop(); return; }
   koopZeker = ''; if (buy(shop, it.id)) { tel.dag('doe.koop'); shopApply(); shopSave(); mkTry = { ...shop.a }; snd.ev('starline'); hap.ask('goed'); shopDraw(); if (prev) { prev.setGear(mkTry); if (prev.juich) prev.juich(); } }
 });
 // De winkel zit sinds 16 dec in Mijn sleeër (Andy: "In my sledder zou ook de shop moeten komen"): de puntenknop opent dat scherm op de winkel.
-function shopOpen() { if (KRTAB[shopCat]) shopCat = 'vorm'; openMaker(false, true); $('shMsg').textContent = t('Tik op een onderdeel om het te passen. Je draagt er één per soort.'); if (prev) prev.focus(shopCat, true); }
+// slee = de gekke slee waar je meteen op wil zitten (van het eindscherm, of via het bolletje op je gezicht)
+function shopOpen(slee) {
+  if (slee) { shopCat = 'vorm'; openMaker(false, true); $('shMsg').textContent = ''; if (prev) prev.focus('vorm', true); garageTik(item(slee)); const k = $('shGrid').querySelector('[data-id="' + slee + '"]'); if (k) k.scrollIntoView({ block: 'center' }); return; }
+  if (KRTAB[shopCat]) shopCat = 'vorm'; openMaker(false, true); $('shMsg').textContent = t('Tik op een onderdeel om het te passen. Je draagt er één per soort.'); if (prev) prev.focus(shopCat, true); }
 $('shGrid').addEventListener('click', (e) => {
   const b = e.target.closest('button'), card = e.target.closest('.shCard'); if (card && card.dataset.kr) { krisTik(card.dataset.kr); return; }
   // passen: tik op een kaart en je sleeër draagt het meteen in het voorbeeld, ook als je het nog niet hebt (kopen blijft een eigen knop)
@@ -522,7 +530,7 @@ $('shGrid').addEventListener('click', (e) => {
   }
   if (b.dataset.buy ? buy(shop, id) : wear(shop, id)) { $('shMsg').textContent = t(b.dataset.buy ? '{0} gekocht en in gebruik!' : '{0} in gebruik.', item(id).naam); shopApply(); shopSave(); mkTry = { ...shop.a }; shopDraw(); if (prev) prev.setGear(mkTry); if (b.dataset.buy) hap.ask('goed'); }
 });
-$('resMunt').addEventListener('click', () => shopOpen());
+$('resMunt').addEventListener('click', () => shopOpen($('resMunt').dataset.slee));
 
 // ---- kampioenschap: kiezen, balk op het startscherm, stand na elke race
 const racerName = (id) => (W.baas && String(id) !== String(player.id) ? W.name : String(id) === String(player.id) ? (me ? me.naam : lsGetN('sleerace.naam') || 'Jij') : BK.BOT_NAMES[(Number(id) - 1) % BK.BOT_NAMES.length] || 'Slee');
@@ -628,7 +636,7 @@ function start() {
   klus.start(!auto && !W.free && !W.arena && !W.laatst && !W.exp && !VRIJP && DAG.doelPiste() === PISTE); krisUi(); if (!auto && dagMag()) dagTel.start(); { const solo = !auto && !W.free && !VRIJP && !W.arena && !W.laatst && !W.exp && !ONLINE && !DUEL; raket = solo && DAG.bonusGebruik('raket'); startItem = solo ? ['ster', 'schild'].find((k) => DAG.bonusGebruik(k)) || '' : ''; }   // gewonnen aan het rad; nooit tegen een vriend, daar is het eerlijk
   if (vrij) { vrijPay(); vrij.start(!auto); if (!auto) vrijKaart(true); }
   if (!auto && !VRIJP && !W.exp) prijs.start(); else prijs.einde({});   // een rit van de stuurautomaat telt niet
-  val.nieuw(); eerst(false); krisRit = 0; krisNieuw = [];
+  val.nieuw(); eerst(false); krisRit = 0; krisNieuw = []; muntVoor = shop.p; muntN = 0;
   if (VRIJP) { for (const q of R.stars) if (KR.heeft(PISTE, q.nr)) q.got = true; hud.klein(R.stars.some((q) => !q.got) ? t('Zoek de kristallen!') : t('Alles gevonden: geniet van de rit'), 2.8, 'go'); }
   spookEnd = null; autoRace = auto; hud.splitOff(); if (spook) spook.start(!CUP && !auto && !W.exp && S.spook && (!W.baas || !!DUEL), !auto && !W.exp);   // in een beker rijdt hij niet mee, maar je rit telt wel
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
@@ -644,7 +652,7 @@ const records = () => { try { return JSON.parse(localStorage.getItem('sleerace.r
 // telt deze rit voor sterren? Een gewone race op een gewone of gouden piste, ook tegen de rit van een vriend; niet in een beker, een kamer, vrij of bij een baas
 const sterRit = () => !auto && !ONLINE && !CUP && !VRIJP && !W.baas && !W.exp && LADDER.LADDERS.includes(gewoon(PISTE)) && (isGoud(PISTE) || !TRACKS[PISTE].virtueel);
 // met deze sterren gingen er nieuwe kleuren open voor je sleeër
-function sterKleur(s) { const st = totalStars(); for (const [n, parts] of STAR_STEPS) if (st >= n && st - s.nieuw.length < n) pil(STAR(true) + t('Nieuwe kleuren: {0}!', parts.map((k) => LABEL[k]).join(' + '))); }
+function sterKleur(s) { const st = totalStars(); for (const [n, parts] of STAR_STEPS) if (st >= n && st - s.nieuw.length < n) pil(STAR(true) + (parts.length > 1 ? t('Nieuwe kleuren voor je {0} en {1}!', ...parts.map((k) => LABEL[k].toLowerCase())) : t('Nieuwe kleuren voor je {0}!', LABEL[parts[0]].toLowerCase()))); }
 // iets wat over het eindscherm heen komt, zoveel ms na de finish. Wie net zijn naam intikt of een venster open heeft (de ranking, inloggen), krijgt het pas daarna
 const eindBezet = () => acMode || document.activeElement === $('resNaamIn') || document.querySelector('.pop:not(.hide)');
 function overEind(doe, ms) { const nr = compNr, kijk = () => { if (nr !== compNr || state !== 'end' || $('endScr').classList.contains('hide')) return; if (eindBezet()) setTimeout(kijk, 700); else doe(); }; setTimeout(kijk, ms); }
@@ -699,7 +707,11 @@ function compRit(o) {
   zet(); comp.ververs().then((ja) => { if (ja && nr === compNr) zet(); });
 }
 $('resComp').addEventListener('click', () => rankOpen('', 'comp')); $('ePrijs').addEventListener('click', () => prijsOpen('trofeeen'));
-const munt = (n) => { $('resMunt').classList.toggle('hide', !n); $('resMunt').innerHTML = COIN + `<b>+${n}</b>` + RUST.muntUitleg; };
+// munten van deze rit, en meteen waar ze voor dienen: de gekke slee die eraan komt, met wat er nog ontbreekt (25 dec)
+const munt = (n) => {
+  const e = $('resMunt'), d = muntDoel(shop, muntVoor); muntN = n; e.classList.toggle('hide', !n); e.classList.toggle('kan', !!d && !d.nog); e.dataset.slee = d ? d.item.id : '';
+  e.innerHTML = COIN + `<b>+${n}</b>` + (d ? `<small>${d.nog ? t('nog {0} voor deze slee', d.nog) : t('genoeg voor deze slee!')}</small><img class="mD" src="${ASSETS}winkel/${d.item.id}.webp" alt="${esc(d.item.naam)}">` : RUST.muntUitleg);
+};
 function pil(html) { const e = $('resPrijs'); if (e.classList.contains('hide')) { e.classList.remove('hide'); e.innerHTML = html; } else e.innerHTML = html; }   // hoogstens één pil: het laatste nieuws telt
 // ---- de dagelijkse laag tijdens en na een race (dag.js, stickers.js)
 DAG.NAMEN.piste = (id) => (TRACKS[id] ? TRACKS[id].name : id);
@@ -1357,15 +1369,17 @@ $('mkSw').addEventListener('click', (e) => {
 });
 $('mkRnd').addEventListener('click', () => { mkLook = randomLook(); mkDraw(); });
 $('mkOk').addEventListener('click', () => {
-  const n = $('mkName').value; if (!nameOk(n)) { $('mkErr').textContent = t(naamFout(n)); return; }
+  // zonder naam mag ook: wie enkel een andere jas wil, zat hier vast tot er een naam stond (25 dec). Het eindscherm vraagt je naam opnieuw
+  const n = $('mkName').value, leeg = !n.trim() && !nameOk(lsGet('sleerace.naam')); if (!leeg && !nameOk(n)) { $('mkErr').textContent = t(naamFout(n)); return; }
   $('mkName').blur(); window.scrollTo(0, 0);
   lsSet('sleerace.look', JSON.stringify(mkLook)); if (prev) prev.stop();
+  if (leeg) { acMode = ''; acRender(); lookLaad(); layout(); return; }
   asGuest(n); if (ONLINE && net) net.rename();
 });
 $('mkName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('mkName').blur(); });
 $('drLook').addEventListener('click', () => openMaker(false));
 // jouw naam linksboven: meteen naar Mijn sleeër (geen tussenstap meer)
-$('meChip').addEventListener('click', () => openMaker(false));
+$('meChip').addEventListener('click', () => { const it = koopbaar(); if (it) shopOpen(it.id); else openMaker(false); });
 // ---- de eerste keer (22 dec): de berg, het logo en één knop. Daarna het gewone startscherm.
 function eerst(on) {
   const el = $('eerst'); if (!on && el.classList.contains('hide')) return;   // staat het er al (een nieuwe speler opent een link), dan krijgt de knop alsnog de naam van wie hem uitdaagt
@@ -1414,7 +1428,8 @@ let kontoOpen = () => {}, kontoPaint = null;
   const goOn = () => {
     if (nameOk(lsGet('sleerace.naam'))) { asGuest(lsGet('sleerace.naam')); return; }
     if (LINKROOM || ONLINE) { acMode = 'welkom'; acRender(); return; }
-    acMode = ''; acRender(); if (coach.first() && !Q.has('k')) eerst(true);
+    acMode = ''; acRender(); lookLaad();   // ook wie zijn naam nog niet gaf, heeft een mannetje: anders bleef het rondje linksboven leeg (25 dec)
+    if (coach.first() && !Q.has('k')) eerst(true);
   };
   kontoOpen = (m, fromGame, msg) => { $('setPop').classList.add('hide'); ks.open(m, fromGame, msg); acMode = 'konto'; acRender(); };
   const back = () => { acMode = ''; acRender(); layout(); if (kontoPaint) kontoPaint(); };
@@ -1699,7 +1714,7 @@ function uitslagKijk() {
 }
 const kistKlaar = () => { if (state === 'menu' && !kist.aan) { meldMenu(t('DE KIST KAN OPEN!'), true); snd.ev('starline'); } };
 kist = createKist({ $, stage, snd, hap, munt: COIN, pano: ART + 'pano.webp', renderer: motor, basis: ASSETS, munten: () => shop.p, verdien: earn,
-  slee: () => { if (!winSlee(shop, KISTSLEE)) return null; shopSave(); return { naam: item(KISTSLEE).naam, beeld: `${ASSETS}winkel/${KISTSLEE}.webp`, id: KISTSLEE }; }, rijErmee: (id) => { wear(shop, id); shopApply(); shopSave(); },
+  slee: (id) => { const k = typeof id === 'string' ? id : KISTSLEE; if (!winSlee(shop, k)) return null; shopSave(); return { naam: item(k).naam, beeld: `${ASSETS}winkel/${k}.webp`, id: k }; }, rijErmee: (id) => { wear(shop, id); shopApply(); shopSave(); },
   open: (aan) => { const c = $('c'); if (aan) { radCv = [c.style.scale, c.style.transform]; c.style.scale = c.style.transform = ''; } else { if (radCv) [c.style.scale, c.style.transform] = radCv; radCv = null; view.resetCamera(); samen.teken(); duelsUi(); } } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state === 'menu') samen.kijk().then((ja) => { if (ja) kistKlaar(); duelsUi(); }); });
 setInterval(() => { if (state === 'menu' && HUB === 'samen' && !ONLINE && !document.hidden) samen.kijk().then(duelsUi); }, 20000);
@@ -1708,8 +1723,13 @@ const radOpen = () => { if (!ONLINE && motor()) rad.open(); };
 // Ging er iemand je tijd voorbij, dan komt dat daarna: ook één keer, en pas als het rad van vandaag gedraaid is.
 let toonNu = false;   // het rad, en daarna hoogstens één ding: de rest wacht tot je na een race terug op het startscherm komt
 const vrijNu = () => !(rad.aan || kist.aan || podium.aan || konto.bezig || ONLINE || state !== 'menu' || splashN >= 0 || acMode || DUEL || !motor() || !BK.PISTES.some(BK.gereden) || $('startScr').classList.contains('hide') || $('startScr').classList.contains('vertrek') || document.querySelector('.pop:not(.hide), #kaart:not(.hide)'));
+// een feestdag (feestdag.js): een kist, en met Kerstmis klimt er de arrenslee uit
+function feestKist() {
+  if (navigator.webdriver && !Q.has('feestdag')) return false; const f = FDAG.feestdag(); if (!f) return false;
+  const nieuw = !!f.slee && !owns(shop, f.slee); FDAG.gezien(f); kist.open({ naam: f.kop, roep: f.kop, kist: f.kist, munt: f.slee && !nieuw ? f.anders : f.munt, slee: nieuw ? f.slee : false, leden: [] }); return true;
+}
 function radVanzelf() {
-  if (state !== 'menu') toonNu = false; if (!vrijNu() || padH.nieuw()) return;   // ging er iets open op het pad, dan eerst dat
+  if (state !== 'menu') toonNu = false; if (!vrijNu() || padH.nieuw() || feestKist()) return;   // ging er iets open op het pad, dan eerst dat; dan een feestdag
   if (dagMag() && !(navigator.webdriver && !Q.has('rad')) && radDag !== DAG.radDag() && DAG.radKlaar()) { rad.open(); return; }
   if (HUB === 'samen' || toonNu || uitslagKijk()) return; if (whud.nieuws()) toonNu = true;
 }

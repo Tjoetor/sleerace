@@ -18,7 +18,7 @@ async function toestel(wie, q, ls, dagen = 0) {
   await c.route(/workers\.dev|supabase/, (r) => r.abort()); await c.routeWebSocket(/supabase|workers/, () => {});
   await c.addInitScript(([l, dagen]) => {
     if (dagen) { const D = Date, o = dagen * 864e5; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + o); } static now() { return D.now() + o; } }; }
-    Object.defineProperty(navigator, 'webdriver', { get: () => false }); for (const k in l) if (localStorage.getItem(k) == null && !localStorage.getItem('gezet')) localStorage.setItem(k, l[k]); localStorage.setItem('gezet', '1');
+    Object.defineProperty(navigator, 'webdriver', { get: () => false }); localStorage.setItem('sleerace.feestdag', '{"alle":1}'); for (const k in l) if (localStorage.getItem(k) == null && !localStorage.getItem('gezet')) localStorage.setItem(k, l[k]); localStorage.setItem('gezet', '1');
     { const D = new Date(); localStorage.setItem('sleerace.rad', JSON.stringify({ d: D.getFullYear() * 1e4 + (D.getMonth() + 1) * 100 + D.getDate(), r: 1, b: 1, t: 1, g: 0, v: 0 })); }
     window.gedeeld = []; navigator.share = async (d) => { window.gedeeld.push(d.text); }; const o = requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => setTimeout(() => o(f), window.rust ? 1500 : 90);
   }, [ls, dagen]);

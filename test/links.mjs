@@ -16,7 +16,7 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome'
 for (const [[naam, q], [wie, op]] of alles) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   await ctx.route((u) => u.hostname !== 'localhost', (r) => r.abort());   // geen echte servers
-  await ctx.addInitScript((o) => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); if (!sessionStorage.getItem('gezet')) { sessionStorage.setItem('gezet', '1'); for (const x in o) localStorage.setItem(x, o[x]); } }, op);
+  await ctx.addInitScript((o) => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); localStorage.setItem('sleerace.feestdag', '{"alle":1}'); if (!sessionStorage.getItem('gezet')) { sessionStorage.setItem('gezet', '1'); for (const x in o) localStorage.setItem(x, o[x]); } }, op);
   const p = await ctx.newPage(), fout = []; p.on('pageerror', (e) => fout.push(e.message));
   await p.goto(base + '?kw=0&taal=nl' + (q ? '&' + q : ''));
   const leeft = await p.waitForFunction(() => window.__game && !document.getElementById('splash'), null, { timeout: 45000 }).then(() => true, () => false);
