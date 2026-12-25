@@ -47,6 +47,8 @@ export const gezien = (id) => lees().zag.includes(id);
 export function zag(...ids) { const o = lees(), n = ids.filter((id) => !o.zag.includes(id)); if (n.length) zet({ ...o, zag: [...o.zag, ...n] }); }
 export const nieuw = (sterren) => PAD.filter((q) => !gezien(q.id) && padOpen(q.id, sterren)).map((q) => q.id);
 
+// volgt iemand het gewone pad nadat hij al veel gereden had (padkeuze.js)? Dan telt een oude beste tijd niet meer als 'gereden'
+export const volgtPad = () => { const k = lees().keuze; return Array.isArray(k) && k[1] === 'volg'; };
 // ---- VANDAAG gaat open op je tweede dag: het rad, de piste van de dag en drie opdrachten
 export function eersteDag(d) { const o = lees(); if (!o.oud && !o.d1) zet({ ...o, d1: d }); }
 export const vandaagOpen = (d) => { const o = lees(); return !!o.oud || (o.d1 > 0 && d > o.d1); };
@@ -61,5 +63,7 @@ export function misTel(piste, gelukt) { const o = lees(), was = o.mis[piste] | 0
 export function padSamen(a, b) {
   if (!a || !b) return a || b || null; const x = schoon(a), y = schoon(b), berg = { ...x.berg }, mis = {}; for (const k in y.berg) berg[k] = Math.max(berg[k] | 0, y.berg[k] | 0);
   for (const k in x.mis) if (k in y.mis) mis[k] = Math.min(x.mis[k], y.mis[k]);
-  const d1 = [x.d1, y.d1].filter((d) => d > 0), o = { v: 1, berg, zag: [...new Set([...x.zag, ...y.zag])], mis }; if (x.oud || y.oud) o.oud = 1; if (x.ster || y.ster) o.ster = 1; if (d1.length) o.d1 = Math.min(...d1); return o;
+  const d1 = [x.d1, y.d1].filter((d) => d > 0), o = { v: 1, berg, zag: [...new Set([...x.zag, ...y.zag])], mis }; if (x.oud || y.oud) o.oud = 1; if (x.ster || y.ster) o.ster = 1; if (d1.length) o.d1 = Math.min(...d1);
+  // koos je om het gewone pad te volgen of alles open te zetten (padkeuze.js), dan telt de laatste keuze
+  const k = [x.keuze, y.keuze].filter((q) => Array.isArray(q) && q[0] > 0).sort((p, q) => q[0] - p[0])[0]; if (k) { o.keuze = k; if (k[1] === 'volg') { o.berg = {}; delete o.oud; delete o.ster; } } return o;
 }

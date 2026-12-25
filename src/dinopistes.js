@@ -97,7 +97,7 @@ export const dinoPistes = () => {
         kuip({ len: 120, turn: 70, slope: 0.28, pads: [[40, 5], [90, 5]] }),
         // 2. Vier lianen boven de rivier
         ...lianen(4, [2, 1, 0, 1], t('VOLG HET GOUD!'), {}, { dier: [['dinoei', 70, { d: -3 }], ['dinoei', 84, { d: 3 }]] }),
-        bocht(30, 100, { dier: [['tricera', 82, { phase: 0.12 }]], items: [24] }),
+        bocht(30, 100, { dier: [['tricera', 82, { phase: 0.55 }]], items: [24] }),
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({}, { a: { dier: [['papegaai', 22]] }, b: { dier: [['aap', 82, { kant: -1 }]] } }),
         ketting(110, 'red', 0.36, 3, { turn: -40, items: [96] }),
@@ -110,7 +110,7 @@ export const dinoPistes = () => {
         { len: 90, turn: 25, c: 'red', dier: [['papegaai', 24], ['papegaai', 40, { phase: 0.5 }], ['papegaai', 60, { phase: 0.2, kant: -1 }]], pads: [[16, 3], [70, -3]], items: [80] },
         ...einde({ torii: [20] }),
       ],
-      short: kort(),
+      short: kort({ snow: [[16, 26], [240, 260]] }),
     },
     // -------------------------------------------------------------------------------------------
     langnek: {
@@ -156,7 +156,7 @@ export const dinoPistes = () => {
         stroom({ len: 110, turn: 60, bank: 0.42, dier: [['piranha', 28, { d: 3 }], ['piranha', 40, { d: 0, phase: 0.4 }], ['piranha', 52, { d: -3, phase: 0.7 }], ['kolk', 86, { d: -2.4 }]], pads: [[70, 4]], warn: [[2, 0, t("PIRANHA’S!")]] }),
         // 2. De eerste waterval
         stroom({ len: 36, slope: 0, bank: 0, jump: 30, pads: [[8, 0]], warn: [[2, 0, t('EEN WATERVAL!')]] }), val(90, 0.95, { zone: 'water' }),
-        stroom({ len: 150, turn: -60, bank: 0.4, stroom: [[8, 146, 3.4, 74]], dier: [['stam', 4, { len: 140 }], ['kolk', 76, { d: 3.4 }], ['rots', 112, { d: 4.6 }]], pads: [[54, -4]], items: [134] }),
+        stroom({ len: 150, turn: -60, bank: 0.4, stroom: [[8, 146, 3.4, 74]], dier: [['stam', 4, { len: 140 }], ['kolk', 76, { d: 3.4 }], ['rots', 112, { d: 5.8 }]], pads: [[54, -4]], items: [134] }),
         ...railstuk('laag', 1, 30, t('DE BOOMBRUG!'), { zone: 'water' }),
         { len: 60, turn: 'recht', c: 'red' },
         ...splits({ zone: 'water' }, { a: { dier: [['piranha', 20, { d: -2 }], ['piranha', 28, { d: 2, phase: 0.5 }]] }, c: { pads: [[30, 3]] } }),
@@ -172,7 +172,7 @@ export const dinoPistes = () => {
         { len: 80, turn: 'recht', c: 'red', zone: 'water', items: [66] },
         ...einde({ torii: [20] }),
       ],
-      short: kort(),
+      short: kort({ snow: [[16, 26], [240, 260]] }),
     },
     // -------------------------------------------------------------------------------------------
     meteoor: {

@@ -186,7 +186,7 @@ export const kermisPistes = () => {
         // 1. Het eerste kanon
         ...kanonschot(t('IN HET KANON!'), 170, [[0.3, 0], [0.45, 2], [0.6, 3.5], [0.75, 2]]),
         bocht(-60, 100, { items: [80] }),
-        { len: 120, turn: 10, c: 'red', slope: 0.34, dier: [['schip', 60]], pads: [[36, -3], [96, 3]], warn: [[2, 0, t('HET PIRATENSCHIP!')]] },
+        { len: 120, turn: 10, c: 'red', slope: 0.34, dier: [['schip', 60, { phase: 0.25 }]], pads: [[36, -3], [96, 3]], warn: [[2, 0, t('HET PIRATENSCHIP!')]] },
         rand(), val(100, 1.0),
         ...railstuk('toren', 1, 25, t('DE RAKETRAIL!')),
         { len: 50, turn: 'recht', c: 'red' },
@@ -196,7 +196,7 @@ export const kermisPistes = () => {
         kuip({ len: 110, turn: 55, slope: 0.3, pads: [[36, 5], [84, 5]] }),
         ...kanonschot(t('NOG EEN KEER!'), 190, [[0.25, 2], [0.38, 0], [0.52, -3], [0.66, -4], [0.8, -1]]),
         bocht(-70, 100, { dier: [['blik', 40, { d: 0 }], ['blik', 41, { d: 1 }], ['blik', 42, { d: -1 }]] }),
-        { len: 150, turn: 15, c: 'red', slope: 0.34, hw: 8, dier: [['schip', 44], ['schip', 104, { phase: 0.5 }]], pads: [[26, 0], [74, -4], [132, 4]], items: [80] },
+        { len: 150, turn: 15, c: 'red', slope: 0.34, hw: 8, dier: [['schip', 44, { phase: 0.3 }], ['schip', 104, { phase: 0.5 }]], pads: [[26, 0], [74, -4], [132, 4]], items: [80] },
         veer(), val(120, 0.88),
         ketting(110, 'red', 0.36, 3, { turn: 30 }),
         bocht(-60, 90, { items: [70] }),

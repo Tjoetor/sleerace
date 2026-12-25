@@ -38,11 +38,11 @@ export const SOORTEN8 = {
   zebra: { r: 0.55, l: 0.5, h: 1.6, raak: 'zacht', gedrag: 'kudde', n: 6, v: 3.4, gat: 9, tussen: 2.3 },
   giraf: { r: 0.1, l: 0.1, h: 0, raak: 'geen', gedrag: 'stap', period: 11, uitw: 0.8, poten: 2.7, pootS: 'gpoot' },   // onder zijn buik door
   gpoot: { r: 0.35, l: 0.5, h: 9, raak: 'zwaar', gedrag: 'stap', period: 11, uitw: 0.8 },
-  neushoorn: { r: 1.0, l: 1.5, h: 2.0, raak: 'zwaar', gedrag: 'slang', n: 1, v: -11, len: 124, tussen: 6, zwaai: 2.2, golf: 24 },   // loopt recht naar je toe
+  neushoorn: { r: 1.0, l: 1.5, h: 2.0, raak: 'zwaar', gedrag: 'slang', schrik: 1, n: 1, v: -11, len: 124, tussen: 6, zwaai: 2.2, golf: 24 },   // loopt recht naar je toe
   leeuw: { r: 0.9, l: 0.9, h: 1.0, raak: 'zwaar', gedrag: 'staat' },                                              // ligt te slapen
   termiet: { r: 0.9, l: 0.9, h: 3, raak: 'stuiter', gedrag: 'staat' },
   struisvogel: { r: 0.45, l: 0.6, h: 2.1, raak: 'zacht', gedrag: 'rol', n: 3, v: 24, len: 144, zwaai: 2.8 },
-  olifant: { r: 1.8, l: 1.15, h: 3.2, raak: 'zwaar', gedrag: 'steek', period: 15 },
+  olifant: { r: 1.8, l: 1.15, h: 3.2, raak: 'zwaar', gedrag: 'steek', schrik: 1, period: 15 },
   flamingo: { r: 0.4, l: 0.4, h: 1.6, raak: 'licht', gedrag: 'kudde', n: 7, v: 1.5, gat: 7, tussen: 1.5 },
   // Bottenravijn
   bot: { r: 0.42, l: 0.5, h: 0.9, raak: 'licht', rem: 0.95, gedrag: 'staat' },

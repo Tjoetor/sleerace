@@ -125,7 +125,7 @@ export const ronde2b = () => {
         // 5. Door de ruïne van de burcht
         rood({ len: 30, slope: 0.3, pads: [[14, 0]], warn: [[2, 0, t('DE OUDE BURCHT!')]] }),
         pijp({ len: 120, turn: 56, dier: [['ton', 30, { d: -2 }], ['ton', 31, { d: -0.8 }], ['harnas', 58, { d: 2.2 }], ['harnas', 58, { d: 0.8 }], ['ton', 88, { d: 0 }]], pads: [[44, -2.4], [100, 2.4]], items: [110] }),
-        rood({ len: 130, turn: -50, slope: 0.33, hw: 8.5, bank: 0.25, dier: [['hooglander', 34, { phase: 0.6 }], ['schaap', 66, { phase: 0.3 }], ['hooglander', 98, { phase: 0.2 }]], pads: [[50, -4.4], [82, 4.4]], items: [118], warn: [[2, 0, t('HOOGLANDERS!')]] }),
+        rood({ len: 130, turn: -50, slope: 0.33, hw: 8.5, bank: 0.25, dier: [['hooglander', 34, { phase: 0.6 }], ['schaap', 66, { phase: 0.3 }], ['hooglander', 98, { phase: 0.7 }]], pads: [[50, -4.4], [82, 4.4]], items: [118], warn: [[2, 0, t('HOOGLANDERS!')]] }),
         ketting(110, 'red', 0.38, 3, { turn: 24 }),
         grote(t('OVER DE BURCHT!'), { gap: 22 }), val(150, 1.05),
         rood({ len: 100, turn: 'recht', hw: 8, dier: [['haggis', 34, { phase: 0.1 }], ['doedel', 60, { d: 0 }]], pads: [[20, 0], [46, 3.4], [82, -3]], items: [90] }),

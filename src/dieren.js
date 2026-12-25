@@ -52,8 +52,8 @@ import { wiekPlek } from './kick12.js';
 import { samenPlek } from './kick13.js';
 export const SOORTEN = {
   ...SOORTEN8, ...SOORTEN9, ...SOORTEN10, ...SOORTEN11, ...SOORTEN12, ...SOORTEN13,   // de pistes van stap 8, ronde 1 tot 4
-  koe: { r: 1.0, l: 0.75, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 13 },
-  stier: { r: 0.9, l: 1.2, h: 1.7, raak: 'zwaar', gedrag: 'steek', period: 8 },
+  koe: { r: 1.0, l: 0.75, h: 1.7, raak: 'zwaar', gedrag: 'steek', schrik: 1, period: 13 },
+  stier: { r: 0.9, l: 1.2, h: 1.7, raak: 'zwaar', gedrag: 'steek', schrik: 1, period: 8 },
   schaap: { r: 0.6, l: 0.5, h: 1.0, raak: 'licht', gedrag: 'kudde', n: 7, v: 2.6, gat: 7.5, tussen: 1.9 },
   gans: { r: 0.4, l: 0.4, h: 0.9, raak: 'licht', gedrag: 'kudde', n: 6, v: 2.2, gat: 6.5, tussen: 1.5 },
   kip: { r: 0.32, l: 0.32, h: 0.6, raak: 'licht', gedrag: 'spring', period: 5 },
@@ -65,14 +65,14 @@ export const SOORTEN = {
   mais: { r: 0.6, l: 0.6, h: 2.4, raak: 'licht', gedrag: 'staat' },                                  // een pol maïs: je kan erdoor, maar het remt
   pop: { r: 0.45, l: 0.45, h: 2.1, raak: 'licht', gedrag: 'staat' },                                  // vogelverschrikker
   // Woestijn
-  kameel: { r: 1.0, l: 0.9, h: 2.2, raak: 'zwaar', gedrag: 'steek', period: 12 },
+  kameel: { r: 1.0, l: 0.9, h: 2.2, raak: 'zwaar', gedrag: 'steek', schrik: 1, period: 12 },
   cactus: { r: 0.55, l: 0.55, h: 2.6, raak: 'licht', gedrag: 'staat' },
   tuimel: { r: 0.75, l: 0.75, h: 1.5, raak: 'licht', gedrag: 'waai', v: 5, rolt: true },              // tuimelkruid: de wind blaast het schuin over de piste
   koets: { r: 1.2, l: 2.8, h: 2.7, raak: 'zwaar', gedrag: 'rol', v: 21, len: 170, zwaai: 2.2 },       // een postkoets op hol
   mummie: { r: 0.5, l: 0.5, h: 1.9, raak: 'licht', gedrag: 'steek', period: 11 },
   schorp: { r: 0.6, l: 0.5, h: 0.5, raak: 'licht', gedrag: 'steek', period: 6 },
   gier: { r: 0.8, l: 0.5, h: 1.6, raak: 'licht', gedrag: 'steek', period: 7 },
-  kroko: { r: 0.9, l: 1.6, h: 0.9, raak: 'zwaar', gedrag: 'steek', period: 14 },
+  kroko: { r: 0.9, l: 1.6, h: 0.9, raak: 'zwaar', gedrag: 'steek', schrik: 1, period: 14 },
   kokos: { r: 0.45, l: 0.45, h: 0.8, raak: 'licht', gedrag: 'val', period: 3.4 },                     // valt uit een palm: je ziet eerst de schaduw
   luik: { r: 1.5, l: 1.5, h: 0.35, raak: 'val', gedrag: 'luik', period: 4 },                          // valluik: open en dicht
   deur: { r: 3.2, l: 0.4, h: 99, raak: 'zwaar', gedrag: 'hef', period: 5 },                           // een stenen deur die op en neer gaat: je past er nog net onderdoor
@@ -109,7 +109,7 @@ export const SOORTEN = {
   ton: { r: 0.55, l: 0.55, h: 1.1, raak: 'licht', gedrag: 'staat' },
   yak: { r: 1.05, l: 1.2, h: 1.9, raak: 'zwaar', gedrag: 'staat' },                                    // gaat niet opzij
   // Dinojungle (23 dec, stap 5)
-  tricera: { r: 1.25, l: 1.3, h: 2.3, raak: 'zwaar', gedrag: 'steek', period: 12 },                     // de koe van de jungle
+  tricera: { r: 1.25, l: 1.3, h: 2.3, raak: 'zwaar', gedrag: 'steek', schrik: 1, period: 12 },                     // de koe van de jungle
   baby: { r: 0.4, l: 0.45, h: 1.0, raak: 'licht', gedrag: 'kudde', n: 6, v: 2.7, gat: 7, tussen: 1.7 },   // dinokuikens op een rij
   raptor: { r: 0.5, l: 0.9, h: 1.7, raak: 'zacht', gedrag: 'rol', n: 3, v: 23, len: 150, zwaai: 2.6 },  // een roedel die met je mee rent
   ptero: { r: 1.15, l: 0.7, h: 2.8, raak: 'licht', gedrag: 'waai', v: 9 },
@@ -221,6 +221,14 @@ export function zetDier(o, t) {
   }
 }
 // Alles wat op jou reageert in plaats van op de raceklok (q.lokaal). pl = de speler op dit toestel. x = zo ver is het nog tot daar.
+// Een groot dier dat oversteekt (schrik), of de chauffeur van een pistenbully, ziet je komen. Stuur je al opzij, dan hupt het (of remt hij) vlak voor je neus: rakelings. Wie er recht op af rijdt, rijdt er recht op.
+const SCHRIK = { van: 0.4, tot: 0.95, ver: 1.6, tijd: 0.4 };
+export function schrikt(o, pl, t) {
+  const q = o.dier || o.mover, x = pl.path === o.path ? o.s - pl.s : 999, dd = o.d - pl.d; if (x > 60 || x < -14 || q.spT > t) { q.spT = null; q.spY = 0; return false; }
+  const nu = q.spT == null && x > 2 && x < Math.max(8, pl.v * 0.5) && Math.abs(dd) > SCHRIK.van && Math.abs(dd) < o.r + SCHRIK.tot && pl.h < (q.h || 9); if (nu) { q.spT = t; q.spK = dd > 0 ? 1 : -1; }
+  if (q.spT != null) { const u = Math.min(1, (t - q.spT) / SCHRIK.tijd); o.d += q.spK * SCHRIK.ver * u * (2 - u); q.spY = Math.sin(u * Math.PI) * 0.7; }
+  return nu;
+}
 export function richt(o, pl, t) {
   const q = o.dier, x = pl.path === o.path ? q.s0 - pl.s : 999; if (q.gedrag === 'haas') { haasRicht(o, pl, t); return; } if (q.gedrag === 'samen') { samenPlek(o, pl, t); return; } q.x = x;
   if (x > (q.ver || q.voor) + 30) { q.tv = null; q.mik = null; q.klap = null; q.u2 = 0; q.op = 0; if (q.gedrag === 'bres') { q.open = false; o.weg = 0; } if (q.gedrag === 'sluis') { q.mis = false; q.weer = null; q.op = 5.2; } if (q.gedrag === 'schuif') o.d = q.kant * (q.hw + q.r); q.uit = q.gedrag === 'lont' || q.gedrag === 'omval' || q.gedrag === 'bres' || q.gedrag === 'sluis' || q.gedrag === 'schuif' ? 0 : 9; return; }   // een nieuwe race, of nog lang niet

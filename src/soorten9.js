@@ -9,7 +9,7 @@ export const SOORTEN9 = {
   vonkbal: { r: 1.0, l: 1.0, h: 2.6, raak: 'pluk', gedrag: 'staat' },
   // Huskyrit
   worst: { r: 1.0, l: 0.9, h: 2.4, raak: 'pluk', gedrag: 'staat' },                                              // een sliert worst: de honden worden er wild van
-  eland: { r: 1.1, l: 1.2, h: 2.6, raak: 'zwaar', gedrag: 'steek', period: 13 },
+  eland: { r: 1.1, l: 1.2, h: 2.6, raak: 'zwaar', gedrag: 'steek', schrik: 1, period: 13 },
   ijsvisser: { r: 0.6, l: 0.55, h: 1.4, raak: 'zacht', gedrag: 'staat' },
   wak: { r: 1.25, l: 1.25, h: 0.35, raak: 'kolk', gedrag: 'staat' },
   hondenslee: { r: 0.85, l: 3.4, h: 1.5, raak: 'stuiter', gedrag: 'rol', n: 3, v: 25, len: 160, zwaai: 2.2 },
@@ -45,7 +45,7 @@ export const SOORTEN9 = {
   arendsei: { r: 0.95, l: 0.95, h: 2.4, raak: 'pluk', gedrag: 'staat' },
   steenslag: { r: 0.8, l: 0.8, h: 1.4, raak: 'zacht', gedrag: 'val', period: 3.2 },
   // Loch Ness
-  hooglander: { r: 1.1, l: 1.0, h: 1.9, raak: 'zwaar', gedrag: 'steek', period: 13 },
+  hooglander: { r: 1.1, l: 1.0, h: 1.9, raak: 'zwaar', gedrag: 'steek', schrik: 1, period: 13 },
   doedel: { r: 0.8, l: 0.8, h: 3, raak: 'nat', gedrag: 'straal', period: 3.4 },
   paal: { r: 3, l: 0.55, h: 1.0, raak: 'zacht', gedrag: 'omval', lokaal: true, ver: 84, deel: 0.54, duur: 1.1 },          // paalwerpen: hij valt net voor jou
   bootje: { r: 0.9, l: 1.6, h: 1.2, raak: 'zacht', gedrag: 'staat' },

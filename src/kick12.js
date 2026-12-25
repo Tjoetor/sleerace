@@ -8,6 +8,7 @@
 //   IJsbeer      welp: plek, thuis: plek                          een ijsbeertje springt achterop en eet mee: elke derde vis is een buikje vol. Bij `thuis` is het weer bij mama
 //   Wonderlamp   wens: [[plek, ['snel', 'vlieg', 'reus']]]        drie deuren van rook naast elkaar: door welke rij je?
 import { SUPER } from './tune.js';
+import { opveren } from './kick13.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // een superboost geven (tune.js: 0 vuur, 1 ijs, 2 bliksem, 3 vleugels, 4 raket)
@@ -81,6 +82,7 @@ export function wiekPlek(o, q, t) {
 }
 
 // ---------- wat je kan raken (soorten12.js) ----------
+const PLONS = 11;   // m/s omhoog
 export const RAAK12 = ['broed', 'klap', 'visje'];   // hier wijkt de stuurautomaat niet voor uit
 export const EIEREN = 3, BUIK = 3;
 export function raakTwaalf(r, o, W) {
@@ -95,6 +97,9 @@ export function raakTwaalf(r, o, W) {
     if (!r.welp) { r.ev.push('pluk'); return true; } r.visN = (r.visN || 0) + 1; r.visT = t;
     if (r.visN % BUIK === 0) { superboost(r, 1); r.ev.push('buikvol'); } else r.ev.push('visje');
     return true;
+  }
+  if (q.raak === 'plons') {   // een wak: je plonst erin, en de zeehond die eronder woont, gooit je er met een boog weer uit
+    if (r.vuur > 0 || r.stuitT > r.time) return true; r.stuitT = r.time + 1.4; r.dierS = q.soort; q.klap = t; r.v *= 0.8; r.boost = 0; r.boosting = false; opveren(r, W, PLONS); r.plonsN = (r.plonsN || 0) + 1; r.ev.push('wak'); return true;
   }
   if (q.raak === 'klap') {   // een wiek veegt je opzij, en je draait een rondje
     if (r.stuitT > r.time) return true; r.stuitT = r.time + 1.2; r.dierS = q.soort; r.vd = (q.slaat || 1) * 9; r.ice = 0.6; r.klapN = (r.klapN || 0) + 1; if (!(r.boosting || r.vuur > 0 || r.star > 0)) r.v *= 0.86; r.ev.push('klapmolen'); return true;

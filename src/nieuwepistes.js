@@ -260,7 +260,7 @@ export const nieuwePistes = () => {
         kuip({ len: 130, turn: 80, slope: 0.28, pads: [[44, 5], [92, 5]], items: [110] }),
         bocht(-70, 100),
         rand({ gap: 14 }), val(100, 1.0),
-        { len: 100, turn: 30, c: 'red', slope: 0.34, hw: 8.5, bully: [56, 8, 0], pads: [[24, -4.4], [80, 4.4]], items: [92] },
+        { len: 100, turn: 30, c: 'red', slope: 0.34, hw: 8.5, bully: [56, 8, 2.6], pads: [[24, -4.4], [80, 4.4]], items: [92] },
         bocht(-45, 90),
         // 4. De reuzenschans: een heel dal onder je
         { len: 90, turn: 'recht', c: 'red', slope: 0.5, pads: [[20, 0], [48, 0], [76, 0]], warn: [[2, 0, t('DE REUZENSCHANS!')]] },

@@ -29,7 +29,7 @@ export const SOORTEN12 = {
   // IJsbeer
   vis: { r: 0.95, l: 0.9, h: 2.4, raak: 'visje', gedrag: 'staat' },                                                          // spartelt op het ijs: hap
   walrus: { r: 1.25, l: 1.2, h: 1.6, raak: 'stuiter', gedrag: 'steek', period: 14 },                                          // een buik als een springkasteel
-  wak: { r: 1.35, l: 1.35, h: 0.35, raak: 'val', gedrag: 'staat' },                                                          // een gat in het ijs
+  wak: { r: 1.35, l: 1.35, h: 0.35, raak: 'plons', gedrag: 'staat' },                                                          // een gat in het ijs
   narwal: { r: 1.0, l: 1.3, h: 1.6, raak: 'zwaar', gedrag: 'boog', period: 5.4, hoog: 5.5 },
   poolvos: { r: 0.42, l: 0.5, h: 0.9, raak: 'licht', gedrag: 'spring', period: 6 },                                           // hij heeft een vis gestolen
   puffin: { r: 0.4, l: 0.4, h: 0.9, raak: 'licht', gedrag: 'kudde', n: 7, v: 2.8, gat: 7, tussen: 1.5 },

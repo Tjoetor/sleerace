@@ -1,7 +1,7 @@
 // Arcade-model: elke slee is (pad, s, d) + snelheid. Geen physics-engine.
 // Crash is een aparte toestand (mode === 'crash') zodat de echte ragdoll er later in past.
 import { progress, railAt, DS, mogulH, shapedAt, pipeH } from './track.js';
-import { zetDier, richt } from './dieren.js';
+import { zetDier, richt, schrikt } from './dieren.js';
 import { BRUG, DUIN, KAR, opStuk, duinLanding, wissel, hangBallonnen, windOp, liaanRit, liaanWeg, stroomOp, stroomDuw, STROOM_V } from './stunts.js';
 import { laatstInit, laatstStap, laatstTempo } from './laatst.js';
 import { zweefIn, zweefHoogte, ZWEEF, ufoKleur, ufoRit, ufoLos, zuigOp, ZUIG_DRUK, raakRuimte } from './ruimte.js';
@@ -420,7 +420,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       else if (r.h <= 0) {
         r.h = 0; r.vh = 0; r.air = false; r.ev.push('land'); landJump(r); if (duin) duinLanding(r, FJ.sl); if (r.zweef) { r.zweef = false; r.boost = Math.max(r.boost, 0.6); r.bk = 4; }
         if (r.tk) { if (trickLand(r)) { startCrash(r, 'landing', r.vd < 0 ? -1 : 1); return; } if (r.trickLast && r.ev.includes('tricknet')) r.boost = Math.max(r.boost, T.trickBoost); }
-        for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // te kort gesprongen
+        for (const g of W.gaps || []) if (g.path === r.path && r.s > g.s0 && r.s < g.s1) { r.valS = ''; startCrash(r, 'ravijn', 0); return; }   // te kort gesprongen
         if (r.trick) { r.trick = false; r.boost = Math.max(r.boost, T.trickBoost); r.ev.push('trickland'); }
         r.spin = 0;
       }
@@ -428,7 +428,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       // De schans is een helling van j.len meter rond j.s, zo getekend in beide tekenlagen. De slee rijdt erover omhoog en vertrekt op de lip.
       // (Vroeger bleef ze op de grond tot het midden van de schans en reed ze dus door de helling heen.)
       let ramp = 0;
-      for (const g of W.gaps || []) if (g.path === r.path && s0 > g.s0 && r.s < g.s1) { startCrash(r, 'ravijn', 0); return; }   // het ravijn in gereden (s0: vorige stap. Boven 200 km/u sprong je anders in één stap over de lip heen en viel je alsnog)
+      for (const g of W.gaps || []) if (g.path === r.path && s0 > g.s0 && r.s < g.s1) { r.valS = ''; startCrash(r, 'ravijn', 0); return; }   // het ravijn in gereden (s0: vorige stap. Boven 200 km/u sprong je anders in één stap over de lip heen en viel je alsnog)
       // kanon: inrijden = weggeschoten worden
       for (const c of W.cannons || []) if (c.path === r.path && s0 < c.s && r.s >= c.s && Math.abs(r.d - c.d) < c.hw) afschieten(r, W, T, c);
       // boostplaat en poortjes
@@ -585,7 +585,7 @@ function raakDier(r, o, s0, W) {
   if (q.raak === 'pluk' && q.op > 2.5 && !r.kanon) return false;   // die hangt hoog in de lucht
   if (q.raak === 'pluk') { o.weg = (W.t || 0) + 6; o.wegT = W.t || 0; o.wegV = r.v * 0.2; o.wegD = 0.2; r.dierS = q.soort; r.boost = Math.min(1, r.boost + 0.4); r.boostK = Math.max(r.boostK, 1); r.plukN = (r.plukN || 0) + 1; r.ev.push('pluk'); return false; }
   if (q.raak === 'stuiter' || q.raak === 'nat') { if (r.stuitT > r.time) return false; r.stuitT = r.time + 0.6; r.dierS = q.soort; r.vd = (q.raak === 'nat' ? (q.kant || 1) * (q.duw || 1) : Math.sign(dd || 1)) * 8; if (!sterk) r.v *= 0.9; if (q.raak === 'stuiter') { r.boost = Math.min(1, r.boost + 0.15); q.klap = W.t || 0; } r.ev.push(q.raak); return false; }
-  if (q.raak === 'val' && !(r.vuur > 0)) { if (r.inv > 0) return false; r.dierS = q.soort; startCrash(r, 'ravijn', 0); return true; }
+  if (q.raak === 'val' && !(r.vuur > 0)) { if (r.inv > 0) return false; r.dierS = r.valS = q.soort; startCrash(r, 'ravijn', 0); return true; }
   if (q.raak === 'licht' || q.raak === 'zacht' || (q.raak === 'breek' && sterk)) {
     o.weg = (W.t || 0) + 4; o.wegT = W.t || 0; o.wegV = r.v; o.wegD = Math.sign(-dd || 1); r.dierN = (r.dierN || 0) + 1; r.dierS = q.soort;
     if (sterk) { r.boost = Math.min(1, r.boost + 0.2); r.ev.push('beuk'); } else { r.v *= q.rem ?? (q.raak === 'zacht' ? 0.6 : 0.82); r.wob = Math.max(r.wob, 0.35); r.ev.push('dier'); }
@@ -1002,8 +1002,8 @@ export function stepRace(R, inp, dt, T, S, t) {
   if (!R.W.hangt) { R.W.hangt = true; hangBallonnen(R.W, T.grav * (R.W.grav || 1)); if (R.W.hoepels && R.W.hoepels.length) hangHoepels(R.W); }
   const W = R.W, pl = R.player; R.t = t || 0;
   // pistenbully: steekt heen en weer over, op elk toestel volgens dezelfde raceklok
-  for (const o of W.obstacles) if (o.mover) o.d = o.mover.amp * Math.sin((t || 0) * Math.PI * 2 / o.mover.period + (o.mover.phase || 0));
-  W.t = t || 0; for (const o of vakken(W).los) if (o.dier) { zetDier(o, W.t); if (o.dier.lokaal) richt(o, pl, W.t); } if (W.ufos) ufoKleur(W, pl, W.t);
+  let schrok = null; W.t = t || 0; for (const o of W.obstacles) if (o.mover) { o.d = o.mover.amp * Math.sin(W.t * Math.PI * 2 / o.mover.period + (o.mover.phase || 0)); schrikt(o, pl, W.t); }
+  for (const o of vakken(W).los) if (o.dier) { zetDier(o, W.t); if (o.dier.lokaal) richt(o, pl, W.t); else if (o.dier.schrik && schrikt(o, pl, W.t)) schrok = o.dier.soort; } if (W.ufos) ufoKleur(W, pl, W.t);
   // Slipstream: wie rijdt er vlak achter een ander (zelfde baan, tot T.draftDist meter erachter, bijna recht erachter)?
   for (const r of R.racers) {
     if (r.remote) continue; r.draftOn = false;
@@ -1211,6 +1211,7 @@ export function stepRace(R, inp, dt, T, S, t) {
       if (aim) useItem(R, r, T);
     }
   }
+  if (schrok) { pl.schrikS = schrok; pl.ev.push('schrik'); }
   // van de berg geduwd (eindscherm, Andy 17 dec): wie binnen 3 s na een duw van de piste valt, telt voor wie duwde.
   // Ook online: de val van een ander kind komt binnen via zijn bericht (mode + crashCause), de duw zag dit toestel zelf.
   for (const r of R.racers) {

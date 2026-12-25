@@ -26,7 +26,7 @@ import { createPrijzen } from './prijzen.js';
 import { hapticOut, createHaptics } from './haptics.js';
 import { createKlus, starsOf, totalStars, raceSter, sterTekst, STAR } from './doelen.js';
 import * as PAD from './pad.js';
-import { vanOud } from './padoud.js';
+import { vanOud } from './padoud.js'; import { volg as padVolg } from './padkeuze.js'; import { padOpenen } from './voegsamen.js';
 import { createPadHud } from './padhud.js';
 import { createKast } from './kast.js';
 import { createVrij, goudSpoor } from './vrij.js';
@@ -104,7 +104,7 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 if (!PAD.bestaat()) { const lees = (k) => { try { return JSON.parse(store(k)); } catch (e) { return null; } }, o = vanOud(lees); if (o) { PAD.zet(o); const rec = lees('sleerace.records2') || {}; for (const id in rec) LADDER.klim(id, rec[id]); } }
 // Wie het spel voor het eerst opent en alleen speelt, begint op de Blauwe Boostbaan: breed, lange bochten, weinig dat je straft (advies game-developer-thread, 16 dec).
 const NIEUW = !store('sleerace.uitleg') && !store('sleerace.coach') && !store('sleerace.piste');
-const WAS = store('sleerace.piste'), WASOK = TRACK_IDS.includes(WAS) || (TRACKS[WAS] || {}).baas || (isGoud(WAS) && BK.goudOpen(WAS)) || (isExp(WAS) && expOpen(WAS));   // een bewaarde piste die niet meer in het menu staat (koning, jacht, de piste van gisteren), telt niet
+const WAS = store('sleerace.piste'), WASOK = (TRACK_IDS.includes(WAS) && (!BK.PISTES.includes(WAS) || BK.pisteOpen(WAS))) || (TRACKS[WAS] || {}).baas || (isGoud(WAS) && BK.goudOpen(WAS)) || (isExp(WAS) && expOpen(WAS));   // een bewaarde piste die niet meer in het menu staat (koning, jacht, de piste van gisteren), telt niet
 // Openen zonder link (25 dec): het spel opent op je pad. Reed je de laatste piste al uit, vocht je al met die baas, of deed je VRIJ of FEEST, dan staat de volgende nieuwe piste klaar (of,
 // reed je alles al, een gouden, en daarna die met de minste sterren). Een expeditie gaat verder met het volgende hoofdstuk. Zonder internet blijft het de laatste: daarvan staat alles op het toestel.
 const WASEXP = WASOK && isExp(WAS) ? expVerder(WAS) : '', WASQ = TRACKS[WAS] || {}, NET = navigator.onLine !== false;
@@ -316,7 +316,7 @@ let spookEnd = null, autoRace = false, autoZelf = false;   // autoZelf: alleen v
 const spookTxt = (d) => { const a = Math.round(Math.abs(d) * 10) / 10; return (a === 0 ? '' : d < 0 ? '−' : '+') + dec(a) + ' s'; };
 // Rustig beeld (22 dec): in een gewone race alleen je plaats, de voortgang, je snelheid en je item. Grote letters enkel voor grote momenten;
 // de rest krijgt een klein regeltje of alleen het geluid. Feestspellen en free ride houden hun eigen beeld.
-const GROOT = new Set(['GO!', ...['RAKETSTART!', 'CRASH!', 'PAK JE SLEE!', 'NIET GELOST!', 'HEBBES!', 'DE AFGROND IN!', 'IN HET RAVIJN!', 'DE RUIMTE IN!', 'BEDOLVEN!', 'LAWINE!', 'LAWINE KOMT!', 'FINISH!', 'TIJD!'].map((x) => t(x))]);
+const GROOT = new Set(['GO!', ...['RAKETSTART!', 'CRASH!', 'PAK JE SLEE!', 'NIET GELOST!', 'HEBBES!', 'DE AFGROND IN!', 'IN HET RAVIJN!', 'DOOR HET LUIK!', 'DE RUIMTE IN!', 'BEDOLVEN!', 'LAWINE!', 'LAWINE KOMT!', 'FINISH!', 'TIJD!'].map((x) => t(x))]);
 
 let me = null, newRec = false, recWas = 0;   // ingelogde speler { id, naam, beheerder } (zie accounts hieronder)
 const STEP = 1 / 120, F = {};
@@ -1848,6 +1848,12 @@ ikDefs(); ikZet({ setBtn: 'instellingen', mVor: 'vorige', mVol: 'volgende', menu
 const vandaagK = createVandaagKnop({ $, open: dagMag, dicht: () => { meldMenu(t('Morgen: het rad, een nieuwe piste en drie opdrachten')); snd.ev('kopKwijt'); hap.ask('bonk'); },
   week: () => (weekOpen() ? [{ id: 'exp', naam: t('Expeditie'), zin: t(expVan(expNu()).naam), beeld: `${ASSETS}exp/tegel-${expVan(expNu()).id}.webp`, ga: () => { keuze.race = expNu(); if (HUB !== 'race') hubSet('race'); else menu.teken(0); } }, { id: 'comp', naam: t('Competitie'), zin: t(DIVISIES[comp.stand().d].naam), ico: chud.knop(), ga: () => rankOpen('', 'comp') }] : []) });
 dagKnop(); goudTeken();
+function padKies(v) {
+  if ((PAD.lees().keuze || [])[1] === v) return;
+  const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('sleerace.')) o[k] = localStorage.getItem(k); }
+  const n = v === 'volg' ? padVolg(o, Date.now()) : padOpenen(o, Date.now()); for (const k of new Set([...Object.keys(o), ...Object.keys(n)])) if (n[k] === undefined) localStorage.removeItem(k); else if (n[k] !== o[k]) localStorage.setItem(k, n[k]);
+  const p = BK.volgendNieuw('') || (BK.pisteOpen(PISTE) ? PISTE : 'boost'); store('sleerace.piste', p); store('sleerace.race', p); saveStored(); location.reload();
+}
 function seg(host, label, opts, get, setv) {
   const row = document.createElement('div'); row.className = 'seg';
   const l = document.createElement('span'); l.textContent = label; row.appendChild(l);
@@ -1866,6 +1872,8 @@ if (STAGE >= 5) {
   seg(host, t('Muziek'), [[t('Uit'), false], [t('Aan'), true]], () => snd.music.isOn(), (v) => snd.music.setOn(v));
   if (hap.kan) seg(host, t('Trillen'), [[t('Uit'), false], [t('Aan'), true]], () => S.tril, (v) => { S.tril = v; hap.ask('goed'); });   // alleen waar het toestel kan trillen; los van het geluid
   seg(host, t('Taal'), [['Nederlands', 'nl'], ['English', 'en']], () => LANG, (v) => setLang(v));
+  // speelde al voor er een pad was: volg het gewone pad, of alles open (padkeuze.js). Heen en terug zonder iets te verliezen
+  if (PAD.lees().oud || PAD.lees().keuze) seg(host, t('Pad met sterren'), [[t('Volgen'), 'volg'], [t('Alles open'), 'open']], () => (PAD.volgtPad() ? 'volg' : (PAD.lees().keuze || [])[1] || ''), padKies);
   seg(host, 'Privacy', [[t('BEKIJK'), 1]], () => 0, () => privacy.open());   // tellingen, namen van anderen, alles wissen (privacy.js)
   kontoPaint = ks.row(host, (m) => kontoOpen(m, true));   // accounts (konto.js): inloggen, account maken, uitloggen; de beheerder zet hier ook een nieuw wachtwoord
 
@@ -2057,7 +2065,7 @@ function tick(dt) {
       else if (ev === 'uitgespuwd') hud.banner(t('UITGESPUWD!'), 1.1, 'go');
       else if (ev === 'buried') { hud.banner(t(W.jager && player.crashCause !== 'rol' ? JAGERS[W.jager][2] : 'JE ROLT MEE!'), 1.3, 'crash'); view.kick && view.kick(); }
       else if (ev === 'rock') hud.banner(t('SNEEUWBROK!'), 0.9, 'crash');
-      else if (ev === 'ravine') hud.banner(t(zweeft(W) ? 'DE RUIMTE IN!' : 'IN HET RAVIJN!'), 1.6, 'crash');
+      else if (ev === 'ravine') hud.banner(t(player.valS === 'luik' ? 'DOOR HET LUIK!' : zweeft(W) ? 'DE RUIMTE IN!' : 'IN HET RAVIJN!'), 1.6, 'crash');
       else if (ev === 'cave') hud.banner(t('DE GROT IN!'), 1.1, 'go');
       else if (ev === 'caveOut') hud.banner(t('BUITEN!'), 1.0, 'go');
       else if (ev === 'item') hud.banner((spul() && spul().kreeg[player.item]) || ITEM_GOT[player.item], 0.8, 'go');
@@ -2078,6 +2086,8 @@ function tick(dt) {
       else if (ev === 'brug') hud.klein(t('GOED GEZIEN!'), 1, 'go');
       else if (ev === 'wissel') hud.klein(t(player.wisselK ? 'NAAR RECHTS!' : 'NAAR LINKS!'), 0.8, 'go');
       else if (ev === 'plons') hud.klein(t(W.zeeen.some((z) => z.soort === 'lucht') ? 'ERNAAST!' : 'PLONS!'), 0.9, 'crash');
+      else if (ev === 'schrik') snd.ev('dier:' + player.schrikS);
+      else if (ev === 'wak') { hud.banner(t('PLONS!'), 1.1, 'go'); snd.ev('plons'); snd.ev('dier:zeehond'); view.kick && view.kick(); }
       else if (ev === 'vlot') hud.klein(t('HOP!'), 0.6, 'go');
       else if (ev === 'onder') { hud.banner(t('ERONDERDOOR!'), 1.1, 'go', t('je boost laadt op')); if (player.dierS === 'mijntruck') snd.ev('dier:mijntruck'); view.kick && view.kick(); }
       else if (ev === 'kar') { hud.banner(t(W.basis === 'kabel' ? 'BOEM! EEN GONDEL' : 'BOEM! EEN KARRETJE'), 1.1, 'crash'); view.kick && view.kick(); }

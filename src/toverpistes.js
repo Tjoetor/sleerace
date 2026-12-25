@@ -32,7 +32,7 @@ export const toverPistes = ({ val, kuip, ketting, splits }) => ({
     { len: 44, c: 'red', slope: 0.03, pads: [[30, 0, 2.6, 'veer']], warn: [[2, -3, t('SPRINGVEER!')]] },
     val(130, 0.85),
     kuip({ len: 120, turn: 75, c: 'red', slope: 0.3, items: [80], pads: [[40, 5], [96, 5]] }),
-    { len: 80, turn: -45, c: 'red', trees: [[30, 2.6], [64, -2.6]], bank: 0.3, pads: [[50, -4]] },
+    { len: 80, turn: -45, c: 'red', trees: [[30, 4.6], [64, -2.2]], bank: 0.3, pads: [[50, -4]] },
     { len: 36, c: 'red', slope: 0, jump: 30, gap: 14, pads: [[8, 0]] },
     val(100, 0.95),
     { len: 100, turn: 60, c: 'red', bank: 0.4, items: [40], pads: [[58, 3.9]] },
@@ -167,7 +167,7 @@ export const toverPistes = ({ val, kuip, ketting, splits }) => ({
     val(90, 1.1),
     { len: 100, turn: 85, c: 'black', slope: 0.45, bank: 0.5, items: [70], pads: [[50, 3.9]] },
     kuip({ len: 110, turn: -70, c: 'red', slope: 0.3, pads: [[36, -5], [80, -5]] }),
-    { len: 70, turn: 35, c: 'red', trees: [[30, -2.6], [30, 3.2]], items: [54], pads: [[34, 0]] },
+    { len: 70, turn: 35, c: 'red', trees: [[30, -3.8], [30, 3.8]], items: [54], pads: [[34, 0]] },
     // 6. De laatste val, de mist in
     { len: 40, c: 'red', slope: 0, jump: 34, big: true, pads: [[10, 0]], warn: [[2, 0, t('DE MIST IN!')]] },
     val(160, 1.15),

@@ -5,6 +5,7 @@
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), F = {};
 export const LAW = {
   traag: 2.3,             // zo traag (s) volgt ze jouw tempo: wie botst of remt, ziet ze komen; wie boost, loopt uit
+  hard: 26, vlug: 0.3, bij: 15,   // rem je af na een rail of een val (nog altijd sneller dan hard, m/s), dan komt ze vlakbij (bij, m) en zakt haar vaart daar even vlug als de jouwe: anders haalde ze je net in als je beloond werd
   rust: 2.4,              // tussen twee stoten zakt ze zoveel m/s terug
   stoot: 8, duur: 2.2,    // een stoot: zoveel m/s sneller dan jij, zo lang (s)
   om: 5.6, eerst: 3,      // tijd tussen twee stoten, en tot de eerste (s)
@@ -25,7 +26,7 @@ export function lawStap(r, dt, W, T) {
   const z = (W.avalanches || [])[r.avI || 0], rocks = r.rocks || (r.rocks = []);   // avI: de hoeveelste achtervolging van deze piste (TR.jachten, TR.lawine)
   if (!z || r.path !== z.path || r.s > z.s1) { r.av = null; rocks.length = 0; if (r.mode === 'race') r.boost = Math.max(r.boost, 0.8); r.ev.push('avEnd'); return false; }
   const k = (z.v ? z.v / 100 : 1) * (z.k || 1) * (r.avPech ? 0.7 : 1), gap = r.s - r.av;   // wie al eens gepakt is, krijgt het wat zachter
-  r.avV = (r.avV ?? r.v) + (r.v - (r.avV ?? r.v)) * (1 - Math.exp(-dt / LAW.traag));
+  r.avV = (r.avV ?? r.v) + (r.v - (r.avV ?? r.v)) * (1 - Math.exp(-dt / (r.mode === 'race' && r.v < r.avV && r.v > LAW.hard && gap < LAW.bij ? LAW.vlug : LAW.traag)));
   if (r.avStoot > 0) r.avStoot -= dt;
   else if ((r.avN = (r.avN ?? LAW.eerst) - dt) <= 0 || (!r.avSlot && z.s1 - r.s < LAW.slot)) { if (z.s1 - r.s < LAW.slot) r.avSlot = true; r.avStoot = LAW.duur; r.avN = LAW.om * (0.85 + Math.random() * 0.3); if (r.mode === 'race' && gap > 10) r.ev.push('avStoot'); }
   const extra = r.avStoot > 0 ? LAW.stoot * k * clamp((gap - 2) / 7, 0.2, 1) : -LAW.rust;

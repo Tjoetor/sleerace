@@ -15,7 +15,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), G = {};
 // een superboost geven (tune.js: 0 vuur, 1 ijs, 2 bliksem, 3 vleugels, 4 raket)
 function superboost(r, k, tijd = SUPER[k].t) { r.vk = k; r.vuur = Math.max(r.vuur || 0, tijd); r.flits = 0.05; r.sliding = false; r.lading = 0; r.slipN = 0; }
 // loskomen van de grond en zelf mogen sturen in de lucht. op = m/s omhoog
-function opveren(r, W, op) { W.paths[r.path].at(r.s, G); r.air = true; r.zweef = true; r.sliding = false; r.lading = 0; r.slipN = 0; r.h = Math.max(r.h, 0.05); r.vh = op; r.wy = G.y + r.h; r.wvy = op - G.sl * r.v; r.airT = 9; r.jumpS = null; r.trick = false; r.spin = 0; }
+export function opveren(r, W, op) { W.paths[r.path].at(r.s, G); r.air = true; r.zweef = true; r.sliding = false; r.lading = 0; r.slipN = 0; r.h = Math.max(r.h, 0.05); r.vh = op; r.wy = G.y + r.h; r.wvy = op - G.sl * r.v; r.airT = 9; r.jumpS = null; r.trick = false; r.spin = 0; }
 
 // ---------- Steengroeve ----------
 // Een truck die met je mee rijdt. q.s0 = de plek waar je hem inhaalt, q.mee = welk deel van jouw weg hij aflegt, q.off = de plek van een wiel in de truck.

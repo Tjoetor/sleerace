@@ -2532,7 +2532,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     starGlow.geometry.attributes.aK.needsUpdate = true; starGlow.material.uniforms.uT.value = spin;
   }
   const DRAAIT = !SPUL || V3.draait(SPUL.bal), ballGeo = SPUL ? V3.bal(SPUL.bal) : new THREE.IcosahedronGeometry(0.46, 2);
-  const ballMat = SPUL ? new THREE.MeshLambertMaterial({ vertexColors: true }) : lam(0xf4f8ff), ballPool = [];
+  const ballMat = SPUL ? V3.stof(SPUL.bal) : lam(0xf4f8ff), ballPool = [];
   for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(ballGeo, ballMat); m.rotation.order = 'YXZ'; m.visible = false; m.castShadow = true; scene.add(m); ballPool.push(m); }
 
   yield;

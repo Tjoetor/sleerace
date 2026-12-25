@@ -5,7 +5,7 @@ import { vormhulp } from './vormhulp.js';
 const PI = Math.PI, gok = (i, k = 0) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
 
 export function spullen3d(THREE) {
-  const M = modellen(THREE), { lijm, zet, bol, doos, rol, kegel } = M, { ring, plaat, ster, slurf } = vormhulp(THREE, M);
+  const M = modellen(THREE), { lijm, zet, bol, doos, rol, kegel } = M, { ring, plaat, ster, slurf, dun } = vormhulp(THREE, M);
   // punten netjes verdeeld over een bol
   const rond = (n) => Array.from({ length: n }, (_, i) => { const y = 1 - (i + 0.5) * 2 / n, a = i * 2.399963, c = Math.sqrt(1 - y * y); return [Math.cos(a) * c, y, Math.sin(a) * c]; });
   // een kegel die van de bol af naar buiten wijst
@@ -21,7 +21,17 @@ export function spullen3d(THREE) {
     ...[-1, 1].flatMap((k) => [[kegel(R * 0.2, R * 0.08, R * 0.98 * Math.cos(k * 0.42), R * 0.22, R * 0.98 * Math.sin(k * 0.42), 0, 0, -PI / 2, 3), 0x2a1206]]), ...[-2, -1, 0, 1, 2].map((k) => [doos(0.1 * R, R * (k % 2 ? 0.2 : 0.28), R * 0.17, R * 1.0 * Math.cos(k * 0.17), -R * 0.3 + Math.abs(k) * R * 0.05, R * 1.0 * Math.sin(k * 0.17)), 0x2a1206])];
   const snoep = (R) => [partjes(R, 8, (i) => (i % 2 ? 0xffffff : 0xff4f9e), 1.5)];
   const verf = (R) => [[fijn(R), (x, y, z) => { const u = Math.sin(x * 4 / R + 1) + Math.cos(y * 3.4 / R + z * 2 / R); return u > 0.9 ? 0xff4f9e : u > 0.1 ? 0x8a5cff : u > -0.8 ? 0xffc928 : 0x35d0c0; }], ...rond(9).map((q, i) => [bol(R * (0.13 + 0.1 * gok(i)), q[0] * R * 0.95, q[1] * R * 0.95, q[2] * R * 0.95, 1, 1, 1, 7), [0x45d86a, 0xff8a2a, 0x4ab8ff][i % 3]])];
-  const lava = (R) => [[brok(R, 0.14, 2, 1), (x, y, z) => { const u = Math.abs(Math.sin(x * 4.2 / R + y * 2.1 / R) + Math.cos(z * 4.6 / R - y * 1.7 / R)); return u < 0.2 ? 0xffd23a : u < 0.42 ? 0xff6a1a : 0x35211f; }]];
+  // gloeiend gesteente: een hoekige donkere rots met barsten waar het vuur door schijnt. De barsten lopen in zigzag over de bol en volgen de deuken van brok(R, 0.12, 2, 1).
+  const lava = (R, n = 13, rots = [0x54342e, 0x74483c]) => {
+    const op = (q) => { const [x, y, z] = q; return R * (1 + 0.12 * (Math.sin(x * 3.1 + 1) * Math.cos(y * 2.7 + 2) + Math.sin(z * 3.7 + y * 1.9))) * 0.99; }, l = [[brok(R, 0.12, 2, 1), (x, y, z) => rots[Math.sin(x * 5 / R + y * 4 / R) * Math.cos(z * 6 / R) > 0.1 ? 1 : 0]]];
+    rond(n).forEach((q0, i) => {
+      const q = new THREE.Vector3(...q0), r = new THREE.Vector3(gok(i) - 0.5, gok(i, 1) - 0.5, gok(i, 2) - 0.5).cross(q).normalize(), P = [], N = 5;
+      for (let j = 0; j <= N; j++) { const R0 = op(q.toArray()); P.push([q.x * R0, q.y * R0, q.z * R0, R * 0.085 * Math.sin(Math.PI * (j + 0.6) / (N + 1.2))]); r.applyAxisAngle(q, (j % 2 ? 1 : -1) * (0.7 + gok(i, j + 3) * 0.5)); q.addScaledVector(r, 0.24 + gok(i, j + 9) * 0.1).normalize(); r.addScaledVector(q, -r.dot(q)).normalize(); }
+      l.push(...dun(P, 0xff6a1a), ...dun(P.map(([x, y, z, d]) => [x * 1.045, y * 1.045, z * 1.045, d * 0.62]), 0xffd23a));
+    });
+    return l;
+  };
+  const gloeit = (g) => { const k = g.attributes.color; for (let i = 0; i < k.count; i++) if (k.getX(i) > 0.9 && k.getZ(i) < 0.1) k.setXYZ(i, k.getX(i) * 3, k.getY(i) * 3, k.getZ(i) * 3); return g; };   // de vuurkleuren: zie stof()
   const steen = (R, a, b, c) => [[brok(R, 0.17, 1, 2), (x, y, z) => (Math.sin(x * 2.4 / R + z * 3 / R) > 0.45 ? b : y > R * 0.35 ? c : a)]];
 
   // ---------- wat je gooit ----------
@@ -62,7 +72,7 @@ export function spullen3d(THREE) {
       return [[g, (x, y) => (Math.hypot(x, y + 0.08) < 0.17 || y < -0.26 ? 0xc87a22 : 0xf4b34c)], ...[-1, 1].map((k) => [zet(new THREE.TorusGeometry(0.42, 0.028, 6, 26, PI * 0.9), 0, -0.09, k * 0.1, 0, 0, PI * 0.05), 0xd88e30]), [doos(0.7, 0.02, 0.2, 0.18, -0.27, 0, 0, 0.2, 0.12), 0xffffff], [doos(0.46, 0.03, 0.05, 0.22, -0.265, 0, 0, 0.2, 0.12), 0xe0322c]]; },   // een gelukskoekje, met het briefje dat eruit steekt
     braam: () => [[zet(fijn(0.33), 0, -0.04, 0, 0, 0, 0, 1, 1.12, 1), 0x4a1a80], ...rond(40).filter((q) => q[1] < 0.93).map((q, i) => [bol(0.125, q[0] * 0.35, q[1] * 0.4 - 0.04, q[2] * 0.35, 1, 1, 1, 7), [0x8f42e0, 0x7430c8, 0xac62f6][i % 3]]), ...rond(40).filter((q, i) => q[1] < 0.9 && i % 2).map((q) => [bol(0.036, q[0] * 0.445, q[1] * 0.495 - 0.02, q[2] * 0.445, 1, 1, 1, 5), 0xe0c0ff]), ...[0, 1, 2, 3, 4].map((i) => [zet(new THREE.ConeGeometry(0.09, 0.32, 4), Math.cos(i * 1.257) * 0.17, 0.4, Math.sin(i * 1.257) * 0.17, 0, -i * 1.257, -1.2, 1, 1, 0.35), 0x5ab83a]), [rol(0.035, 0.2, 0, 0.48, 0, 0.15, 0, 0.1), 0x3f7a2a]],
     sok: () => [...slurf([[-0.14, 0.5, 0, 0.17], [-0.14, 0.36, 0, 0.165], [-0.14, 0.22, 0, 0.16], [-0.13, 0.08, 0, 0.16], [-0.08, -0.12, 0, 0.18], [0.12, -0.26, 0, 0.17], [0.34, -0.3, 0, 0.15]], [0xff4a5a, 0xffffff]), [bol(0.17, -0.12, -0.14, 0, 1, 1, 1, 12), 0x3ab8f0], [bol(0.158, 0.36, -0.3, 0, 1, 1, 1, 12), 0x3ab8f0], [ring(0.165, 0.045, -0.14, 0.5, 0, PI / 2, 0, 0, 18), 0x3ab8f0]],
-    verf: () => verf(0.44), kool: () => [[brok(0.46, 0.17, 1, 5), (x, y, z) => (Math.sin(x * 7 + z * 5) > 0.5 ? 0x5a6274 : 0x23262e)]], lava: () => lava(0.45),
+    verf: () => verf(0.44), kool: () => [[brok(0.46, 0.17, 1, 5), (x, y, z) => (Math.sin(x * 7 + z * 5) > 0.5 ? 0x5a6274 : 0x23262e)]], lava: () => lava(0.45, 9),
   };
   const DRAAIT = new Set(['flipper']);   // chroom draait niet mee: daar beweegt enkel de weerspiegeling
 
@@ -73,8 +83,8 @@ export function spullen3d(THREE) {
     circus: () => [partjes(1.9, 8, (i, h) => (h > 0.93 ? 0xffd23a : h < 0.2 ? 0x2f6bff : i % 2 ? 0xe5352b : 0xffffff), 0, true), ...Array.from({ length: 6 }, (_, i) => { const a = i * PI / 3, g = plaat(ster(0.34), 0.06); g.rotateX(-PI / 2); g.translate(0, 1.88, 0); g.rotateX(a); return [g, 0xffd23a]; })],
     flipper: () => [[new THREE.SphereGeometry(1.9, 30, 20), chroom(1.9)]],
     ei: () => [[zet(new THREE.SphereGeometry(1.7, 28, 18), 0, 0, 0, 0, 0, 0, 1.28, 1, 1), 0xfff3da], ...rond(15).map((q, i) => { const r = 0.34 + 0.3 * gok(i); return [zet(new THREE.CylinderGeometry(r, r, 0.12, 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(q[0] / 1.28, q[1], q[2]).normalize())), q[0] * 1.7 * 1.26, q[1] * 1.68, q[2] * 1.68), i % 3 ? 0x54b06a : 0x2f8a56]; })],
-    meteoor: () => [...lava(1.75), ...rond(7).map((q, i) => [zet(brok(0.5, 0.2, 0, i), q[0] * 1.5, q[1] * 1.5, q[2] * 1.5), 0x4a3436])],
-    tover: () => snoep(1.85), pompoen: () => pompoen(1.75), verf: () => verf(1.8), lava: () => [...lava(1.8), ...rond(6).map((q, i) => [zet(brok(0.55, 0.2, 0, i), q[0] * 1.5, q[1] * 1.5, q[2] * 1.5), 0x35211f])],
+    meteoor: () => [...lava(1.78, 13, [0x544a72, 0x786a98]), ...rond(9).map((q, i) => [zet(brok(0.42 + 0.14 * gok(i), 0.2, 0, i), q[0] * 1.52, q[1] * 1.52, q[2] * 1.52), i % 2 ? 0x5e5480 : 0x86789e])],
+    tover: () => snoep(1.85), pompoen: () => pompoen(1.75), verf: () => verf(1.8), lava: () => [...lava(1.8, 13), ...rond(7).map((q, i) => [zet(brok(0.5, 0.2, 0, i), q[0] * 1.55, q[1] * 1.55, q[2] * 1.55), i % 2 ? 0x4a2e2a : 0x6e463c])],
     skippy: () => [[new THREE.SphereGeometry(1.8, 28, 18), (x, y) => (Math.sin(y * 5) > 0.92 ? 0xe06a08 : 0xff8a1f)], ...[-1, 1].flatMap((k) => [[rol(0.26, 0.9, k * 0.6, 1.95, 0, 0, 0, -k * 0.35, 0.2, 10), 0xff8a1f], [bol(0.28, k * 0.76, 2.35, 0, 1, 1, 1, 9), 0xe06a08], [bol(0.3, k * 0.62, 0.55, 1.62, 1, 1.2, 0.5, 9), 0x2a1206]]), ...Array.from({ length: 9 }, (_, i) => { const a = -0.8 + i * 0.2; return [bol(0.13, Math.sin(a) * 0.95, -0.15 - Math.cos(a) * 0.55, Math.sqrt(1.83 ** 2 - (Math.sin(a) * 0.95) ** 2 - (0.15 + Math.cos(a) * 0.55) ** 2), 1, 1, 1, 6), 0x2a1206]; })],
     wolk: () => [...rond(15).map((q, i) => [bol(0.75 + 0.35 * gok(i), q[0] * 1.15, q[1] * 1.0, q[2] * 1.15, 1, 1, 1, 10), i % 3 ? 0x7a86a8 : 0x5a6488]), ...[0, 1, 2].map((i) => { const g = plaat([[0.15, 0.9], [-0.5, -0.1], [-0.05, -0.1], [-0.3, -0.95], [0.5, 0.2], [0.05, 0.2], [0.45, 0.9]], 0.12); g.translate(0, 0, 1.75); g.rotateX(i * 2.1); return [g, 0xffd23a]; })],
     disco: () => { const l = [[new THREE.SphereGeometry(1.74, 26, 18), 0x5a668e]], KL = [0xffffff, 0xcfdcff, 0xff7ac0, 0x7adcff, 0xffe06a, 0xb8a0ff]; for (let i = 0; i < 9; i++) { const f = (i + 0.5) / 9 * PI, n = Math.max(4, Math.round(Math.sin(f) * 18)); for (let k = 0; k < n; k++) { const a = k / n * 2 * PI + i * 0.3, g = new THREE.BoxGeometry(0.52, 0.5, 0.08); g.translate(0, 0, 1.78); g.rotateX(PI / 2 - f); g.rotateY(a); l.push([g, KL[Math.floor(gok(i, k) * 6)]]); } } return l; },
@@ -143,7 +153,10 @@ export function spullen3d(THREE) {
   const rots = (i, [a, b, top]) => { const g = brok(1, 0.24, 2, 3 + i * 2); g.scale(1.1, 0.85 + 0.15 * i, 1); g.computeVertexNormals(); const u = g.toNonIndexed(); u.computeVertexNormals(); const p = u.attributes.position, n = u.attributes.normal, kl = []; for (let k = 0; k < p.count; k += 3) { const c = (n.getY(k) > 0.72 ? top : gok(k, i) > 0.5 ? a : b), l = 0.86 + 0.2 * gok(k, i + 5); for (let q = 0; q < 3; q++) kl.push(c.r * l, c.g * l, c.b * l); } u.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3)); return u; };
   // een geel uitroepteken boven de gladde plek, zodat je ze van ver ziet liggen
   const letop = () => lijm([[zet(new THREE.CylinderGeometry(0.17, 0.09, 0.62, 10), 0, 0.42, 0), 0xffd23a], [bol(0.12, 0, -0.08, 0, 1, 1, 1, 9), 0xffd23a]]);
-  return { rots, letop, bal: (k) => lijm(BAL[k]()), draait: (k) => !DRAAIT.has(k), rol: (k) => lijm(ROL[k]()), plas: (k) => lijm(PLAS[k]()) };
+  const VUUR = new Set(['lava', 'meteoor']);
+  // het materiaal van een ding: gewoon mat, en bij gloeiend gesteente geven de vuurkleuren (boven 1, zie gloeit) zelf licht
+  const stof = (k) => { const m = new THREE.MeshLambertMaterial({ vertexColors: true }); if (VUUR.has(k)) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vColor.r > 1.5) { totalEmissiveRadiance += vColor.rgb / 3.0; diffuseColor.rgb *= 0.1; }'); }; m.customProgramCacheKey = () => 'vuur'; } return m; };
+  return { rots, letop, stof, bal: (k) => (VUUR.has(k) ? gloeit(lijm(BAL[k]())) : lijm(BAL[k]())), draait: (k) => !DRAAIT.has(k), rol: (k) => (VUUR.has(k) ? gloeit(lijm(ROL[k]())) : lijm(ROL[k]())), plas: (k) => lijm(PLAS[k]()) };
 }
 
 // ---------- het itemblok: overal een blok met een gouden rand en een wit teken, maar het spul en het teken horen bij de wereld ----------

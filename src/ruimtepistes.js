@@ -37,7 +37,7 @@ export const ruimtePistes = () => {
         bocht(65, 110, { items: [84] }),
         // 3. de marswagen op je hielen
         rood({ len: 70, slope: 0.3, dier: [['robot', 44, { phase: 0.2 }]], warn: [[2, 0, t('WAT ROMMELT DAAR?')]], pads: [[24, 0]] }),
-        bang(rood({ len: 120, turn: -20, slope: 0.36, dier: [['rots', 46, { d: 3 }], ['rots', 70, { d: -2.6 }], ['rots', 96, { d: 2.4 }]], pads: [[30, -3.4], [84, 3.4]], items: [112] })),
+        bang(rood({ len: 120, turn: -20, slope: 0.36, dier: [['rots', 46, { d: 3 }], ['rots', 70, { d: -4 }], ['rots', 96, { d: 2.4 }]], pads: [[30, -3.4], [84, 3.4]], items: [112] })),
         bang(kuip({ len: 120, turn: -50, slope: 0.28, pads: [[40, -5], [90, -5]] })),
         bang(rand({ gap: 20 })), bang(val(120, 0.95)),
         ...railstuk('toren', 1, 45, t('DE RAKETBAAN!'), { zone: 'lawine' }).map(met('lawine')).map((g) => ({ ...g, zone: 'lawine' })),

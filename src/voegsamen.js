@@ -6,6 +6,7 @@
 import { cleanShop, samenShop } from './shop.js';
 import { padSamen } from './pad.js';
 import { vanOud } from './padoud.js';
+import { keuzeVan, volg, allesOpen } from './padkeuze.js';
 export const TIJDEN = 'sleerace.tijden', DUELS = 'sleerace.duels';
 const PAD = 'sleerace.pad';
 const json = (s) => { try { return JSON.parse(s); } catch (e) { return undefined; } };
@@ -39,6 +40,8 @@ const WINST = {   // wat je verdiende gaat nooit verloren
 const GETAL = new Set(['sleerace.medaille', 'sleerace.trickrecord']);
 
 export function voegSamen(a, b, serverNieuwer) {
+  // koos je op één toestel om het gewone pad te volgen (padkeuze.js), dan gaat op de kopie van het andere eerst hetzelfde op slot: anders kwam alles bij het samenvoegen terug
+  const ka = keuzeVan(a), kb = keuzeVan(b); if (ka[1] === 'volg' && ka[0] > kb[0]) b = volg(b, ka[0]); else if (kb[1] === 'volg' && kb[0] > ka[0]) a = volg(a, kb[0]);
   const ta = json(a[TIJDEN]) || {}, tb = json(b[TIJDEN]) || {}, uit = {}, tijd = {};
   const regels = (a['sleerace.openingen'] || '') === (b['sleerace.openingen'] || '');   // tijden van vóór de nieuwe openingen niet terughalen
   for (const k of new Set([...Object.keys(a), ...Object.keys(b), ...Object.keys(ta), ...Object.keys(tb)])) {
@@ -61,6 +64,7 @@ export function voegSamen(a, b, serverNieuwer) {
   if (Object.keys(tijd).length) uit[TIJDEN] = JSON.stringify(tijd);
   return uit;
 }
+export const padOpenen = (o, nu) => allesOpen(o, nu, (k, a, b) => (WINST[k] ? WINST[k](a, b) : { ...b, ...a }));   // alles open, met wat er op slot ging terug erbij (padkeuze.js)
 // zijn twee kopieën inhoudelijk gelijk? (de volgorde binnen een samengevoegde lijst telt niet)
 const norm = (s) => { const o = json(s); return obj(o) ? JSON.stringify(Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]))) : s; };
 export const verschil = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k] && (a[k] === undefined || b[k] === undefined || norm(a[k]) !== norm(b[k])));

@@ -218,7 +218,7 @@ export const ronde1 = () => {
         bang(kuip({ len: 130, turn: 80, slope: 0.3, pads: [[44, 5], [94, 5]] })),
         ...railstuk('golf', 1, -25, t('DE WATERBUIS!'), { zone: 'lawine' }).map((g) => ({ ...g, zone: 'lawine' })),
         bang(rood({ len: 60, turn: 'recht' })),
-        ...splits({ zone: 'lawine' }, { a: { dier: [['ton', 20, { d: -1.4 }], ['ton', 20, { d: 1.4 }]] }, b: { dier: [['stam', 6, { len: 90, raak: 'zacht' }]] } }),
+        ...splits({ zone: 'lawine' }, { a: { dier: [['ton', 20, { d: -4.6 }], ['ton', 20, { d: 4.6 }]] }, b: { dier: [['stam', 6, { len: 90, raak: 'zacht' }]] } }),
         // 2. Het hele dal komt mee
         bang(rood({ len: 150, turn: -30, slope: 0.33, hw: 8.5, dier: [['badkuip', 4, { n: 2, len: 144, zwaai: 3 }], ['stam', 4, { n: 3, len: 144, zwaai: 2.6, phase: 0.2, raak: 'zacht' }]], pads: [[34, -5], [80, 5], [124, -5]], items: [60], warn: [[2, 0, t('ALLES DRIJFT MEE!')]] })),
         bang(bocht(70, 110, { items: [90] })),
@@ -279,7 +279,7 @@ export const ronde1 = () => {
         val(80, 0.95),
         bocht(-60, 100, { items: [80] }),
         // 1. Onder de giraffen door
-        rood({ len: 130, turn: 15, slope: 0.32, hw: 8, dier: [['giraf', 40, { d: -1 }], ['giraf', 88, { d: 1.4, phase: 0.5 }]], pads: [[40, -1], [88, 1.4]], items: [116], warn: [[2, 0, t('ONDER DE GIRAF DOOR!')]] }),
+        rood({ len: 130, turn: 15, slope: 0.32, hw: 8, dier: [['giraf', 40, { d: 0 }], ['giraf', 88, { d: 1.4, phase: 0.5 }]], pads: [[40, 0], [88, 1.4]], items: [116], warn: [[2, 0, t('ONDER DE GIRAF DOOR!')]] }),
         // 2. Een neushoorn komt recht op je af
         rood({ len: 140, turn: 40, slope: 0.33, hw: 8.5, bank: 0.2, dier: [['neushoorn', 6, { phase: 0.45 }], ['leeuw', 96, { d: -3 }]], pads: [[30, 5], [78, -4.6]], items: [126], warn: [[2, 0, t('EEN NEUSHOORN!')]] }),
         rand(), val(110, 1.0),
@@ -298,7 +298,7 @@ export const ronde1 = () => {
         bang(rood({ len: 140, turn: -20, slope: 0.33, hw: 8.5, dier: [['olifant', 36, { phase: 0.1, d0: -3.6 }], ['olifant', 80, { phase: 0.55, d0: 3.6 }], ['flamingo', 112, { phase: 0.4 }]], pads: [[52, 4.6], [94, -4.6]], items: [126], warn: [[2, 0, t('OLIFANTEN!')]] })),
         bang(ketting(110, 'red', 0.37, 3, { turn: -30 })),
         grote(t('OVER DE KLOOF!'), { gap: 28, zone: 'lawine' }), val(150, 1.05),
-        rood({ len: 100, turn: 20, dier: [['flamingo', 34, { phase: 0.2 }], ['leeuw', 66, { d: 2.6 }]], pads: [[20, 3], [80, -3]], items: [88] }),
+        rood({ len: 100, turn: 20, dier: [['flamingo', 34, { phase: 0.2 }], ['leeuw', 66, { d: 4.2 }]], pads: [[20, 3], [80, -3]], items: [88] }),
         ...einde({ torii: [20] }),
       ],
       short: kort(),

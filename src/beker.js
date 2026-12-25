@@ -5,7 +5,7 @@
 // De stand staat in localStorage (sleerace.beker), want een andere piste kiezen laadt de pagina opnieuw.
 import { t } from './i18n.js';
 import { starsOf, totalStars } from './doelen.js';
-import { padOpen, oudBerg, kistenTot, lees as padStand } from './pad.js';
+import { padOpen, oudBerg, volgtPad, kistenTot, lees as padStand } from './pad.js';
 import { BAZEN } from './baas.js';
 import { isGoud, gewoon, goudId } from './goud.js';
 import { isLaatst } from './laatst.js';
@@ -45,7 +45,7 @@ const GEREDEN = 'sleerace.gereden';
 export const rijd = (piste) => { const o = get(GEREDEN) || {}; if (o[piste]) return false; o[piste] = 1; put(GEREDEN, o); return true; };
 // ooit uitgereden? Ook van vóór de bergen: een record of een ster telt, zodat niemand een piste kwijtraakt die hij al reed.
 export const aantalGereden = () => Object.keys(get(GEREDEN) || {}).length;
-export const gereden = (piste) => !!((get(GEREDEN) || {})[piste] || (get('sleerace.records2') || {})[piste] || (get('sleerace.records') || {})[piste] || starsOf(piste).some(Boolean));
+export const gereden = (piste) => !!((get(GEREDEN) || {})[piste] || starsOf(piste).some(Boolean) || (!volgtPad() && ((get('sleerace.records2') || {})[piste] || (get('sleerace.records') || {})[piste])));
 export const sterrenOp = (c) => c.pistes.reduce((n, p) => n + starsOf(p).filter(Boolean).length, 0);   // van de drie per piste
 export const bergOpen = (id) => padOpen(id, totalStars());
 export const bergVol = (c) => sterrenOp(c) >= c.pistes.length * 3;   // alle sterren van deze berg: een gouden rand op de kaart en 200 munten (padhud.js)

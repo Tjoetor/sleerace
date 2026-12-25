@@ -92,7 +92,7 @@ export const ronde2 = () => {
     },
     // =========================================================================================== Boerenberg
     bijen: {
-      railKl: [0x5ab82a, 0x1a4a0a, 0.25, 0xffe85a], vBlauw: 106, super: 'vleugels', mood: 'bijen', licht: 'dag', jager: 'zwerm', jachten: true,
+      railKl: [0x5ab82a, 0x1a4a0a, 0.25, 0xffe85a], vBlauw: 106, super: 'vleugels', mood: 'bijen', licht: 'dag', jager: 'zwerm', jachten: true, jachtK: 0.85,
       name: t('Bijenkorf'), btn: t('Bijen'), sub: t('zo klein als een mier tussen de bloemen'), hook: t('blijf uit de honing'),
       course: [
         start(),
@@ -112,7 +112,7 @@ export const ronde2 = () => {
         bang(rood({ len: 130, turn: -50, slope: 0.35, hw: 8, bank: 0.25, dier: [['bij', 30, { phase: 0.2 }], ['bij', 62, { phase: 0.6, kant: -1 }], ['bij', 96, { phase: 0.9 }]], pads: [[38, -4.2], [84, 4.2]], items: [116] })),
         ...railstuk('slang', 1, 0, t('OVER DE GRASSPRIET!'), { zone: 'lawine' }).map((g) => ({ ...g, zone: 'lawine' })),
         bang(rood({ len: 60, turn: 'recht' })),
-        ...splits({ zone: 'lawine' }, { a: { hoop: [[24, 12, 0, 2.6, 'honing']] }, c: { dier: [['mier', 22, { phase: 0.3 }]] } }),
+        ...splits({ zone: 'lawine' }, { a: { hoop: [[24, 12, 4, 2.4, 'honing']] }, c: { dier: [['mier', 22, { phase: 0.3 }]] } }),
         // 4. In het water raken ze je kwijt
         rood({ len: 84, turn: 14, slope: 0.3, hw: 8.5, zone: 'lawine water', dier: [['dauw', 40, { d: 0 }]], pads: [[26, -3]], warn: [[2, 0, t('ONDERDUIKEN!')]] }),
         // 5. Van bloem naar bloem

@@ -407,7 +407,7 @@ export function buildProps(THREE, scene, W, mat, near = (m) => m) {   // near(ma
 
   // ---- items: ijsplek (platte lichtblauwe schijf met een witte rand), lawine-item (grote rollende sneeuwbal met brokken). De Komeet hangt aan de slee zelf (boostfx.js)
   // In een wereld zonder sneeuw is dat modder, knikkers, een hooibaal, ... (spullen3d.js)
-  const icePool = [], lawPool = [], SP = SPL, V3 = SP && spullen3d(THREE), plasG = SP && V3.plas(SP.plas), rolG = SP && V3.rol(SP.rol), eigenM = SP && new THREE.MeshLambertMaterial({ vertexColors: true }), rolM = SP && near(new THREE.MeshLambertMaterial({ vertexColors: true })), letopG = SP && V3.letop(), letopM = SP && new THREE.MeshBasicMaterial({ vertexColors: true });
+  const icePool = [], lawPool = [], SP = SPL, V3 = SP && spullen3d(THREE), plasG = SP && V3.plas(SP.plas), rolG = SP && V3.rol(SP.rol), eigenM = SP && new THREE.MeshLambertMaterial({ vertexColors: true }), rolM = SP && near(V3.stof(SP.rol)), letopG = SP && V3.letop(), letopM = SP && new THREE.MeshBasicMaterial({ vertexColors: true });
   for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
     if (SP) { const m = new THREE.Mesh(plasG, eigenM), tw = new THREE.Mesh(letopG, letopM); m.userData.prop = tw.userData.prop = true; m.receiveShadow = true; tw.position.y = 1.0; g.userData.tw = tw; g.add(m, tw); g.rotation.order = 'YXZ'; g.visible = false; g.userData.prop = true; scene.add(g); icePool.push(g); continue; }

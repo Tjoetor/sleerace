@@ -146,7 +146,7 @@ export const ronde4 = () => {
         { len: 104, turn: -24, c: 'red', slope: 0.3, dier: [['walrus', 40, { phase: 0.4 }], ['vis', 62, { d: 3 }], ['poolvos', 84, { phase: 0.3 }]], pads: [[24, 0], [74, -3]] },
         veer(), val(120, 0.9),
         bang(rood({ len: 46, slope: 0.34, pads: [[22, 0]] })), bang(rand()), bang(val(110, 1.04)),
-        bang(ijs({ len: 120, turn: -36, slope: 0.34, dier: [['ijsbrok', 34, { d: 0 }], ['vis', 56, { d: 3 }], ['ijsbrok', 80, { d: -3 }], ['ijsbrok', 80, { d: 3 }]], pads: [[22, 0], [64, -3], [104, 0]] })),
+        bang(ijs({ len: 120, turn: -36, slope: 0.34, dier: [['ijsbrok', 34, { d: 0 }], ['vis', 56, { d: 3 }], ['ijsbrok', 80, { d: -4.6 }], ['ijsbrok', 80, { d: 4.6 }]], pads: [[22, 0], [64, 0], [104, 0]] })),
         bang(ketting(110, 'red', 0.38, 3, { turn: 'recht' })),
         // 5. Naar de overkant, want daar is thuis
         grote(t('NAAR DE OVERKANT!'), { gap: 26 }), val(150, 1.06),
