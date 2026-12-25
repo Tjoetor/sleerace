@@ -1287,9 +1287,10 @@ function acRender() {
   if (mode === 'draai') $('drTxt').textContent = state === 'race' || state === 'count' ? t('Draai je toestel om verder te racen') : t('Draai je toestel om te racen');
 }
 // De kop van je sleeër in je naamknop: een echt 3D-beeld van jouw mannetje (preview.js), bewaard per uiterlijk zodat het de volgende keer meteen klopt.
-function chipLook(lk) {
+function chipLook(lk, zelf) {
   const key = 'sleerace.kop.' + lookKey(lk) + (shop.a.hoofd === 'hoofd0' ? '' : '.' + shop.a.hoofd) + (shop.a.pak === 'pak1' ? '.kerst' : ''), img = $('meAv'), have = lsGet(key), gr = { ...shop.a };
   if (have) { img.src = have; return; }
+  if (!zelf && key === 'sleerace.kop.' + lookKey(LOOK0)) { img.onerror = () => { img.onerror = null; chipLook(lk, true); }; img.src = ART + 'kop0.webp'; return; }   // het gewone mannetje: een kant-en-klaar beeldje (tools3d/kop.mjs), zo heeft een nieuwe speler meteen een gezicht en niets extra te laden
   setTimeout(() => {   // na het laden van het spel: het voorbeeld laadt hetzelfde model (komt uit de cache van de browser)
     if (!prev) prev = createPreview($('mkCv'));
     prev.ready.then(() => { const url = prev.portrait(lk, 200, gr); if (!url) return; img.src = url; for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('sleerace.kop.')) localStorage.removeItem(k); } lsSet(key, url); }).catch(() => {});
