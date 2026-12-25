@@ -46,6 +46,26 @@ export const EXPEDITIES = {
     { p: 'meteoor', naam: 'Voor de inslag', taak: 'tijd', ding: 'klok', n: 60, van: 12, kop: 'boos', zeg: 'De lucht valt naar beneden! VLUG!', uit: 'Oef. Dat scheelde een staart.' },
     { p: 'bdino', naam: 'Papa wil spelen', taak: 'baas', ding: 'ei', kop: 'lach', zeg: 'Nu doen wij een wedstrijd!', uit: 'Jij mag altijd terugkomen.' },
   ] },
+  // de Yeti zoekt een schat, en jij mag mee
+  kap: { id: 'kap', naam: 'De Schat van IJsbaard', kleur: '#2a6fb8', wie: 'ijs', vriend: true, slee: 'ijsje', ritten: [
+    { p: 'schots', naam: 'Flessenpost', taak: 'raap', ding: 'flespost', n: 20, van: 30, kop: 'lach', zeg: 'Flessenpost! In het ijs ligt een schat!', uit: 'De kaart is heel! Nu de sleutel nog.' },
+    { p: 'pinguin', naam: 'Alleen maar vis', taak: 'tel', ding: 'visvat', n: 10, van: 20, kop: 'gewoon', zeg: 'De sleutel zit in een ton. Ram ze allemaal!', uit: 'Vis, vis en nog eens vis. Geen sleutel!' },
+    { p: 'vlieg', naam: 'De gevleugelde dief', taak: 'vang', ding: 'lorre', n: 4, kop: 'boos', zeg: 'Die papegaai heeft de sleutel! PAK HEM!', uit: 'Hebbes! Nu de kist nog.' },
+    { p: 'walvis', naam: 'Hou je adem in', taak: 'tijd', ding: 'luchtbel', n: 76, van: 14, kop: 'au', zeg: 'De kist ligt in een walvis! Hou je adem in!', uit: 'Pfoe! Het stinkt daar naar vis.' },
+    { p: 'mammoet', naam: 'Het spookschip', taak: 'vlucht', ding: 'spookschip', jager: 'spookschip', overal: true, n: 3, kop: 'au', zeg: 'Kapitein IJsbaard wil zijn kist terug! WEG!', uit: 'Zijn schip zit vast in het ijs. Haha!' },
+    { p: 'ijspal', naam: 'Niet kijken!', taak: 'heel', ding: 'schatkist', n: 4, kop: 'gewoon', zeg: 'Niet vallen! En niet stiekem kijken!', uit: 'Ik ruik aardbei... en chocolade?' },
+    { p: 'bijs', naam: 'De Yeti', taak: 'baas', ding: 'schatkist', kop: 'lach', zeg: 'Wie eerst beneden is, krijgt de schat!', uit: 'IJSJES! De mooiste schat van de wereld!' },
+  ] },
+  // de Kermisdirecteur vraagt hulp, maar hij weet er meer van
+  spk: { id: 'spk', naam: 'Het Spook van de Kermis', kleur: '#6a2ac0', wie: 'kermis', vriend: true, slee: 'kermisspook', ritten: [
+    { p: 'popcorn', naam: 'Weg zijn de kaartjes', taak: 'raap', ding: 'ticket', n: 18, van: 32, kop: 'au', zeg: 'Een spook heeft al mijn kaartjes gestolen!', uit: 'Al mijn kaartjes terug! Maar wie deed dat?' },
+    { p: 'botsen', naam: 'Boe!', taak: 'tel', ding: 'lakenspook', n: 10, van: 20, kop: 'boos', zeg: 'Overal spoken! Rij er dwars door!', uit: 'Dat waren lakens. MIJN lakens!' },
+    { p: 'rad', naam: 'Het licht gaat uit', taak: 'tijd', ding: 'peertje', n: 66, van: 12, kop: 'boos', zeg: 'Het spook trekt alle stekkers uit! VLUG!', uit: 'Het licht brandt weer. Dankzij jou!' },
+    { p: 'paleis', naam: 'Een spook met schoenen', taak: 'vang', ding: 'boefspook', n: 4, kop: 'gewoon', zeg: 'Daar is het! Pak het bij zijn laken!', uit: 'Een spook met schoenen? En met mijn hoed?' },
+    { p: 'achtbaan', naam: 'De losse kar', taak: 'vlucht', ding: 'spookkar', jager: 'spookkar', overal: true, n: 3, kop: 'au', zeg: 'Er is een kar losgeraakt! RIJ!', uit: 'Dat scheelde maar een haar!' },
+    { p: 'water', naam: 'De taart', taak: 'heel', ding: 'taart', n: 4, kop: 'lach', zeg: 'Vanavond is het feest. Breng de taart!', uit: 'Nog heel! Zet hem maar klaar.' },
+    { p: 'bkermis', naam: 'Wie is het spook?', taak: 'baas', ding: 'taart', kop: 'lach', zeg: 'Goed dan. IK ben het spook! Pak me dan!', uit: 'Niemand kwam nog naar mijn kermis. Nu wel!' },
+  ] },
 };
 export const isExp = (id) => typeof id === 'string' && /^x[a-z]{2,3}[1-7]$/.test(id) && !!EXPEDITIES[id.slice(1, -1)];
 export const expId = (exp, nr) => 'x' + exp + nr;
@@ -55,7 +75,7 @@ export function wieVan(id) { const x = expVan(id), q = ritVan(id), wie = q.wie |
 export const expVan = (id) => EXPEDITIES[id.slice(1, -1)], ritVan = (id) => expVan(id).ritten[id.slice(-1) - 1], nrVan = (id) => +id.slice(-1);
 
 // ---- welke expeditie loopt er, en hoeveel ritten zijn er al open? Rond kerst altijd De Gestolen Cadeaus (rit 7 op kerstdag), daarna elke maandag een nieuwe
-const RIJ = ['koe', 'pir', 'ei'], MAANDAG = 20261228;
+const RIJ = ['koe', 'pir', 'ei', 'kap', 'spk'], MAANDAG = 20261228;
 export function week(d = new Date()) {
   const n = dagVan(d), md = n % 10000; if ((md >= 1219 && md <= 1227) || n < MAANDAG) return { exp: 'kst', dag: Math.max(1, Math.min(7, md >= 1219 && md <= 1227 ? md - 1218 : 7)) };
   const k = dagNr(n) - dagNr(MAANDAG); return { exp: RIJ[Math.floor(k / 7) % RIJ.length], dag: k % 7 + 1 };

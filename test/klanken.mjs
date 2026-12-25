@@ -14,6 +14,13 @@ if (dagen) {
   [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31].forEach((d, m) => { for (let q = 1; q <= d; q++) { const md = (m + 1) * 100 + q, x = i++ % 14 === 0 && gemaakt(20270000 + md); if (x) lijst.push('d27' + String(md).padStart(4, '0') + x); } });
 }
 let mis = 0, som = 0, meest = [0, ''];
+// de spreekgeluidjes (toeters, dieren, bazen) kennen enkel deze klinkers; een andere letter geeft een fout zodra je toetert
+if (k === 1) {
+  const { readdirSync, readFileSync } = await import('node:fs'), map = new URL('../src/', import.meta.url), bron = Object.fromEntries(readdirSync(map).filter((f) => f.endsWith('.js')).map((f) => [f, readFileSync(new URL(f, map), 'utf8')]));
+  const kent = new Set(/const VOW = \{([^}]*)\}/.exec(bron['sound.js'])[1].match(/\w+(?=: \[)/g)); let n = 0;
+  for (const [f, x] of Object.entries(bron)) for (const m of x.matchAll(/syl\([^;]*?\[((?:'\w+'(?:, ?)?)+)\]/g)) { n++; const fout = m[1].match(/\w+/g).filter((v) => !kent.has(v)); if (fout.length) { mis++; console.log('FOUT', f, 'onbekende klinker', fout.join(' '), 'in', m[0].slice(0, 90)); } }
+  console.log(`${mis ? 'FOUT' : 'ok  '} ${n} spreekgeluidjes, klinkers ${[...kent].join(' ')}`);
+}
 for (const id of wel || lijst.filter((_, i) => i % n === k - 1)) {
   Math.random = rnd(77); const W = metSlierten(buildWorld(id)), hoor = new Set();
   for (const [zaad, kort] of [[1, false], [2, true]]) {

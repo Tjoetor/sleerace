@@ -1,12 +1,13 @@
 // De modellen van de expedities (expeditie.js): wat er op de baan ligt om op te rapen, wat er rondloopt, en wat er achter op je slee staat.
 // Zelfde afspraken als in dieren3d.js: een figuur kijkt naar +x met de onderkant op y = 0, maten in meter. Wat je opraapt, zit rond zijn midden en is ± 1,2 m breed.
 import { vormhulp } from './vormhulp.js';
+import { stap7b, VERSIES7B, WISSEL7B, oprapen2, lading2 } from './ding3db.js';   // expeditie 5 en 6
 const PI = Math.PI, wit = 0xffffff, zwart = 0x16181d, goud = 0xffc21a;
 
 // ---- soorten op de baan (dieren3d.js)
-export const VERSIES7 = { sneeuwman: 3, mumslee: 4, aapei: 2 };
+export const VERSIES7 = { sneeuwman: 3, mumslee: 4, aapei: 2, ...VERSIES7B };
 // soorten waarvan niet elk exemplaar een eigen versie heeft, maar waarvan de versie wisselt terwijl je kijkt: de mummie raakt afgewikkeld, de aap loopt
-export const WISSEL = { mumslee: (q) => Math.min(3, q.vang), aapei: (q, t) => Math.floor(t * (q.v > 3 ? 11 : 4)) % 2 };
+export const WISSEL = { mumslee: (q) => Math.min(3, q.vang), aapei: (q, t) => Math.floor(t * (q.v > 3 ? 11 : 4)) % 2, ...WISSEL7B };
 export function stap7(THREE, M) {
   const { lijm, zet, bol, doos, rol, kegel, viervoeter, plekken } = M, { twee, ring, slurf, plaat } = vormhulp(THREE, M);
   // de lampjes in het gewei: apart, want die geven licht (erbij7)
@@ -14,6 +15,7 @@ export function stap7(THREE, M) {
   // een ei op zijn zij: de lange kant ligt langs z, met één spitse kant
   const eiVorm = (r, n = 26, m = 18, lang = 1.3) => { const g = new THREE.SphereGeometry(r, n, m).rotateX(PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i) / r, k = 1 - Math.max(0, z) ** 1.6 * 0.24; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, z * r * lang); } g.computeVertexNormals(); return g; }; M.eiVorm = eiVorm;
   return {
+    ...stap7b(THREE, M),
     // een sneeuwman van de Sneeuwheks: scheve paarse punthoed, boze wenkbrauwen, een tandenlach en takken in de lucht
     sneeuwman: (v = 0) => {
       const das = [0x3ad06a, 0xff8a1f, 0x39c6f0][v % 3], sneeuw = (x, y, z) => (Math.sin(x * 9 + z * 5) * Math.sin(y * 8) > 0.6 ? 0xe2effb : 0xfdfeff), w = [[bol(0.62, 0, 0.52, 0, 1, 0.92, 1, 16), sneeuw], [bol(0.46, 0, 1.24, 0, 1, 0.95, 1, 16), sneeuw], [bol(0.36, 0.02, 1.84, 0, 1, 0.97, 1, 16), sneeuw],
@@ -98,7 +100,7 @@ export function oprapen(THREE, M) {
     banaan: [() => [-0.42, 0, 0.42].flatMap((a) => slurf([[-0.05, 0.52, 0, 0.07], [0.22, 0.32, a * 0.35, 0.15], [0.32, 0, a * 0.62, 0.17], [0.2, -0.34, a * 0.75, 0.13], [0.02, -0.52, a * 0.8, 0.05]], 0xffd82a)).concat([[bol(0.12, -0.05, 0.56, 0, 1, 1, 1, 8), 0x6a4a1a]])],
     ster: [() => [[plaat(ster(0.6), 0.2, 0, 0, 0, 0, PI / 2), goud]]],
   };
-  return D;
+  return Object.assign(D, oprapen2(THREE, M));
 }
 
 // ---- achter op je slee. Vooruit is -z, de rug van de rijder zit op z = 0,34 (maten van voor de vergroting van de slee)
@@ -107,6 +109,7 @@ export function lading(THREE, M) {
   // zet() verkleint eerst: kleuren die van de plek afhangen (functies) kloppen dan niet meer, dus hier alleen vaste kleuren
   const D = oprapen(THREE, M);
   return {
+    ...lading2(THREE, M),
     // de zak van de Sneeuwheks, vol cadeaus: hij puilt uit
     zak: () => [[zet(new THREE.SphereGeometry(0.33, 18, 14), 0, 0.42, 0.66, 0, 0, 0, 1.12, 0.95, 0.92), (x, y, z) => (Math.sin(x * 26) * Math.sin(y * 22 + z * 9) > 0.72 ? 0x4a2490 : 0x6a35b8)], [zet(new THREE.TorusGeometry(0.2, 0.05, 8, 20), 0, 0.7, 0.64, PI / 2 - 0.1), 0x8fe8ff], ...slurf([[0.2, 0.7, 0.72, 0.022], [0.33, 0.56, 0.86, 0.02], [0.3, 0.4, 0.95, 0.018]], 0x8fe8ff),
       ...klein(D.cadeau[0](), 0.23, 0.02, 0.86, 0.62, 0.4), ...klein(D.cadeau[2](), 0.19, -0.19, 0.78, 0.68, -0.3), ...klein(D.cadeau[1](), 0.18, 0.2, 0.79, 0.6, 0.9)],

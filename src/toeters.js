@@ -46,6 +46,10 @@ export function toeters({ tone, burst, notes, syl }) {
     sarco: (t) => { burst(t, 'lowpass', 260, 520, 0.5, 0.5, 1.2, 0.05); burst(t + 0.05, 'bandpass', 900, 1500, 0.42, 0.16, 5, 0.05); for (const [i, f] of [330, 349, 415, 349, 330].entries()) tone(t + 0.34 + i * 0.1, 'triangle', f, f, i === 4 ? 0.4 : 0.11, 0.18); syl(t + 0.5, 0.75, [110, 190, 95], ['oe', 'a', 'oe'], 0.5, 0.2); },
     // krak, krak: een kopje uit het ei, en een heel klein brulletje
     dinoei: (t) => { for (const [d, f] of [[0, 2600], [0.11, 3300]]) { burst(t + d, 'bandpass', f, f * 0.5, 0.05, 0.5, 2, 0.001); tone(t + d, 'triangle', 900, 520, 0.05, 0.2, 0.001); } syl(t + 0.26, 0.16, [620, 880], ['i', 'i'], 0.4, 0.1); syl(t + 0.46, 0.5, [430, 640, 330], ['oe', 'a', 'a'], 0.5, 0.35); },
+    // het deuntje van de ijskar, een beetje vals, en dan een lik
+    ijsje: (t) => { for (const [i, f] of [1047, 1319, 1568, 1319, 1760, 1568].entries()) { bel(t + i * 0.12, f, i === 5 ? 0.12 : 0.08, i === 5 ? 0.5 : 0.16); tone(t + i * 0.12, 'triangle', f / 2, f / 2, 0.08, 0.1, 0.002); } syl(t + 0.86, 0.36, [300, 460, 280], ['m', 'a', 'm'], 0.45, 0.1); },
+    // boe-oe-oe, en dan giechelt het
+    kermisspook: (t) => { syl(t, 0.75, [240, 430, 210], ['oe', 'oe', 'oe'], 0.55, 0.3); tone(t, 'sine', 480, 300, 0.75, 0.08, 0.05); for (const [i, f] of [620, 700, 560, 760].entries()) syl(t + 0.84 + i * 0.09, 0.07, [f, f * 0.86], ['i', 'i'], 0.32, 0.1); },
     rendier: (t) => { for (const i of [0, 1, 2, 4, 5, 6]) { const u = t + i * 0.13; tone(u, 'triangle', 1319, 1319, i % 4 === 2 ? 0.3 : 0.12, 0.2, 0.002); tone(u, 'sine', 2637, 2637, 0.1, 0.08, 0.002); burst(u, 'highpass', 7200, 7200, 0.05, 0.14, 1, 0.001); } },
   };
 }

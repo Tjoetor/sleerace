@@ -6,10 +6,11 @@ import { sleeen } from './sleeen3d.js';
 import { modellen } from './dieren3d.js';
 import { oprapen, lading } from './ding3d.js';
 import { muntBeeld } from './goud3d.js';
+import { MAAT2, VONK2 } from './ding3db.js';
 
 const PI = Math.PI, KOP = 1.24, klem = (v, a, b) => Math.max(a, Math.min(b, v));
-const MAAT = { klok: 1.4, loper: 1.4, kever: 1.5, blad: 1.4 };
-const VONK = { cadeau: [0xff4a5a, 0x3ad07a, 0x5a9aff, 0xffd23a], klok: [0xffd23a, 0xff5a4a, 0xffffff], bel: [0xffd23a, 0xfff0a0], melk: [0xffffff, 0xd8ecff], kever: [0xffd23a, 0x4ae0f0], juweel: [0xff6a8a, 0x5af0a0, 0x7ac0ff], loper: [0xffd23a, 0xffe9a0], blad: [0x7ae05a, 0xd8f08a], banaan: [0xffe04a, 0xfff3a0] };
+const MAAT = { klok: 1.4, loper: 1.4, kever: 1.5, blad: 1.4, ...MAAT2 };
+const VONK = { cadeau: [0xff4a5a, 0x3ad07a, 0x5a9aff, 0xffd23a], klok: [0xffd23a, 0xff5a4a, 0xffffff], bel: [0xffd23a, 0xfff0a0], melk: [0xffffff, 0xd8ecff], kever: [0xffd23a, 0x4ae0f0], juweel: [0xff6a8a, 0x5af0a0, 0x7ac0ff], loper: [0xffd23a, 0xffe9a0], blad: [0x7ae05a, 0xd8f08a], banaan: [0xffe04a, 0xfff3a0], ...VONK2 };
 // voor de dingen van het samen-doel (samen.js): hetzelfde model, dezelfde vonken
 export const dingBeeld = (THREE, ding, k = 1) => ({ vormen: oprapen(THREE, modellen(THREE))[ding], groot: (MAAT[ding] || 1.15) * k, vonk: VONK[ding] });
 const LICHT = [0xff4a55, 0xffe24a, 0x4aff8a, 0x4ad0ff, 0xff7ae6];
@@ -47,6 +48,16 @@ export function expBeeld({ THREE, W, scene, F, bankY, glow, RS }) {
     if (soort === 'aapei') {
       if (Math.random() < 0.7) uit(o.d + w(1), 0.25, w(4), 1.6 + Math.random() * 2, w(3), 0.6, 0.45, 0.95, 0x9a7a52, 0.5, 4, 2);
       const n = o.dier.vl > 0 ? 3 : Math.random() < 0.5 ? 1 : 0; for (let i = 0; i < n; i++) uit(o.d + w(1.6), 0.4 + Math.random() * (o.dier.vl > 0 ? 2.4 : 0.6), w(7), 3 + Math.random() * 3.5, w(6), 1, 0.36, 0.3, [0x4fae4a, 0x8ad05a, 0xd8c05a][Math.floor(Math.random() * 3)], 1, 5, 9);
+    }
+    // de papegaai verliest veren, en de sleutel blinkt
+    if (soort === 'lorre') {
+      if (Math.random() < 0.55) uit(o.d + w(0.8), 0.95, w(0.8), 0.3 + Math.random() * 0.5, w(0.8), 0.9, 0.28, 0.06, 0xffd84a, 1, W.night ? 0 : 1, 0.6);
+      const n = o.dier.vl > 0 ? 3 : Math.random() < 0.2 + o.dier.vang * 0.08 ? 1 : 0; for (let i = 0; i < n; i++) uit(o.d + w(1.8), 1.4 + Math.random() * 1.2, w(6), 1 + Math.random() * 2.5, w(6), 1.3, 0.34, 0.24, [0xe5253a, 0xffd02a, 0x2470e0][Math.floor(Math.random() * 3)], 1, 5, 4);
+    }
+    // het spook sleept een sliert mist achter zich aan; wordt het gepakt, dan vliegt er confetti rond
+    if (soort === 'boefspook') {
+      if (Math.random() < 0.6) uit(o.d + w(0.9), 0.35, w(1.5), 0.5 + Math.random() * 0.7, w(1.5), 0.8, 0.6, 1.5, W.night ? 0xb8a0ff : 0xe8e0ff, 0.5, 4, -0.3);
+      const n = o.dier.vl > 0 ? 3 : 0; for (let i = 0; i < n; i++) uit(o.d + w(1.4), 1.2 + Math.random() * 2, w(7), 2 + Math.random() * 3.5, w(7), 1.2, 0.3, 0.26, [0xff5a9e, 0xffd23a, 0x5af0c0, 0x8a5af0][Math.floor(Math.random() * 4)], 1, 5, 6);
     }
     if (soort !== 'rinus') return;
     for (const k of [-1, 1]) { const d = o.d + k * (0.4 + Math.random() * 0.5), h = 2.6 + Math.random() * 0.9 + (o.dier.op || 0); glow(P.x + Math.cos(P.th) * d, P.y + bankY(P, d) + h, P.z + Math.sin(P.th) * d, Math.random() - 0.5, 0.4 + Math.random() * 0.6, Math.random() - 0.5, 1.5, 0.34, 0.1, LICHT[Math.floor(Math.random() * 5)], 1, W.night ? 0 : 2, 0.6); }
