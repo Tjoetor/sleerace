@@ -243,7 +243,7 @@ const EN = {
  "Race {0} van 4 · {1}": "Race {0} of 4 · {1}",
  "Jij staat {0} met {1} punten": "You're {0} with {1} points",
  "4 races. Na elke race punten: de meeste punten wint de beker.": "4 races. Points after every race: most points wins the cup.",
- "stoppen met de beker": "quit the cup",
+ "VOLGEND SPEL": "NEXT GAME", "Zeker?": "Sure?",
  "{0} in de race": "{0} in the race",
  "+{0} punten voor je beker": "+{0} points for your cup",
  "NIEUW RECORD OP {0}!": "NEW RECORD ON {0}!",

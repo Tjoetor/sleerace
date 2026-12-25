@@ -49,7 +49,7 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
     kop.classList.toggle('kaal', !q.doek);   // zonder lint schuift de titel omlaag, anders ligt hij over de knop KAART
     kop.style.animation = 'none'; if (ri != null) { kop.getBoundingClientRect(); kop.style.setProperty('--van', ri * 3 + 'em'); kop.style.animation = ''; }
   }
-  const knop = (e, q) => { e.classList.toggle('hide', !q); if (q) { e.innerHTML = q[0]; e.onclick = q[1]; e.setAttribute('aria-label', q[2] || ''); } };
+  const knop = (e, q) => { e.classList.toggle('hide', !q); delete e.dataset.zeker; if (q) { e.innerHTML = q[0]; e.onclick = q[1]; e.setAttribute('aria-label', q[2] || ''); } };
   // alles opnieuw tekenen (sterren veranderd, iemand kwam in de kamer ...); ri = de kant waar de nieuwe keuze vandaan komt
   function teken(ri = null) {
     wenkUit(); const d = data(mode); n = d.n; k = d.i; const q = d.stuk(k);

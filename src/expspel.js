@@ -47,11 +47,11 @@ function legDingen(W, soort, n) {
   W.dingen = n - over;
 }
 
-// hulp = hoe vaak het hier al mislukte (0 tot 3): dan heb je er minder nodig, of een hartje meer, of meer tijd. Dat zeggen we niet.
+// hulp = hoe vaak het hier al mislukte (0 tot 6): dan heb je er minder nodig (tot de helft), of een hartje meer, of meer tijd. Dat zeggen we niet.
 export function expStart(W, hulp = 0) {
-  const q = W.exp, h = Math.min(3, hulp), E = { q, taak: q.taak, heb: 0, n: 0, hart: 0, max: 0, tijd: 0, klaar: false, mis: false, t: 0, v: 0, sec: 99, dn: 0, rij: 0, rijT: -9 };
-  if (q.taak === 'raap') E.n = Math.min(q.n, (W.munten || []).length - 6) - h * 3; else if (q.taak === 'tel') E.n = Math.min(q.n, (W.dingen || 99) - 3) - h; else if (q.taak === 'vang') { E.n = q.n - (h > 1 ? 1 : 0); W.haas.dier.snel = (q.snel || 1) - 0.07 * h; }
-  else if (HARTEN.has(q.taak)) E.max = E.hart = q.n + (h > 0 ? 1 : 0) + (h > 2 ? 1 : 0);
+  const q = W.exp, h = Math.min(6, hulp), minder = (n, stap) => Math.max(Math.ceil(n / 2), n - stap * h), E = { q, taak: q.taak, heb: 0, n: 0, hart: 0, max: 0, tijd: 0, klaar: false, mis: false, t: 0, v: 0, sec: 99, dn: 0, rij: 0, rijT: -9 };
+  if (q.taak === 'raap') E.n = minder(Math.min(q.n, (W.munten || []).length - 6), 3); else if (q.taak === 'tel') E.n = minder(Math.min(q.n, (W.dingen || 99) - 3), 1); else if (q.taak === 'vang') { E.n = q.n - (h > 1 ? 1 : 0) - (h > 4 ? 1 : 0); W.haas.dier.snel = (q.snel || 1) - 0.07 * h; }
+  else if (HARTEN.has(q.taak)) E.max = E.hart = q.n + (h > 0 ? 1 : 0) + (h > 2 ? 1 : 0) + (h > 4 ? 1 : 0);
   else if (q.taak === 'tijd') E.tijd = q.n + h * 10;
   return E;
 }

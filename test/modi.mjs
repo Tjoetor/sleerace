@@ -1,6 +1,6 @@
 // De andere manieren van spelen, voor wie ze voor het eerst probeert (25 dec): node test/modi.mjs [beker|vrij|kristal|bowling|kroon|ballon|feest] [breed hoog] [en]     FOTO=<map> bewaart beelden
 // FEEST: links de klok die afloopt, rechts je punten, je plaats zodra er iemand een punt heeft, en één regel: eerst wat je moet doen, daarna wie er voorop staat.
-// BEKER: de laatste race. Gewonnen: de grote knop gaat naar de volgende beker. Vierde: er staat wie een beker wint, en je blijft bij dezelfde.
+// BEKER: de laatste race. Gewonnen: de grote knop gaat naar de volgende beker. Vierde: er staat wie een beker wint, en je gaat verder op je pad (de baas, die eerst komt, staat in verder.mjs).
 // VRIJ op een gewone piste (kristal): de klok links, in het midden hoeveel kristallen je vond, en één regel tot je er een hebt.
 // VRIJ, de trickrun: de les van de trickrun (draaien, dan grabben), geen val zolang je leert, LAAT LOS! vlak voor de landing, en de doelen pas als je kan draaien.
 import { createRequire } from 'node:module';
@@ -47,12 +47,12 @@ async function feest(spel) {
 
 async function beker() {   // vijf races gereden, nog één te gaan: eerst ver voorop, dan ver achteraan
   for (const [wat, mij] of [['goud', 90], ['net niet', 0]]) {
-    const { c, p } = await open('beker', 'blazer', '{"n":12,"start":3}', `(() => { const g = window.__game, me = String(g.player.id), pts = {}; g.R.racers.forEach((r, i) => { pts[String(r.id)] = 40 - i; }); pts[me] = ${mij}; localStorage.setItem('sleerace.beker', JSON.stringify({ cup: 'sneeuw', i: 5, pts, done: 4, last: [] })); })()`);
-    await p.evaluate(() => { const g = window.__game; g.pauze(true); g.setAuto(true, true); for (let i = 0; i < 60 * 240 && !g.player.finished; i++) g.tick(1 / 60); g.pauze(false); }); await p.waitForFunction(() => !document.getElementById('endScr').classList.contains('hide')); await p.waitForTimeout(600); await foto(p, 'beker-' + wat.replace(' ', '-'));
-    const e = await p.evaluate(() => { const k = [...document.querySelectorAll('#konf i')].map((x) => parseFloat(x.style.getPropertyValue('--dy'))); return { knop: document.getElementById('cupNext').textContent, tekst: document.getElementById('endScr').innerText.replace(/\s+/g, ' '), val: k.length ? Math.min(...k) : 0, hoog: innerHeight }; });
+    const { c, p } = await open('beker', 'blazer', '{"n":12,"start":3}', `(() => { const g = window.__game, me = String(g.player.id), pts = {}; g.R.racers.forEach((r, i) => { pts[String(r.id)] = 40 - i; }); pts[me] = ${mij}; localStorage.setItem('sleerace.beker', JSON.stringify({ cup: 'sneeuw', i: 5, pts, done: 4, last: [] })); localStorage.setItem('sleerace.baasv', '{"sneeuw":1}'); })()`);
+    await p.evaluate(() => { const g = window.__game; g.pauze(true); g.setAuto(true, true); for (let i = 0; i < 60 * 240 && !g.player.finished; i++) { if (g.player.prog > g.W.sFinish - 40) g.setAuto(false, true); g.tick(1 / 60); } g.pauze(false); }); await p.waitForFunction(() => !document.getElementById('endScr').classList.contains('hide')); await p.waitForTimeout(600); await foto(p, 'beker-' + wat.replace(' ', '-'));
+    const e = await p.evaluate(() => { const k = [...document.querySelectorAll('#konf i')].map((x) => parseFloat(x.style.getPropertyValue('--dy'))); return { knop: ['nextP', 'cupNext'].map((i) => document.getElementById(i)).find((x) => !x.classList.contains('hide')).textContent, tekst: document.getElementById('endScr').innerText.replace(/\s+/g, ' '), val: k.length ? Math.min(...k) : 0, hoog: innerHeight }; });
     if (mij) { ok(/VOLGENDE BEKER|NEXT CUP/.test(e.knop) && /GOUD|GOLD/.test(e.tekst), `beker: gewonnen, en de grote knop zegt ${e.knop}`); ok(e.val >= e.hoog, `beker: de confetti valt tot onder het scherm (${e.val} van ${e.hoog})`); }
-    else ok(/KLAAR|DONE/.test(e.knop) && /eerste drie|first three/.test(e.tekst), `beker: geen beker, en er staat wie er een wint (${e.tekst.slice(0, 60)})`);
-    await p.evaluate(() => document.getElementById('cupNext').click()); await p.waitForFunction((id) => window.__game.state === 'menu' && !window.__game.bouwt && window.__game.PISTE === id, mij ? 'alm' : 'boost', { timeout: 25000 }).catch(() => {}); const na = await p.evaluate(() => [window.__game.keuze.beker, window.__game.PISTE]); ok(na.join() === (mij ? 'boer,alm' : 'sneeuw,boost'), `beker: daarna staat ${na.join(', ')} klaar`); await c.close();
+    else ok(/VOLGENDE PISTE|NEXT SLOPE/.test(e.knop) && /eerste drie|first three/.test(e.tekst), `beker: geen beker, en er staat wie er een wint (${e.knop}; ${e.tekst.slice(0, 60)})`);
+    await p.evaluate((id) => document.getElementById(id).click(), mij ? 'cupNext' : 'nextP'); await p.waitForFunction(([id, menu]) => (window.__game.state === 'menu') === menu && !window.__game.bouwt && window.__game.PISTE === id, mij ? ['alm', true] : ['spelen', false], { timeout: 25000 }).catch(() => {}); const na = await p.evaluate(() => [window.__game.modus, window.__game.PISTE]); ok(na.join() === (mij ? 'beker,alm' : 'race,spelen'), `beker: daarna ${mij ? 'staat' : 'rijd je'} ${na.join(', ')}${mij ? ' klaar' : ''}`); await c.close();
   }
 }
 async function kristal() {

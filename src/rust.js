@@ -9,7 +9,7 @@ import { SLOT } from './padhud.js';
 const tt = (nl, en) => (LANG === 'en' ? en : nl);
 const RIJ = [
   ['sRad', tt('Rad', 'Wheel'), tt('Elke dag draaien', 'Spin every day')],
-  ['sDag', tt('Dagopdracht', 'Daily tasks'), tt('Drie per dag', 'Three a day')],
+  ['sDag', tt('Opdracht', 'Tasks'), tt('Drie per dag', 'Three a day')],
   ['sGoud', tt('Goud', 'Gold'), tt('Gouden pistes', 'Golden slopes')],
 ];
 //   open() = mag VANDAAG al open?; dicht() = er wordt op het slot getikt; week() -> [{ id, naam, zin, beeld of ico, ga() }] wat er deze week loopt

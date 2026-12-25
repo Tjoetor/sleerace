@@ -44,7 +44,7 @@ import { createKaart } from './kaart.js';
 import { geheimVind } from './geheim.js';
 import { BAZEN, MUNT } from './baas.js';
 import { createBaasHud, lachZin } from './baashud.js';
-import { EXPEDITIES, isExp, expId, expVan, nrVan, expNu, expOpen, expKlaar, expMis, expHulp, stand, week, alles as expAlles } from './expeditie.js';
+import { EXPEDITIES, isExp, expId, expVan, nrVan, expNu, expOpen, expVerder, expKlaar, expMis, expHulp, stand, week, alles as expAlles } from './expeditie.js';
 import { expLeg, expStart, expStap, expGelukt } from './expspel.js';
 import { createExpHud, wegHtml, eindHtml } from './exphud.js';
 import { legSamen, kanSamen, VANAF_RACE, SLEE as KISTSLEE } from './samen.js';
@@ -105,9 +105,11 @@ if (!PAD.bestaat()) { const lees = (k) => { try { return JSON.parse(store(k)); }
 // Wie het spel voor het eerst opent en alleen speelt, begint op de Blauwe Boostbaan: breed, lange bochten, weinig dat je straft (advies game-developer-thread, 16 dec).
 const NIEUW = !store('sleerace.uitleg') && !store('sleerace.coach') && !store('sleerace.piste');
 const WAS = store('sleerace.piste'), WASOK = TRACK_IDS.includes(WAS) || (TRACKS[WAS] || {}).baas || (isGoud(WAS) && BK.goudOpen(WAS)) || (isExp(WAS) && expOpen(WAS));   // een bewaarde piste die niet meer in het menu staat (koning, jacht, de piste van gisteren), telt niet
-// Openen zonder link (25 dec): reed je de laatste piste al uit, of vocht je al met die baas, dan staat de volgende nieuwe piste van je pad klaar (of, reed je alles al, die met de minste sterren). Zonder internet blijft het de laatste: daarvan staat alles op het toestel.
-const KLAAR = !WASOK || (BK.PISTES.includes(WAS) ? BK.gereden(WAS) : !!TRACKS[WAS].baas && !isExp(WAS) && (BK.baasWinst(TRACKS[WAS].baas) || BK.baasVerloren(TRACKS[WAS].baas)) > 0);
-let PISTE = TRACKS[Q.get('p')] ? Q.get('p') : NIEUW && !ONLINE ? 'boost' : (KLAAR && navigator.onLine !== false && (BK.volgendNieuw(WAS) || BK.volgendeSter(WAS))) || (WASOK ? WAS : 'flachau');
+// Openen zonder link (25 dec): het spel opent op je pad. Reed je de laatste piste al uit, vocht je al met die baas, of deed je VRIJ of FEEST, dan staat de volgende nieuwe piste klaar (of,
+// reed je alles al, die met de minste sterren). Een expeditie gaat verder met het volgende hoofdstuk. Zonder internet blijft het de laatste: daarvan staat alles op het toestel.
+const WASEXP = WASOK && isExp(WAS) ? expVerder(WAS) : '', WASQ = TRACKS[WAS] || {}, NET = navigator.onLine !== false;
+const KLAAR = !WASOK || (isExp(WAS) ? !WASEXP : BK.PISTES.includes(WAS) ? BK.gereden(WAS) : WASQ.baas ? (BK.baasWinst(WASQ.baas) || BK.baasVerloren(WASQ.baas)) > 0 : !!(WASQ.free || WASQ.arena || WASQ.massa));
+let PISTE = TRACKS[Q.get('p')] ? Q.get('p') : NIEUW && !ONLINE ? 'boost' : (NET && (WASEXP || (KLAAR && (BK.volgendNieuw(WAS) || BK.volgendeSter(WAS))))) || (WASOK ? WAS : 'flachau');
 store('sleerace.piste', PISTE);
 // vr = freeride op een gewone piste (kristal.js): dezelfde baan, maar alleen, met kristallen
 // kampioenschap: de lopende beker bepaalt de piste (solo). Staat de verkeerde piste open, dan meteen naar de juiste.
@@ -569,7 +571,16 @@ function cupFinish(pts) {
   if (geld) munt(geld);
   $('again').classList.add('hide'); $('menu').classList.toggle('hide', last); $('cupNext').classList.remove('hide');
   $('cupNext').textContent = last ? t(cupNa ? 'VOLGENDE BEKER' : 'KLAAR') : t('VOLGENDE RACE');
+  if (last) cupVerder();
   eindToon();
+}
+// Na de laatste race wijst de grote knop verder (25 dec): eerst de baas van deze berg, als je die nog niet zag. Anders de volgende beker, en is die er niet, de volgende nieuwe piste van
+// je pad. Eerst stond er enkel KLAAR en begon dezelfde beker opnieuw: wie altijd op de grote knop drukt, reed dagenlang dezelfde zes pistes.
+function cupVerder() {
+  const c = BK.bergVan(PISTE); BK.stop(); CUP = null;
+  if (c && BK.baasOpen(c) && !BK.baasWinst(c.id) && !BK.baasVerloren(c.id)) { baasKnop(c); setTimeout(() => { if (state === 'end' && naEind === BAZEN[c.id].piste) snd.ev('baas:intro'); }, 1800); } else if (!cupNa) verderKnop(false);
+  if (!naEind) return; HUB = menu.mode = 'race';   // de beker is klaar: je bent terug op je pad, ook met de knop naar huis
+  for (const k of ['cupNext', 'againR']) $(k).classList.add('hide'); $('menu').classList.remove('hide');
 }
 let rijNr = 0;   // telt elke rij() en elke stap terug naar het menu: een rit die nog laadt, start niet meer als je intussen naar huis ging
 $('cupNext').addEventListener('click', () => {
@@ -695,13 +706,19 @@ function feestEind(pts) {
   $('uitPod').innerHTML = field.slice(0, 3).map((h, i) => `<div class="podS p${i}${h === player ? ' me' : ''}"><b>${nm(h)}</b><small>${hits(h)}</small><div class="blk">${MEDAL(i)}</div></div>`).join('');
   $('endScr').classList.add('uit', 'solo'); $('uit').classList.remove('hide');
   if (mine <= 3) party(mine === 1 ? 70 : 40);
+  if (!auto && (niets(mine === 1) || mine === 1)) spelKnop();
   eindToon();
 }
-let naEind = '', pakSlee = '';   // waar de knop VOLGENDE heen gaat ('' = de volgende piste), en de slee die je dan aantrekt
+let naEind = '', naPad = false, pakSlee = '';   // waar de knop VOLGENDE heen gaat ('' = de volgende piste), of dat terug op je pad is (RACE), en de slee die je dan aantrekt
+// (25 dec) De grote knop laat je nooit eindeloos hetzelfde doen. Haalde je drie keer na elkaar niets nieuws (geen ster, record, kristal, medaille of overwinning), dan wijst hij verder en
+// wordt NOG EENS de kleine knop. In RACE telt pad.js dat per piste; voor al de rest telt dit, zolang je op dezelfde plek blijft.
+let nietsP = '', nietsN = 0;
+const niets = (nieuw) => { const p = PISTE + (VRIJP ? '*' : ''); if (p !== nietsP) { nietsP = p; nietsN = 0; } nietsN = nieuw ? 0 : nietsN + 1; return nietsN >= 3; };
+const verderIsGroot = () => { for (const [k, uit] of [['nextP', false], ['againR', false], ['again', true], ['nextR', true]]) $(k).classList.toggle('hide', uit); };
 // Het eindscherm (22 dec): je plaats of je score groot, je tijd, één regel, en dan drie sterren en drie cijfers. Meer niet.
 function eindLeeg() {
   for (const id of ['resTime', 'resRec', 'resInfo', 'resPts', 'resStats', 'resMed', 'resDoel', 'resPrijs', 'uitPod', 'uitList', 'konf', 'baasUit']) $(id).textContent = '';
-  whud.leeg(); padH.leeg(); $('resKris').parentNode.dataset.kop = RUST.kop; $('nextP').textContent = t('VOLGENDE PISTE'); $('nextP').classList.remove('baas'); naEind = pakSlee = ''; $('endScr').classList.toggle('goud', !!W.goud);
+  whud.leeg(); padH.leeg(); $('resKris').parentNode.dataset.kop = RUST.kop; $('nextP').textContent = t('VOLGENDE PISTE'); $('nextP').classList.remove('baas'); naEind = pakSlee = ''; naPad = false; $('endScr').classList.toggle('goud', !!W.goud);
   for (const id of ['baasUit', 'eDag', 'resMed', 'resDoel', 'resPrijs', 'resMunt', 'resKris', 'duelUit', 'duelBtn', 'uit', 'uitBack', 'nextP', 'nextR', 'againR', 'cupNext', 'eKist', 'ePrijs', 'eOpdr', 'resComp']) $(id).classList.add('hide'); compNr++;
   for (const id of ['menu', 'again', 'resTime']) $(id).classList.remove('hide');
   $('resTime').className = $('resRec').className = $('resDoel').className = ''; $('resDoel').classList.add('hide'); $('endScr').classList.remove('uit', 'solo');
@@ -757,8 +774,7 @@ function finish() {
     const nu = !!nieuwOpen; $('nextP').classList.toggle('hide', !nu); $('againR').classList.toggle('hide', !nu); $('again').classList.toggle('hide', nu); $('nextR').classList.toggle('hide', nu);
   }
   if (bDicht && BK.baasOpen(bg) && !ONLINE && !CUP && !DUEL) {   // vier pistes van deze berg uitgereden: de baas daagt je uit, en dat is meteen de grote knop
-    const q = BAZEN[bg.id]; naEind = q.piste; $('nextP').innerHTML = `<img src="${ASSETS}bazen/${q.id}-boos.webp" alt="">` + t('NAAR DE BAAS!'); $('nextP').classList.add('baas'); $('eDoek').textContent = t('{0} daagt je uit!', q.naam); $('eDoek').style.setProperty('--k', '#e5352b');
-    for (const [k, uit] of [['nextP', false], ['againR', false], ['again', true], ['nextR', true]]) $(k).classList.toggle('hide', uit); snd.ev('baas:intro');
+    baasKnop(bg); snd.ev('baas:intro');
   }
   klus.finish(player.finished); if (VRIJP) return vrijPisteEind();
   const ve = vrij ? vrij.end(player, player.finished) : null;   // doelen in free ride: wat er in deze rit gehaald is
@@ -786,7 +802,7 @@ function finish() {
   if (pts && !W.free) earn(pts.total);
   if (ve) vrijEind(ve);
   if (ster) { if (ster.munt) { earn(ster.munt); pts.total += ster.munt; } padH.eind(PISTE, ster, player.time); sterKleur(ster); padNieuw(); }
-  const vast = !!ster && !ster.nieuw.length && !ster.kroon && !newRec && (PAD.lees().mis[PISTE] | 0) >= 3;   // drie keer na elkaar niets nieuws gehaald
+  const vast = ster ? !ster.nieuw.length && !ster.kroon && !newRec && (PAD.lees().mis[PISTE] | 0) >= 3 : isRace(PISTE) && !CUP && !DUEL && !W.baas && player.finished && niets(newRec);   // drie keer na elkaar niets nieuws gehaald
   if (((eerste && !nieuwOpen) || vast) && naEind === '' && RUSTIG && !ONLINE && !CUP && !DUEL) verderKnop(vast);
   if (!auto) dagEinde();
   compRit({ plaats: W.free ? 9 : place, uit: player.finished || !!W.arena || W.free, dag: isDag(PISTE), record: newRec && recWas > 0, treden: ster ? ster.nieuw.length + (ster.kroon ? 1 : 0) : 0, geklopt: !!(spookEnd && spookEnd.duel && spookEnd.versla), baas: !!W.baas && place === 1 });
@@ -807,7 +823,7 @@ function finish() {
     eindRegel(best ? t('NIEUW RECORD!') : was ? t('Record: {0}', big(was)) : '', best);
     const m = medalOf(sc); $('resMed').innerHTML = [...MEDALS].map((x, i) => `<div class="${i < m ? 'on' : ''}">${MEDAL(2 - i)}<small>${big(x.min)}</small></div>`).join(''); $('resMed').classList.remove('hide');
     if (m) party(m === 3 ? 70 : 40);
-    krisEind(); eindToon(); return;
+    krisEind(); if (!auto && niets(best || krisRit > 0)) padKnop(); eindToon(); return;
   }
   if (ONLINE) return onlineEind(pts);
   // tegen een vriend telt wie van jullie twee de snelste was, niet je plaats tussen de computer-sleeën (25 dec: wie verloor, zag toch groot '1e')
@@ -822,7 +838,7 @@ function finish() {
   else if (newRec) eindRegel(t('EERSTE RECORD!'), true);
   else if (records()[PISTE] && player.time - records()[PISTE] < 3) eindRegel(t('Net geen record: {0}', '+' + dec(Math.max(0.1, Math.round((player.time - records()[PISTE]) * 10) / 10)) + ' s'));
   else eindRegel('');
-  duelKnop();
+  duelKnop(); if (W.massa && !auto && (niets(place === 1) || place === 1)) spelKnop();
   // Andy, 17 dec: aan het einde je cijfers groot: topsnelheid, langste sprong, hoeveel je van de berg duwde (je plaats staat erboven)
   $('resStats').innerHTML = [[Math.round(player.topV * 3.6) + `<i>${t('km/u')}</i>`, t('topsnelheid')], [Math.round(player.bestJump || 0) + '<i>m</i>', t('langste sprong')], W.goud ? [goudN + `<i>/${W.munten.length}</i>`, t('munten')] : [String(player.pushOff || 0), t('weggeduwd')]].map(([v, l]) => `<div class="st"><b>${v}</b><small>${l}</small></div>`).join('');
   if (pts) munt(pts.total + (kroon ? BERGPRIJS : 0));
@@ -848,7 +864,7 @@ function laatstEind() {
   eindRegel(win ? (q.reeks > 1 ? t('{0} keer op rij!', q.reeks) : q.eerste ? t('Voor het eerst op deze berg!') : '') : place === 2 ? t('Nog één slee te gaan!') : q.beter && q.b < 8 ? t('Je beste plaats tot nu toe!') : '', win || (q.beter && place < 8));
   $('resStats').innerHTML = [[Math.round(player.topV * 3.6) + `<i>${t('km/u')}</i>`, t('topsnelheid')], [Math.round(player.bestJump || 0) + '<i>m</i>', t('langste sprong')], [String(player.pushOff || 0), t('weggeduwd')]].map(([v, l]) => `<div class="st"><b>${v}</b><small>${l}</small></div>`).join('');
   if (pts) munt(pts.total); if (win) { party(90); trofee(); }
-  const na = win && laatstIds().find((id, i, l) => i > l.indexOf(PISTE) && BK.pisteOpen(id)); if (na) { naEind = na; $('nextP').textContent = t('VOLGENDE BERG'); for (const [k, uit] of [['nextP', false], ['againR', false], ['again', true]]) $(k).classList.toggle('hide', uit); }
+  const na = win && laatstIds().find((id, i, l) => i > l.indexOf(PISTE) && BK.pisteOpen(id)); if (na) { naEind = na; $('nextP').textContent = t('VOLGENDE BERG'); verderIsGroot(); } else if (!auto && (niets(win) || win)) spelKnop();
   eindToon();
 }
 // ---- het einde van een rit van een expeditie (23 dec, expeditie.js): gelukt = de volgende stap van het verhaal; mislukt = meteen opnieuw, en stilletjes wat gemakkelijker
@@ -865,8 +881,9 @@ function expEind() {
   const n = auto || !win ? 0 : k.eerst ? EXP_MUNT[0] + (k.slot ? EXP_MUNT[2] : 0) : EXP_MUNT[1]; if (n) { earn(n); munt(n); }
   if (k.slot) { winSlee(shop, X.slee); shopSave(); boekPrijs(); pakSlee = X.slee; party(110); hap.ask('goed'); setTimeout(() => { if (!$('endScr').classList.contains('hide')) snd.ev('toet:' + X.slee); }, 900); } else if (win) party(50);
   if (win) keuze.race = expNu();   // terug op het startscherm staat de volgende rit klaar
-  naEind = k.slot ? naBaas(BK.BERGEN[0]) : verder ? na : 'menu'; $('nextP').textContent = t(k.slot ? 'RIJ ERMEE!' : verder ? 'VERDER' : 'KLAAR'); $('resAcc').classList.add('hide');
+  naEind = k.slot ? naBaas(BK.BERGEN[0]) : verder ? na : 'menu'; $('nextP').textContent = t(k.slot ? 'RIJ ERMEE!' : verder ? 'VERDER' : 'KLAAR'); for (const k of ['resAcc', 'resNaam']) $(k).classList.add('hide');
   for (const [id, uit] of [['nextP', !win], ['againR', !win], ['again', win], ['nextR', true]]) $(id).classList.toggle('hide', uit);
+  if (!auto && niets(win)) padKnop();   // drie keer na elkaar mislukt: eerst iets anders. Het verhaal wacht wel (de hele week)
   eindToon();
 }
 // ---- het einde van een gevecht met een baas (23 dec): gewonnen = zijn slee is van jou; verloren = hij lacht je uit, en je ziet hoeveel hartjes hij nog had
@@ -884,8 +901,9 @@ function baasEind(pts, prijzenNu) {
   if (eerst) {   // zijn slee staat vanaf nu in je garage, en zijn sticker in je boek
     winSlee(shop, q.slee); shopSave(); ST.vind(q.piste); boekPrijs(); pakSlee = q.slee; pil(ICO.goud + t('De gouden pistes zijn open!')); goudTeken(); party(90); hap.ask('goed'); setTimeout(() => { if (!$('endScr').classList.contains('hide')) snd.ev('toet:' + q.slee); }, 900);
   } else if (win) party(50);
-  naEind = naBaas(c); duelKnop(); $('resAcc').classList.add('hide'); $('nextP').textContent = t('RIJ ERMEE!');
-  for (const [k, uit] of [['nextP', !eerst], ['againR', !eerst], ['again', eerst], ['nextR', eerst]]) $(k).classList.toggle('hide', uit);
+  const later = !win && !auto && BK.baasVerloren(q.id) >= 3 && !!BK.volgendNieuw(PISTE), groot = eerst || later;   // drie keer na elkaar verloren: rijd eerst verder. Hij wacht wel, en is dan wat trager (baas.js)
+  naEind = naBaas(c); duelKnop(); for (const k of ['resAcc', 'resNaam']) $(k).classList.add('hide'); $('nextP').textContent = t(later ? 'VOLGENDE PISTE' : 'RIJ ERMEE!');
+  for (const [k, uit] of [['nextP', !groot], ['againR', !groot], ['again', groot], ['nextR', groot]]) $(k).classList.toggle('hide', uit);
   eindToon();
 }
 // waar je na een baas heen gaat: wat je op deze berg nog niet reed, dan de volgende berg
@@ -896,13 +914,25 @@ function baasSleeen() { let n = 0; for (const b in BAZEN) if (BK.baasWinst(b) &&
 // een piste voor het eerst uitgereden: geeft de piste terug die daardoor opengaat ('' = geen)
 function pisteVrij() { if (W.goud) BK.rijd(PISTE); if (TRACKS[PISTE].virtueel) return ''; const dicht = BK.PISTES.filter((p) => !BK.pisteOpen(p)); BK.rijd(PISTE); return dicht.find((p) => BK.pisteOpen(p)) || ''; }
 const volgendePiste = () => { const L = W.goud ? BK.gouden() : BK.PISTES, l = L.filter((p) => p !== PISTE && BK.pisteOpen(p)), k = L.indexOf(PISTE); return (k >= 0 && l.find((p) => L.indexOf(p) > k)) || (!W.goud && (BK.volgendNieuw(PISTE) || BK.volgendeSter(PISTE))) || l[0] || ''; };
+// de baas van deze berg daagt je uit: dat is dan de grote knop
+function baasKnop(c) {
+  const q = BAZEN[c.id]; naEind = q.piste; $('nextP').innerHTML = `<img src="${ASSETS}bazen/${q.id}-boos.webp" alt="">` + t('NAAR DE BAAS!'); $('nextP').classList.add('baas'); $('eDoek').textContent = t('{0} daagt je uit!', q.naam); $('eDoek').style.setProperty('--k', '#e5352b');
+  verderIsGroot();
+}
 // Voor het eerst uitgereden, en op deze berg ging er niets meer open (de laatste piste, of de volgende reed je al)? Dan gaat de grote knop naar de volgende nieuwe piste van je pad
 // (25 dec: na de laatste piste van een berg stond er OPNIEUW, terwijl er een nieuwe berg open was). Wie vast zit (drie keer geen nieuwe ster en geen record), krijgt een andere piste
 // voorgesteld: een nieuwe, of die met de minste sterren. OPNIEUW blijft de kleine knop ernaast.
 function verderKnop(vast) {
-  const na = W.goud ? BK.gouden().find((id) => BK.goudOpen(id) && !BK.gereden(id)) : BK.volgendNieuw(PISTE) || (vast ? BK.volgendeSter(PISTE) : ''), berg = (id) => BK.BERGEN.indexOf(BK.bergVan(id)); if (!na) return;
-  naEind = na; $('nextP').textContent = t(berg(na) > berg(PISTE) ? 'VOLGENDE BERG' : 'VOLGENDE PISTE');
-  for (const [k, uit] of [['nextP', false], ['againR', false], ['again', true], ['nextR', true]]) $(k).classList.toggle('hide', uit);
+  const na = W.goud ? BK.gouden().find((id) => BK.goudOpen(id) && !BK.gereden(id)) : BK.volgendNieuw(PISTE) || (vast ? BK.volgendeSter(PISTE) : ''), hier = BK.bergVan(PISTE), daar = BK.bergVan(na);
+  if (!vast && !W.goud && !CUP && hier && daar !== hier && BK.baasOpen(hier) && !BK.baasWinst(hier.id)) { baasKnop(hier); snd.ev('baas:intro'); return; }   // de hele berg uitgereden, maar zijn baas staat er nog
+  if (!na) return; naEind = na; $('nextP').textContent = t(hier && BK.BERGEN.indexOf(daar) > BK.BERGEN.indexOf(hier) ? 'VOLGENDE BERG' : 'VOLGENDE PISTE'); verderIsGroot();
+}
+// van VRIJ of FEEST terug naar je pad: de volgende nieuwe piste, of die met de minste sterren
+function padKnop() { const na = BK.volgendNieuw('') || BK.volgendeSter(''); if (!na) return; naEind = na; naPad = true; $('nextP').textContent = t('VOLGENDE PISTE'); verderIsGroot(); }
+// het volgende spel van FEEST: het eerste dat je nog niet won, en won je ze allemaal, gewoon het volgende. Laatste Slee telt als één spel, op de verste berg die open is
+function spelKnop() {
+  const l = ['laatst', ...TRACK_IDS.filter(isFeest)], i = l.indexOf(W.laatst ? 'laatst' : PISTE), rij = [...l.slice(i + 1), ...l.slice(0, i)], won = prijs.trofeeen().filter((x) => x.op).map((x) => x.id), id = rij.find((x) => !won.includes(x)) || rij[0];
+  naEind = id === 'laatst' ? laatstIds().filter(open).pop() : id; $('nextP').textContent = t('VOLGEND SPEL'); verderIsGroot();
 }
 // ---- kristallen (kristal.js): elk nieuw kristal is vijf munten, en om de tien krijg je een trick of een spoor. Wat net openging, staat meteen aan.
 let krisRit = 0, krisNieuw = [];   // van deze rit: hoeveel nieuwe kristallen, en wat ze openden
@@ -936,6 +966,9 @@ function vrijPisteEind() {
   eindKop(n + '/' + KR.PER); $('resTime').innerHTML = KR.KRIS; $('resNaam').classList.add('hide'); $('resAcc').classList.add('hide');
   eindRegel(krisRit ? t(krisRit === 1 ? '{0} nieuw kristal' : '{0} nieuwe kristallen', krisRit) : n >= KR.PER ? t('Alles gevonden!') : t('Kijk ook in de binnenweg'), !!krisRit);
   krisEind(); if (krisRit) party(krisNieuw.length ? 70 : 30);
+  if (!auto && (niets(krisRit > 0) || n >= KR.PER)) {   // hier is alles gevonden, of je vindt niets meer: de volgende piste waar nog kristallen liggen, en is die er niet, terug naar je pad
+    const l = vrijIds().slice(1), i = l.indexOf(PISTE), na = [...l.slice(i + 1), ...l.slice(0, i)].find((p) => KR.aantal(p) < KR.PER); if (na) { naEind = na; $('nextP').textContent = t('VOLGENDE PISTE'); verderIsGroot(); } else padKnop();
+  }
   eindToon();
 }
 const startAll = () => {
@@ -982,7 +1015,7 @@ $('uitBack').addEventListener('click', () => toRoom());
 $('againR').addEventListener('click', startAll);
 // volgende piste: in de volgorde van de kaarten, meteen starten
 for (const k of ['nextP', 'nextR']) $(k).addEventListener('click', () => {
-  const id = naEind || volgendePiste(); if (!id) return; if (id === 'menu') { naarMenu(); return; } if (isLaatst(id)) { keuze.feest = id; store('sleerace.feest', id); rij(id, false); return; } if (pakSlee) { wear(shop, pakSlee); shopApply(); shopSave(); pakSlee = ''; } keuze[HUB] = id; store(VRIJP ? 'sleerace.vrijpiste' : 'sleerace.race', id); rij(id, VRIJP);
+  const id = naEind || volgendePiste(); if (!id) return; if (id === 'menu') { naarMenu(); return; } if (naPad) { HUB = menu.mode = 'race'; keuze.race = id; store('sleerace.race', id); rij(id); return; } if (isFeest(id)) { keuze.feest = id; store('sleerace.feest', id); rij(id, false); return; } if (pakSlee) { wear(shop, pakSlee); shopApply(); shopSave(); pakSlee = ''; } keuze[HUB] = id; store(VRIJP ? 'sleerace.vrijpiste' : 'sleerace.race', id); rij(id, VRIJP);
 });
 { const v = typeof __BUILD__ !== 'undefined' ? __BUILD__ : ''; if (v && $('verTxt')) $('verTxt').textContent = t('Versie {0}', v); }   // welke build draait er op dit toestel (zie build3d.mjs)
 // naar het startscherm: was de grote knop een volgende piste, dan staat die daar klaar
@@ -1446,11 +1479,13 @@ $('eersteApp').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(url); $('eersteApp').textContent = t('Link gekopieerd. Open Sleddor via je icoon, ga naar SAMEN en plak hem daar.'); } catch (e) { $('eersteApp').textContent = t('Kopieer de link in WhatsApp, open Sleddor via je icoon, ga naar SAMEN en plak hem daar.'); }
 });
 $('eersteGo').addEventListener('click', () => { if (state === 'menu') start(); });
-// op het eindscherm: je naam na de eerste race, en daarna (zolang je geen account hebt en het niet wegtikte) de vraag om je voortgang te bewaren
+// op het eindscherm: je naam na de eerste race, en daarna (zolang je geen account hebt en het niet wegtikte) de vraag om je voortgang te bewaren.
+// Wie zijn naam na zes races nog niet gaf, wil dat niet: dan vragen we het pas weer als hij iemand uitdaagt (25 dec)
+const NAAMVRAAG = 6;
 function naamUi() {
   const naam = nameOk(lsGet('sleerace.naam')), solo = !ONLINE && !auto && ACCOUNT;
   $('resNaamV').textContent = DUEL && DUEL.k && spookEnd && spookEnd.duel ? t('Hoe heet je? Dan ziet {0} je tijd.', DUEL.naam) : t('Hoe heet je?');
-  $('resNaam').classList.toggle('hide', naam || !solo); $('resAcc').classList.toggle('hide', !naam || !solo || !konto.vraag);
+  $('resNaam').classList.toggle('hide', naam || !solo || (raceN() > NAAMVRAAG && !(DUEL && DUEL.k))); $('resAcc').classList.toggle('hide', !naam || !solo || !konto.vraag);
 }
 function naamGo() {
   const n = $('resNaamIn').value; if (!nameOk(n)) { $('resNaamErr').textContent = t(naamFout(n)); return; }
@@ -1644,7 +1679,7 @@ function menuData(m) {
       return { wereld: [c.pistes[nu], false], naam: c.naam, dicht: !los, go: loopt ? t('RACE {0}', nu + 1) : 'START',
         rij: los ? (loopt ? '' : `<img class="mBek" src="${bekerBeeld(c.id, b)}" alt="">`) + `<span class="mWeg">${c.pistes.slice(0, BK.lengte(c.id)).map((p, q) => `<i class="${q < nu ? 'd' : q === nu ? 'n' : ''}">${q < nu ? '✓' : q + 1}</i>`).join('')}</span>` : slot ? padH.stand(slot) : '',
         zin: loopt ? t('Je staat {0}', ord(BK.standings(CUP).findIndex(([x]) => x === String(player.id)) + 1)) : los ? '' : slot ? padH.nogTekst(padH.nog(slot)) : t('Haal eerst de beker van de {0}', (v || c).naam),
-        links: loopt ? [ICO.weg, () => { BK.stop(); CUP = null; menu.teken(); }, t('stoppen met de beker')] : null, rechts: prijzen };
+        links: loopt ? [ICO.weg, () => { if (!zeker($('mL'))) return; BK.stop(); CUP = null; menu.teken(); }, t('Stoppen')] : null, rechts: prijzen };
     }
     if (m === 'vrij') {
       const med = Number(store('sleerace.medaille')) || 0;
@@ -1664,6 +1699,8 @@ function menuData(m) {
       links: [ICO.deel, kamerDeel, t('DEEL LINK')], rechts: [ICO.deur, () => { kamerUit(); hubSet('samen'); }, t('Verlaten')] };
   } };
 }
+// een kind tikt snel mis: wat je niet kan terugdraaien, vraagt binnen drie tellen een tweede tik
+function zeker(b) { if (b.dataset.zeker) { delete b.dataset.zeker; return true; } const was = b.getAttribute('aria-label'); b.dataset.zeker = '1'; b.setAttribute('aria-label', t('Zeker?')); setTimeout(() => { if (b.dataset.zeker) { delete b.dataset.zeker; if (b.getAttribute('aria-label') === t('Zeker?')) b.setAttribute('aria-label', was); } }, 3000); return false; }
 const modusSlot = (m) => (['beker', 'vrij', 'feest'].includes(m) && !CUP && !DUEL ? padH.nog(m) : 0);   // zoveel sterren ontbreken er nog; RACE en SAMEN zijn er altijd
 function menuKies(m, k) {
   const v = menuLijst(m)[k]; keuze[m] = v; const sl = { race: 'sleerace.race', vrij: 'sleerace.vrijpiste', feest: 'sleerace.feest' }[m]; if (sl) store(sl, v);
@@ -2206,6 +2243,10 @@ const telRit = () => ({ eigen: !auto || autoZelf, id: W.baas ? PISTE.slice(0, 8)
   uit: player.finished || !!W.arena, plaats: place, tijd: player.time, val: player.crashes || 0, kw: view.quality ? view.quality().level : 9 });
 // Eén fout mag het spel nooit stilzetten (25 dec): elk beeld vraagt eerst het volgende aan. De fout meldt zich nog wel, zo telt tel.js ze mee, maar dezelfde hoogstens drie keer
 const misN = {};
+// (25 dec) Ligt er een venster over het hele scherm (de kaart, Mijn sleeër, de prijzenkast), dan zie je de wereld erachter niet: die tekenen we dan nog één keer per seconde.
+// De kaart schuift vlotter, in Mijn sleeër draait maar één mannetje, en het spaart de batterij. Eén keer per seconde blijft nodig voor wat later binnenkomt en voor een gedraaid scherm.
+const DEKT = ['kaart', 'acct', 'prijsPop'].map((id) => $(id)); let beeldT = 0;
+const bedekt = (t) => splashN < 0 && (state === 'menu' || state === 'end') && t - beeldT < 1000 && DEKT.some((e) => !e.classList.contains('hide'));
 function frame(t) {
   requestAnimationFrame(frame);
   try { beeld(t); } catch (e) { const k = String(e && e.message); if ((misN[k] = (misN[k] || 0) + 1) <= 3) setTimeout(() => { throw e; }); }
@@ -2237,7 +2278,7 @@ function beeld(t) {
   klus.frame(player);
   if (vpTot && performance.now() > vpTot) { vpTot = 0; $('doel').classList.add('hide'); }   // het vinkje van een free ride-doel: twee tellen
   if (vkOn && (state !== 'count' && (state !== 'race' || player.time > 4))) vrijKaart(false);   // het kaartje met de doelen: weg na de eerste tellen
-  if (net) view.borden(!resFinal); if (W.baas || W.exp) view.menu(state === 'menu'); view.render(R, stop ? 0 : dt); if (W.baas) baasH.frame(R, stop ? 0 : dt, view, state, auto); else if (W.exp) expH.frame(R.exp, stop ? 0 : dt, view);
+  if (net) view.borden(!resFinal); if (W.baas || W.exp) view.menu(state === 'menu'); if (!bedekt(t)) { beeldT = t; view.render(R, stop ? 0 : dt); } if (W.baas) baasH.frame(R, stop ? 0 : dt, view, state, auto); else if (W.exp) expH.frame(R.exp, stop ? 0 : dt, view);
   if (splashN === 0 && view.quality().modellen !== 'laden') view.warm();   // onder het laadscherm: alle shaders vooraf
   if (splashN < 0) onthoud.frame(state);   // rustig moment: het spel op het toestel bewaren (sw.js)
   if (splashN < 0 && state === 'menu' && view.restNieuw()) view.warm();   // op een traag netwerk kwamen rotsen, chalets en onderdelen na het laadscherm
@@ -2253,4 +2294,4 @@ if (KAMER0) { const c = KAMER0; setTimeout(() => goRoom(c)); }   // ?k= in het a
 requestAnimationFrame(frame);
 
 // haakjes voor de headless test
-window.__game = { TRACK_IDS, tel, pad: PAD, padH, vandaagK, wereld, whud, ladder: LADDER, comp, chud, dagstand: DAGSTAND, get podium() { return podium; }, uitslag: () => { uitWacht = 0; toonNu = false; }, get kist() { return kist; }, get samen() { return samen; }, pauze(aan) { paused = !!aan; }, get PISTE() { return PISTE; }, get W() { return W; }, T, S, get R() { return R; }, get player() { return player; }, start, tick, get view() { return view; }, STAGE, remotes, bots, baasH, get ONLINE() { return ONLINE; }, menu, keuze, wissel, get bouwt() { return !!bouwt; }, get modus() { return HUB; }, hubSet, kamerIn, kamerUit, naarMenu, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, get spook() { return spook; }, rad, feet, fire, snd, hap, get cup() { return CUP; }, finish, coach, get klus() { return klus; }, get vrij() { return vrij; }, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };
+window.__game = { TRACK_IDS, dagId, tel, pad: PAD, padH, vandaagK, wereld, whud, ladder: LADDER, comp, chud, dagstand: DAGSTAND, get podium() { return podium; }, uitslag: () => { uitWacht = 0; toonNu = false; }, get kist() { return kist; }, get samen() { return samen; }, pauze(aan) { paused = !!aan; }, get PISTE() { return PISTE; }, get W() { return W; }, T, S, get R() { return R; }, get player() { return player; }, start, tick, get view() { return view; }, STAGE, remotes, bots, baasH, get ONLINE() { return ONLINE; }, menu, keuze, wissel, get bouwt() { return !!bouwt; }, get modus() { return HUB; }, hubSet, kamerIn, kamerUit, naarMenu, useItem, get net() { return net; }, get state() { return state; }, setAuto(o, zelf) { auto = !!o; if (zelf != null) autoZelf = !!zelf; }, get spook() { return spook; }, rad, feet, fire, snd, hap, get cup() { return CUP; }, finish, coach, get klus() { return klus; }, get vrij() { return vrij; }, get prev() { return prev; }, get shop() { return shop; }, get mkTry() { return mkTry; }, get online() { return { raceHost, raceNo, botEpoch, finAt, resOn, resFinal, me: net && net.id }; }, hostGone };

@@ -87,9 +87,11 @@ export const alles = () => Object.keys(EXPEDITIES).filter((e) => stand(e) >= 7);
 export function expOpen(id, d) { const e = id.slice(1, -1), nr = nrVan(id), s = stand(e), w = week(d); return nr <= s || (nr === s + 1 && w.exp === e && nr <= w.dag); }
 // de rit die nu aan de beurt is: de eerste die je nog niet uitreed (misschien is die nog dicht: morgen)
 export function expNu(d) { const w = week(d); return expId(w.exp, Math.min(7, stand(w.exp) + 1)); }
+// waar het verhaal verdergaat als dit je laatste rit was: die rit zelf als je ze nog niet uitreed, anders de volgende zodra ze open is. '' = klaar, of morgen pas
+export function expVerder(id, d) { const e = id.slice(1, -1), s = stand(e), n = expNu(d); return nrVan(id) > s ? id : s < 7 && n.slice(1, -1) === e && expOpen(n, d) ? n : ''; }
 export const teDoen = (d) => { const w = week(d); return Math.max(0, w.dag - stand(w.exp)); };   // zoveel ritten staan er klaar
 // uitgereden. eerst = voor het eerst, slot = daarmee is het hele verhaal uit
 export function expKlaar(id) { const o = lees(KEY), e = id.slice(1, -1), nr = nrVan(id), eerst = nr === (o[e] | 0) + 1; if (eerst) { o[e] = nr; zet(KEY, o); } const m = lees(MIS); if (m[id]) { delete m[id]; zet(MIS, m); } return { eerst, slot: eerst && nr === 7 }; }
 // mislukt: de volgende keer wordt het stilletjes wat gemakkelijker (expspel.js)
 export function expMis(id) { const m = lees(MIS); m[id] = (m[id] | 0) + 1; zet(MIS, m); return m[id]; }
-export const expHulp = (id) => Math.min(3, lees(MIS)[id] | 0);
+export const expHulp = (id) => Math.min(6, lees(MIS)[id] | 0);
