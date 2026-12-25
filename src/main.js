@@ -65,6 +65,7 @@ import { FEEST, feestPunten, feestWoord, wrapS, BALLON, ballonStart, ballonX, fe
 const MASSA_N = 30;   // massastart: zoveel sleeën (ontwerpcheck: met 30 beginnen, pas naar 50 als het op de iPhone vlot blijft)
 
 import { createTel } from './tel.js';
+import { maakOnthoud } from './onthoud.js';
 import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
 import { createVandaagKnop, RUST } from './rust.js';
 import { IK, ik, ikDefs, ikZet } from './iconen.js';
@@ -75,6 +76,7 @@ if (STAGE >= 5) loadStored();
 // Openen = altijd het startscherm. Een link met ?k=CODE bij een koude start (icoon, gedeelde link) wordt onthouden als kamer
 // en uit de adresbalk gehaald; "Online spelen" brengt je er dan met één tik heen.
 const Q = new URLSearchParams(location.search);
+const onthoud = maakOnthoud({ gereden: () => BK.aantalGereden() });   // sneller openen, en spelen zonder internet (sw.js)
 // anoniem tellen waar het hapert, vastloopt of waar spelers afhaken (tel.js). Niet op een gewone http-server en niet in de testen, behalve met ?telapi=
 const tel = createTel({ api: Q.get('telapi') || 'https://sleddor.andy-636.workers.dev/api/tel', aan: Q.has('telapi') || (!navigator.webdriver && location.protocol !== 'http:' && !navigator.globalPrivacyControl), versie: typeof __BUILD__ !== 'undefined' ? __BUILD__ : '',
   hoe: window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? 'app' : navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'icoon' : 'web', bekend: (() => { try { return ['coach', 'uitleg', 'records2', 'naam'].some((k) => localStorage.getItem('sleerace.' + k)); } catch (e) { return false; } })() });
@@ -363,7 +365,7 @@ function maakSpel() {
   const oud = player; R = createRace(W, nBots()); R.net = ONLINE; player = R.player;
   if (oud) for (const k of ['look', 'gear', 'tune', 'pushMul', 'stormMul', 'spoorKl', 'spoorVorm', 'goudSpoor', 'truc', 'key', 'name']) if (oud[k] !== undefined) player[k] = oud[k];
   for (const r of R.racers) view.addRider(r);
-  maakSpook(); view.setBoxes(R.boxes); view.pb.snd = (n) => snd.ev(n);   // de pistebeheerder bij je eigen val: fluitje, gemopper, motor
+  snd.wereld(W); maakSpook(); view.setBoxes(R.boxes); view.pb.snd = (n) => snd.ev(n);   // de pistebeheerder bij je eigen val: fluitje, gemopper, motor
   gridRace(R); hud = createHud(W, R); groot = hud.banner; VLOKJE = vlokSvg(vlokVan(W));   // wat er op deze piste langs de rails hangt
   RUSTIG = !W.arena && !W.free; stage.classList.toggle('rustig', RUSTIG); stage.classList.toggle('vrijP', VRIJP);
   if (RUSTIG) hud.banner = (txt, secs, cls, sub) => (GROOT.has(txt) || (W.jager && JAGERS[W.jager].some((x) => t(x) === txt)) || cls === 'count' || state === 'end' ? groot(txt, secs, cls, sub) : hud.klein(txt, secs, cls));
@@ -2159,7 +2161,9 @@ function frame(t) {
   if (vkOn && (state !== 'count' && (state !== 'race' || player.time > 4))) vrijKaart(false);   // het kaartje met de doelen: weg na de eerste tellen
   if (W.baas || W.exp) view.menu(state === 'menu'); view.render(R, stop ? 0 : dt); if (W.baas) baasH.frame(R, stop ? 0 : dt, view, state, auto); else if (W.exp) expH.frame(R.exp, stop ? 0 : dt, view);
   if (splashN === 0 && view.quality().modellen !== 'laden') view.warm();   // onder het laadscherm: alle shaders vooraf
-  if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; tel.klaar(); const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
+  if (splashN < 0) onthoud.frame(state);   // rustig moment: het spel op het toestel bewaren (sw.js)
+  if (splashN < 0 && state === 'menu' && view.restNieuw()) view.warm();   // op een traag netwerk kwamen rotsen, chalets en onderdelen na het laadscherm
+  if (splashN >= 0 && (view.quality().modellen !== 'laden' || t > 15000) && ++splashN > 3) { splashN = -1; tel.klaar(); snd.klaarleggen(); const sp = $('splash'); if (sp) { sp.classList.add('done'); setTimeout(() => sp.classList.add('gone'), 150); setTimeout(() => sp.remove(), 1200); } }   // laadscherm weg zodra de wereld er echt staat
   snd.frame(player, state === 'race' && !stop);
   hap.frame();
   snd.music.update(state === 'val' ? 'end' : state, player.rank, W.arena ? 1 - feestLeft / FEEST_DUR : player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)

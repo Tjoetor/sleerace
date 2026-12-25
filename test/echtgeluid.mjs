@@ -1,9 +1,9 @@
-// Echte geluiden en muziek (ElevenLabs, 23 dec): laden ze na de eerste aanraking allemaal, en vervangen ze de doorlopende lagen? (na `node build3d.mjs`)
+// Echte geluiden, stemmen en muziek (ElevenLabs, 23 dec): liggen ze klaar vóór de eerste aanraking, laden ze per piste (25 dec, src/klanken.js), en vervangen ze de doorlopende lagen? (na `node build3d.mjs`)
 // Gebruik vanuit de repo-map: node test/echtgeluid.mjs
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';
 import http from 'node:http';
-import { GELUID } from '../src/geluidlijst.js';
+import { ALTIJD } from '../src/klanken.js';
 const require = createRequire('/opt/npm-tools/node_modules/');
 const { chromium } = require('playwright');
 const root = new URL('../docs/', import.meta.url).pathname, type = { html: 'text/html', js: 'text/javascript', mp3: 'audio/mpeg', glb: 'model/gltf-binary', png: 'image/png', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', woff2: 'font/woff2' };
@@ -13,13 +13,28 @@ const page = await browser.newPage({ viewport: { width: 430, height: 900 }, hasT
 await page.routeWebSocket(/.*/, () => {});
 const errs = [], bad = []; page.on('pageerror', (e) => errs.push(e.message));
 const ok = (c, m) => { console.log((c ? 'ok  ' : 'x   ') + m); if (!c) bad.push(m); };
-await page.goto(`http://localhost:${srv.address().port}/`);
-await page.waitForFunction(() => window.__game, null, { timeout: 60000 });
+const vraag = []; page.on('request', (q) => { const m = /assets\/((?:geluid|stem|muziek)\/[^?]+)\.mp3/.exec(q.url()); if (m) vraag.push(m[1]); });
+await page.goto(`http://localhost:${srv.address().port}/?piste=boost`);
+await page.waitForFunction(() => window.__game && window.__game.snd.sfx, null, { timeout: 60000 });
+const wacht = (f, arg, ms = 30000) => page.waitForFunction(f, arg, { timeout: ms }).then(() => true, () => false);
+await wacht(() => performance.getEntriesByType('resource').filter((r) => /assets\/(geluid|stem|muziek)\//.test(r.name) && r.responseEnd).length > 100);
+const vroeg = vraag.length; ok(vroeg >= ALTIJD.length + 26 + 2 && vroeg < 140, `vóór de eerste aanraking liggen de gewone geluiden, stemmen en muziek al klaar (${vroeg} bestanden)`);
 await page.evaluate(() => window.__game.snd.unlock());
-const n = Object.keys(GELUID).length;
-await page.waitForFunction((n) => window.__game.snd.echt() >= n, n, { timeout: 30000 }).catch(() => {});
-const got = await page.evaluate(() => window.__game.snd.echt());
-ok(got === n, `alle ${n} echte geluiden geladen (${got})`);
+const n = ALTIJD.length; await wacht((n) => window.__game.snd.echt() >= n, n);
+const stand = () => page.evaluate(() => { const g = window.__game; return { echt: g.snd.echt(), sfx: g.snd.sfx(), stem: g.snd.voices(), piste: g.PISTE }; });
+let st = await stand(); const gewoon = ALTIJD.filter((x) => !x.startsWith('loop-'));
+ok(gewoon.every((x) => st.sfx.includes(x)) && st.echt >= n, `alle ${n} gewone geluiden zijn er (${st.echt} met die van ${st.piste})`);
+await wacht(() => window.__game.snd.voices().length >= 26); st = await stand(); ok(st.stem.length === 26, `de 26 kinderstemmen zijn er (${st.stem.length})`);
+await wacht(() => window.__game.snd.music.info().files.length >= 4); const dubbel = vraag.filter((x, i) => vraag.indexOf(x) !== i); ok(!dubbel.length, 'niets wordt twee keer gevraagd' + (dubbel.length ? ': ' + dubbel.slice(0, 6).join(' ') : ''));
+// een andere piste: haar eigen geluiden komen erbij, die van de vorige gaan weg
+await page.evaluate(() => window.__game.wissel('circus', false)); await wacht(() => window.__game.PISTE === 'circus' && !window.__game.bouwt); const c = await wacht(() => window.__game.snd.sfx().includes('dier:neus')); const naC = await stand();
+ok(c, `op circus zijn er ${naC.echt - n} eigen geluiden bij (${naC.sfx.filter((x) => !ALTIJD.includes(x)).slice(0, 6).join(' ')} ...)`);
+await page.evaluate(() => window.__game.wissel('boost', false)); await wacht(() => window.__game.PISTE === 'boost' && !window.__game.bouwt); await page.waitForTimeout(800); const naB = await stand();
+ok(!naB.sfx.includes('dier:neus') && naB.sfx.length <= st.sfx.length + 2, `terug op boost zijn die weg (${naB.echt} geluiden)`);
+// een geluid dat niet op de lijst van de piste staat: de eerste keer het oude geluid, daarna het echte
+await page.evaluate(() => window.__game.snd.ev('hoos')); ok(await wacht(() => window.__game.snd.sfx().includes('hoos')), 'een geluid dat niet op de lijst staat, komt er alsnog bij');
+// het kerstmanpak: zijn stem komt pas als je het draagt
+ok(!vraag.some((x) => x.includes('kerst-')), 'zonder kerstmanpak geen kerstman geladen'); await page.evaluate(() => window.__game.snd.setSanta(true)); ok(await wacht(() => window.__game.snd.voices().filter((x) => x.startsWith('kerst-')).length === 4), 'met het pak aan zijn de vier kreten van de kerstman er'); await page.evaluate(() => window.__game.snd.setSanta(false));
 const fout = await page.evaluate(() => { try { for (const e of ['munt', 'jump', 'boost', 'crash', 'finish', 'use:thermos', 'nietsbestaand']) window.__game.snd.ev(e); return null; } catch (e) { return e.message; } });
 ok(!fout, 'geluiden afspelen geeft geen fout' + (fout ? ': ' + fout : ''));
 await page.waitForFunction(() => window.__game.snd.music.info().files.length >= 4, null, { timeout: 30000 }).catch(() => {});

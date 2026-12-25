@@ -7,45 +7,19 @@
 //
 // buildSounds(ctx, out) werkt ook op een OfflineAudioContext: zo rekent test/geluid.mjs elk geluid uit en kijkt het na of er iets klinkt.
 
-// Echte kinderstemmen (AI, sinds 17 dec allemaal ElevenLabs), als mp3 in src/stemmen/; esbuild zet ze als base64 in het spel (loader .mp3).
-import v_avEnd from './stemmen/avEnd.mp3';
-import v_boost from './stemmen/boost.mp3';
-import v_brakeEmpty from './stemmen/brakeEmpty.mp3';
-import v_buried from './stemmen/buried.mp3';
-import v_crash from './stemmen/crash.mp3';
-import v_fall from './stemmen/fall.mp3';
-import v_finish from './stemmen/finish.mp3';
-import v_hit from './stemmen/hit.mp3';
-import v_item from './stemmen/item.mp3';
-import v_jump from './stemmen/jump.mp3';
-import v_push from './stemmen/push.mp3';
-import v_pushed from './stemmen/pushed.mp3';
-import v_raak from './stemmen/raak.mp3';
-import v_slip from './stemmen/slip.mp3';
-import v_trickland from './stemmen/trickland.mp3';
-// ElevenLabs-stemmen (17 dec, Andy koos ze): soms meer dan één versie, dan kiest voice() er telkens één.
-import v_jump2 from './stemmen/jump2.mp3';
-import v_push2 from './stemmen/push2.mp3';
-import v_push3 from './stemmen/push3.mp3';
-import v_raak2 from './stemmen/raak2.mp3';
-import v_raak3 from './stemmen/raak3.mp3';
-import v_jump3 from './stemmen/jump3.mp3';
-import v_push4 from './stemmen/push4.mp3';
-import v_pushed2 from './stemmen/pushed2.mp3';
-import v_raak4 from './stemmen/raak4.mp3';
-import v_slip2 from './stemmen/slip2.mp3';
-import v_trickland2 from './stemmen/trickland2.mp3';
-// Kerstmanpak (17 dec, ElevenLabs): "Ho ho ho!" bij de start, "Ho-ho!" bij een boost, "Ho ho!" als je iemand inhaalt, "Ho ho hooo!" als je wint.
-import k_start from './stemmen/kerst-start.mp3';
-import k_boost from './stemmen/kerst-boost.mp3';
-import k_inhalen from './stemmen/kerst-inhalen.mp3';
-import k_winst from './stemmen/kerst-winst.mp3';
-const VOICE_MP3 = { avEnd: v_avEnd, boost: v_boost, brakeEmpty: v_brakeEmpty, buried: v_buried, crash: v_crash, fall: v_fall, finish: v_finish, hit: v_hit, item: v_item, jump: v_jump, push: v_push, pushed: v_pushed, raak: v_raak, slip: v_slip, trickland: v_trickland, jump2: v_jump2, push2: v_push2, push3: v_push3, raak2: v_raak2, raak3: v_raak3, jump3: v_jump3, push4: v_push4, pushed2: v_pushed2, raak4: v_raak4, slip2: v_slip2, trickland2: v_trickland2, 'kerst-start': k_start, 'kerst-boost': k_boost, 'kerst-inhalen': k_inhalen, 'kerst-winst': k_winst };
-
 import { createMusic } from './music.js';
 import { toeters } from './toeters.js';
 import { baasStemmen } from './baasstem.js';
 import { GELUID } from './geluidlijst.js';
+import { ALTIJD, klankenVan } from './klanken.js';
+
+// Echte kinderstemmen (AI, sinds 17 dec allemaal ElevenLabs; Andy koos ze): docs/assets/stem/<naam>.mp3. Soms meer dan één versie, dan kiest voice() er telkens één.
+// Kerstmanpak: "Ho ho ho!" bij de start, "Ho-ho!" bij een boost, "Ho ho!" als je iemand inhaalt, "Ho ho hooo!" als je wint; die laden pas als je het pak draagt.
+// 25 dec: ze zaten als tekst in de pagina zelf, en dat maakte het eerste openen trager.
+const STEMMEN = ['avEnd', 'boost', 'brakeEmpty', 'buried', 'crash', 'fall', 'finish', 'hit', 'item', 'jump', 'jump2', 'jump3', 'push', 'push2', 'push3', 'push4', 'pushed', 'pushed2', 'raak', 'raak2', 'raak3', 'raak4', 'slip', 'slip2', 'trickland', 'trickland2'];
+const KERST_STEMMEN = ['kerst-start', 'kerst-boost', 'kerst-inhalen', 'kerst-winst'];
+// een geluid dat dat van een ander leent
+export const SFX_ALIAS = { vlok: 'star', sliert: 'starline', 'use:thermos': 'boost', 'use:bal3': 'use:bal', storm: 'use:storm', 'dier:vonkarm': 'dier:zonwiel', 'dier:grondbloem': 'dier:vuurfontein', 'dier:geitje': 'dier:geit', 'dier:vuurbal': 'dier:lavabom', 'dier:ijsbrok': 'dier:ijsbeeld', wiektop: 'applaus', dynarij: 'dyna', dansok: 'drakenspoor', dansmis: 'slalommis' };
 
 const KEY = 'sleerace.geluid';
 
@@ -410,7 +384,7 @@ const SILENT = (() => { const n = 800, b = new Uint8Array(44 + n), v = new DataV
 export function createSound() {
   let silentTag = null, ctx = null, master = null, S = null, on = true, loops = null, lastEv = {};
   try { on = localStorage.getItem(KEY) !== 'uit'; } catch (e) { /* geen opslag */ }
-  const music = createMusic(); music.setSfx(on);   // muziek (music.js): zwijgt ook als het geluid uit staat, en heeft een eigen aan/uit
+  const music = createMusic((pad) => (kan ? pak(pad) : Promise.reject(0))); music.setSfx(on);   // muziek (music.js): zwijgt ook als het geluid uit staat, en heeft een eigen aan/uit
   const Ctx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
 
   function unlock() {
@@ -467,7 +441,7 @@ export function createSound() {
     if (!ctx || !on || asleep || ctx.state !== 'running') return;
     const fn = S.SHOTS[name]; if (!fn && !(santa && KERST_OF[name])) return;
     const t = ctx.currentTime; if (lastEv[name] != null && t - lastEv[name] < 0.06) return;
-    lastEv[name] = t; const sx = SFX[SFX_ALIAS[name] || name]; if (sx) playSfx(SFX_ALIAS[name] || name, sx, t + 0.005, toon, ZACHTER[name]); else if (fn) fn(t + 0.005);
+    lastEv[name] = t; const naam = SFX_ALIAS[name] || name, sx = SFX[naam]; if (sx) playSfx(naam, sx, t + 0.005, toon, ZACHTER[name]); else { if (fn) fn(t + 0.005); if (naam in GELUID) { piste.add(naam); haalSfx(naam); } }   // stond niet op de lijst van deze piste: de volgende keer is het er
     if (BIG[name]) music.duck(0.45, 0.7);   // de muziek even zachter bij een klap
     voice(name, t);
   }
@@ -499,38 +473,40 @@ export function createSound() {
     talkUntil = t + 0.7; fn(t + 0.04);
   }
 
-  // Echte kinderstemmen: zitten in het spel zelf (VOICE_MP3), worden bij de eerste aanraking één keer omgezet. Lukt dat niet, dan blijft
-  // het stripfiguur-gebrabbel hierboven.
+  // Echte kinderstemmen: laden bij de eerste aanraking. Lukt dat niet, dan blijft het stripfiguur-gebrabbel hierboven.
   const SAMPLES = {};
   const VARIANTS = { jump: ['jump', 'jump2', 'jump3'], push: ['push', 'push2', 'push3', 'push4'], pushed: ['pushed', 'pushed2'], raak: ['raak', 'raak2', 'raak3', 'raak4'], slip: ['slip', 'slip2'], trickland: ['trickland', 'trickland2'] };
   const SAMPLE_OF = { ko: 'raak', wraak: 'raak', ko3: 'boost', railtop: 'trickland', kortOk: 'boost', rakel2: 'jump', ravine: 'fall', pad: 'boost', veer: 'jump', rail: 'jump', vuur: 'boost', ijs: 'boost', bliksem: 'boost', vleugels: 'jump', raket: 'boost', ram: 'push', rocket: 'boost', 'use:thermos': 'boost', cannon: 'jump', 'use:ster': 'trickland' };
-  let voicesAsked = false;
-  function loadVoices() {
-    if (voicesAsked || typeof atob === 'undefined') return; voicesAsked = true;
-    for (const [n, b64] of Object.entries(VOICE_MP3)) {
-      const bin = atob(b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      try { const pr = ctx.decodeAudioData(bytes.buffer, (b) => { SAMPLES[n] = b; }, () => {}); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* oude browser */ }   // callback-vorm: ook oude Safari
-    }
+  const kan = typeof fetch !== 'undefined' && typeof location !== 'undefined', MAP = kan && location.pathname.includes('/grijs/') ? '../assets/' : 'assets/';
+  const haalBytes = (pad) => fetch(MAP + pad + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
+  const klaar = new Map(), pak = (pad) => { const p = klaar.get(pad); klaar.delete(pad); return p ? p.then((ab) => ab || haalBytes(pad)) : haalBytes(pad); };
+  const haalMp3 = (pad) => pak(pad).then((ab) => new Promise((ok, no) => { const pr = ctx.decodeAudioData(ab, ok, no); if (pr && pr.catch) pr.catch(no); }));   // callback-vorm: ook oude Safari
+  const gevraagd = new Set(), haalStem = (n) => { if (kan && !gevraagd.has(n)) { gevraagd.add(n); haalMp3('stem/' + n).then((b) => { SAMPLES[n] = b; }).catch(() => gevraagd.delete(n)); } };
+  // Vóór de eerste aanraking mag er nog niets klinken, maar de bestanden mogen wel al binnen zijn: main.js roept dit aan zodra het menu er staat. Zo is bij de allereerste race elk geluid er op tijd.
+  function klaarleggen() {
+    if (!kan || ctx || (navigator.connection && navigator.connection.saveData)) return;
+    for (const pad of [...STEMMEN.map((n) => 'stem/' + n), ...[...VAST, ...piste].map(sfxPad), 'muziek/menu', 'muziek/race']) if (!klaar.has(pad)) klaar.set(pad, haalBytes(pad).catch(() => null));
   }
+  function loadVoices() { STEMMEN.forEach(haalStem); if (santa) KERST_STEMMEN.forEach(haalStem); }
 
-  // Echte geluiden (ElevenLabs, 23 dec): docs/assets/geluid/<naam>.mp3, volume uit geluidlijst.js. Ze laden na de eerste aanraking;
-  // tot een bestand er is (of als het niet laadt) klinkt het oude Web Audio-geluid. Elke keer een tikje andere toonhoogte, zodat het niet verveelt.
-  const SFX = {}, SFX_ALIAS = { vlok: 'star', sliert: 'starline', 'use:thermos': 'boost', 'use:bal3': 'use:bal', storm: 'use:storm', 'dier:vonkarm': 'dier:zonwiel', 'dier:grondbloem': 'dier:vuurfontein', 'dier:geitje': 'dier:geit', 'dier:vuurbal': 'dier:lavabom', 'dier:ijsbrok': 'dier:ijsbeeld', wiektop: 'applaus', dynarij: 'dyna', dansok: 'drakenspoor', dansmis: 'slalommis' };
-  let sfxAsked = false;
-  function loadSfx() {
-    if (sfxAsked || typeof fetch === 'undefined' || typeof location === 'undefined') return; sfxAsked = true;
-    const base = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/geluid/';
-    for (const name of Object.keys(GELUID)) {
-      fetch(base + name.replace(/:/g, '-') + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((ab) => new Promise((ok, no) => { const pr = ctx.decodeAudioData(ab, ok, no); if (pr && pr.catch) pr.catch(no); })).then((buf) => {
-        if (!name.startsWith('loop-')) { SFX[name] = buf; return; }
-        // doorlopende laag: de ruis eruit, het echte geluid erin; het filter wordt doorzichtig (peaking zonder versterking)
-        const l = loops && Object.values(loops).find((x) => x.file === name); if (!l) return;
-        const src = ctx.createBufferSource(), gg = ctx.createGain(); src.buffer = buf; src.loop = true; gg.gain.value = GELUID[name];
-        l.f.type = 'peaking'; l.f.gain.value = 0; src.connect(gg).connect(l.f); src.start(0, Math.random() * buf.duration);
-        try { l.s.stop(); l.s.disconnect(); } catch (e) { /* al gestopt */ } l.s = src; l.echt = true;
-      }).catch(() => {});
-    }
+  // Echte geluiden (ElevenLabs, 23 dec): docs/assets/geluid/<naam>.mp3, volume uit geluidlijst.js. De gewone laden na de eerste aanraking en blijven; wat bij een piste hoort (klanken.js) laadt samen met die piste en gaat
+  // daarna weer weg. Tot een bestand er is (of als het niet laadt) klinkt het oude Web Audio-geluid. Elke keer een tikje andere toonhoogte, zodat het niet verveelt.
+  const SFX = {};
+  const VAST = new Set(ALTIJD), sfxBezig = new Set(), sfxMis = {}, sfxPad = (name) => 'geluid/' + name.replace(/:/g, '-'); let piste = new Set();
+  function haalSfx(name) {
+    if (!kan || SFX[name] || sfxBezig.has(name) || !(name in GELUID) || performance.now() < (sfxMis[name] || 0)) return; sfxBezig.add(name);
+    haalMp3(sfxPad(name)).then((buf) => {
+      if (!name.startsWith('loop-')) { if (VAST.has(name) || piste.has(name)) SFX[name] = buf; sfxBezig.delete(name); return; }
+      // doorlopende laag: de ruis eruit, het echte geluid erin; het filter wordt doorzichtig (peaking zonder versterking). Die blijft altijd (en in sfxBezig: maar één keer laden)
+      const l = loops && Object.values(loops).find((x) => x.file === name); if (!l) return;
+      const src = ctx.createBufferSource(), gg = ctx.createGain(); src.buffer = buf; src.loop = true; gg.gain.value = GELUID[name];
+      l.f.type = 'peaking'; l.f.gain.value = 0; src.connect(gg).connect(l.f); src.start(0, Math.random() * buf.duration);
+      try { l.s.stop(); l.s.disconnect(); } catch (e) { /* al gestopt */ } l.s = src; l.echt = true;
+    }).catch(() => { sfxBezig.delete(name); sfxMis[name] = performance.now() + 30000; });   // geen internet: niet bij elk geluid opnieuw proberen
   }
+  function loadSfx() { VAST.forEach(haalSfx); piste.forEach(haalSfx); }
+  // een andere piste: wat enkel bij de vorige hoorde mag weg, wat deze nodig heeft komt erbij
+  function wereld(W) { piste = klankenVan(W, SFX_ALIAS); for (const n in SFX) if (!VAST.has(n) && !piste.has(n)) delete SFX[n]; if (ctx) piste.forEach(haalSfx); }
   const ZACHTER = { vlok: 0.7, sliert: 0.65 };   // twintig rijen per rit: dat mag niet vermoeien
   function playSfx(name, buf, t, toon = 1, kracht = 1) {
     const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.playbackRate.value = toon === 1 ? 0.96 + Math.random() * 0.08 : toon;
@@ -561,5 +537,5 @@ export function createSound() {
   }
   const names = () => { const off = new OfflineAudioContext(1, 4410, 44100); return Object.keys(buildSounds(off, off.destination).SHOTS); };
   const levels = () => (loops ? Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])) : null);
-  return { music, voices: () => Object.keys(SAMPLES), echt: () => Object.keys(SFX).length + Object.values(loops || {}).filter((l) => l.echt).length, setSanta: (on, win) => { santa = !!on; if (win) winning = win; }, isSanta: () => santa, unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
+  return { music, voices: () => Object.keys(SAMPLES), echt: () => Object.keys(SFX).length + Object.values(loops || {}).filter((l) => l.echt).length, setSanta: (on, win) => { santa = !!on; if (win) winning = win; if (santa && ctx) KERST_STEMMEN.forEach(haalStem); }, wereld, klaarleggen, sfx: () => Object.keys(SFX), isSanta: () => santa, unlock, ev, frame, setOn, isOn: () => on, state: () => (ctx ? ctx.state : 'geen'), probe, names, levels };
 }

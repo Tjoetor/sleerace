@@ -4,6 +4,7 @@
 // Sinds 17 dec: met de onderdelen uit de winkel (gear3d.js). setGear toont wat je draagt of wat je in de winkel aantikt, focus zoomt in op slee, boots of hoofd.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { uitpak } from './uitpak.js';
 import { lookMaterial2, sledMaterial, lookKey, DEFAULT } from './look.js';
 import { bakeAll, hatless, REF } from './kid2.js';
 import { prepareGear, gearMat, bootsGeo, GEAR_FILE, NO_GEAR, SLED_KEEP, cleanGear, gearTint, wearsHelmet, KERST_FILE, KERST_PARTS, KERST_TIME, kerstMat, kerstLook, wearsSanta } from './gear3d.js';
@@ -24,8 +25,8 @@ export function createPreview(canvas) {
   scene.add(new THREE.HemisphereLight(0xb9c8ff, 0xf3d9d0, 1.7));
   const sun = new THREE.DirectionalLight(0xffc48a, 3.4); sun.position.set(-3, 2.2, -2.5); scene.add(sun);      // lage warme zon van voren-links
   const rim = new THREE.DirectionalLight(0xa9b8ff, 1.3); rim.position.set(3, 3, 3.5); scene.add(rim);           // koel tegenlicht
-  const loader = new GLTFLoader();
-  const ready = Promise.all([loader.loadAsync(base + 'kid2_hi.glb'), loader.loadAsync(base + 'slee.glb'), new THREE.TextureLoader().loadAsync(base + 'kid2_mask.png'), loader.loadAsync(base + GEAR_FILE).catch(() => null), loader.loadAsync(base + KERST_FILE).catch(() => null)]).then(([k, s, m, og, kg]) => {
+  const loader = new GLTFLoader(), haal = (f) => loader.loadAsync(base + f).then(uitpak);
+  const ready = Promise.all([haal('kid2_hi.glb'), haal('slee.glb'), new THREE.TextureLoader().loadAsync(base + 'kid2_mask.png'), haal(GEAR_FILE).catch(() => null), haal(KERST_FILE).catch(() => null)]).then(([k, s, m, og, kg]) => {
     m.flipY = false; m.magFilter = m.minFilter = THREE.NearestFilter; m.generateMipmaps = false; m.colorSpace = THREE.NoColorSpace; m.needsUpdate = true; mask = m;
     s.scene.traverse((o) => { if (o.isMesh) sled.push([o, o.material]); });
     B = bakeAll(k); kidBase = B.mat; kid = new THREE.Mesh(B.geo.S, kidBase); po.seat = B.seat; sledG.add(s.scene); figG.add(kid);

@@ -208,7 +208,8 @@ export function musicCore(ctx, dest) {
 }
 
 // Muziek in het spel: hangt aan de AudioContext van sound.js (attach bij de eerste aanraking) en volgt de spelstand via update().
-export function createMusic() {
+//   haal(pad) geeft de bytes van docs/assets/<pad>.mp3 (sound.js: die liggen vaak al klaar)
+export function createMusic(haal) {
   let on = true; try { on = localStorage.getItem(KEY) !== 'uit'; } catch (e) { /* geen opslag */ }
   let sfx = true, ctx = null, core = null, timer = 0, want = null, pend = null, last = null, k = 0;
   const live = () => !!(core && on && sfx);
@@ -222,10 +223,9 @@ export function createMusic() {
   const BUF = {}; let filesAsked = false, fileCur = null;
   const fileOf = (name) => (name === 'count' ? 'race' : name);
   function loadFiles() {
-    if (filesAsked || typeof fetch === 'undefined' || typeof location === 'undefined') return; filesAsked = true;
-    const base = (location.pathname.includes('/grijs/') ? '../' : '') + 'assets/muziek/';
+    if (filesAsked || !haal) return; filesAsked = true;
     for (const n of Object.keys(FILES)) {
-      fetch(base + n + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((ab) => new Promise((ok, no) => { const pr = ctx.decodeAudioData(ab, ok, no); if (pr && pr.catch) pr.catch(no); }))
+      haal('muziek/' + n).then((ab) => new Promise((ok, no) => { const pr = ctx.decodeAudioData(ab, ok, no); if (pr && pr.catch) pr.catch(no); }))
         .then((b) => { BUF[n] = b; if (want && fileOf(want) === n && live() && (!fileCur || fileCur.name !== n)) { core.play(null, ctx.currentTime + 0.05); filePlay(n); } }).catch(() => {});
     }
   }

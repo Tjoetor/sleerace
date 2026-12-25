@@ -4,6 +4,7 @@
 // Alles behalve de vier modellen in docs/3d/assets/ wordt bij het laden uitgerekend of getekend (geen andere bestanden).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { uitpak } from './uitpak.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lookMaterial, lookMaterial2, pairLook, sledMaterial, lookKey, DEFAULT as LOOK0 } from './look.js';
 import { bakeAll, REF as KREF, CRASH , hatless } from './kid2.js';
@@ -1704,7 +1705,12 @@ export function* bouwView(canvas, W, bezig = {}) {
   }
   let maskData = null;
   const maskPx = (mask) => { if (!maskData) { const c = document.createElement('canvas'), im = mask.image; c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); maskData = { data: x.getImageData(0, 0, c.width, c.height).data, size: c.width }; } return maskData; };
-  const loader = new GLTFLoader(), load = (f) => bestand(f, () => loader.loadAsync('assets/' + f).then((g) => { g.scene.traverse((o) => { if (o.isMesh) { GL.blijf.add(o.geometry); texBlijf(o.material); } }); return g; })).then((g) => klaar.then(() => g));
+  const loader = new GLTFLoader(), load = (f) => bestand(f, () => loader.loadAsync('assets/' + f).then(uitpak).then((g) => { g.scene.traverse((o) => { if (o.isMesh) { GL.blijf.add(o.geometry); texBlijf(o.material); } }); return g; })).then((g) => klaar.then(() => g));
+  // (25 dec) Eerst wat je nodig hebt om te starten: het mannetje en de slee. Rotsen, chalets, onderdelen en het kerstpak haalt een nieuwe speler pas daarna, dan staat het spel er op een mobiel netwerk veel vroeger.
+  // Zijn ze er heel snel (bewaard op het toestel), dan wacht het laadscherm er nog even op; anders komen ze erbij zodra je niet aan het racen bent.
+  let modelAf; const modelKlaar = new Promise((k) => { modelAf = k; }), REST = { n: 0, nieuw: false, wacht: [] };
+  const modelIn = (st) => { MODEL.state = st; MODEL.t = performance.now(); modelAf(); }, daarna = (f) => { REST.n++; return modelKlaar.then(() => load(f)).finally(() => { if (!--REST.n) REST.nieuw = true; }); };
+  const rustig = (doe) => { if (GEAR.busy) REST.wacht.push(doe); else doe(); };
   yield;
   // ---------- rotsen met sneeuwkap en chalets (16 dec) ----------
   // De rotsen zijn in Blender gemaakt (tools3d/blender/rots.py: hoekige vorm, barsten en sneeuwkap gebakken in plaatjes), het chalet komt van Higgsfield.
@@ -1724,7 +1730,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const first = (g) => { let m = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !m) m = o; }); const geo = m.geometry.clone().applyMatrix4(m.matrixWorld); if (m.material.map) m.material.map.anisotropy = MAXA; return [geo, m.material.clone()]; };
     // zonder sneeuw: kale rotsen in de kleur van de wereld, en geen chalets met een wit dak (elke wereld heeft haar eigen decor)
     if (THEMA) spots.forEach((l, i) => { if (!l.length) return; const kl = (c, k = 1) => c.clone().multiplyScalar(k); menigte(V3.rots(i, [COL.rock, COL.rock2, kl(LOS[1], 0.9)]), nearCut(new THREE.MeshLambertMaterial({ vertexColors: true })), l, fill, { schaduw: true, ver: 900, vak: 80, tag: 'rotsen' }); });
-    else Promise.all(['rots1.glb', 'rots2.glb', 'rots3.glb'].map(load)).then((gs) => gs.forEach((g, i) => { if (dood || !spots[i].length) return; const [geo, mat] = first(g); mat.roughness = 0.9; nearCut(mat); menigte(geo, mat, spots[i], fill, { schaduw: true, vang: true, ver: 900, vak: 80, tag: 'rotsen' }); })).catch((e) => console.warn('rotsen niet geladen:', e && e.message));
+    else Promise.all(['rots1.glb', 'rots2.glb', 'rots3.glb'].map(daarna)).then((gs) => rustig(() => gs.forEach((g, i) => { if (dood || !spots[i].length) return; const [geo, mat] = first(g); mat.roughness = 0.9; nearCut(mat); menigte(geo, mat, spots[i], fill, { schaduw: true, vang: true, ver: 900, vak: 80, tag: 'rotsen' }); }))).catch((e) => console.warn('rotsen niet geladen:', e && e.message));
     // chalets: bij de finish (free ride: het doel aan het meer) en hier en daar naast de baan
     const ch = [];
     const putChalet = (sAt, side, off, size) => { MAIN.at(clamp(sAt, 0, MAIN.len - 4), F0); const d = side < 0 ? F0.wl - off : F0.wr + off, x = F0.x + Math.cos(F0.th) * d, z = F0.z + Math.sin(F0.th) * d; surface(x, z, s); if (s.cliff > 0.02 || inRavine(x, z, 14)) return; ch.push([x, s.h + size * 0.9, z, size, -F0.th + (side < 0 ? -Math.PI / 2 : Math.PI / 2)]); };
@@ -1733,23 +1739,23 @@ export function* bouwView(canvas, W, bezig = {}) {
     if (W.spel === 'bowling' && W.reus) { const r0 = W.reus.s; for (const [sAt, side, size] of [[r0 - 30, -1, 5.2], [r0 - 8, -1, 4.6], [r0 + 16, -1, 5.4], [r0 - 22, 1, 4.8], [r0 + 4, 1, 5.2], [r0 + 26, 1, 4.6], [r0 + 70, -1, 5], [r0 + 100, -1, 4.8]]) putChalet(sAt, side, 8, size); }   // Sneeuwpoppenwand: een dorp rond het plein
     if (W.spel === 'ballon') { const b = W.lifts[0].s0 - W.arena.topLen; for (const [sAt, side, size] of [[b + 25, -1, 5.2], [b + 60, -1, 4.6], [b + 92, -1, 5], [W.sB + 14, 1, 4.8]]) putChalet(sAt, side, 10, size); }   // Sneeuwballenberg: een dorpje rond het dalplein, een hut op het plein halverwege
     else if (W.arena) for (const [sAt, size] of W.arena.berg ? [[168, 4.8], [196, 5.2]] : [[30, 4.6], [72, 5.2], [116, 4.8], [150, 5]]) putChalet(sAt, -1, 9, size);   // sneeuwbalfeest: chalets rond het plein
-    if (ch.length) load('chalet.glb').then((g) => { if (dood) return; const [geo, mat] = first(g); mat.roughness = 0.85; const im = new THREE.InstancedMesh(geo, mat, ch.length); ch.forEach((t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.setScalar(t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); smokeSpots.push([t[0], t[1] + t[3] * 1.0, t[2]]); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'chalets'; scene.add(im); }).catch((e) => console.warn('chalet niet geladen:', e && e.message));
+    if (ch.length) daarna('chalet.glb').then((g) => rustig(() => { if (dood) return; const [geo, mat] = first(g); mat.roughness = 0.85; const im = new THREE.InstancedMesh(geo, mat, ch.length); ch.forEach((t, i) => { Q4.setFromAxisAngle(YA, t[4]); S4.setScalar(t[3]); M4.compose(V4.set(t[0], t[1], t[2]), Q4, S4); im.setMatrixAt(i, M4); smokeSpots.push([t[0], t[1] + t[3] * 1.0, t[2]]); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.userData.tag = 'chalets'; scene.add(im); })).catch((e) => console.warn('chalet niet geladen:', e && e.message));
   }
-  const modelFail = (e) => { console.warn('3D-modellen niet geladen, blokfiguren in de plaats:', e && e.message); MODEL.state = 'mislukt'; for (const o of riders.values()) buildFallback(o); };
+  const modelFail = (e) => { console.warn('3D-modellen niet geladen, blokfiguren in de plaats:', e && e.message); modelIn('mislukt'); for (const o of riders.values()) buildFallback(o); };
   const loadOld = () => Promise.all(['kid_sled_hi.glb', 'kid_foot_hi.glb', 'kid_sled_lo.glb', 'kid_foot_lo.glb'].map(load)).then(([a, b, c, d]) => {
-    MODEL.hi = prepare(a, b); MODEL.lo = prepare(c, d); MODEL.state = 'klaar'; for (const o of riders.values()) buildModel(o);
+    MODEL.hi = prepare(a, b); MODEL.lo = prepare(c, d); modelIn('klaar'); for (const o of riders.values()) buildModel(o);
   }).catch(modelFail);
   if (QS.get('kind') === 'oud') loadOld();   // het mannetje van vóór 16 dec
-  else if (GL.model) { MODEL.hi = GL.model.hi; MODEL.lo = GL.model.lo; MODEL.state = 'klaar'; load(PB_FILE).then((g) => { if (!dood) pbPending = () => pbBuild(g, GL.model.l, GL.model.mask, MODEL.lo.mat); }).catch(() => {}); }
+  else if (GL.model) { MODEL.hi = GL.model.hi; MODEL.lo = GL.model.lo; modelIn('klaar'); load(PB_FILE).then((g) => { if (!dood) pbPending = () => pbBuild(g, GL.model.l, GL.model.mask, MODEL.lo.mat); }).catch(() => {}); }
   else Promise.all([load('kid2_hi.glb'), load('kid2_lo.glb'), load('slee.glb'), new THREE.TextureLoader().loadAsync('assets/kid2_mask.png')]).then(([h, l, sl, mask]) => {
     mask.flipY = false; mask.magFilter = mask.minFilter = THREE.NearestFilter; mask.generateMipmaps = false; mask.colorSpace = THREE.NoColorSpace; mask.needsUpdate = true;
-    MODEL.hi = prepare2(h, sl, mask); MODEL.lo = prepare2(l, sl, mask); MODEL.state = 'klaar'; for (const o of riders.values()) buildModel(o);
+    MODEL.hi = prepare2(h, sl, mask); MODEL.lo = prepare2(l, sl, mask); modelIn('klaar'); for (const o of riders.values()) buildModel(o);
     GL.model = { hi: MODEL.hi, lo: MODEL.lo, l, mask }; GL.blijf.add(mask);
     for (const set of [MODEL.hi, MODEL.lo]) { for (const k of ['pose', 'poseNoHat']) for (const q in set[k]) GL.blijf.add(set[k][q]); for (const q of [...set.sled, ...set.rope]) { GL.blijf.add(q.g); texBlijf(q.m); } texBlijf(set.mat); }
     load(PB_FILE).then((g) => { if (!dood) pbPending = () => pbBuild(g, l, mask, MODEL.lo.mat); }).catch((e) => console.warn('pistebeheerder niet geladen:', e && e.message));
   }).catch((e) => { console.warn('nieuw mannetje niet geladen, het oude in de plaats:', e && e.message); loadOld(); });
-  if (QS.get('kind') !== 'oud') bestand('onderdelen', () => load(GEAR_FILE).then((g) => { const q = prepareGear(g, MAXA); for (const k in q.geo) GL.blijf.add(q.geo[k]); texBlijf(q.mat); return q; })).then((q) => klaar.then(() => q)).then((q) => { if (dood) return; GEAR.G = q; if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('onderdelen niet geladen:', e && e.message));
-  if (QS.get('kind') !== 'oud') bestand('kerst', () => load(KERST_FILE).then((g) => { const q = prepareGear(g, MAXA); for (const k in q.geo) GL.blijf.add(q.geo[k]); texBlijf(q.mat); return q; })).then((q) => klaar.then(() => q)).then((q) => { if (dood) return; GEAR.K = q; if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('kerstpak niet geladen:', e && e.message));
+  if (QS.get('kind') !== 'oud') bestand('onderdelen', () => daarna(GEAR_FILE).then((g) => { const q = prepareGear(g, MAXA); for (const k in q.geo) GL.blijf.add(q.geo[k]); texBlijf(q.mat); return q; })).then((q) => klaar.then(() => q)).then((q) => { if (dood) return; GEAR.G = q; if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('onderdelen niet geladen:', e && e.message));
+  if (QS.get('kind') !== 'oud') bestand('kerst', () => daarna(KERST_FILE).then((g) => { const q = prepareGear(g, MAXA); for (const k in q.geo) GL.blijf.add(q.geo[k]); texBlijf(q.mat); return q; })).then((q) => klaar.then(() => q)).then((q) => { if (dood) return; GEAR.K = q; if (GEAR.busy) GEAR.due = true; else gearAll(); }).catch((e) => console.warn('kerstpak niet geladen:', e && e.message));
 
   // zachte vlek onder de slee voor toestellen zonder echte schaduwen: donker in het midden, uitlopend naar niets (geen harde schijf)
   const shadowGeo = new THREE.CircleGeometry(1.5, 16); shadowGeo.rotateX(-Math.PI / 2);
@@ -2643,7 +2649,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   let warmDue = false, warmN = 0, warmMs = 0;
   function warm() {
     warmDue = false; const t0 = performance.now(), n0 = renderer.info.programs.length, hid = [], cull = [], swap = [];
-    if (GEAR.due) gearAll();
+    if (GEAR.due) gearAll(); if (!REST.n) REST.nieuw = false;
     for (const o of riders.values()) if (!o.trail && o.isPlayer) trailMake(o);
     const stof = new Set(), noteer = (m) => { if (Array.isArray(m)) m.forEach(noteer); else if (m) stof.add(m); };
     scene.traverse((o) => { depthFor(o); noteer(o.material); noteer(o.customDepthMaterial); if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
@@ -2677,6 +2683,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     }
     const player = R.player; let at = null;
     GEAR.busy = player.mode === 'race' || player.mode === 'crash'; if (GEAR.due && !GEAR.busy) gearAll();
+    if (REST.wacht.length && !GEAR.busy) for (const doe of REST.wacht.splice(0)) doe();
     if (pbPending && !GEAR.busy) { pbPending(); pbPending = null; }   // nooit midden in een race iets nieuws in de scène
     pbFrame++; pbMe = player; KERST_TIME.value = (KERST_TIME.value + dt) % 1000;
     const many = R.racers.length > 16;   // massastart (30 sleeën): wie ver is, valt sneller weg, en buiten de dichtste 14 tekenen we eenvoudig
@@ -2812,5 +2819,6 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   af();
   if (W.poort) knipBaan({ scene, W, blijf: GL.blijf }); if (W.goud) goudVer({ THREE, scene });   // nevels, planeten en het land in de verte kleuren mee
-  return { weg, spoorVorm: (v) => { spoorV.maak(v); }, spoorN: spoorV.aantal, baas: baasV, exp: expV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, figuur, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state, opbouwMs: buildMs }) };
+  return { weg, spoorVorm: (v) => { spoorV.maak(v); }, spoorN: spoorV.aantal, baas: baasV, exp: expV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, figuur, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state === 'klaar' && REST.n && performance.now() - MODEL.t < 700 ? 'laden' : MODEL.state, opbouwMs: buildMs }),
+    restNieuw: () => { const r = REST.nieuw && !warmDue; if (r) REST.nieuw = false; return r; } };   // de rest kwam binnen na het laadscherm: main.js laat dan nog één keer alle shaders vooraf klaarzetten
 }

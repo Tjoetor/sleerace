@@ -25,7 +25,8 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
   const plaatjes = new Map(), url = (id) => basis + 'start/' + van(id).p + (stage.classList.contains('staand') ? '-p' : '-l') + '.webp';
   const laad = (id) => { const u = url(id); let p = plaatjes.get(u); if (!p) { const im = new Image(); im.src = u; p = (im.decode ? im.decode() : new Promise((ok) => { im.onload = ok; })).catch(() => {}); plaatjes.set(u, p); } return p; };
   const zetX = (e, x, tijd) => { e.style.transition = tijd ? `transform ${tijd}ms cubic-bezier(.22,.8,.3,1)` : 'none'; e.style.transform = x ? `translate3d(${e.dataset.sp ? -x : x}%,0,0)` : ''; };   // sp: gespiegeld met css scale, dan schuift ook de andere kant op
-  const vul = (e, id) => { const b = van(id); e.style.backgroundImage = `url(${url(id)})`; e.dataset.id = id; e.dataset.sp = b.sp ? '1' : ''; e.style.scale = b.sp ? '-1 1' : ''; e.style.filter = b.nacht ? 'brightness(.42) saturate(.7)' : ''; };
+  // onder het grote beeld ligt het kleine uit de strook: dat zie je zolang het grote nog laadt, of als er geen internet is
+  const vul = (e, id) => { const b = van(id); e.style.backgroundImage = `url(${url(id)}),url(${basis}start/${b.p}-k.webp)`; e.dataset.id = id; e.dataset.sp = b.sp ? '1' : ''; e.style.scale = b.sp ? '-1 1' : ''; e.style.filter = b.nacht ? 'brightness(.42) saturate(.7)' : ''; };
   dock.innerHTML = modi.map(([id, naam, svg]) => `<button data-m="${id}">${svg}<span>${naam}</span><u>${SLOT}<b></b></u></button>`).join('');
   dock.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === mode) return; if (slot(b.dataset.m)) { const u = b.querySelector('u'); u.style.animation = 'none'; u.getBoundingClientRect(); u.style.animation = 'slotNee .45s'; } modus(b.dataset.m); });
 

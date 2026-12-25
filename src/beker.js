@@ -44,6 +44,7 @@ export const bergVan = (id) => { const piste = isLaatst(id) ? id.slice(6) : gewo
 const GEREDEN = 'sleerace.gereden';
 export const rijd = (piste) => { const o = get(GEREDEN) || {}; if (o[piste]) return false; o[piste] = 1; put(GEREDEN, o); return true; };
 // ooit uitgereden? Ook van vóór de bergen: een record of een ster telt, zodat niemand een piste kwijtraakt die hij al reed.
+export const aantalGereden = () => Object.keys(get(GEREDEN) || {}).length;
 export const gereden = (piste) => !!((get(GEREDEN) || {})[piste] || (get('sleerace.records2') || {})[piste] || (get('sleerace.records') || {})[piste] || starsOf(piste).some(Boolean));
 export const sterrenOp = (c) => c.pistes.reduce((n, p) => n + starsOf(p).filter(Boolean).length, 0);   // van de drie per piste
 export const bergOpen = (id) => padOpen(id, totalStars());

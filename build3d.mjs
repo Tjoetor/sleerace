@@ -2,7 +2,8 @@
 // Schrijft docs/index.html: sinds 7 dec 2026 opent de gezinslink de 3D-versie. De grijze versie (build.mjs) staat op docs/grijs/.
 // De modellen staan los in docs/assets/ (zie tools3d/lod.mjs). docs/3d/index.html stuurt oude /3d/-links door naar de hoofdlink.
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { ALIAS } from './src/kamers.js';
 const swap = { name: 'view3d', setup(b) { b.onResolve({ filter: /^\.\/view\.js$/ }, (a) => ({ path: resolve(a.resolveDir, 'view3d.js') })); } };
@@ -15,7 +16,11 @@ const r = await build({ define: { __STAGE__: '5', __BUILD__: JSON.stringify(STAM
 // Tests (navigator.webdriver) starten meteen; de wekker is de noodrem voor een tabblad dat op de achtergrond opent.
 const boot = `(()=>{let b=0;const go=()=>{if(b++)return;${r.outputFiles[0].text}};if(navigator.webdriver)go();else{requestAnimationFrame(()=>requestAnimationFrame(go));setTimeout(go,700);}})();`;
 const js = boot.replace(/<\/script/gi, '<\\/script');
-const html = readFileSync('src/index.template.html', 'utf8').replace('/*BUNDLE*/', () => js);
+// (25 dec) Bewaren op het toestel: in de pagina staat van elk bestand in docs/assets/ welke inhoud het heeft (de eerste acht tekens van SHA-256), en docs/sw.js (src/sw.js) haalt enkel wat veranderde.
+const lijst = {}; const loop = (map) => { for (const d of readdirSync(map, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const p = `${map}/${d.name}`; if (d.isDirectory()) loop(p); else lijst[p.slice(5)] = createHash('sha256').update(readFileSync(p)).digest('hex').slice(0, 8); } };
+loop('docs/assets');
+writeFileSync('docs/sw.js', (await build({ entryPoints: ['src/sw.js'], minify: true, write: false, target: ['safari15'], legalComments: 'none' })).outputFiles[0].text);
+const html = readFileSync('src/index.template.html', 'utf8').replace('/*LIJST*/', () => JSON.stringify(lijst)).replace('/*BUNDLE*/', () => js);
 writeFileSync('docs/index.html', html);
 // Korte links (src/kamers.js): docs/<NAAM>/index.html stuurt door naar de kamer met de echte code, en docs/404.html vangt andere schrijfwijzen
 // op (/vanlaer, /Vanlaer): GitHub Pages toont 404.html voor elk adres dat niet bestaat. Onbekende adressen gaan gewoon naar het spel.
