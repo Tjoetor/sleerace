@@ -37,6 +37,11 @@ await page.evaluate(() => window.__game.snd.ev('hoos')); ok(await wacht(() => wi
 ok(!vraag.some((x) => x.includes('kerst-')), 'zonder kerstmanpak geen kerstman geladen'); await page.evaluate(() => window.__game.snd.setSanta(true)); ok(await wacht(() => window.__game.snd.voices().filter((x) => x.startsWith('kerst-')).length === 4), 'met het pak aan zijn de vier kreten van de kerstman er'); await page.evaluate(() => window.__game.snd.setSanta(false));
 const fout = await page.evaluate(() => { try { for (const e of ['munt', 'jump', 'boost', 'crash', 'finish', 'use:thermos', 'nietsbestaand']) window.__game.snd.ev(e); return null; } catch (e) { return e.message; } });
 ok(!fout, 'geluiden afspelen geeft geen fout' + (fout ? ': ' + fout : ''));
+// elk geluid moet te spelen zijn: één verkeerde klinker in dier:rinus zette tot 25 dec het hele spel stil zodra je het rendier ving
+const alle = await page.evaluate(async () => { const g = window.__game, s = g.snd, l = s.names(), uit = [], teken = g.view.render; g.view.render = () => {};   // zonder beeld gaat dit veel vlugger
+  for (let i = 0; i < l.length; i += 8) await Promise.all(l.slice(i, i + 8).map(async (n) => { try { const r = await s.probe(n); if (!(r && r.peak > 0)) uit.push(n + ' (stil)'); } catch (e) { uit.push(n + ': ' + e.message); } }));
+  g.view.render = teken; return { n: l.length, uit }; });
+ok(alle.n > 300 && !alle.uit.length, `alle ${alle.n} geluiden zijn te spelen${alle.uit.length ? ': ' + alle.uit.slice(0, 12).join(' | ') : ''}`);
 await page.waitForFunction(() => window.__game.snd.music.info().files.length >= 4, null, { timeout: 30000 }).catch(() => {});
 const mi = await page.evaluate(() => window.__game.snd.music.info());
 ok(mi.files.length === 4, `de vier muziekstukken geladen (${mi.files.join(', ')})`);
@@ -45,6 +50,9 @@ const seen = new Set();
 await page.evaluate(() => { window.__game.setAuto(true); window.__game.start(); });
 for (let i = 0; i < 160; i++) { await page.waitForTimeout(250); const st = await page.evaluate(() => [window.__game.state, window.__game.snd.music.info().file]); seen.add(st.join(':')); if (st[0] === "race" && seen.size > 1 && i > 40) break; }
 ok(seen.has('race:race') && ![...seen].some((x) => x.startsWith('race:') && x !== 'race:race'), `in de race speelt de echte racemuziek (${[...seen].join(' ')})`);
+// één fout in een beeld mag het spel niet stilzetten, en ze meldt zich hoogstens drie keer
+const gaat = await page.evaluate(async () => { const g = window.__game, o = g.snd.frame; let n = 0; g.snd.frame = () => { n++; throw new Error('proef'); }; const s = g.player.s; await new Promise((k) => setTimeout(k, 2500)); g.snd.frame = o; return { n, m: g.player.s - s, staat: g.state }; });
+const proef = errs.filter((e) => /proef/.test(e)).length; errs.splice(0, errs.length, ...errs.filter((e) => !/proef/.test(e))); ok(gaat.n > 3 && proef === 3, `na ${gaat.n} fouten loopt het spel gewoon door (${gaat.staat}), en ${proef} keer gemeld`);
 ok(!errs.length, 'geen fouten op de pagina' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 await browser.close(); srv.close();
 process.exit(bad.length ? 1 : 0);

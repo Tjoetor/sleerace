@@ -2133,12 +2133,18 @@ stage.addEventListener('pointerdown', () => val.stop());
 const telRit = () => ({ eigen: !auto || autoZelf, id: W.baas ? PISTE.slice(0, 8) : W.exp ? 'exp' : W.laatst ? 'laatst' : W.goud ? 'goud' : isDag(PISTE) ? (/^d\d{6}mk/.test(PISTE) ? 'dagmk' : 'dag') : VRIJP ? 'vrij' : PISTE.slice(0, 8),
   soort: ONLINE ? 'kamer' : W.baas ? 'baas' : W.exp ? 'exp' : W.laatst ? 'laatst' : W.arena ? 'feest' : W.free || VRIJP ? 'vrij' : CUP ? 'beker' : DUEL ? 'duel' : W.goud ? 'goud' : isDag(PISTE) ? 'dag' : 'race',
   uit: player.finished || !!W.arena, plaats: place, tijd: player.time, val: player.crashes || 0, kw: view.quality ? view.quality().level : 9 });
+// Eén fout mag het spel nooit stilzetten (25 dec): elk beeld vraagt eerst het volgende aan. De fout meldt zich nog wel, zo telt tel.js ze mee, maar dezelfde hoogstens drie keer
+const misN = {};
 function frame(t) {
+  requestAnimationFrame(frame);
+  try { beeld(t); } catch (e) { const k = String(e && e.message); if ((misN[k] = (misN[k] || 0) + 1) <= 3) setTimeout(() => { throw e; }); }
+}
+function beeld(t) {
   tel.beeld(t, state, bouwt, player.prog / W.sFinish, telRit);
-  if (kist.aan) { kist.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); requestAnimationFrame(frame); return; }
-  if (podium.aan) { podium.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); requestAnimationFrame(frame); return; }
-  if (rad.aan) { rad.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); requestAnimationFrame(frame); return; }   // het dagelijkse rad heeft de motor even voor zich alleen
-  if (view === LEEG || (bouwt && bouwt.ruim)) { last = t; requestAnimationFrame(frame); return; }   // de nieuwe wereld is nog in aanbouw: er is niets te tekenen
+  if (kist.aan) { kist.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); return; }
+  if (podium.aan) { podium.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); return; }
+  if (rad.aan) { rad.beeld(Math.min(0.05, (t - last) / 1000 || 0)); last = t; hap.frame(); snd.music.update('menu', 1, 0); return; }   // het dagelijkse rad heeft de motor even voor zich alleen
+  if (view === LEEG || (bouwt && bouwt.ruim)) { last = t; return; }   // de nieuwe wereld is nog in aanbouw: er is niets te tekenen
   let dt = pace(Math.min(0.05, (t - last) / 1000 || 0)); last = t;
   dt *= finishTempo(dt); if (val.bezig()) val.beeld(dt);
   const stop = paused || tuneOpen || held;
@@ -2168,7 +2174,6 @@ function frame(t) {
   snd.frame(player, state === 'race' && !stop);
   hap.frame();
   snd.music.update(state === 'val' ? 'end' : state, player.rank, W.arena ? 1 - feestLeft / FEEST_DUR : player.prog / W.sFinish);   // muziek: menu, aftellen, race (luider op het eind), finish (src/music.js)
-  requestAnimationFrame(frame);
 }
 { const d = Q.get('duel'), rk = Q.get('rk');   // de link van een uitdaging, of een rit uit de ranking
   if (/^[a-z0-9]{8}$/.test(d || '')) duelOpen(d, false, true); else if (/^[a-f0-9]{20}$/.test(rk || '')) haal(RANK_API + PISTE + '/' + rk).then((x) => duelStart({ ...x, p: PISTE }, '', false)).catch(nietDaar);

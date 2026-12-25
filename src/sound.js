@@ -87,7 +87,7 @@ export function buildSounds(ctx, out) {
     nipt: (t) => { notes(t, 'triangle', [C6, E6, G6], 0.05, 0.16, 0.14); burst(t, 'highpass', 2400, 6000, 0.24, 0.16, 0.7); }, finale: (t) => { notes(t, 'sawtooth', [196, 196, 262], 0.13, 0.22, 0.12); notes(t, 'square', [G5, G5, C6], 0.13, 0.24, 0.07); burst(t, 'lowpass', 240, 90, 0.3, 0.5, 0.7); }, laatst: (t) => { notes(t, 'square', [C5, E5, G5, C6], 0.09, 0.18, 0.1); notes(t + 0.4, 'square', [E6, C6, E6, G6], 0.1, 0.3, 0.1); notes(t, 'triangle', [262, 330, 392, 523], 0.09, 0.3, 0.14); burst(t + 0.4, 'highpass', 5000, 9000, 0.9, 0.12, 0.6); },
     // de expedities (exphud.js): een sneeuwman die uiteenspat, de bellen van het rendier, een klok, en iets dat breekt
     'dier:sneeuwman': (t) => { burst(t, 'lowpass', 1500, 260, 0.24, 0.55, 0.7); burst(t, 'highpass', 3600, 6200, 0.16, 0.2, 0.7); tone(t, 'sine', 190, 70, 0.16, 0.5); tone(t + 0.03, 'triangle', 700, 1250, 0.09, 0.12); },
-    'dier:rinus': (t) => { for (let i = 0; i < 7; i++) { const f = [2349, 2637, 2093, 2794][i % 4]; tone(t + i * 0.07, 'sine', f, f, 0.16, 0.16); tone(t + i * 0.07, 'sine', f * 2.76, f * 2.76, 0.07, 0.05); burst(t + i * 0.07, 'highpass', 7000, 8000, 0.03, 0.1, 0.7); } syl(t + 0.12, 0.5, [210, 330, 170], ['i', 'h', 'e'], 0.4, 0.25); },
+    'dier:rinus': (t) => { for (let i = 0; i < 7; i++) { const f = [2349, 2637, 2093, 2794][i % 4]; tone(t + i * 0.07, 'sine', f, f, 0.16, 0.16); tone(t + i * 0.07, 'sine', f * 2.76, f * 2.76, 0.07, 0.05); burst(t + i * 0.07, 'highpass', 7000, 8000, 0.03, 0.1, 0.7); } syl(t + 0.12, 0.5, [210, 330, 170], ['i', 'a', 'e'], 0.4, 0.25); },
     xklok: (t) => { for (const [d, f] of [[0, 1760], [0.09, 2217]]) { tone(t + d, 'triangle', f, f, 0.3, 0.26); tone(t + d, 'sine', f * 2.4, f * 2.4, 0.12, 0.08); } burst(t, 'highpass', 6000, 6000, 0.03, 0.14, 1); },
     xhart: (t) => { burst(t, 'highpass', 5200, 2600, 0.3, 0.42, 0.8); notes(t, 'triangle', [2093, 1568, 1175, 784], 0.055, 0.16, 0.16); tone(t, 'sine', 160, 60, 0.24, 0.5); },
     xmis: (t) => { notes(t, 'sawtooth', [392, 370, 349], 0.2, 0.2, 0.12); tone(t + 0.6, 'sawtooth', 330, 262, 0.7, 0.13); tone(t + 0.6, 'triangle', 165, 131, 0.7, 0.2); },
@@ -328,7 +328,7 @@ export function buildSounds(ctx, out) {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + d - r); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     for (let k = 0; k < 3; k++) {
       const f = ctx.createBiquadFilter(), fg = ctx.createGain(); f.type = 'bandpass'; f.Q.value = 7 + k * 3; fg.gain.value = FG[k] * (2.4 + k * 1.2);
-      vowels.forEach((v, i) => { const at = t + d * i / Math.max(1, vowels.length - 1), hz = VOW[v][k]; if (i === 0) f.frequency.setValueAtTime(hz, at); else f.frequency.linearRampToValueAtTime(hz, at); });
+      vowels.forEach((v, i) => { const at = t + d * i / Math.max(1, vowels.length - 1), hz = (VOW[v] || VOW.a)[k]; if (i === 0) f.frequency.setValueAtTime(hz, at); else f.frequency.linearRampToValueAtTime(hz, at); });
       o.connect(f).connect(fg).connect(g);
     }
     g.connect(out); o.start(t); o.stop(t + d + 0.05); lfo.start(t); lfo.stop(t + d + 0.05);
@@ -437,7 +437,9 @@ export function createSound() {
 
   // kort geluid bij een gebeurtenis; dezelfde gebeurtenis niet vaker dan om de 60 ms (een rij bobbels, twee treffers in één stap)
   // `toon` maakt een echt geluid hoger of lager: een reeks poortjes klinkt zo steeds hoger
-  function ev(name, toon = 1) {
+  // een geluid dat misgaat, mag het spel nooit stilzetten
+  const ev = (name, toon = 1) => { try { speel(name, toon); } catch (e) { console.warn('geluid', name, e); } };
+  function speel(name, toon) {
     if (!ctx || !on || asleep || ctx.state !== 'running') return;
     const fn = S.SHOTS[name]; if (!fn && !(santa && KERST_OF[name])) return;
     const t = ctx.currentTime; if (lastEv[name] != null && t - lastEv[name] < 0.06) return;
