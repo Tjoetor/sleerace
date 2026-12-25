@@ -7,10 +7,11 @@
 // Met de server (sleddor-dev, src/duel.js) komt een antwoord vanzelf binnen: elke rit zegt op welke uitdaging hij antwoordt (op), en
 // GET /api/duel/antwoorden?ids=a,b geeft wie er op jouw ritten antwoordde. Kent de server dat nog niet, dan loopt alles gewoon via de links.
 import { DUELS, duelsSamen } from './voegsamen.js';
+import { zicht } from './melden.js';
 const DAGEN = 60, sleutel = (p, naam) => p + ':' + String(naam || '').trim().toLowerCase();
 const lees = () => { try { const l = JSON.parse(localStorage.getItem(DUELS)); return Array.isArray(l) ? l.filter((d) => d && d.k && d.p) : []; } catch (e) { return []; } };
 const schrijf = (l) => { try { localStorage.setItem(DUELS, JSON.stringify(duelsSamen(l.filter((d) => Date.now() - (d.at || 0) < DAGEN * 864e5 || d.weg), []))); } catch (e) { /* geen opslag */ } };
-export const alle = () => lees().filter((d) => !d.weg);
+export const alle = () => lees().filter((d) => !d.weg).map((d) => (d.tegen ? { ...d, tegen: zicht(d.tegen) } : d));   // de echte naam blijft bewaard, je ziet hem tenzij je hem verborg
 export const zoek = (k) => alle().find((d) => d.k === k) || null;
 function zet(k, f) { const l = lees(), i = l.findIndex((d) => d.k === k), d = { ...(i < 0 ? { k, mijn: [] } : l[i]) }; delete d.weg; f(d); d.at = Date.now(); if (i < 0) l.push(d); else l[i] = d; schrijf(l); return d; }
 // weggehaald: blijft als leeg briefje staan, anders komt hij van een ander toestel gewoon terug

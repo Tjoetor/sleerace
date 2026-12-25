@@ -371,4 +371,6 @@ export const EN2 = {
   "Ooievaar": "Stork", "Boze zwaan": "Angry swan", "Happende kist": "Snapping chest", "Dukaat": "Ducat", "Olielamp": "Oil lamp", "Zandgeest": "Sand genie", "Gouddief": "Gold thief", "Toren van goud": "Tower of gold", "Geest": "Genie",
   // slierten vlokken op de baan
   "HELE RIJ = BOOST!": "WHOLE ROW = BOOST!", "Pak {0} hele rijen": "Grab {0} whole rows", "Pak 5 hele rijen na elkaar": "Grab 5 whole rows back to back",
+  // instellingen, privacy
+  "BEKIJK": "VIEW",
 };

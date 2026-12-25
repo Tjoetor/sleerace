@@ -1,65 +1,33 @@
-// Robuustheid per piste (na `node build3d.mjs`): elke piste laden op kw=0, een stuk met de stuurautomaat rijden, fouten in de console verzamelen
-// en het gewicht meten (tekenopdrachten en driehoeken van renderer.info). Daarna op één piste 5 races achter elkaar: groeien de geometrieën
-// en texturen in het geheugen (renderer.info.memory)? Gebruik: node test/zwaar.mjs [piste,piste,...] [geheugenpiste]
+// Hoe zwaar is elke piste voor een telefoon? Rijdt elke piste helemaal uit en telt per beeld de tekenopdrachten en de driehoeken (met de schaduwen erbij), en de shaders die pas tijdens
+// de race gemaakt worden: elk daarvan is een hapering op een iPhone. Er wordt niets echt getekend (dat duurt hier zonder videokaart veel te lang), dus 'rekenen' is de tijd die het spel zelf
+// nodig heeft om een beeld klaar te zetten. Een telefoon is anders: vergelijk pistes met elkaar.
+//   node test/zwaar.mjs [deel/van] [piste,piste]     env: KW=2 (kwaliteit 0 1 2), STAP=0.75 (om de zoveel seconden een beeld), WAAR=1 (ook waar op de baan het zwaarste beeld zit), WIE=14 (de zoveel zwaarste dingen in het zwaarste beeld, gewoon + schaduw), ROOT=<map van docs>
 import { createRequire } from 'node:module';
-const require = createRequire('/opt/npm-tools/node_modules/');
-const { chromium } = require('playwright');
 import { serve3d } from './shot3d.mjs';
-const PISTES = (process.argv[2] || 'flachau,duwgraat,ijsgrot,vlieg,lawine,bob,nacht,dorp,boost,muur').split(',');
-const MEM = process.argv[3] || 'flachau';
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const srv = serve3d(), base = `http://localhost:${srv.address().port}/`;
-let bad = 0;
-const open = async (q) => {
-  const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, hasTouch: true });
-  await page.addInitScript(() => { try { localStorage.setItem('sleerace.uitleg', '1'); } catch (e) {} });
-  const errs = [];
-  page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !/ReadPixels|GPU stall/.test(m.text()))) errs.push(m.type() + ': ' + m.text()); });
-  page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  page.on('response', (r) => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url()); });
-  await page.goto(base + q);
-  await page.waitForFunction(() => window.__game && window.__game.view.quality().modellen !== 'laden', null, { timeout: 180000 });
-  return { page, errs };
-};
-const frame = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-const info = (page) => page.evaluate(() => { const i = window.__game.view.renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures }; });
-console.log('piste      menu: opdrachten/driehoeken   race (3 plekken): opdrachten max / driehoeken max   geheugen geo/tex   fouten');
-const rows = [];
-for (const id of PISTES) {
-  const { page, errs } = await open(`?kw=0&p=${id}`);
-  await frame(page); const m = await info(page);
-  const race = [];
-  for (const f of [0.1, 0.45, 0.8]) {
-    await page.evaluate((f) => { const g = window.__game, p = g.player; g.setAuto(true); if (g.state !== 'race') { g.start(); g.tick(3.05); } p.path = 0; p.s = g.W.sFinish * f; p.d = 0; p.v = 14; for (let i = 0; i < 240; i++) g.tick(1 / 120); g.view.resetCamera(); }, f);
-    await frame(page); race.push(await info(page));
-  }
-  await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 60000 && g.state !== 'end'; i++) g.tick(1 / 120); });
-  await frame(page);
-  const r = { id, menuCalls: m.calls, menuTris: m.tris, calls: Math.max(...race.map((x) => x.calls)), tris: Math.max(...race.map((x) => x.tris)), geo: race[2].geo, tex: race[2].tex, end: await page.evaluate(() => window.__game.state), errs };
-  rows.push(r); if (errs.length || r.end !== 'end') bad++;
-  console.log(`${id.padEnd(10)} ${String(m.calls).padStart(5)} / ${String(m.tris).padStart(8)}   ${String(r.calls).padStart(5)} / ${String(r.tris).padStart(8)}   ${r.geo}/${r.tex}   ${r.end}  ${errs.length ? errs.slice(0, 4).join(' | ') : 'geen'}`);
-  await page.close();
+const { chromium } = createRequire(import.meta.url)('playwright'); globalThis.localStorage = { getItem: () => null, setItem: () => {} };
+const { PISTES } = await import('../src/beker.js'), [d, n] = (process.argv[2] || '1/1').split('/').map(Number), ids = process.argv[3] ? process.argv[3].split(',') : PISTES.filter((_, i) => i % n === d - 1), KW = process.env.KW || 2, STAP = +process.env.STAP || 0.75, WIE = +process.env.WIE || 0;
+const srv = serve3d(), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const c = await b.newContext({ viewport: { width: 195, height: 422 }, locale: 'nl-BE' }); await c.route(/workers\.dev|supabase/, (r) => r.abort());
+await c.addInitScript(() => { const G = window.WebGL2RenderingContext.prototype, o = G.linkProgram; window.links = 0; G.linkProgram = function (...a) { window.links++; return o.apply(this, a); }; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElementsWEBGL']) if (G[k]) G[k] = () => {}; });
+let fout = 0, p; const nieuw = async () => { if (p) await p.close(); p = await c.newPage(); p.on('pageerror', (e) => { fout++; console.log('FOUT', e.message); }); await p.goto(`http://localhost:${srv.address().port}/?p=boost&kw=${KW}`); await p.waitForFunction(() => window.__game && window.__game.view.quality().modellen !== 'laden', null, { timeout: 60000 }); };
+await nieuw(); const pct = (l, q) => l[Math.min(l.length - 1, Math.floor(l.length * q))];
+for (const id of ids) {
+  let m; try { m = await p.evaluate(async ([id, STAP, WIE]) => {
+    const g = window.__game, I = g.view.renderer.info; const wacht = async (f) => { for (let i = 0; i < 300 && !f(); i++) await new Promise((k) => setTimeout(k, 50)); return f(); };
+    g.keuze.race = id; if (g.state !== 'menu') g.naarMenu('race'); else g.wissel(id); if (!(await wacht(() => g.W.id === id && !g.bouwt))) return null; g.pauze(true); g.setAuto(true, true); g.start(); g.tick(1 / 60);
+    // WIE: tel per ding wat het tekent, en bewaar de lijst van het zwaarste beeld (de meeste opdrachten, en de meeste driehoeken)
+    const beeld = new Map(), gezien = new WeakSet(), top = [[0, null], [0, null]];
+    const merk = () => { beeld.clear(); g.view.scene.traverse((o) => { if (!o.isMesh && !o.isPoints && !o.isSprite || !o.geometry || gezien.has(o)) return; gezien.add(o); const q = o.geometry, T = () => { const n0 = q.index ? q.index.count : (q.attributes.position || { count: 0 }).count, n = Math.min(n0, q.drawRange.count === Infinity ? n0 : q.drawRange.count); return n / 3 * (o.isInstancedMesh ? o.count : q.isInstancedBufferGeometry ? Math.min(q.instanceCount, 1e5) : 1); };
+      for (const [f, k] of [['onBeforeRender', 0], ['onBeforeShadow', 2]]) { const was = o[f]; o[f] = function (...x) { const z = beeld.get(o) || [0, 0, 0, 0]; z[k]++; z[k + 1] += T(); beeld.set(o, z); return was.apply(this, x); }; } }); };
+    const naam = (o) => { let n = o; const l = []; while (n && l.length < 3) { if (n.name) l.push(n.name.replace(/[\d.]+$/, '')); n = n.parent; } const q = o.geometry, m = [].concat(o.material)[0] || {}, k = (q.index ? q.index.count : (q.attributes.position || { count: 0 }).count) / 3; if (!q.boundingBox && q.attributes.position) q.computeBoundingBox(); const bb = q.boundingBox, f = (x) => (x > 99 ? Math.round(x) : x.toFixed(1)); return `${l.reverse().join('/') || o.type} [${Math.round(k)} dr, ${bb ? [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z].map(f).join('x') : ''}]${o.isInstancedMesh ? ' inst' : ''} ${(m.type || '').replace('Mesh', '').replace('Material', '')} ${m.name || (m.color ? '#' + m.color.getHexString() : '')}${m.transparent ? ' doorz' : ''}${o.frustumCulled ? '' : ' altijd'}`; };
+    const weeg = (r) => { const nu = [...beeld], som = [nu.reduce((a, [, z]) => a + z[0] + z[2], 0), nu.reduce((a, [, z]) => a + z[1] + z[3], 0)]; [0, 1].forEach((k) => { if (som[k] <= top[k][0]) return; const G = {}; for (const [o, z] of nu) { const w = G[naam(o)] = G[naam(o)] || [0, 0, 0, 0, 0]; z.forEach((x, i) => { w[i] += x; }); w[4] += o.isInstancedMesh ? o.count : 1; } top[k] = [som[k], Math.round(r.prog), Object.entries(G).sort((a, b) => b[1][k] + b[1][k + 2] - a[1][k] - a[1][k + 2]).slice(0, WIE)]; }); };
+    const uit = [], r = g.player; let t = 0, rust = 0, l0 = 0, laat = []; I.autoReset = false;
+    for (let i = 0; i < 9000 && !r.finished; i++) { g.tick(1 / 30); t += 1 / 30; if (g.state === 'race' && !l0) { for (let k = 0; k < 3; k++) g.view.render(g.R, 1 / 30); l0 = window.links; } rust += 1 / 30; if (!l0) continue; if (rust < STAP) continue; rust = 0; const v = window.links; if (WIE) merk(); I.reset(); const a = performance.now(); g.view.render(g.R, 1 / 30); uit.push([I.render.calls, I.render.triangles, Math.round(r.prog), performance.now() - a]); if (WIE) weeg(r); if (l0 && window.links > v) laat.push(Math.round(r.prog) + ':' + (window.links - v)); }
+    I.autoReset = true; g.setAuto(false, false); g.pauze(false); return { uit, top, laat, len: g.W.sFinish, uitgereden: r.finished };
+  }, [id, STAP, WIE]); } catch (e) { m = null; console.log('FOUT', id, e.message.split('\n')[0]); }
+  if (!m) { fout++; console.log('FOUT', id, 'niet geladen'); await nieuw(); continue; }
+  const rij = (k) => m.uit.map((x) => x[k]).sort((a, b) => a - b), C = rij(0), D = rij(1), J = rij(3), top = m.uit.reduce((a, x) => (x[0] > a[0] ? x : a)), topD = m.uit.reduce((a, x) => (x[1] > a[1] ? x : a));
+  console.log(`${id.padEnd(10)} opdrachten ${String(pct(C, 0.5)).padStart(4)} vaak ${String(pct(C, 0.95)).padStart(4)} piek ${String(top[0]).padStart(4)}   driehoeken ${String(Math.round(pct(D, 0.5) / 1000)).padStart(5)}k vaak ${String(Math.round(pct(D, 0.95) / 1000)).padStart(5)}k piek ${String(Math.round(topD[1] / 1000)).padStart(5)}k   rekenen ${pct(J, 0.5).toFixed(1).padStart(5)} vaak ${pct(J, 0.95).toFixed(1).padStart(5)} ms   late shaders ${m.laat.length ? m.laat.join(' ') : 0}${process.env.WAAR ? `   piek op ${top[2]} m en ${topD[2]} m van ${Math.round(m.len)}` : ''}${m.uitgereden ? '' : '   NIET UITGEREDEN'}`);
+  if (WIE) m.top.forEach(([som, waar, l], k) => { console.log(`  -- de meeste ${k ? 'driehoeken' : 'opdrachten'}: ${k ? Math.round(som / 1000) + 'k' : som} op ${waar} m`); for (const [n, z] of l || []) console.log(`  ${String(z[0]).padStart(4)}+${String(z[2]).padEnd(4)} ${String(Math.round(z[1] / 1000)).padStart(5)}k+${(Math.round(z[3] / 1000) + 'k').padEnd(6)} x${String(z[4]).padEnd(5)} ${n}`); });
 }
-const med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
-const mc = med(rows.map((r) => r.calls)), mt = med(rows.map((r) => r.tris));
-for (const r of rows) if (r.calls > 1.6 * mc || r.tris > 1.6 * mt) console.log(`ZWAAR: ${r.id} (${r.calls} opdrachten, ${r.tris} driehoeken; mediaan ${mc} / ${mt})`);
-// geheugen: 5 races achter elkaar op dezelfde pagina
-{
-  const { page, errs } = await open(`?kw=0&p=${MEM}`);
-  const mem = [];
-  for (let k = 0; k < 5; k++) {
-    await page.evaluate(() => { const g = window.__game; g.setAuto(true); g.start(); for (let i = 0; i < 60000 && g.state !== 'end'; i++) g.tick(1 / 120); });
-    for (let i = 0; i < 3; i++) await frame(page);
-    // terug naar het menu zoals een kind dat doet: NIEUWE RACE
-    if (await page.isVisible('#again')) await page.click('#again'); for (let i = 0; i < 3; i++) await frame(page);
-    mem.push(await info(page));
-  }
-  console.log(`geheugen na elke race op ${MEM}: ` + mem.map((x) => `${x.geo}/${x.tex}`).join(' → '));
-  const grow = mem[4].geo - mem[1].geo, growT = mem[4].tex - mem[1].tex;
-  console.log(grow > 2 || growT > 2 ? `LEK? geometrieën +${grow}, texturen +${growT} tussen race 2 en 5` : 'geen groei van geometrieën en texturen');
-  if (grow > 2 || growT > 2 || errs.length) bad++;
-  if (errs.length) console.log('fouten: ' + errs.join(' | '));
-  await page.close();
-}
-console.log(bad ? `${bad} problemen` : 'alles ok');
-await browser.close(); srv.close();
+await b.close(); srv.close(); process.exit(fout ? 1 : 0);

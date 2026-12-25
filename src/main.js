@@ -4,7 +4,7 @@ import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, rank, use
 import { spullen, vlokVan } from './spullen.js'; import { vlokSvg } from './vlokken.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
-import { nameOk, cleanName, naamFout, naamVorm } from './account.js'; import { netjes, zicht } from './naamfilter.js';
+import { nameOk, cleanName, naamFout, naamVorm } from './account.js'; import { netjes } from './naamfilter.js'; import { zicht, vrienden, startMelden } from './melden.js'; import { createPrivacy } from './privacy.js';
 import { konto, kontoScherm } from './konto.js';
 import { roomOf, aliasOf } from './kamers.js';
 const GEZIN = roomOf('VANLAER');
@@ -53,7 +53,7 @@ import { createKist } from './kistscherm.js';
 import { createWereld } from './wereld.js';
 import { createWereldHud } from './wereldhud.js';
 import * as LADDER from './ladder.js';
-import { bijnaam, kennissen } from './bijnaam.js';
+import { bijnaam } from './bijnaam.js';
 import { createCompetitie, punten as compPunten, DIVISIES } from './competitie.js';
 import { createCompetitieHud } from './competitiehud.js';
 import { createPodium } from './podiumscherm.js';
@@ -171,10 +171,10 @@ function meldMenu(txt, goed) { const e = $('mMeld'); clearTimeout(meldT); e.text
 async function duelOpen(id, meteen, link) {
   let d; try { d = await haal(DUEL_API + id); } catch (e) { nietDaar(); return; }
   if (!TRACKS[d.p] || !ritOk(d.g)) { nietDaar(); return; }
-  const b = bewaard(d.p), naam = zicht(String(d.naam).slice(0, 16)), e = link ? DU.ontvang({ id, p: d.p, naam, t: d.t, op: d.op }, b && b.t, true) : DU.alle().find((x) => x.hunId === id);
+  const b = bewaard(d.p), naam = String(d.naam).slice(0, 16), e = link ? DU.ontvang({ id, p: d.p, naam, t: d.t, op: d.op }, b && b.t, true) : DU.alle().find((x) => x.hunId === id);
   if (link && !e) { hubSet('samen'); meldMenu(t('Dit is je eigen uitdaging'), true); return; }
   if (e && DU.beurt(e) === 'stuur') meld(e.k);
-  duelStart({ ...d, naam }, e ? e.k : '', meteen);
+  duelStart({ ...d, naam: zicht(naam, 'duel') }, e ? e.k : '', meteen);
 }
 // ---- mijn rit naar de server. Dezelfde rit krijgt maar één keer een id: nog eens delen maakt geen nieuwe rij.
 const ritten = new Map(), mijnNaam = () => (lsGet('sleerace.naam') || t('Iemand')).slice(0, 16);
@@ -201,7 +201,7 @@ async function duelsKijk() {
   const ids = DU.mijnIds(); if (!duelsKan || !ids.length || Date.now() - duelsT < 6000) return; duelsT = Date.now(); let l;
   try { const r = await fetch(DUEL_API + 'antwoorden?ids=' + ids.join(',')); if (r.status === 404) duelsKan = false; if (!r.ok) return; l = await r.json(); } catch (e) { return; }
   const race = () => DU.alle().filter((e) => DU.beurt(e) === 'race'), was = new Map(race().map((e) => [e.k, e.hunT])), alle = DU.alle();
-  for (const a of l.sort((x, y) => x.at - y.at)) { const m = alle.find((e) => (e.mijn || []).includes(a.op)); if (!m) continue; const b = bewaard(m.p); DU.ontvang({ id: a.id, p: m.p, naam: zicht(String(a.naam).slice(0, 16)), t: a.t, op: a.op }, b && b.t); }
+  for (const a of l.sort((x, y) => x.at - y.at)) { const m = alle.find((e) => (e.mijn || []).includes(a.op)); if (!m) continue; const b = bewaard(m.p); DU.ontvang({ id: a.id, p: m.p, naam: String(a.naam).slice(0, 16), t: a.t, op: a.op }, b && b.t); zicht(String(a.naam).slice(0, 16), 'duel'); }
   duelsUi(); const vers = race().find((e) => was.get(e.k) !== e.hunT); if (vers && state === 'menu') { meldMenu(t('{0} WAS SNELLER!', vers.tegen.toUpperCase())); snd.ev('kopKwijt'); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) duelsKijk(); });
@@ -233,10 +233,11 @@ async function duelShare(b, p, k, terug) {
 // 23 dec (Andy: "Waar je de tijd van vrienden probeert te verbeteren: dat moet apart gezet worden. Als dat er 20 zijn..."): elke uitdaging is één korte rij
 // met de naam, de piste, de tijd die telt en één knop. SAMEN toont de eerste drie (wie aan zet is eerst), ALLE opent de volledige lijst met twee tabs.
 const DRKL = ['#e5352b', '#2f7de1', '#1b8a44', '#d4561a', '#7a4fd6'], drKl = (s) => DRKL[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % DRKL.length];
+const wieT = (naam, waar) => (naam ? ` data-wie="${esc(naam)}" data-waar="${waar}"` : '');   // een naam van een ander: aantikken = verbergen en melden (privacy.js)
 const duelKaart = (d) => { const b = DU.beurt(d), tijd = b === 'race' ? d.hunT : d.mijnT, wie = d.tegen ? esc(d.tegen) : RUST.nogNiemand;
   const st = b === 'race' ? `<i class="aan">${RUST.aanZet}</i>` : b === 'stuur' ? `<i class="aan">${RUST.stuurTerug}</i>` : `<i>${d.tegen ? t('{0} IS AAN ZET', esc(d.tegen.toUpperCase())) : t('WACHT OP ANTWOORD')}</i>`;
   return `<div class="du dr ${b}" data-k="${esc(d.k)}"><span class="drB" style="background-image:url(${ASSETS}start/${beeldVan(d.p).p}-k.webp)"><u style="background:${drKl(d.tegen || '?')}">${esc((d.tegen || '?').slice(0, 1).toUpperCase())}</u></span>
-    <span class="drT"><b>${wie} <small>· ${TRACKS[d.p].name}</small></b><span>${b === 'race' ? RUST.teKloppen : b === 'stuur' ? RUST.jijWon : RUST.jouwTijd} <em>${tijd ? fmtTime(tijd) : '–'}</em></span>${st}</span>
+    <span class="drT"><b${wieT(d.tegen, 'duel')}>${wie} <small>· ${TRACKS[d.p].name}</small></b><span>${b === 'race' ? RUST.teKloppen : b === 'stuur' ? RUST.jijWon : RUST.jouwTijd} <em>${tijd ? fmtTime(tijd) : '–'}</em></span>${st}</span>
     ${b === 'race' ? `<button class="duG">${t('RACE')}</button>` : `<button class="duG deel" aria-label="${t('DEEL LINK')}">${ICO.deel}</button>`}<button class="duX" aria-label="${t('Weghalen')}">${ICO.weg}</button></div>`; };
 const duelLijst = () => DU.alle().filter((d) => TRACKS[d.p]).sort((x, y) => (DU.beurt(x) === 'wacht') - (DU.beurt(y) === 'wacht') || (y.at || 0) - (x.at || 0));
 let duTab = 'aan';
@@ -1588,7 +1589,7 @@ function menuData(m) {
     if (m === 'feest') return { wereld: [id, false], naam: TRACKS[id].name, zin: TRACKS[id].hook, go: 'START', rechts: prijzen };
     const h = starter(), mine = h && h.id === net.id, bezig = raceOn(), f = favs().find((x) => x.code === ROOM), kl = (q) => { const o = cleanLook(q); return o ? o.jas : '#39c6f0'; };
     return { wereld: [id, false], naam: naamP(id), doek: esc(t('Kamer') + ' ' + (f ? f.naam : aliasOf(ROOM) || ROOM.slice(0, 6))), kleur: '#23b26d', go: 'START', goUit: bezig || !onlineKlaar || (!!h && !mine),
-      rij: `<span class="mWie">${[[myName(), kl(player.look)], ...peersNow.map((p) => [p.name, kl(p.look)])].slice(0, 8).map(([x, q]) => `<i style="--j:${q}">${esc(x)}</i>`).join('')}</span>`,
+      rij: `<span class="mWie">${[[myName(), kl(player.look), ''], ...peersNow.map((p) => [p.name, kl(p.look), wieT(p.name, 'kamer')])].slice(0, 8).map(([x, q, w]) => `<i style="--j:${q}"${w}>${esc(x)}</i>`).join('')}</span>`,
       zin: !onlineKlaar ? onlineStand : bezig ? t('Race bezig. Je rijdt de volgende mee!') : h && !mine ? t('{0} start', esc(h.name)) : !peersNow.length ? t('Nodig iemand uit') : '',
       links: [ICO.deel, kamerDeel, t('DEEL LINK')], rechts: [ICO.deur, () => { kamerUit(); hubSet('samen'); }, t('Kamer verlaten')] };
   } };
@@ -1618,10 +1619,13 @@ const padH = createPadHud({ $, basis: ASSETS, snd, hap, ico: ICO, munt: COIN, fm
     if (c) { keuze.race = c.pistes.find((p) => !BK.gereden(p)) || c.pistes[0]; store('sleerace.race', keuze.race); } else if (id === 'week') keuze.race = expNu(); else if (id === 'ster') keuze.beker = 'ster';
     if (state === 'end') naarMenu(m); else hubSet(m); } });
 // ---- jouw plaats in de wereld (23 dec): wereld.js en bijnaam.js zijn de regels, wereldhud.js is wat je ziet
+startMelden({ api: Q.get('namenapi') || 'https://sleddor.andy-636.workers.dev/api/namen/', mag: () => !navigator.webdriver || Q.has('namenapi') });
+const privacy = createPrivacy({ $, esc, tel, hap, dev: DEV, sbord: RANK_API, duel: DUEL_API, ids: DU.mijnIds, mag: () => !navigator.webdriver || Q.has('rankapi'), konto: () => !!konto.me, naarKonto: () => kontoOpen('account', true),
+  nieuw: () => { if (DUEL) { DUEL.naam = zicht(DUEL.naam); duelPaint(); if (!$('eerst').classList.contains('hide')) eerst(true); } for (const p of peersNow) if (p.name) p.name = zicht(p.name); duelsUi(); if (samen) samen.teken(); lobbyUi(); } });
 const wereld = createWereld({ api: RANK_API, dev: DEV, mag: () => !navigator.webdriver || Q.has('rankapi'), naam: bijnaam, eigen: bewaard });
 const kanRij = (p) => !!TRACKS[p] && (!isDag(p) || p === dagId()), baasBij = (p) => BAZEN[(BK.bergVan(p) || {}).id] || null;
 comp = createCompetitie({ api: RANK_API, dev: DEV, mag: () => !navigator.webdriver || Q.has('rankapi'), naam: bijnaam });
-const chud = createCompetitieHud({ basis: ASSETS, comp, ord, naam: (dev, naam) => kennissen()[dev] || naam, ico: ICO });
+const chud = createCompetitieHud({ basis: ASSETS, comp, ord, naam: (dev, naam) => vrienden()[dev] || naam, ico: ICO });
 const whud = createWereldHud({ $, comp: { blad: chud.blad, ververs: comp.ververs }, basis: ASSETS, snd, hap, ico: ICO, fmt: fmtTime, wereld, dev: DEV,
   naam: (p) => TRACKS[p].name, beeld: (p) => `${ASSETS}start/${beeldVan(p).p}-k.webp`, baas: baasBij, sleutel: (p) => (p === PISTE && spook ? spook.key : trackKey(buildWorld(p))), record: (p) => records()[p] || 0, kan: kanRij, feest: (n) => party(n), pas: eindPas, prijs: (id) => { const n = prijs.geef(id); if (n) prijsUi([n]); else if (id === 'terug') pil(ICO.vink + t('TERUGGEPAKT!')); }, vs: (ik, hij, naam) => vsStand(ik, hij, naam),
   rivaal: async (p, dev, naam) => { let d; try { d = await haal(RANK_API + p + '/' + dev); } catch (e) { nietDaar(); return; } dichtAlles(); await duelStart({ ...d, p, naam }, '', true); },
@@ -1672,7 +1676,7 @@ samen = createSamenHud({ $, basis: ASSETS, snd, hap, ico: ICO.deel, api: RANK_AP
 podium = createPodium({ $, stage, snd, hap, munt: COIN, pano: ART + 'pano.webp', renderer: motor, munten: () => shop.p, verdien: earn, kop: () => $('meAv').getAttribute('src') || '',
   ikzelf: (houding) => (view.mannetje ? view.mannetje(houding) : null), figuur: (...a) => (view.figuur ? view.figuur(...a) : null),
   open: (aan) => { const c = $('c'); if (aan) { radCv = [c.style.scale, c.style.transform]; c.style.scale = c.style.transform = ''; } else { if (radCv) [c.style.scale, c.style.transform] = radCv; radCv = null; view.resetCamera(); } } });
-const bekend = (x) => (x.ik ? t('JIJ') : kennissen()[x.dev] || x.naam);
+const bekend = (x) => (x.ik ? t('JIJ') : vrienden()[x.dev] || x.naam);
 async function weekUitslag() {
   const u = await comp.uitslag(); if (!u) return null; const naar = t(DIVISIES[u.naar].naam);
   return { look: 'ijs', lint: t('DE WEEK IS OM'), kop: t(DIVISIES[u.d].naam), rijen: u.rijen.slice(0, 3).map((x) => ({ ...x, naam: bekend(x), sub: t('{0} punten', x.n) })), r: u.r, n: u.n, munt: u.munt, regel: t(u.z > 0 ? 'NAAR {0}!' : u.z < 0 ? 'TERUG NAAR {0}' : 'JE BLIJFT BIJ {0}', naar), teken: chud.schild(u.naar), feest: u.z > 0,
@@ -1745,6 +1749,7 @@ if (STAGE >= 5) {
   seg(host, t('Muziek'), [[t('Uit'), false], [t('Aan'), true]], () => snd.music.isOn(), (v) => snd.music.setOn(v));
   if (hap.kan) seg(host, t('Trillen'), [[t('Uit'), false], [t('Aan'), true]], () => S.tril, (v) => { S.tril = v; hap.ask('goed'); });   // alleen waar het toestel kan trillen; los van het geluid
   seg(host, t('Taal'), [['Nederlands', 'nl'], ['English', 'en']], () => LANG, (v) => setLang(v));
+  seg(host, 'Privacy', [[t('BEKIJK'), 1]], () => 0, () => privacy.open());   // tellingen, namen van anderen, alles wissen (privacy.js)
   kontoPaint = ks.row(host, (m) => kontoOpen(m, true));   // accounts (konto.js): inloggen, account maken, uitloggen; de beheerder zet hier ook een nieuw wachtwoord
 
   const list = $('tuneList'), rows = [];

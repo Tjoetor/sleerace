@@ -10,7 +10,7 @@ import { legMunten } from './goud.js';
 import { week } from './expeditie.js';
 import { dagVan, dagNr } from './virtueel.js';
 import { leerKennen } from './bijnaam.js';
-import { zicht } from './naamfilter.js';
+import { zicht } from './melden.js';
 
 export const KIST = [{ n: 30, munt: 75 }, { n: 100, munt: 150 }, { n: 220, munt: 300 }], SLEE = 'schat';   // de derde kist geeft de eerste keer ook een slee die je alleen samen kan winnen
 export const PER = 5, KO_MAX = 5, MAX_PLOEG = 4, VANAF_RACE = 3;   // dingen per race, zoveel duwen tellen er per race, zoveel kisten tegelijk, en de eerste races blijven leeg (de coach leert je dan rijden)
@@ -50,12 +50,12 @@ export function rit(tel) {   // een 'rit' van 210 meter die precies zo lang duur
   return { t, g: { k: SLEUTEL, n, t, S: Array(n).fill(stap), D: nul, H: [], F: [] } };
 }
 export const bordVraag = '?k=' + SLEUTEL;
-export function bewaar(id, rijen) { rijen = rijen.map((r) => (r && typeof r.naam === 'string' ? { ...r, naam: zicht(r.naam) } : r)); leerKennen(rijen.map((r) => [r.dev, String(r.naam).slice(0, 16)])); const o = lees(BORDEN), w = id.slice(1, 7), uit = {}; for (const k of Object.keys(o)) if (k.slice(1, 7) >= w || Object.keys(o).length < 8) uit[k] = o[k]; uit[id] = rijen.filter((r) => r && typeof r.naam === 'string').map((r) => [r.dev, r.naam.slice(0, 16), telVan(r.ms)]); zet(BORDEN, uit); }
+export function bewaar(id, rijen) { const ik = localStorage.getItem('sleerace.dev'); for (const r of rijen) if (r && typeof r.naam === 'string' && r.dev !== ik) zicht(r.naam.slice(0, 16), 'ploeg'); leerKennen(rijen.map((r) => [r.dev, String(r.naam).slice(0, 16)])); const o = lees(BORDEN), w = id.slice(1, 7), uit = {}; for (const k of Object.keys(o)) if (k.slice(1, 7) >= w || Object.keys(o).length < 8) uit[k] = o[k]; uit[id] = rijen.filter((r) => r && typeof r.naam === 'string').map((r) => [r.dev, r.naam.slice(0, 16), telVan(r.ms)]); zet(BORDEN, uit); }
 
 // Hoe staat de kist van deze ploeg? leden = [{ dev, naam, n, ik }], de grootste eerst; vol = zoveel kisten zijn er bereikt; op = zoveel heb jij er al geopend; klaar = er is er nu een te openen
 export function stand(code, dev, naam, w = weekVan().id) {
   const id = bordId(code, w), rijen = lees(BORDEN)[id] || [], ik = rijen.find((r) => r[0] === dev); if (ik) minstens(ik[2], w);
-  const n = mijn(w), leden = rijen.filter((r) => r[0] !== dev).map(([d, nm, k]) => ({ dev: d, naam: nm, n: k, ik: false })); leden.push({ dev, naam, n, ik: true }); leden.sort((a, b) => b.n - a.n || (a.ik ? -1 : 1));
+  const n = mijn(w), leden = rijen.filter((r) => r[0] !== dev).map(([d, nm, k]) => ({ dev: d, naam: zicht(nm), n: k, ik: false })); leden.push({ dev, naam, n, ik: true }); leden.sort((a, b) => b.n - a.n || (a.ik ? -1 : 1));
   const tot = leden.reduce((s, x) => s + x.n, 0), met = leden.filter((x) => x.n > 0).length, vol = KIST.filter((k) => tot >= k.n).length, op = lees(OPEN)[id] | 0;
   return { id, w, rij: rijen, leden, tot, vol, op, met, klaar: vol > op && n > 0 && met > 1, wacht: vol > op && met < 2, volgende: KIST[Math.min(KIST.length - 1, Math.max(vol, op))] };
 }

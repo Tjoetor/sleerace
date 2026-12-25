@@ -2,8 +2,8 @@
 //   node test/naam.mjs         de test (meteen klaar)
 //   node test/naam.mjs toon    de woordenlijsten leesbaar op het scherm
 //   node test/naam.mjs <naam>  mag deze naam?
-globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { netjes, zicht, lijsten } = await import('../src/naamfilter.js'), { nameOk, naamFout } = await import('../src/account.js'), arg = process.argv.slice(2).join(' ');
+const kast = {}; globalThis.localStorage = { getItem: (k) => kast[k] ?? null, setItem(k, v) { kast[k] = String(v); } };
+const { netjes, vinger, lijsten } = await import('../src/naamfilter.js'), { zicht, verberg, toon, gezien } = await import('../src/melden.js'), { nameOk, naamFout } = await import('../src/account.js'), arg = process.argv.slice(2).join(' ');
 if (arg === 'toon') { const l = lijsten(); console.log('HEEL', l.heel.join(' '), '\n\nDEEL', l.deel.join(' '), '\n\nPAAR', l.paar); process.exit(0); } if (arg) { console.log(arg, netjes(arg) ? 'mag' : 'mag niet, anderen zien ' + zicht(arg)); process.exit(0); }
 let fout = 0; const ok = (v, wat) => { if (!v) { console.log('FOUT ', wat); fout++; } };
 // echte namen, ook de lastige: elke naam hier moet door
@@ -21,6 +21,9 @@ for (const [a, b] of [[2, 0], [4, 1], [16, 6]]) { const [v, n] = lijsten().paar.
 for (const n of ['0471234567', '+32 471 23 45', '04 71 23 45 67']) ok(!netjes(n), 'een telefoonnummer: ' + n);
 // anderen zien dan een bijnaam, altijd dezelfde; een gewone naam blijft
 const z = zicht(hoofd(heel[0]) + '3'); ok(z === zicht(hoofd(heel[0]) + '3') && netjes(z) && /^\S+ \S+/.test(z), 'een bijnaam in de plaats: ' + z); ok(zicht('Lars') === 'Lars' && zicht(undefined) === '', 'een gewone naam blijft');
+// een naam verbergen, en weer tonen
+zicht('Rare Naam', 'duel'); zicht('Lars', 'kamer'); ok(gezien().map((x) => x.naam).join() === 'Lars,Rare Naam', 'de namen die je zag'); verberg('Rare Naam'); { const s = zicht('rare  náám'); ok(s !== 'rare  náám' && netjes(s) && zicht('Lars') === 'Lars' && gezien()[1].weg, 'verborgen, ook als hij het anders schrijft: ' + s); ok(JSON.parse(kast['sleerace.namen']).m[0].join() === 'Rare Naam,duel', 'de melding staat klaar'); }
+toon('Rare Naam'); ok(zicht('Rare Naam') === 'Rare Naam' && vinger('Lars') !== vinger('Lara'), 'en weer te zien');
 // intikken: vorm en inhoud, met de juiste uitleg
 ok(nameOk('Lars') && nameOk(' Mila  V ') && !nameOk('L') && !nameOk('Een veel te lange naam') && !nameOk('<b>') && !nameOk(heel[3]), 'nameOk'); ok(/2 tot 12/.test(naamFout('L')) && /andere naam/.test(naamFout(heel[3])) && naamFout('Lars') === '', 'de uitleg erbij');
 console.log(fout ? `${fout} FOUTEN` : `alles ok (${WEL.length} echte namen, ${(heel.length + deel.length) * VERSTOP.length} keer iets lelijks)`); process.exit(fout ? 1 : 0);

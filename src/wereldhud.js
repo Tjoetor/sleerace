@@ -9,7 +9,7 @@ import { t, dec, big } from './i18n.js';
 import { tijden, trede, medailles } from './ladder.js';
 import { STAR } from './doelen.js';
 import { zetKop } from './hud.js';
-import { bijnaam, nieuweBijnaam, kennissen } from './bijnaam.js';
+import { bijnaam, nieuweBijnaam, kennissen } from './bijnaam.js'; import { vrienden } from './melden.js';
 
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const DOBBEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.500" fill="currentColor"/><g fill="#fff"><circle cx="8" cy="8" r="1.900"/><circle cx="16" cy="8" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="8" cy="16" r="1.900"/><circle cx="16" cy="16" r="1.900"/></g></svg>';
@@ -21,7 +21,7 @@ const plek = (r) => (r ? big(r) : '50+'), ver = (r) => (r > 99 ? ' class="ver"' 
 //        wereld, sleutel(piste), record(piste), kan(piste), rivaal(piste, toestel, naam), baasRace(piste), feest(n), prijs(id), pas() = past alles nog op het scherm }
 export function createWereldHud(h) {
   const { $, snd, hap } = h, W = h.wereld;
-  const naamVan = (dev, naam) => kennissen()[dev] || naam, vriend = (dev) => !!kennissen()[dev];
+  const naamVan = (dev, naam) => vrienden()[dev] || naam, vriend = (dev) => !!kennissen()[dev];
   const kopBaas = (q, g) => `<img src="${h.basis}bazen/${q.id}-${g}.webp" alt="">`;
 
   // ---- na een race

@@ -16,4 +16,6 @@ ok(!weg.length, `elke piste staat in de tabel van de server${weg.length ? ': nie
 ok(!anders.length, 'de bazen rijden nog even snel' + (anders.length ? ': ' + anders.map((p) => `${p} ${daar[p]} is nu ${SNEL[p]}`).join(', ') : ''));
 const spel = [...readFileSync(hier + 'src/bijnaam.js', 'utf8').match(/const WOORD = \{[\s\S]*?\n\};/)[0].matchAll(/'([^']+)'\.split/g)].map((m) => m[1]), server = [...bron.match(/const WOORD=\[[\s\S]*?\.map\(/)[0].matchAll(/'([^']{20,})'/g)].map((m) => m[1]);
 ok(spel.length === 4 && spel.every((s, i) => s === server[i]), 'de server kent dezelfde bijnamen als het spel');
+const stuk = (s) => s.slice(s.indexOf('\n', s.indexOf('// >>>')), s.indexOf('// <<<')).trim(), namen = [hier + 'src/naamfilter.js', (process.env.WORKER || hier + '../sleddor-dev') + '/src/namen.js'].map((p) => stuk(readFileSync(p, 'utf8')));
+ok(namen[0].length > 1000 && namen[0] === namen[1], 'de server houdt dezelfde namen tegen als het spel');
 console.log(fout ? `${fout} FOUTEN` : 'alles ok'); process.exit(fout ? 1 : 0);

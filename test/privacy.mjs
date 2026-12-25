@@ -1,0 +1,48 @@
+// Instellingen, Privacy (25 dec) met de echte server-code op dit toestel: een naam van een ander verbergen en melden, het meetellen uitzetten, en alles wissen (ook op de server).
+//   node build3d.mjs && node test/privacy.mjs <1|2> [breed hoog] [en]     1 = namen en meetellen, 2 = wissen en een naam die voor iedereen weg is (elk ±35 s; sleddor-dev staat naast deze map, met `node build.mjs` gedraaid; BEELD=<map> bewaart plaatjes)
+import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFileSync, existsSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright'), root = process.env.ROOT ? process.env.ROOT + '/' : new URL('../docs', import.meta.url).pathname, worker = process.env.WORKER || new URL('../../sleddor-dev', import.meta.url).pathname, deel = +process.argv[2] || 1, [w, h] = [+process.argv[3] || 390, +process.argv[4] || 844], en = process.argv[5] === 'en';
+const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png', json: 'application/json' }, { d1 } = await import(worker + '/tests/d1.mjs'), app = (await import(worker + '/worker/api.js')).default, { db, DB } = d1(), vragen = [];
+const api = (pad, o = {}) => app.fetch(new Request('http://localhost' + pad, o), { DB });
+const srv = createServer(async (q, s) => {
+  if (q.url.startsWith('/api/')) { let b = ''; for await (const c of q) b += c; vragen.push(q.method + ' ' + q.url.split('?')[0]); const r = await api(q.url, { method: q.method, headers: q.headers, body: b || undefined }); s.writeHead(r.status, Object.fromEntries(r.headers)); return s.end(Buffer.from(await r.arrayBuffer())); }
+  let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; if (p.includes('..') || !existsSync(root + p)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[p.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(root + p));
+}).listen(0), basis = `http://localhost:${srv.address().port}/`;
+let fout = 0; const ok = (v, wat) => { console.log(v ? 'ok   ' : 'FOUT ', wat); if (!v) fout++; }, tel = (sql, ...a) => db.prepare(sql).get(...a).n;
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), fouten = [];
+const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: process.env.BEELD ? 2 : 0.5, locale: en ? 'en-GB' : 'nl-BE' });
+await c.route(/workers\.dev|supabase/, (r) => r.abort()); await c.addInitScript(() => { const o = requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => setTimeout(() => o(f), 60); });
+// een speler die hier al wat deed: een naam, sterren en een eigen toestelnummer. En een vriend die hem uitdaagde
+const DEV = 'a'.repeat(20), d = new Date(), vandaag = d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); await c.addInitScript(([DEV, vandaag]) => { if (!localStorage['proef']) { Object.assign(localStorage, { proef: 1, 'sleerace.dev': DEV, 'sleerace.naam': 'Fien', 'sleerace.look': '{}', 'sleerace.uitleg': '1', 'sleerace.geluid': '0', 'sleerace.rad': JSON.stringify({ d: vandaag, dag: vandaag, laatst: vandaag }) }); } }, [DEV, vandaag]);
+const Q = ['telapi=/api/tel', 'rankapi=/api/sbord/', 'duelapi=/api/duel/', 'namenapi=/api/namen/', 'account=nep', 'kw=0'].join('&'), open = async (q = '') => { const p = await c.newPage(); p.on('pageerror', (e) => fouten.push(e.message)); await p.goto(`${basis}?${Q}${q}`); await p.waitForFunction(() => window.__game && !document.getElementById('splash'), null, { timeout: 45000 }); return p; };
+const beeld = async (p, naam) => { if (process.env.BEELD) await p.screenshot({ path: `${process.env.BEELD}/privacy-${naam}-${w}${en ? '-en' : ''}.png` }); };
+// ---- een vriend daagt uit met een echte rit (die van de baas), en van mij staat er ook een in de ranking
+const rit = { p: 'boost', g: JSON.parse(readFileSync(root + '/assets/tijd/boost.json', 'utf8')).g };
+const post = async (pad, x) => (await api(pad, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) })).json(), duel = await post('/api/duel/', { p: rit.p, naam: 'Rare Naam', t: rit.g.t, g: rit.g }); ok(!!duel.id, 'een vriend daagt uit op ' + rit.p);
+await post('/api/sbord/2/rit', { p: rit.p, dev: DEV, naam: 'Snelle Yeti 7', t: rit.g.t, g: rit.g }); ok(tel('SELECT COUNT(*) AS n FROM sbord WHERE dev=?', DEV) > 0, 'mijn tijd staat in de ranking');
+let p; if (deel === 1) {
+p = await open('&duel=' + duel.id); await p.waitForFunction(() => localStorage['sleerace.duels'], null, { timeout: 15000 }); await p.evaluate(() => __game.naarMenu('samen')); await p.waitForSelector('#shDuels [data-wie]', { timeout: 15000 });
+ok(/Rare Naam/.test(await p.textContent('#shDuels')), 'de uitdaging staat bij SAMEN'); await beeld(p, 'samen');
+// ---- de naam aantikken en verbergen
+await p.locator('#shDuels [data-wie]').first().click(); await p.waitForSelector('#naamPop:not(.hide)'); await p.waitForTimeout(300); await beeld(p, 'naam'); await p.locator('#naamPop .breed').click(); await p.waitForTimeout(500);
+const nu = await p.textContent('#shDuels'); ok(!/Rare Naam/.test(nu) && nu.length > 10, 'na één tik heet hij anders: ' + nu.trim().split('·')[0].slice(-30)); ok(tel('SELECT COUNT(*) AS n FROM namen') === 1 && db.prepare('SELECT naam,waar,n FROM namen').get().waar === 'duel', 'de naam is gemeld, met waar en zonder wie');
+// ---- het venster bij Instellingen
+await p.evaluate(() => { document.getElementById('setPop').classList.remove('hide'); }); await p.waitForTimeout(300); await beeld(p, 'instel'); await p.locator('#settings .seg', { hasText: 'Privacy' }).locator('button').click(); await p.waitForSelector('#privPop:not(.hide)'); await p.waitForTimeout(300); await beeld(p, 'venster');
+ok(await p.locator('#privPop .pvL .pvR').count() === 1, 'de verborgen naam staat in de lijst'); await p.locator('#privPop .pvL button').click(); ok(/Rare Naam/.test(await p.textContent('#privPop .pvL')), 'en is weer te tonen');
+await p.locator('#privPop [data-tel="0"]').click(); const n0 = vragen.filter((x) => x.endsWith('/tel')).length; ok(await p.evaluate(() => !localStorage['sleerace.tel'] && localStorage['sleerace.teluit'] === '1'), 'meetellen uit: wat er nog stond is weg');
+await p.evaluate(() => { __game.start(); }); await p.waitForTimeout(800); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(400); ok(vragen.filter((x) => x.endsWith('/tel')).length === n0 && await p.evaluate(() => !localStorage['sleerace.tel'] && !localStorage['sleerace.bezig']), 'er gaat niets meer naar de server');
+ok(await p.evaluate(() => !localStorage['sleerace.tel']), 'en er blijft niets staan');
+} else {
+// ---- alles wissen: eerst te kort gedrukt, dan lang genoeg
+p = await open(); await p.evaluate(() => { localStorage['sleerace.teluit'] = '1'; });
+await post('/api/duel/', { p: rit.p, naam: 'Fien', t: rit.g.t, g: rit.g }).then((x) => p.evaluate(([id, k]) => { localStorage['sleerace.duels'] = JSON.stringify([{ k: k + ':', p: k, tegen: '', mijn: [id], mijnT: 90, at: Date.now() }]); }, [x.id, rit.p])); const duels = tel('SELECT COUNT(*) AS n FROM duels');
+await p.evaluate(() => { document.getElementById('setPop').classList.remove('hide'); }); await p.locator('#settings .seg', { hasText: 'Privacy' }).locator('button').click(); await p.waitForSelector('#privPop:not(.hide)'); const knop = p.locator('#privPop .pvW'); await knop.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+const druk = (ms) => knop.evaluate((e, ms) => new Promise((k) => { const o = { bubbles: true, pointerId: 1 }; e.dispatchEvent(new PointerEvent('pointerdown', o)); setTimeout(() => { e.dispatchEvent(new PointerEvent('pointerup', o)); k(); }, ms); }), ms);
+await druk(900); await p.waitForTimeout(1700); ok(await p.evaluate(() => localStorage['sleerace.naam']) === 'Fien', 'kort drukken doet niets'); await beeld(p, 'wis');
+const weg = p.waitForEvent('load', { timeout: 20000 }); await knop.evaluate((e) => { e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })); }); await weg; await p.waitForTimeout(300);
+ok(tel('SELECT COUNT(*) AS n FROM sbord WHERE dev=?', DEV) === 0 && tel('SELECT COUNT(*) AS n FROM duels') === duels - 1, 'op de server: mijn tijden en mijn uitdaging weg, die van de vriend niet');
+const L = await p.evaluate(() => ({ ...localStorage })); ok(!L['sleerace.naam'] && !L['sleerace.wisnog'] && !L['sleerace.duels'] && L['sleerace.dev'] !== DEV && L['sleerace.teluit'] === '1', 'op het toestel: een nieuwe start, en meetellen blijft uit: ' + Object.keys(L).map((k) => k.replace('sleerace.', '')).join(' ')); await p.close();
+// ---- papandy haalt een naam weg voor iedereen
+if (process.env.TEL_SLEUTEL) { await post('/api/namen/weg', { sleutel: process.env.TEL_SLEUTEL, naam: 'Rare Naam', weg: true }); const q = await open('&duel=' + duel.id); await q.waitForFunction(() => localStorage['sleerace.duels'], null, { timeout: 15000 }); await q.waitForTimeout(700); await q.evaluate(() => __game.naarMenu('samen')); await q.waitForSelector('#shDuels [data-wie]', { timeout: 15000 }); await q.waitForTimeout(300); const s = await q.textContent('#shDuels'); ok(!/Rare Naam/.test(s), 'weg voor iedereen: ' + s.trim().split('·')[0].slice(-30)); }
+}
+ok(!fouten.length, 'geen fouten in de code' + (fouten.length ? ': ' + fouten.join(' | ') : '')); await b.close(); srv.close(); console.log(fout ? fout + ' fouten' : 'alles ok'); process.exit(fout ? 1 : 0);

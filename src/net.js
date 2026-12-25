@@ -2,8 +2,8 @@
 // Via onze eigen kamers op Cloudflare (23 dec 2026; tot dan Supabase Realtime). ?lokaal=1 gebruikt BroadcastChannel tussen tabbladen, om te testen;
 // met &vertraging=150 komen de berichten 150 ms later aan.
 import { t } from './i18n.js';
-import { zicht } from './naamfilter.js';
-const schoon = (l) => l.map((p) => (p && p.name ? { ...p, name: zicht(p.name) } : p));   // een lelijke naam wordt een bijnaam
+import { zicht } from './melden.js';
+const schoon = (l) => l.map((p) => (p && p.name ? { ...p, name: zicht(p.name, 'kamer') } : p));   // een lelijke of verborgen naam wordt een bijnaam
 const KAMER_API = new URLSearchParams(location.search).get('kamerapi') || 'wss://sleddor.andy-636.workers.dev/api/kamer/';
 export function joinRoom(room, meta, local, on) {   // meta() = wat de anderen over jou zien; on = { peers(lijst), msg(event, data, van), status(tekst) }
   const id = Math.random().toString(36).slice(2, 10), since = Date.now();
