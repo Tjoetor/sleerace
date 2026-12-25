@@ -829,7 +829,7 @@ function expEind() {
   const k = win && !auto ? expKlaar(PISTE) : {}; if (!win && !auto) expMis(PISTE); if (!auto) dagEinde(); compRit({ gelukt: win });
   const na = q.nr < 7 ? expId(q.exp, q.nr + 1) : '', verder = win && !!na && open(na), weg = wegHtml({ basis: ASSETS, exp: q.exp, nr: q.nr, klaar: stand(q.exp), nieuw: k.eerst ? q.nr : 0, slee: X.slee });
   eindKop(win ? t('GELUKT!') : t('NET NIET!')); $('resPlace').classList.toggle('eerste', win); $('eDoek').textContent = t(X.naam); $('eDoek').style.setProperty('--k', X.kleur); $('resTime').textContent = !win && E.n ? `${E.heb}/${E.n}` : '';
-  $('baasUit').innerHTML = k.slot ? `<div class="bS"><i></i><img src="${ASSETS}winkel/${X.slee}.webp" alt=""></div><b>${t('DEZE SLEE IS VAN JOU!')}</b><div class="xWeg">${weg}</div>`
+  $('baasUit').innerHTML = k.slot ? `<p class="wie"><img src="${ASSETS}bazen/${q.wie}-${q.vriend ? 'lach' : 'au'}.webp" alt="">${t(q.uit)}</p><div class="bS"><i></i><img src="${ASSETS}winkel/${X.slee}.webp" alt=""></div><b>${t('DEZE SLEE IS VAN JOU!')}</b><div class="xWeg">${weg}</div>`
     : eindHtml({ basis: ASSETS, kleur: BAZEN[q.wie].kleur, wie: q.wie, gezicht: win === q.vriend ? 'lach' : win ? 'au' : q.vriend ? 'au' : 'lach', zegt: win ? t(q.uit) : q.vriend ? t('Probeer het nog eens!') : lachZin(q.wie), weg });
   $('baasUit').className = win || q.vriend ? 'win' : 'verlies'; if (win && na && !verder) eindRegel(t('Morgen gaat het verhaal verder!'), true);
   const n = auto || !win ? 0 : k.eerst ? EXP_MUNT[0] + (k.slot ? EXP_MUNT[2] : 0) : EXP_MUNT[1]; if (n) { earn(n); munt(n); }

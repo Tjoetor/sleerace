@@ -47,7 +47,7 @@ export const EXPEDITIES = {
     { p: 'bdino', naam: 'Papa wil spelen', taak: 'baas', ding: 'ei', kop: 'lach', zeg: 'Nu doen wij een wedstrijd!', uit: 'Jij mag altijd terugkomen.' },
   ] },
   // de Yeti zoekt een schat, en jij mag mee
-  kap: { id: 'kap', naam: 'De Schat van Kapitein IJsbaard', kleur: '#2a6fb8', wie: 'ijs', vriend: true, slee: 'ijsje', ritten: [
+  kap: { id: 'kap', naam: 'De Schat van IJsbaard', kleur: '#2a6fb8', wie: 'ijs', vriend: true, slee: 'ijsje', ritten: [
     { p: 'schots', naam: 'Flessenpost', taak: 'raap', ding: 'flespost', n: 20, van: 30, kop: 'lach', zeg: 'Flessenpost! In het ijs ligt een schat!', uit: 'De kaart is heel! Nu de sleutel nog.' },
     { p: 'pinguin', naam: 'Alleen maar vis', taak: 'tel', ding: 'visvat', n: 10, van: 20, kop: 'gewoon', zeg: 'De sleutel zit in een ton. Ram ze allemaal!', uit: 'Vis, vis en nog eens vis. Geen sleutel!' },
     { p: 'vlieg', naam: 'De gevleugelde dief', taak: 'vang', ding: 'lorre', n: 4, kop: 'boos', zeg: 'Die papegaai heeft de sleutel! PAK HEM!', uit: 'Hebbes! Nu de kist nog.' },
