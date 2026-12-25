@@ -54,11 +54,12 @@ await rust(a, 1); await rust(l, 0); await l.fill('#resNaamIn', 'Lars'); await l.
 await rust(a, 1); await rust(l, 0); await l.click('#again'); await rit(l, 175); ok(await kop(l) === 'JIJ WINT!', 'bovenaan: ' + await kop(l)); ok(/ANDY VERSLAGEN/.test(await l.innerText('#resRec')), 'Lars is sneller: ' + await l.innerText('#resRec'));
 ok(await wacht(l, () => { const d = JSON.parse(localStorage['sleerace.duels'])[0]; return d.klaarT && d.klaarT === d.mijnT && d.klaarT < d.hunT; }), 'zijn tijd gaat vanzelf naar Andy'); await l.click('#menu'); ok((await kaart(l)).join() === 'wacht|Blauwe Boostbaan|Jij|Andy', 'Lars terug in het menu: bij SAMEN, Andy is aan zet'); await foto(l, '4-lars-samen');
 
-await rust(l, 1); await rust(a, 0); await a.waitForTimeout(2500); await terug(a); ok(await wacht(a, () => document.querySelector('.du.race')), 'Andy ziet het antwoord zonder link'); ok((await kaart(a)).join() === 'race|Blauwe Boostbaan|Jij|Lars', 'kaart: ' + await kaart(a));
+await rust(l, 1); await rust(a, 0); await a.waitForTimeout(2500); await terug(a); ok(await wacht(a, () => document.querySelector('.du.race'), null, 27000), 'Andy ziet het antwoord zonder link');   // het spel kijkt hoogstens om de zes tellen, en vanzelf om de twintig
+ ok((await kaart(a)).join() === 'race|Blauwe Boostbaan|Jij|Lars', 'kaart: ' + await kaart(a));
 ok(await a.innerText('#mModi [data-m=samen] em') === '1', 'een 1 op de knop SAMEN'); await foto(a, '5-aan-zet');
 await a.click('.du.race .duG'); await rit(a, 160); ok(/LARS VERSLAGEN/.test(await a.innerText('#resRec')) && await a.isVisible('#duelBtn'), 'Andy pakt Lars terug: ' + await a.innerText('#resRec')); await foto(a, '6-terug');
 await a.waitForTimeout(800); await a.click('#menu'); ok((await kaart(a)).join() === 'wacht|Blauwe Boostbaan|Jij|Lars', 'Lars is weer aan zet');
-await rust(l, 0); await terug(l); ok(await wacht(l, () => document.querySelector('.du.race')), 'Lars ziet dat ook vanzelf');
+await wacht(a, () => { const d = JSON.parse(localStorage['sleerace.duels'])[0]; return d.klaarT && d.klaarT === d.mijnT; }); await rust(l, 0); await terug(l); ok(await wacht(l, () => document.querySelector('.du.race'), null, 27000), 'Lars ziet dat ook vanzelf');
 await l.context().close();
 }
 if (deel.includes('plak')) {

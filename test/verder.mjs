@@ -1,11 +1,11 @@
 // Waar brengt het spel je naartoe? (25 dec) Na de laatste piste van een berg stond de grote knop op OPNIEUW terwijl er een nieuwe berg open was, en elke nieuwe dag begon op
 // de piste die je al kende. Nu wijzen de grote knop, het startscherm en de eerste piste bij het openen allemaal naar de volgende nieuwe piste van je pad.
 // De regel: wie altijd op de grote knop drukt, ziet het hele spel. Na een beker, een baas waar je niet van wint, drie keer hetzelfde in VRIJ en een spel in FEEST gaat het verder.
-//   node build3d.mjs && [DEEL=1,5] node test/verder.mjs [breed hoog]
+//   node build3d.mjs && [DEEL=1,5] node test/verder.mjs [breed hoog]      (negen delen, twee tegelijk)
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
-const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../docs', import.meta.url).pathname, [, , bw = 390, bh = 844] = process.argv;
+const { BERGEN, PISTES } = await import('../src/beker.js'), { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../docs', import.meta.url).pathname, [, , bw = 390, bh = 844] = process.argv;
 const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' };
 const srv = createServer((q, s) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; if (p.includes('..') || !existsSync(root + p)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[p.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(root + p)); }).listen(0);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -50,6 +50,7 @@ const delen = [
   },
   async () => {   // goud: na de eerste gouden piste de volgende gouden
     const p = await pagina(stand(SNEEUW, { x: [1, 1, 1] }, 'goudboost', { 'sleerace.bazen': '{"sneeuw":1}' })); ok(await waar(p) === 'goudboost goudboost', 'een gouden piste blijft staan'); await start(p); await rit(p, 3); ok(await knop(p) === 'nextP|VOLGENDE PISTE|againR', 'goud voor het eerst uitgereden: VOLGENDE PISTE (' + await knop(p) + ')'); await p.evaluate(() => document.getElementById('menu').click()); ok(await p.evaluate(() => window.__game.keuze.race) === 'goudflachau', 'en dat is de volgende gouden'); await p.context().close();
+    const q = await pagina(stand([...SNEEUW, 'goudboost'], { x: [1, 1, 1] }, 'goudboost', { 'sleerace.bazen': '{"sneeuw":1}' })); ok(await waar(q) === 'alm alm', 'was de laatste een gouden die je al reed, dan begint de volgende dag op je pad (' + await waar(q) + ')'); await q.context().close();
   },
   async () => {   // het einde van een beker: eerst de baas die je nog niet zag, anders de volgende beker, anders een nieuwe piste. Nooit zomaar dezelfde beker opnieuw
     const beker = async (l, sterren, punten, meer) => {   // de laatste race van de beker van de Sneeuwberg, met zoveel punten tot nu toe
@@ -59,7 +60,7 @@ const delen = [
     let p = await beker(zes, { x: [1, 0, 0], school: [0, 0, 0], blazer: [0, 0, 0] }, 10); ok(await knop(p) === 'nextP|NAAR DE BAAS!|', 'beker uit, de baas nog niet gezien: NAAR DE BAAS! (' + await knop(p) + ')'); await klik(p, 'menu'); ok(await p.evaluate(() => [window.__game.modus, window.__game.keuze.race].join()) === 'race,bsneeuw', 'en met de knop naar huis staat hij klaar bij RACE'); await p.context().close();
     p = await beker(zes, { x: [1, 0, 0], school: [0, 0, 0], blazer: [0, 0, 0] }, 10, vocht); ok(await knop(p) === 'nextP|VOLGENDE PISTE|', 'geen goud, en de baas al gezien: VOLGENDE PISTE (' + await knop(p) + ')'); await klik(p, 'nextP'); await p.waitForFunction(() => window.__game.state !== 'end' && window.__game.PISTE === 'spelen' && !window.__game.bouwt); await rit(p, 3); ok(await knop(p) === 'nextP|VOLGENDE PISTE|againR' && await p.evaluate(() => !document.getElementById('resDoel').classList.contains('hide')), 'en dat is weer een gewone race, met sterren'); await p.context().close();
     p = await beker(zes, { x: [1, 1, 0] }, 90, vocht); ok(await knop(p) === 'cupNext|VOLGENDE BEKER|', 'goud, en de volgende berg is open: VOLGENDE BEKER (' + await knop(p) + ')'); await klik(p, 'cupNext'); ok(await p.evaluate(() => [window.__game.modus, window.__game.keuze.beker].join()) === 'beker,boer', 'en die staat klaar'); await p.context().close();
-    p = await beker(SNEEUW, { x: [0, 0, 0], boost: [1, 1, 1] }, 10, { 'sleerace.bazen': '{"sneeuw":1}' }); ok(await knop(p) === 'cupNext|KLAAR|', 'nergens iets nieuws: KLAAR (' + await knop(p) + ')'); await p.context().close();
+    p = await beker(SNEEUW, { x: [0, 0, 0], boost: [1, 1, 1] }, 10, { 'sleerace.bazen': '{"sneeuw":1}' }); ok(await knop(p) === 'nextP|GOUDEN PISTE|', 'geen gewone piste meer die nieuw is, en de baas is verslagen: GOUDEN PISTE (' + await knop(p) + ')'); await p.context().close();
   },
   async () => {   // VRIJ: drie keer niets nieuws in de trickrun, en dan terug naar je pad. En het spel opent altijd op je pad
     const l = SNEEUW.slice(0, 5), x = { x: [1, 1, 1] }; let p = await pagina(stand(l, x, 'vrij', { 'sleerace.trickrecord': '9000' })); ok(await p.evaluate(() => window.__game.modus) === 'race' && await waar(p) === 'blazer blazer', 'gisteren in VRIJ gestopt: het spel opent op je pad (' + await waar(p) + ')');
@@ -76,8 +77,18 @@ const delen = [
     const l = SNEEUW.slice(0, 5), x = { x: [1, 1, 1] }, rit3 = { 'sleerace.expeditie': '{"pir":3}' }; let p = await pagina(stand(l, x, 'xpir3', rit3), { datum: '2027-01-07' }); ok(await waar(p) === 'xpir4 xpir4', 'hoofdstuk 3 uitgereden: vandaag staat hoofdstuk 4 klaar (' + await waar(p) + ')'); await p.context().close();
     p = await pagina(stand(l, x, 'xpir3', rit3), { datum: '2027-01-06' }); ok(await waar(p) === 'blazer blazer', 'is hoofdstuk 4 pas morgen, dan sta je op je pad (' + await waar(p) + ')'); await p.context().close();
     p = await pagina(stand(l, x, 'xpir4', rit3), { datum: '2027-01-08' }); ok(await waar(p) === 'xpir4 xpir4', 'een hoofdstuk dat nog niet lukte, blijft staan (' + await waar(p) + ')');
+    await kies(p, 'race', 'xpir1'); await start(p); for (let i = 0; i < 3; i++) { await rit(p, 1); const k = await knop(p); ok(k === (i < 2 ? 'again|NOG EENS|' : 'nextP|VOLGENDE PISTE|againR'), `een hoofdstuk dat ${i + 1} keer mislukt: ${k}`); if (i < 2) { await klik(p, 'again'); await p.waitForTimeout(200); } }
     const dag = await p.evaluate(() => { const g = window.__game; g.naarMenu('race'); return g.dagId(); }); await kies(p, 'race', dag); await start(p); for (let i = 0; i < 4; i++) { await rit(p, 5, 300 + 20 * i); const k = await knop(p); ok(k.split('|')[1] === (i < 3 ? 'OPNIEUW' : 'VOLGENDE PISTE'), `de piste van de dag, ${i ? i + ' keer geen record' : 'je eerste tijd'}: ${k}`); await klik(p, i < 3 ? 'again' : 'nextP'); await p.waitForTimeout(200); }
     await p.waitForFunction(() => window.__game.state !== 'end' && window.__game.PISTE === 'blazer' && !window.__game.bouwt); ok(true, 'en dan gaat het verder op je pad'); await p.context().close();
+  },
+  async () => {   // alle honderd pistes gereden (25 dec: zo iemand ging heen en weer tussen twee pistes, terwijl er honderd gouden klaarlagen): het pad gaat verder in het goud
+    const goud = PISTES.map((x) => 'goud' + x), pad = (mis) => ({ 'sleerace.bazen': JSON.stringify(een(BERGEN.map((c) => c.id), 1)), 'sleerace.pad': JSON.stringify({ v: 1, berg: {}, mis, d1: 20260101, zag: ['uitleg', 'vandaag', 'truc', 'beker', 'vrij', 'feest', 'week', 'ster', ...BERGEN.map((c) => c.id), ...Array.from({ length: 200 }, (_, i) => 'kist' + (27 + 3 * i))] }) });
+    let p = await pagina(stand(PISTES, { x: [1, 1, 0] }, 'husky', pad({}))); ok(await waar(p) === 'goudboost goudboost', 'alles gereden: bij het openen staat de eerste gouden piste klaar (' + await waar(p) + ')'); await start(p); await rit(p, 3); ok(await knop(p) === 'nextP|VOLGENDE PISTE|againR', 'en die leidt naar de volgende gouden (' + await knop(p) + ')');
+    await kies(p, 'race', 'husky'); await start(p); await rit(p, 5); ok(await knop(p) === 'again|OPNIEUW|nextR', 'een gewone piste waar nog een ster ligt: OPNIEUW (' + await knop(p) + ')'); await klik(p, 'again'); await p.waitForTimeout(200); await rit(p, 1, 50); ok(await knop(p) === 'nextP|GOUDEN PISTE|againR', 'de laatste ster van die piste: GOUDEN PISTE (' + await knop(p) + ')');
+    await klik(p, 'nextP'); await p.waitForFunction(() => window.__game.state !== 'end' && window.__game.PISTE === 'goudflachau' && !window.__game.bouwt); ok(true, 'en daar begint ze meteen'); await p.context().close();
+    // ook al het goud gereden: dan de pistes met de minste sterren, maar niet telkens dezelfde twee
+    p = await pagina(stand([...PISTES, ...goud], { x: [1, 1, 0], husky: [1, 0, 0], spelen: [1, 0, 0] }, 'husky', pad({ husky: 4 }))); ok(await waar(p) === 'spelen spelen', 'ook al het goud gereden: de piste met de minste sterren (' + await waar(p) + ')'); await start(p);
+    for (let i = 0; i < 3; i++) { await rit(p, 5, 300 + 20 * i); if (i < 2) { await klik(p, 'again'); await p.waitForTimeout(200); } } ok(await knop(p) === 'nextP|VOLGENDE PISTE|againR', 'drie keer niets: een andere (' + await knop(p) + ')'); await klik(p, 'menu'); ok(await p.evaluate(() => window.__game.keuze.race) === 'boost', 'en niet terug naar de piste waar je daarnet al vastzat (' + await p.evaluate(() => window.__game.keuze.race) + ')'); await p.context().close();
   },
 ];
 const wat = process.env.DEEL ? process.env.DEEL.split(',').map((n) => delen[n - 1]) : delen; for (let i = 0; i < wat.length; i += 2) await Promise.all(wat.slice(i, i + 2).map((f) => f()));   // twee tegelijk

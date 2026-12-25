@@ -78,7 +78,7 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
   const geveegd = () => { try { return !!localStorage.getItem('sleerace.geveegd'); } catch (e) { return true; } };
   // nog nooit geveegd: de volgende piste schuift even een stukje binnen en gaat weer weg
   // Alles wat het beeld verandert (een andere piste of manier van spelen, je vinger, de start) zet eerst recht wat de wenk verschoof. Tot 25 dec bleef het beeld
-  // een vijfde opzij staan, ook in de race, als je net op SAMEN tikte terwijl de wenk bezig was.
+  // een vijfde opzij staan, ook in de race, als je net op SAMEN tikte terwijl de wenk bezig was. Het rad, een kist of het podium doet dat ook (recht(true): later nog eens).
   let wenk = null; const wenkUit = () => { if (!wenk) return; const [hier, buur] = wenk; wenk = null; zetX(hier, 0); if (buur === lagen[1]) buur.style.opacity = 0; zetX(buur, 0); };
   const bezet = () => stage.matches('.radAan, .kistAan, .podAan');   // het rad, de kist of het podium gebruikt het beeld: dan schuift er niets
   async function hint() {
@@ -107,5 +107,5 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
   window.addEventListener('pointermove', beweeg); window.addEventListener('pointerup', los); window.addEventListener('pointercancel', los);
   window.addEventListener('keydown', (e) => { if (el.classList.contains('hide') || e.target.tagName === 'INPUT') return; if (e.key === 'ArrowLeft') ga(-1); else if (e.key === 'ArrowRight') ga(1); });
 
-  return { beeld: (id) => beeld(id, 0), bedekt, toonWereld, teken, ga, get mode() { return mode; }, set mode(m) { mode = m; }, recht: () => { clearTimeout(hintT); wenkUit(); }, wacht: (aan) => { stil = aan; clearTimeout(wacht); }, draai: () => { if (nu !== null) vul(lagen[0], nu); } };
+  return { beeld: (id) => beeld(id, 0), bedekt, toonWereld, teken, ga, get mode() { return mode; }, set mode(m) { mode = m; }, recht: (weer) => { clearTimeout(hintT); wenkUit(); if (weer && !geveegd() && hints < 3) hintT = setTimeout(hint, 5000); }, wacht: (aan) => { stil = aan; clearTimeout(wacht); }, draai: () => { if (nu !== null) vul(lagen[0], nu); } };
 }

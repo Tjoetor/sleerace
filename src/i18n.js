@@ -75,7 +75,7 @@ const EN = {
  "Ik heb al een account": "I already have an account",
  "JE BESTE VAL": "YOUR BEST CRASH",
  "tik om verder te gaan": "tap to continue",
- "VOLGENDE PISTE": "NEXT SLOPE",
+ "VOLGENDE PISTE": "NEXT SLOPE", "GOUDEN PISTE": "GOLDEN SLOPE",
  "MENU": "MENU",
  "Bewaar je sterren en records met een account": "Save your stars and records with an account",
  "TE LANG!": "TOO LONG!",

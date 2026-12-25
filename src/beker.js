@@ -5,7 +5,7 @@
 // De stand staat in localStorage (sleerace.beker), want een andere piste kiezen laadt de pagina opnieuw.
 import { t } from './i18n.js';
 import { starsOf, totalStars } from './doelen.js';
-import { padOpen, oudBerg, kistenTot } from './pad.js';
+import { padOpen, oudBerg, kistenTot, lees as padStand } from './pad.js';
 import { BAZEN } from './baas.js';
 import { isGoud, gewoon, goudId } from './goud.js';
 import { isLaatst } from './laatst.js';
@@ -61,9 +61,14 @@ export function volgendNieuw(piste) {
   const c = bergVan(piste), nog = (l) => l.find((p) => p !== piste && pisteOpen(p) && !gereden(p));
   return nog(c ? c.pistes : []) || nog(BERGEN.slice(BERGEN.indexOf(c) + 1).flatMap((x) => x.pistes)) || nog(PISTES) || '';
 }
-// en is er niets nieuws meer: de eerste open piste met de minste sterren, want daar valt het meest te halen ('' = overal drie)
+// reed je alles wat open is, dan gaat het pad verder in het goud (25 dec): de gouden tweeling van elke piste, met eigen sterren. Wie in het goud rijdt, blijft in het goud tot dat op is
+const volgendGoud = (piste) => { const l = gouden(), k = l.indexOf(piste), nog = (p) => p !== piste && goudOpen(p) && !gereden(p); return l.slice(k + 1).find(nog) || l.find(nog) || ''; };
+export const volgendPad = (piste) => (isGoud(piste) ? volgendGoud(piste) || volgendNieuw(piste) : volgendNieuw(piste) || volgendGoud(piste));
+// en is er niets nieuws meer: de open piste met de minste sterren, want daar valt het meest te halen ('' = overal drie). Waar je al drie keer na elkaar geen ster haalde, komt achteraan:
+// anders ging je heen en weer tussen de twee lastigste
 export function volgendeSter(piste) {
-  const n = (p) => starsOf(p).filter(Boolean).length, l = PISTES.filter((p) => p !== piste && pisteOpen(p) && n(p) < 3), min = Math.min(...l.map(n)); return l.find((p) => n(p) === min) || '';
+  const n = (p) => starsOf(p).filter(Boolean).length, mis = padStand().mis, m = (p) => mis[p] | 0, l = [...PISTES, ...gouden()].filter((p) => p !== piste && pisteOpen(p) && n(p) < 3);
+  const eerder = (a, b) => (m(a) >= 3) - (m(b) >= 3) || (m(a) >= 3 ? m(a) - m(b) : 0) || n(a) - n(b); return l.reduce((a, b) => (a && eerder(a, b) <= 0 ? a : b), '');
 }
 // ---- de baas van elke berg (23 dec, baas.js). Hij daagt je uit zodra je vier pistes van zijn berg uitreed, of er een podium haalde. Versla je hem,
 // dan is zijn slee van jou en gaan de gouden pistes van zijn berg open. sleerace.bazen = { berg: hoe vaak verslagen }; sleerace.baasv = { berg: hoe vaak na elkaar verloren }
