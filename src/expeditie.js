@@ -2,7 +2,7 @@
 // Elke rit is een gewone piste met een opdracht erop (expspel.js). Het id is 'x' + expeditie + nummer (xkst1); virtueel.js maakt er een piste van.
 // Niets verdwijnt: wat je uitreed, blijft uitgereden, en een oude expeditie komt terug.
 //   taak: raap (raap n van de `van` dingen) · tel (rij n van de `van` dingen omver) · vang (haal wie voor je uit rent n keer in) · vlucht (blijf wie achter je zit voor, n hartjes)
-//         (overal: true = hij zit de hele weg achter je aan)
+//         (overal: true = hij zit de hele weg achter je aan; snel: 1.3 = wie voor je uit rent, is zoveel keer sneller dan gewoon)
 //         tijd (n tellen, en klokken op de baan) · heel (breng de lading naar beneden, n hartjes) · baas (het gevecht met de baas van die berg)
 //   zeg = wat er vooraf gezegd wordt, uit = als het je lukt, wie = wiens kop erbij hoort (de id van een berg: baas.js), kop = welk gezicht (lach, boos, gewoon, au), vriend = hij vraagt hulp in plaats van je uit te lachen
 import { dagVan, dagNr } from './virtueel.js';
@@ -32,7 +32,7 @@ export const EXPEDITIES = {
     { p: 'duin', naam: 'Gouden kevers', taak: 'raap', ding: 'kever', n: 20, van: 30, zeg: 'Van mijn kevers blijf je af!', uit: 'Dief! Die kevers zijn drieduizend jaar oud!' },
     { p: 'cactus', naam: 'Door de cactussen', taak: 'tel', ding: 'cactus', n: 10, van: 20, zeg: 'Mijn cactussen prikken je tegen!', uit: 'Wie rijdt er nu dwars door een cactus?' },
     { p: 'canyon', naam: 'De zandloper', taak: 'tijd', ding: 'loper', n: 72, van: 12, zeg: 'Als het zand op is, gaat de poort dicht!', uit: 'Eén korrel te vroeg... grr!' },
-    { p: 'fata', naam: 'De mummie heeft de sleutel', taak: 'vang', ding: 'mumslee', n: 3, zeg: 'Rij, mummie, rij!', uit: 'Mijn mummie is afgewikkeld!' },
+    { p: 'fata', naam: 'De mummie heeft de sleutel', taak: 'vang', ding: 'mumslee', n: 3, snel: 1.3, zeg: 'Rij, mummie, rij!', uit: 'Mijn mummie is afgewikkeld!' },
     { p: 'oase', naam: 'De schat', taak: 'raap', ding: 'juweel', n: 20, van: 30, zeg: 'MIJN EDELSTENEN! BLIJF AF!', uit: 'Mijn hele schatkist, leeg!' },
     { p: 'piramide', naam: 'De steen rolt', taak: 'vlucht', ding: 'steen', n: 3, zeg: 'Jullie komen hier nooit meer uit!', uit: 'Buiten?! Wachters!' },
     { p: 'bwoestijn', naam: 'De Kamelenkoning', taak: 'baas', ding: 'kever', zeg: 'Niemand ontsnapt aan de koning!', uit: 'Neem het goud. Ik wil alleen nog slapen.' },

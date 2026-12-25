@@ -642,8 +642,10 @@ const records = () => { try { return JSON.parse(localStorage.getItem('sleerace.r
 const sterRit = () => !auto && !ONLINE && !CUP && !VRIJP && !W.baas && !W.exp && LADDER.LADDERS.includes(gewoon(PISTE)) && (isGoud(PISTE) || !TRACKS[PISTE].virtueel);
 // met deze sterren gingen er nieuwe kleuren open voor je sleeër
 function sterKleur(s) { const st = totalStars(); for (const [n, parts] of STAR_STEPS) if (st >= n && st - s.nieuw.length < n) pil(STAR(true) + t('Nieuwe kleuren: {0}!', parts.map((k) => LABEL[k]).join(' + '))); }
-// wat er opengaat, komt in beeld als de sterren er staan
-function padNieuw() { const nr = compNr; setTimeout(() => { if (nr === compNr && state === 'end' && !$('endScr').classList.contains('hide')) padH.nieuw(); }, 2900); }
+// iets wat over het eindscherm heen komt, zoveel ms na de finish. Wie net zijn naam intikt of een venster open heeft (de ranking, inloggen), krijgt het pas daarna
+const eindBezet = () => acMode || document.activeElement === $('resNaamIn') || document.querySelector('.pop:not(.hide)');
+function overEind(doe, ms) { const nr = compNr, kijk = () => { if (nr !== compNr || state !== 'end' || $('endScr').classList.contains('hide')) return; if (eindBezet()) setTimeout(kijk, 700); else doe(); }; setTimeout(kijk, ms); }
+const padNieuw = () => overEind(() => padH.nieuw(), 2900);   // wat er opengaat, komt in beeld als de sterren er staan
 // free ride op het eindscherm: wat je in deze rit haalde (goud, met een vinkje) en daaronder de drie doelen voor de volgende keer
 function vrijEind(ve) {
   $('doel').classList.add('hide'); vpTot = 0; vrijKaart(false); spoorAan();
@@ -657,8 +659,8 @@ const ptsTxt = (n) => { const [een, veel] = feestWoord(W.spel); return t('{0} ' 
 let troNieuw = false;   // Laatste Slee: laatstEind() schrijft je overwinning op vóór trofee() kijkt, dus daar wordt het vooraf gevraagd
 function trofee() {
   const id = W.laatst ? 'laatst' : W.massa ? 'massa' : W.arena ? W.spel || 'feest' : '', al = troNieuw; troNieuw = false; if (auto || !id || !(prijs.trofee(id) || al)) return;
-  const naam = trofeeNaam(id), img = `${ASSETS}kast/${id}.webp`, nr = compNr; if (ONLINE) { pil(`<img src="${img}" alt="">` + t('Trofee: {0}', naam)); return; }
-  setTimeout(() => { if (nr === compNr && state === 'end' && !$('endScr').classList.contains('hide')) padH.moment({ doek: t('TROFEE'), naam, zin: t('Je eerste overwinning! De trofee staat in je prijzenkast.'), img, kleur: '#ff5a9e', grond: '#5b46c9', knop: t('PAK!') }); }, 1500);
+  const naam = trofeeNaam(id), img = `${ASSETS}kast/${id}.webp`; if (ONLINE) { pil(`<img src="${img}" alt="">` + t('Trofee: {0}', naam)); return; }
+  overEind(() => padH.moment({ doek: t('TROFEE'), naam, zin: t('Je eerste overwinning! De trofee staat in je prijzenkast.'), img, kleur: '#ff5a9e', grond: '#5b46c9', knop: t('PAK!') }), 1500);
 }
 const trofeeNaam = (id) => (id === 'laatst' ? t('Laatste Slee') : TRACKS[id].name);
 function feestEind(pts) {
