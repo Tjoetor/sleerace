@@ -104,7 +104,10 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 if (!PAD.bestaat()) { const lees = (k) => { try { return JSON.parse(store(k)); } catch (e) { return null; } }, o = vanOud(lees); if (o) { PAD.zet(o); const rec = lees('sleerace.records2') || {}; for (const id in rec) LADDER.klim(id, rec[id]); } }
 // Wie het spel voor het eerst opent en alleen speelt, begint op de Blauwe Boostbaan: breed, lange bochten, weinig dat je straft (advies game-developer-thread, 16 dec).
 const NIEUW = !store('sleerace.uitleg') && !store('sleerace.coach') && !store('sleerace.piste');
-let PISTE = TRACKS[Q.get('p')] ? Q.get('p') : TRACK_IDS.includes(store('sleerace.piste')) || (TRACKS[store('sleerace.piste')] || {}).baas || (isGoud(store('sleerace.piste')) && BK.goudOpen(store('sleerace.piste'))) || (isExp(store('sleerace.piste')) && expOpen(store('sleerace.piste'))) ? store('sleerace.piste') : NIEUW && !ONLINE ? 'boost' : 'flachau';   // een bewaarde piste die niet meer in het menu staat (koning, jacht): de gewone
+const WAS = store('sleerace.piste'), WASOK = TRACK_IDS.includes(WAS) || (TRACKS[WAS] || {}).baas || (isGoud(WAS) && BK.goudOpen(WAS)) || (isExp(WAS) && expOpen(WAS));   // een bewaarde piste die niet meer in het menu staat (koning, jacht, de piste van gisteren), telt niet
+// Openen zonder link (25 dec): reed je de laatste piste al uit, of vocht je al met die baas, dan staat de volgende nieuwe piste van je pad klaar (of, reed je alles al, die met de minste sterren). Zonder internet blijft het de laatste: daarvan staat alles op het toestel.
+const KLAAR = !WASOK || (BK.PISTES.includes(WAS) ? BK.gereden(WAS) : !!TRACKS[WAS].baas && !isExp(WAS) && (BK.baasWinst(TRACKS[WAS].baas) || BK.baasVerloren(TRACKS[WAS].baas)) > 0);
+let PISTE = TRACKS[Q.get('p')] ? Q.get('p') : NIEUW && !ONLINE ? 'boost' : (KLAAR && navigator.onLine !== false && (BK.volgendNieuw(WAS) || BK.volgendeSter(WAS))) || (WASOK ? WAS : 'flachau');
 store('sleerace.piste', PISTE);
 // vr = freeride op een gewone piste (kristal.js): dezelfde baan, maar alleen, met kristallen
 // kampioenschap: de lopende beker bepaalt de piste (solo). Staat de verkeerde piste open, dan meteen naar de juiste.
@@ -738,7 +741,7 @@ function dagEinde() {
 }
 function finish() {
   if (W.laatst) return laatstEind(); if (W.exp) return expEind();
-  eindLeeg(); naamUi(); baasH.stop(); samen.eind(!auto || autoZelf); const bg = !auto && !VRIJP && !W.baas && !W.arena && !W.free ? BK.bergVan(PISTE) : null, bDicht = !!bg && !BK.baasOpen(bg), nieuwOpen = !auto && !VRIJP && !W.baas && isRace(PISTE) && player.finished ? pisteVrij() : '';   // uitgereden: de volgende piste van deze berg gaat open
+  eindLeeg(); naamUi(); baasH.stop(); samen.eind(!auto || autoZelf); const bg = !auto && !VRIJP && !W.baas && !W.arena && !W.free ? BK.bergVan(PISTE) : null, bDicht = !!bg && !BK.baasOpen(bg), eerste = !auto && !VRIJP && !W.baas && isRace(PISTE) && player.finished && (!!W.goud || !TRACKS[PISTE].virtueel) && !BK.gereden(PISTE), nieuwOpen = !auto && !VRIJP && !W.baas && isRace(PISTE) && player.finished ? pisteVrij() : '';   // uitgereden: de volgende piste van deze berg gaat open
   if (RUSTIG && !ONLINE && !CUP && !DUEL && isRace(PISTE) && volgendePiste()) {   // ging er net een piste open, dan is die de grote knop; anders is dat opnieuw
     const nu = !!nieuwOpen; $('nextP').classList.toggle('hide', !nu); $('againR').classList.toggle('hide', !nu); $('again').classList.toggle('hide', nu); $('nextR').classList.toggle('hide', nu);
   }
@@ -772,6 +775,8 @@ function finish() {
   if (pts && !W.free) earn(pts.total);
   if (ve) vrijEind(ve);
   if (ster) { if (ster.munt) { earn(ster.munt); pts.total += ster.munt; } padH.eind(PISTE, ster, player.time); sterKleur(ster); padNieuw(); }
+  const vast = !!ster && !ster.nieuw.length && !ster.kroon && !newRec && (PAD.lees().mis[PISTE] | 0) >= 3;   // drie keer na elkaar niets nieuws gehaald
+  if (((eerste && !nieuwOpen) || vast) && naEind === '' && RUSTIG && !ONLINE && !CUP && !DUEL) verderKnop(vast);
   if (!auto) dagEinde();
   compRit({ plaats: W.free ? 9 : place, uit: player.finished || !!W.arena || W.free, dag: isDag(PISTE), record: newRec && recWas > 0, treden: ster ? ster.nieuw.length + (ster.kroon ? 1 : 0) : 0, geklopt: !!(spookEnd && spookEnd.duel && spookEnd.versla), baas: !!W.baas && place === 1 });
   if (isDag(PISTE) && spook && player.finished && !auto && !ONLINE) DAGSTAND.onthoud(PISTE, spook.key, +('20' + PISTE.slice(1, 7)));   // morgen is er een uitslag
@@ -871,13 +876,21 @@ function baasEind(pts, prijzenNu) {
   eindToon();
 }
 // waar je na een baas heen gaat: wat je op deze berg nog niet reed, dan de volgende berg
-function naBaas(c) { const nog = (l) => l.find((p) => BK.pisteOpen(p) && !BK.gereden(p)); return nog(c.pistes) || nog(BK.BERGEN.slice(BK.BERGEN.indexOf(c) + 1).flatMap((x) => x.pistes)) || nog(BK.PISTES) || c.pistes[0]; }
+const naBaas = (c) => BK.volgendNieuw(c.pistes[0]) || c.pistes[0];
 // een slee die je won maar die op dit toestel nog niet in de garage staat (een ouder toestel kende ze nog niet)
 function baasSleeen() { let n = 0; for (const b in BAZEN) if (BK.baasWinst(b) && winSlee(shop, BAZEN[b].slee)) n++; for (const e of expAlles()) if (winSlee(shop, EXPEDITIES[e].slee)) n++; if (n) shopSave(); }
 // ---- bergen en freeride (22 dec)
 // een piste voor het eerst uitgereden: geeft de piste terug die daardoor opengaat ('' = geen)
 function pisteVrij() { if (W.goud) BK.rijd(PISTE); if (TRACKS[PISTE].virtueel) return ''; const dicht = BK.PISTES.filter((p) => !BK.pisteOpen(p)); BK.rijd(PISTE); return dicht.find((p) => BK.pisteOpen(p)) || ''; }
-const volgendePiste = () => { const L = W.goud ? BK.gouden() : BK.PISTES, l = L.filter((p) => p !== PISTE && BK.pisteOpen(p)), k = L.indexOf(PISTE); return l.find((p) => L.indexOf(p) > k) || l[0] || ''; };
+const volgendePiste = () => { const L = W.goud ? BK.gouden() : BK.PISTES, l = L.filter((p) => p !== PISTE && BK.pisteOpen(p)), k = L.indexOf(PISTE); return (k >= 0 && l.find((p) => L.indexOf(p) > k)) || (!W.goud && (BK.volgendNieuw(PISTE) || BK.volgendeSter(PISTE))) || l[0] || ''; };
+// Voor het eerst uitgereden, en op deze berg ging er niets meer open (de laatste piste, of de volgende reed je al)? Dan gaat de grote knop naar de volgende nieuwe piste van je pad
+// (25 dec: na de laatste piste van een berg stond er OPNIEUW, terwijl er een nieuwe berg open was). Wie vast zit (drie keer geen nieuwe ster en geen record), krijgt een andere piste
+// voorgesteld: een nieuwe, of die met de minste sterren. OPNIEUW blijft de kleine knop ernaast.
+function verderKnop(vast) {
+  const na = W.goud ? BK.gouden().find((id) => BK.goudOpen(id) && !BK.gereden(id)) : BK.volgendNieuw(PISTE) || (vast ? BK.volgendeSter(PISTE) : ''), berg = (id) => BK.BERGEN.indexOf(BK.bergVan(id)); if (!na) return;
+  naEind = na; $('nextP').textContent = t(berg(na) > berg(PISTE) ? 'VOLGENDE BERG' : 'VOLGENDE PISTE');
+  for (const [k, uit] of [['nextP', false], ['againR', false], ['again', true], ['nextR', true]]) $(k).classList.toggle('hide', uit);
+}
 // ---- kristallen (kristal.js): elk nieuw kristal is vijf munten, en om de tien krijg je een trick of een spoor. Wat net openging, staat meteen aan.
 let krisRit = 0, krisNieuw = [];   // van deze rit: hoeveel nieuwe kristallen, en wat ze openden
 const krisBeeld = (x) => (x.soort === 'truc' ? `<img class="tk" src="${ASSETS}trucs/${x.id}.webp" alt="" draggable="false">` : `<span class="tk sp${x.vorm ? '' : ' kaal'}" style="--g:linear-gradient(90deg,transparent,${x.kl.map(kleurHex).join(',')})"><i></i><i></i>${x.vorm ? vlokSvg(x.vorm).repeat(3) : ''}</span>`);
@@ -959,7 +972,11 @@ for (const k of ['nextP', 'nextR']) $(k).addEventListener('click', () => {
   const id = naEind || volgendePiste(); if (!id) return; if (id === 'menu') { naarMenu(); return; } if (isLaatst(id)) { keuze.feest = id; store('sleerace.feest', id); rij(id, false); return; } if (pakSlee) { wear(shop, pakSlee); shopApply(); shopSave(); pakSlee = ''; } keuze[HUB] = id; store(VRIJP ? 'sleerace.vrijpiste' : 'sleerace.race', id); rij(id, VRIJP);
 });
 { const v = typeof __BUILD__ !== 'undefined' ? __BUILD__ : ''; if (v && $('verTxt')) $('verTxt').textContent = t('Versie {0}', v); }   // welke build draait er op dit toestel (zie build3d.mjs)
-$('menu').addEventListener('click', () => naarMenu());
+// naar het startscherm: was de grote knop een volgende piste, dan staat die daar klaar
+$('menu').addEventListener('click', () => {
+  const na = HUB === 'race' && state === 'end' && !$('nextP').classList.contains('hide') ? naEind || volgendePiste() : ''; if (TRACKS[na] && !isLaatst(na)) { keuze.race = na; store('sleerace.race', na); }
+  naarMenu();
+});
 
 // ---- online: de uitslag voor iedereen (stap 4, 17 dec). Wie binnen is, ziet meteen het hele veld met wie nog rijdt. Zodra alle kinderen binnen zijn,
 // of WAIT seconden na het eerste kind, komt het podium: alleen de kinderen, elk met zijn echte plaats in het veld. Wie dan nog rijdt, krijgt "TIJD!"

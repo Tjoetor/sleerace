@@ -56,6 +56,15 @@ export function pisteOpen(piste) {
   // piste per piste; wie een berg al had voor er een pad was, houdt wat toen open stond (2 = de hele berg, 1 = ook alles vanaf de zevende)
   const k = c.pistes.indexOf(piste), oud = oudBerg(c.id); return oud === 2 || (bergOpen(c.id) && (k === 0 || gereden(c.pistes[k - 1]) || (oud === 1 && k >= VAST)));
 }
+// de volgende nieuwe piste van je pad: wat je op de berg van deze piste nog niet reed, dan de bergen erna, dan de rest ('' = alles wat open is, reed je al)
+export function volgendNieuw(piste) {
+  const c = bergVan(piste), nog = (l) => l.find((p) => p !== piste && pisteOpen(p) && !gereden(p));
+  return nog(c ? c.pistes : []) || nog(BERGEN.slice(BERGEN.indexOf(c) + 1).flatMap((x) => x.pistes)) || nog(PISTES) || '';
+}
+// en is er niets nieuws meer: de eerste open piste met de minste sterren, want daar valt het meest te halen ('' = overal drie)
+export function volgendeSter(piste) {
+  const n = (p) => starsOf(p).filter(Boolean).length, l = PISTES.filter((p) => p !== piste && pisteOpen(p) && n(p) < 3), min = Math.min(...l.map(n)); return l.find((p) => n(p) === min) || '';
+}
 // ---- de baas van elke berg (23 dec, baas.js). Hij daagt je uit zodra je vier pistes van zijn berg uitreed, of er een podium haalde. Versla je hem,
 // dan is zijn slee van jou en gaan de gouden pistes van zijn berg open. sleerace.bazen = { berg: hoe vaak verslagen }; sleerace.baasv = { berg: hoe vaak na elkaar verloren }
 const BAZEN_KEY = 'sleerace.bazen', VERLIES = 'sleerace.baasv';
