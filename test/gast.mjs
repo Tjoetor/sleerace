@@ -20,15 +20,12 @@ ok((await page.textContent('#acInvTip')).includes('uitgenodigd'), 'link geopend:
 await page.screenshot({ path: out + '/1-welkom.png' });
 await page.click('#gsGo'); ok((await page.textContent('#gsErr')).length > 0, 'zonder naam: foutmelding');
 await page.fill('#gsName', 'Viktor'); await page.click('#gsGo');
-// (16 dec) de eerste keer kies je eerst je sleeër, daarna sta je in de kamer van de link
-await page.waitForSelector('#acMaak:not(.hide)', { timeout: 60000 }); ok(true, 'eerste keer: sleeër maken'); await page.screenshot({ path: out + '/1b-sleeer.png' }); await page.click('#mkOk', { timeout: 60000 });
-// (22 dec) de kamer opent zonder herladen: Mijn sleeër moet dan zelf dichtgaan, anders staat dat venster over de kamer (gevonden op 24 dec)
+// (25 dec) wie uitgenodigd is, staat na zijn naam meteen in de kamer (je vriend zit te wachten), met een eigen mannetje. Vroeger kwam Mijn sleeër eerst
 const wie = () => page.evaluate(() => { const e = document.querySelector('.mWie'); return e ? e.textContent : ''; });
 const inKamer = (naam) => page.waitForFunction((n) => { const e = document.querySelector('.mWie'); return e && e.offsetWidth > 0 && [...e.querySelectorAll('i')].some((x) => x.textContent === n); }, naam, { timeout: 40000 }).then(() => true, () => false);
 await page.waitForSelector('#acct', { state: 'hidden', timeout: 20000 }).catch(() => {});
-ok(!(await vis('acct')), 'KLAAR sluit Mijn sleeër');
-ok(await inKamer('Viktor'), 'in de kamer, je naam staat erbij: ' + await wie());
-const deur = page.locator('button[aria-label="Kamer verlaten"]');
+ok(await inKamer('Viktor') && !(await vis('acct')), 'meteen in de kamer, je naam staat erbij: ' + await wie()); ok(!!(await page.evaluate(() => localStorage['sleerace.look'])), 'met een eigen mannetje');
+const deur = page.locator('button[aria-label="Verlaten"]');
 ok(await deur.isVisible(), 'rechtop: je kan de kamer verlaten'); await page.screenshot({ path: out + '/2-kamer.png' });
 await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(1200);
 ok(await deur.isVisible() && (await wie()).includes('Viktor'), 'liggend: de kamer staat er ook'); await page.screenshot({ path: out + '/2b-kamer-liggend.png' });

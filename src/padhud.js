@@ -90,7 +90,10 @@ export function createPadHud(h) {
   // is er iets opengegaan dat je nog niet zag? Dan komt het nu; na = wat er daarna mag gebeuren. Geeft terug of er iets te zien is
   function nieuw(na = null) {
     if (!pop.classList.contains('hide') || h.bezig()) return true; const st = totalStars(), o = PAD.lees(), l = PAD.nieuw(st), vol = h.bergen().filter((b) => h.vol(b) && !PAD.gezien('vol-' + b.id)); rij = l.filter((id) => !PAD.isKist(id)); kisten = l.filter(PAD.isKist);
-    if (!PAD.gezien('uitleg') && (o.oud || st > 0)) { rij.unshift(o.oud ? 'oud' : 'uitleg'); PAD.zag('uitleg'); }
+    if (!PAD.gezien('uitleg') && (o.oud || st > 0)) {
+      PAD.zag('uitleg'); if (!o.oud) { rij = ['uitleg']; kisten = []; klaar = na; toon(); return true; }   // je eerste ster: alleen dat. Wat er al openging, komt de volgende keer
+      rij.unshift('oud');
+    }
     if (!o.oud && !PAD.gezien('vandaag') && PAD.vandaagOpen(h.vandaag())) rij.push('vandaag');
     if (!PAD.gezien('truc') && h.tricks() > 1) rij.push('truc');   // wie al kristallen had toen de tricks erbij kwamen
     if (vol.length) rij.push({ doek: t('VOLLE BERG'), naam: vol.length > 1 ? t('{0} volle bergen', vol.length) : vol[0].naam, kleur: vol[0].kleur, beeld: `${h.basis}kaart/${vol[0].id}.webp`, goud: true, munt: PAD.VOL * vol.length, zag: vol.map((b) => 'vol-' + b.id), knop: t('PAK!'),

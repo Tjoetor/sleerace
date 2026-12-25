@@ -591,9 +591,9 @@ const EN = {
  "Dit is je eigen uitdaging": "This is your own challenge", "{0} WAS SNELLER!": "{0} WAS FASTER!", "{0} IS AAN ZET": "{0}'S TURN", "WACHT OP ANTWOORD": "WAITING FOR A REPLY", "STUUR": "SEND",
  "Rij eerst een race. Daarna stuur je je tijd naar een vriend.": "Finish a race first. Then send your time to a friend.", "EERST EEN NIEUWE TIJD RIJDEN": "SET A NEW TIME FIRST", "NAAR DE RACE": "TO THE RACE",
  "Plak een link": "Paste a link", "of plak hier": "or paste here", "PLAKKEN": "PASTE", "Kopieer het bericht van je vriend en tik op PLAKKEN.": "Copy your friend's message and tap PASTE.", "Dat was geen link van Sleddor. Kopieer het bericht van je vriend en tik op PLAKKEN.": "That was not a Sleddor link. Copy your friend's message and tap PASTE.", "Ik speel via het icoon op mijn beginscherm": "I play from the icon on my home screen",
- "Link gekopieerd. Open Sleddor via je icoon, ga naar SAMEN en tik op PLAK EEN LINK.": "Link copied. Open Sleddor from your icon, go to TOGETHER and tap PASTE A LINK.",
- "Kopieer de link in WhatsApp, open Sleddor via je icoon, ga naar SAMEN en tik op PLAK EEN LINK.": "Copy the link in WhatsApp, open Sleddor from your icon, go to TOGETHER and tap PASTE A LINK.",
- "Daag iemand uit": "Challenge a friend", "DAAG UIT": "CHALLENGE", "Om de beurt": "Take turns", "KAMER": "ROOM", "Allemaal tegelijk": "All at once", "PLAK EEN LINK": "PASTE A LINK", "Kamer": "Room", "Kamer verlaten": "Leave room",
+ "Link gekopieerd. Open Sleddor via je icoon, ga naar SAMEN en plak hem daar.": "Link copied. Open Sleddor from your icon, go to TOGETHER and paste it there.",
+ "Kopieer de link in WhatsApp, open Sleddor via je icoon, ga naar SAMEN en plak hem daar.": "Copy the link in WhatsApp, open Sleddor from your icon, go to TOGETHER and paste it there.",
+ "Daag iemand uit": "Challenge a friend", "DAAG UIT": "CHALLENGE", "Om de beurt": "Take turns", "KAMER": "ROOM", "Allemaal tegelijk": "All at once", "LINK GEKREGEN? PLAK HEM HIER": "GOT A LINK? PASTE IT HERE", "Kamer": "Room", "Verlaten": "Leave", "{0} start de volgende race": "{0} starts the next race",
  "topsnelheid": "top speed", "langste sprong": "longest jump", "van de berg geduwd": "pushed off the mountain",
  "{0} keer van de berg geduwd": "{0}x pushed off the mountain", "VAN DE BERG GEDUWD!": "PUSHED OFF!", "SCHILD OP": "SHIELD GONE",
 };

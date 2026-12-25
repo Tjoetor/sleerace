@@ -32,7 +32,7 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
 
   // het beeld van een piste over de wereld leggen; ri = van welke kant het binnenschuift (0 = gewoon erover faden)
   function beeld(id, ri = 0) {
-    if (nu === id) return; const oud = nu === null ? cv : lagen[0], nieuw = lagen[1]; lagen = [nieuw, lagen[0]];
+    wenkUit(); if (nu === id) return; const oud = nu === null ? cv : lagen[0], nieuw = lagen[1]; lagen = [nieuw, lagen[0]];
     vul(nieuw, id); nieuw.style.zIndex = 2; lagen[1].style.zIndex = 1; nu = id;
     if (ri) {
       nieuw.style.transition = 'none'; nieuw.style.opacity = 1; if (!sleep) zetX(nieuw, 100 * ri); nieuw.getBoundingClientRect();
@@ -52,7 +52,7 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
   const knop = (e, q) => { e.classList.toggle('hide', !q); if (q) { e.innerHTML = q[0]; e.onclick = q[1]; e.setAttribute('aria-label', q[2] || ''); } };
   // alles opnieuw tekenen (sterren veranderd, iemand kwam in de kamer ...); ri = de kant waar de nieuwe keuze vandaan komt
   function teken(ri = null) {
-    const d = data(mode); n = d.n; k = d.i; const q = d.stuk(k);
+    wenkUit(); const d = data(mode); n = d.n; k = d.i; const q = d.stuk(k);
     el.dataset.m = mode; kopTeken(q, ri);
     el.classList.toggle('hub', !!q.hub); el.classList.toggle('dicht', !!q.dicht); doos.classList.toggle('dicht', !!q.dicht);
     $('go').innerHTML = q.dicht ? SLOT : q.go; $('go').disabled = !!q.dicht || !!q.goUit;
@@ -77,18 +77,21 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
   rij.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'), i = b ? +b.dataset.i : k; if (i === k) return; const ri = i > k ? 1 : -1; kies(mode, i); teken(ri); });
   const geveegd = () => { try { return !!localStorage.getItem('sleerace.geveegd'); } catch (e) { return true; } };
   // nog nooit geveegd: de volgende piste schuift even een stukje binnen en gaat weer weg
+  // Alles wat het beeld verandert (een andere piste of manier van spelen, je vinger, de start) zet eerst recht wat de wenk verschoof. Tot 25 dec bleef het beeld
+  // een vijfde opzij staan, ook in de race, als je net op SAMEN tikte terwijl de wenk bezig was.
+  let wenk = null; const wenkUit = () => { if (!wenk) return; const [hier, buur] = wenk; wenk = null; zetX(hier, 0); if (buur === lagen[1]) buur.style.opacity = 0; zetX(buur, 0); };
   const bezet = () => stage.matches('.radAan, .kistAan, .podAan');   // het rad, de kist of het podium gebruikt het beeld: dan schuift er niets
   async function hint() {
-    if (bezet()) { clearTimeout(hintT); hintT = setTimeout(hint, 5000); return; } if (el.classList.contains('hide') || sleep || vast() || n < 2) return; const hierK = k, d = data(mode), id = d.stuk((k + 1) % n).wereld[0]; await laad(id);
-    if (sleep || k !== hierK || el.classList.contains('hide') || bezet()) return; hints++;
-    const hier = nu === null ? cv : lagen[0], buur = lagen[1]; vul(buur, id); buur.style.opacity = 1; buur.style.zIndex = 3; zetX(buur, 100); buur.getBoundingClientRect(); zetX(hier, -20, 480); zetX(buur, 80, 480);
-    setTimeout(() => { if (!sleep && k === hierK && buur === lagen[1]) terug(1, 420); hintT = setTimeout(hint, 5000); }, 760);
+    if (bezet()) { clearTimeout(hintT); hintT = setTimeout(hint, 5000); return; } if (el.classList.contains('hide') || sleep || vast() || n < 2) return; const hierK = k, hierM = mode, d = data(mode), id = d.stuk((k + 1) % n).wereld[0]; await laad(id);
+    if (sleep || k !== hierK || mode !== hierM || vast() || el.classList.contains('hide') || bezet()) return; hints++;
+    const hier = nu === null ? cv : lagen[0], buur = lagen[1]; vul(buur, id); buur.style.opacity = 1; buur.style.zIndex = 3; zetX(buur, 100); buur.getBoundingClientRect(); zetX(hier, -20, 480); zetX(buur, 80, 480); const deze = wenk = [hier, buur];
+    setTimeout(() => { if (wenk !== deze) return; wenk = null; terug(1, 420); hintT = setTimeout(hint, 5000); }, 760);
   }
   function ga(ri) { if (vast() || n < 2) return; const naar = (k + ri + n) % n; try { localStorage.setItem('sleerace.geveegd', '1'); } catch (e) { /* geen opslag */ } kies(mode, naar); teken(ri); }
   $('mVor').addEventListener('click', () => ga(-1)); $('mVol').addEventListener('click', () => ga(1));
 
   // vegen: het beeld volgt je vinger, de volgende piste hangt er al naast
-  el.addEventListener('pointerdown', (e) => { if (e.target.closest('button, .pop, input, .doek') || vast() || n < 2) return; sleep = { x: e.clientX, t: performance.now(), dx: 0, kant: 0 }; });
+  el.addEventListener('pointerdown', (e) => { if (e.target.closest('button, .pop, input, .doek') || vast() || n < 2) return; wenkUit(); sleep = { x: e.clientX, t: performance.now(), dx: 0, kant: 0 }; });
   const beweeg = (e) => {
     if (!sleep) return; const b = stage.clientWidth, dx = sleep.dx = e.clientX - sleep.x, kant = dx < -6 ? 1 : dx > 6 ? -1 : sleep.kant;
     if (!kant) return; const buur = lagen[1], hier = nu === null ? cv : lagen[0], d = data(mode), id = d.stuk((k + kant + n) % n).wereld[0];
@@ -104,5 +107,5 @@ export function createMenu({ $, stage, basis, modi, data, kies, modus, vast, wer
   window.addEventListener('pointermove', beweeg); window.addEventListener('pointerup', los); window.addEventListener('pointercancel', los);
   window.addEventListener('keydown', (e) => { if (el.classList.contains('hide') || e.target.tagName === 'INPUT') return; if (e.key === 'ArrowLeft') ga(-1); else if (e.key === 'ArrowRight') ga(1); });
 
-  return { beeld: (id) => beeld(id, 0), bedekt, toonWereld, teken, ga, get mode() { return mode; }, set mode(m) { mode = m; }, wacht: (aan) => { stil = aan; clearTimeout(wacht); }, draai: () => { if (nu !== null) vul(lagen[0], nu); } };
+  return { beeld: (id) => beeld(id, 0), bedekt, toonWereld, teken, ga, get mode() { return mode; }, set mode(m) { mode = m; }, recht: () => { clearTimeout(hintT); wenkUit(); }, wacht: (aan) => { stil = aan; clearTimeout(wacht); }, draai: () => { if (nu !== null) vul(lagen[0], nu); } };
 }

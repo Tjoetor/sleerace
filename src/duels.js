@@ -6,6 +6,7 @@
 //   won = de rit (hunId) die ik al versloeg: elke rit van een vriend verslaan telt één keer. Stuurt hij een snellere terug, dan kan je opnieuw winnen.
 // Met de server (sleddor-dev, src/duel.js) komt een antwoord vanzelf binnen: elke rit zegt op welke uitdaging hij antwoordt (op), en
 // GET /api/duel/antwoorden?ids=a,b geeft wie er op jouw ritten antwoordde. Kent de server dat nog niet, dan loopt alles gewoon via de links.
+// Ook wie trager was, antwoordt (25 dec): dan zie je dat je vriend het probeerde, met zijn tijd, en dat jij nog wint.
 import { DUELS, duelsSamen } from './voegsamen.js';
 import { zicht } from './melden.js';
 const DAGEN = 60, sleutel = (p, naam) => p + ':' + String(naam || '').trim().toLowerCase();
@@ -21,17 +22,22 @@ export function weg(k) { const l = lees(), d = l.find((x) => x.k === k); if (d) 
 export const beurt = (d) => (!d.hunT ? 'wacht' : !(d.mijnT < d.hunT) ? 'race' : d.klaarT === d.mijnT ? 'wacht' : 'stuur');
 export const aanZet = () => alle().filter((d) => beurt(d) !== 'wacht').length;
 
+// wie nog geen naam intikte, heet Iemand. Geeft hij zijn naam daarna toch, dan komt dezelfde rit nog eens binnen, met de naam erbij
+export const naamloos = (n) => !n || /^(iemand|someone)$/i.test(String(n).trim());
+
 // de rit van een vriend kwam binnen, via een link (link = true) of via de server. op = de rit van mij waarop die antwoordt; mijnT = mijn beste tijd op die piste
 export function ontvang({ id, p, naam, t, op }, mijnT, link) {
   if (lees().some((d) => (d.mijn || []).includes(id))) return null;   // mijn eigen link
-  const k = sleutel(p, naam), l = lees(), wacht = l.find((d) => !d.weg && !d.tegen && d.p === p && (op ? (d.mijn || []).includes(op) : true));
+  const k = sleutel(p, naam), l = lees(), bron = op && l.find((d) => (d.mijn || []).includes(op)), wacht = l.find((d) => !d.weg && !d.tegen && d.p === p && (op ? (d.mijn || []).includes(op) : true)) || (naamloos(naam) ? null : l.find((d) => !d.weg && d.p === p && naamloos(d.tegen) && d.hunT === t));
   const was = l.find((d) => d.k === k); if (was && was.hunT && t >= was.hunT && !(was.weg && link)) return was.weg ? null : was;   // al gezien, of trager dan wat ik al wist
   if (wacht) schrijf(l.filter((d) => d !== wacht));   // op de verstuurde uitdaging is geantwoord: die rij krijgt nu een naam
   return zet(k, (d) => {
     d.p = p; d.tegen = naam; d.hunT = t; d.hunId = id;
-    if (wacht) { d.mijn = [...new Set([...(d.mijn || []), ...(wacht.mijn || [])])].slice(-6); d.klaarT = wacht.klaarT; }
+    if (wacht) { d.mijn = [...new Set([...(d.mijn || []), ...(wacht.mijn || [])])].slice(-6); d.klaarT = wacht.klaarT; if (wacht.won && wacht.hunId) d.won = wacht.won === wacht.hunId ? id : wacht.won; }
+    else if (bron && !d.klaarT) d.klaarT = bron.klaarT;   // nog iemand die op dezelfde link antwoordt: hij reed tegen die rit, dus hij kent mijn tijd
     if (op && !(d.mijn || []).includes(op)) d.mijn = [...(d.mijn || []), op].slice(-6);
     if (mijnT) d.mijnT = d.mijnT ? Math.min(d.mijnT, mijnT) : mijnT;
+    if (!link && d.mijnT < t) d.won = id;   // hij was trager dan ik: daar valt niets meer aan te winnen
   });
 }
 // ik reed een betere tijd op deze piste: geldt voor al mijn uitdagingen daar. Geeft wie ik daarmee voorbijga; nieuw = die rit van hem versla ik voor het eerst

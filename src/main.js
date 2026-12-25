@@ -1,6 +1,6 @@
 import { buildWorld, TRACKS, TRACK_IDS } from './track.js';
 import { zweeft } from './zweefbaan.js';
-import { createRace, createRacer, makeBot, gridRace, goRace, stepRace, rank, useItem, packState, applyRemote, addBall, dropBall, stormAhead, scorePoint, popTaken, koningStart, ballonGot, ballonScore, ballonLose, kroonPak, kroonDrop, KEYS } from './sim.js';
+import { createRace, createRacer, makeBot, resetRacer, gridRace, goRace, stepRace, rank, useItem, packState, applyRemote, addBall, dropBall, stormAhead, scorePoint, popTaken, koningStart, ballonGot, ballonScore, ballonLose, kroonPak, kroonDrop, KEYS } from './sim.js';
 import { spullen, vlokVan } from './spullen.js'; import { vlokSvg } from './vlokken.js';
 import { createSound } from './sound.js';
 import { joinRoom } from './net.js';
@@ -189,16 +189,20 @@ function ritId(p, o, op) {
   if (!q) { q = fetch(DUEL_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p, naam: mijnNaam(), t: o.t, g: o, ...(op ? { op } : {}) }) }).then((r) => r.json()).then((j) => { if (!j.id) throw new Error(j.error || 'fout'); return j; }); ritten.set(key, q); q.catch(() => ritten.delete(key)); }
   return q;
 }
-// ik ben sneller dan mijn vriend: zijn spel krijgt mijn rit vanzelf (als de server antwoorden kent), en de link om te delen staat meteen klaar
+// mijn beste rit tegen een vriend: zijn spel krijgt ze vanzelf (als de server antwoorden kent), en de link om te delen staat meteen klaar
 async function meld(k) {
-  const e = DU.zoek(k), o = e && bewaard(e.p); if (!o || !e.hunId || !(o.t < e.hunT)) return;
+  const e = DU.zoek(k), o = e && bewaard(e.p); if (!o || !e.hunId) return;
   try { const j = await ritId(e.p, o, e.hunId); DU.verstuurd(k, e.p, j.id, o.t, !!j.op); duelsUi(); } catch (x) { /* geen internet: STUUR TERUG blijft staan */ }
 }
 // na een rit: welke ritten van vrienden versloeg ik voor het eerst? Elk is 25 munten waard en telt mee in de prijzenkast (deel 3 van het pad).
 const DUELMUNT = 25;
 function duelGereden() {
-  const l = [], o = spookEnd && spookEnd.nieuw && spook ? spook.raw() : null; if (o) for (const e of DU.gereden(PISTE, o.t)) { meld(e.k); if (e.nieuw) l.push(e); }
-  if (DUEL && DUEL.k && spookEnd && spookEnd.duel && spookEnd.versla && DU.wint(DUEL.k)) l.push(DU.zoek(DUEL.k));
+  const l = [], weet = new Set(), o = spookEnd && spookEnd.nieuw && spook ? spook.raw() : null; if (o) for (const e of DU.gereden(PISTE, o.t)) { weet.add(e.k); if (e.nieuw) l.push(e); }
+  if (DUEL && DUEL.k && spookEnd && spookEnd.duel) {
+    if (spookEnd.versla && DU.wint(DUEL.k)) l.push(DU.zoek(DUEL.k));
+    const e = DU.zoek(DUEL.k); if (e && e.mijnT && e.klaarT !== e.mijnT) weet.add(DUEL.k);   // ook als ik trager was: mijn vriend ziet dat ik het probeerde
+  }
+  weet.forEach(meld);
   if (o || l.length) duelsUi(); return l;
 }
 // kwam er een antwoord binnen op een rit van mij? Bij het openen, bij het terugkomen en zolang SAMEN openstaat.
@@ -206,9 +210,11 @@ let duelsT = 0, duelsKan = !navigator.webdriver || Q.has('duelapi');
 async function duelsKijk() {
   const ids = DU.mijnIds(); if (!duelsKan || !ids.length || Date.now() - duelsT < 6000) return; duelsT = Date.now(); let l;
   try { const r = await fetch(DUEL_API + 'antwoorden?ids=' + ids.join(',')); if (r.status === 404) duelsKan = false; if (!r.ok) return; l = await r.json(); } catch (e) { return; }
-  const race = () => DU.alle().filter((e) => DU.beurt(e) === 'race'), was = new Map(race().map((e) => [e.k, e.hunT])), alle = DU.alle();
+  const alle = DU.alle(), was = new Map(alle.map((e) => [e.k, e.hunT]));
+  l = l.filter((a) => !DU.naamloos(a.naam) || !l.some((x) => x.op === a.op && x.t === a.t && !DU.naamloos(x.naam)));   // eerst zonder naam gemeld, daarna met
   for (const a of l.sort((x, y) => x.at - y.at)) { const m = alle.find((e) => (e.mijn || []).includes(a.op)); if (!m) continue; const b = bewaard(m.p); DU.ontvang({ id: a.id, p: m.p, naam: String(a.naam).slice(0, 16), t: a.t, op: a.op }, b && b.t); zicht(String(a.naam).slice(0, 16), 'duel'); }
-  duelsUi(); const vers = race().find((e) => was.get(e.k) !== e.hunT); if (vers && state === 'menu') { meldMenu(t('{0} WAS SNELLER!', vers.tegen.toUpperCase())); snd.ev('kopKwijt'); }
+  duelsUi(); if (state !== 'menu') return; const vers = DU.alle().filter((e) => e.hunT && was.get(e.k) !== e.hunT), beter = vers.find((e) => DU.beurt(e) === 'race'), q = vers.find((e) => DU.beurt(e) === 'wacht');
+  if (beter) { meldMenu(t('{0} WAS SNELLER!', beter.tegen.toUpperCase())); snd.ev('kopKwijt'); } else if (q) { meldMenu(t('{0} REED {1}. JIJ WINT NOG!', q.tegen.toUpperCase(), fmtTime(q.hunT)), true); snd.ev('starline'); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) duelsKijk(); });
 setInterval(() => { if (state === 'menu' && HUB === 'samen' && !ONLINE && !document.hidden) duelsKijk(); }, 20000);
@@ -226,13 +232,14 @@ const vsStand = (ik, hij, naam) => [[t('Jij'), ik, ik && (!hij || ik < hij)], [e
 // een rit delen. k = de uitdaging waarop dit een antwoord is ('' = een nieuwe); terug = de knop weer gewoon tekenen
 async function duelShare(b, p, k, terug) {
   const o = bewaard(p); if (!o || b.disabled) return; const e = k ? DU.zoek(k) : null;
+  if (!nameOk(lsGet('sleerace.naam')) && !navigator.webdriver) { ask(t('Hoe heet je?'), t('bv. Lotte'), '', false, (n) => { asGuest(n); naamUi(); duelShare(b, p, k, terug); }, 12, '', naamFout, t('Dan ziet je vriend wie je bent.')); return; }
   const rond = b.classList.contains('ico'), zeg = (x, ms = 1800) => { if (rond) meldMenu(x, x === t('GEKOPIEERD!')); else b.textContent = x; b.disabled = false; if (ms) setTimeout(terug, ms); };   // op een ronde knop past geen tekst
   b.disabled = true; if (!rond) b.textContent = t('Even geduld…'); let id;
   try { const j = await ritId(p, o, e && e.hunId); id = j.id; DU.verstuurd(k, p, id, o.t, !!j.op); } catch (x) { zeg(t('NIET GELUKT')); return; }
   const root = location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://tjoetor.github.io/sleddor/sleerace/', text = duelTekst(e, p, o.t) + ' ' + root + '?p=' + p + '&duel=' + id + ' ';
   const klaar = () => { tel.n('deel.duel'); DU.verstuurd(k, p, id, o.t, true); duelsUi(); if (!dagMag()) return; dagTel.los('daag'); const q = opdrachtLoon(); if (q) meldMenu(t('Dagopdracht klaar: +{0}', q.munten), true); };
   if (!navigator.share) { try { await navigator.clipboard.writeText(text); klaar(); zeg(t('GEKOPIEERD!')); } catch (x) { zeg(t('NIET GELUKT')); } return; }
-  try { await navigator.share({ title: 'Sleddor', text }); klaar(); b.disabled = false; terug(); }
+  try { await navigator.share({ title: 'Sleddor', text }); klaar(); b.disabled = false; terug(true); if (state === 'menu') setTimeout(() => meldMenu(t('Verstuurd! Bij SAMEN zie je wie sneller is.'), true), $('mMeld').classList.contains('hide') ? 0 : 2200); }   // na de regel van een dagopdracht
   catch (x) { if (x && x.name === 'NotAllowedError') zeg(t('TIK OM TE DELEN'), 0); else { b.disabled = false; terug(); } }   // iPhone: duurde het maken van de link te lang, dan mag delen pas na een nieuwe tik (de link staat dan klaar)
 }
 // ---- SAMEN: om de beurt (iemand uitdagen) of tegelijk (een kamer), met de lopende uitdagingen erboven (22 dec, Andy)
@@ -243,7 +250,7 @@ const wieT = (naam, waar) => (naam ? ` data-wie="${esc(naam)}" data-waar="${waar
 const duelKaart = (d) => { const b = DU.beurt(d), tijd = b === 'race' ? d.hunT : d.mijnT, wie = d.tegen ? esc(d.tegen) : RUST.nogNiemand;
   const st = b === 'race' ? `<i class="aan">${RUST.aanZet}</i>` : b === 'stuur' ? `<i class="aan">${RUST.stuurTerug}</i>` : `<i>${d.tegen ? t('{0} IS AAN ZET', esc(d.tegen.toUpperCase())) : t('WACHT OP ANTWOORD')}</i>`;
   return `<div class="du dr ${b}" data-k="${esc(d.k)}"><span class="drB" style="background-image:url(${ASSETS}start/${beeldVan(d.p).p}-k.webp)"><u style="background:${drKl(d.tegen || '?')}">${esc((d.tegen || '?').slice(0, 1).toUpperCase())}</u></span>
-    <span class="drT"><b${wieT(d.tegen, 'duel')}>${wie} <small>· ${TRACKS[d.p].name}</small></b><span>${b === 'race' ? RUST.teKloppen : b === 'stuur' ? RUST.jijWon : RUST.jouwTijd} <em>${tijd ? fmtTime(tijd) : '–'}</em></span>${st}</span>
+    <span class="drT"><b${wieT(d.tegen, 'duel')}>${wie} <small>· ${TRACKS[d.p].name}</small></b><span>${b === 'race' ? RUST.teKloppen : b === 'stuur' ? RUST.jijWon : RUST.jouwTijd} <em>${tijd ? fmtTime(tijd) : '–'}</em>${b === 'wacht' && d.tegen ? ` · ${wie} <em>${fmtTime(d.hunT)}</em>` : ''}</span>${st}</span>
     ${b === 'race' ? `<button class="duG">${t('RACE')}</button>` : `<button class="duG deel" aria-label="${t('DEEL LINK')}">${ICO.deel}</button>`}<button class="duX" aria-label="${t('Weghalen')}">${ICO.weg}</button></div>`; };
 const duelLijst = () => DU.alle().filter((d) => TRACKS[d.p]).sort((x, y) => (DU.beurt(x) === 'wacht') - (DU.beurt(y) === 'wacht') || (y.at || 0) - (x.at || 0));
 let duTab = 'aan';
@@ -271,11 +278,13 @@ document.querySelector('#duPop .tabs').addEventListener('click', (ev) => { const
 // iemand uitdagen: kies een van je eigen tijden, of rij eerst een andere piste
 function daagPop() {
   const l = RACE_IDS.map((p) => [p, bewaard(p)]).filter((x) => x[1]); $('daagPop').classList.remove('hide');
-  $('daagLijst').innerHTML = l.map(([p, o]) => `<button class="dg" data-p="${p}" style="--f:url(${ASSETS}start/${beeldVan(p).p}-k.webp)"><b>${TRACKS[p].name}</b><em>${fmtTime(o.t)}</em><i>${ICO.deel}</i></button>`).join('') || `<p class="leeg">${t('Rij eerst een race. Daarna stuur je je tijd naar een vriend.')}</p>`;
+  $('daagLijst').innerHTML = (l.length ? `<p class="dgU">${t('Stuur je tijd naar een vriend. Wie is sneller?')}</p>` : '') + (l.map(([p, o]) => `<button class="dg" data-p="${p}" style="--f:url(${ASSETS}start/${beeldVan(p).p}-k.webp)"><b>${TRACKS[p].name}</b><em>${fmtTime(o.t)}</em><i>${ICO.deel}</i></button>`).join('') || `<p class="leeg">${t('Rij eerst een race. Daarna stuur je je tijd naar een vriend.')}</p>`);
   $('daagRace').textContent = l.length ? t('EERST EEN NIEUWE TIJD RIJDEN') : t('NAAR DE RACE'); $('daagRace').classList.toggle('ghost', !!l.length);
 }
+// gedeeld: het venster gaat dicht, en in de lijst staat dat je op antwoord wacht
+function daagNa(gedeeld) { if (gedeeld === true) $('daagPop').classList.add('hide'); else if (!$('daagPop').classList.contains('hide')) daagPop(); }
 $('shDaag').addEventListener('click', daagPop); $('daagOk').addEventListener('click', () => $('daagPop').classList.add('hide'));
-$('daagLijst').addEventListener('click', (ev) => { const b = ev.target.closest('.dg'); if (b) duelShare(b.querySelector('i'), b.dataset.p, '', daagPop); });
+$('daagLijst').addEventListener('click', (ev) => { const b = ev.target.closest('.dg'); if (b) duelShare(b.querySelector('i'), b.dataset.p, '', daagNa); });
 $('daagRace').addEventListener('click', () => { $('daagPop').classList.add('hide'); hubSet('race'); });
 $('shKamer').addEventListener('click', () => roomPop(true));
 // Een WhatsApp-link opent op iPhone altijd in de browser, ook als je via het icoon op het beginscherm speelt. Kopieer het bericht, en plak het hier.
@@ -289,7 +298,7 @@ async function klembord() {
     return x;
   } catch (e) { return null; }
 }
-// PLAK EEN LINK: eerst rechtstreeks (iPhone vraagt dan zelf "Plak"); lukt dat niet, dan een venster met een knop PLAKKEN en een veld
+// een link plakken: eerst rechtstreeks (iPhone vraagt dan zelf "Plak"); lukt dat niet, dan een venster met een knop PLAKKEN en een veld
 async function plak() {
   const x = await klembord(); if (linkUit(x)) { typClose(); return; }
   const uitleg = x && x.trim() ? t('Dat was geen link van Sleddor. Kopieer het bericht van je vriend en tik op PLAKKEN.') : t('Kopieer het bericht van je vriend en tik op PLAKKEN.');
@@ -602,12 +611,12 @@ $('psStop').addEventListener('click', () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden && !ONLINE && (state === 'race' || state === 'count')) pauseOpen(true); });   // app naar de achtergrond: pauze
 
 function start() {
-  if (ONLINE) resOff();
+  menu.recht(); if (ONLINE) resOff();
   if (ONLINE) setBots(raceHost === net.id ? Math.max(0, FIELD - 1 - remotes.size) : bots.some((b) => !b.remote) ? 0 : bots.length, raceHost === net.id);
   R.baasVerloren = W.baas ? (W.exp ? expHulp(PISTE) : BK.baasVerloren(W.baas)) : 0; R.exp = W.exp ? expStart(W, expHulp(PISTE)) : null; gridRace(R);
   // online: de computer-sleeën van de starter staan in rijen van drie net achter en net voor de mensen
   if (ONLINE) bots.forEach((b, k) => { if (b.remote) return; const row = Math.floor(k / 3), n = Math.floor(row / 2) + 1; b.s = W.sStart + (row % 2 ? 5 : -5) * n; b.d = [0, -4, 4][k % 3]; b.prog = b.s; b.delay = 0.1 * n; });
-  if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-4, 4, 0, -2, 2, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; }
+  if (ONLINE) { const ids = [net.id, ...remotes.keys()].sort(); player.s = W.sStart; player.d = [-2, 2, 0, -4, 4, -5.5, 5.5][ids.indexOf(net.id) % 7]; player.delay = 0; }
   if (ONLINE && W.massa) {   // massastart: de kinderen midden in het pak (derde rij, middelste plekken; ontwerpcheck: rond plaats 15 tot 20), de computer-sleeën op de andere plekken (elk toestel rekent hetzelfde)
     const ids = [net.id, ...remotes.keys()].sort(), spot = (i) => ({ d: -21 + (i % 8) * 6 + (Math.floor(i / 8) % 2 && i % 8 < 7 ? 3 : 0), s: W.sStart - Math.floor(i / 8) * 6 });
     const MID = [19, 20, 18, 21, 27, 28, 26, 29, 17, 22], kids = ids.map((_, k) => MID[k % MID.length] + 32 * Math.floor(k / MID.length)), mine = spot(kids[ids.indexOf(net.id)]); player.s = player.prog = mine.s; player.d = mine.d; player.lane = mine.d / 25; player.delay = 0;
@@ -661,7 +670,7 @@ function sterKleur(s) { const st = totalStars(); for (const [n, parts] of STAR_S
 // iets wat over het eindscherm heen komt, zoveel ms na de finish. Wie net zijn naam intikt of een venster open heeft (de ranking, inloggen), krijgt het pas daarna
 const eindBezet = () => acMode || document.activeElement === $('resNaamIn') || document.querySelector('.pop:not(.hide)');
 function overEind(doe, ms) { const nr = compNr, kijk = () => { if (nr !== compNr || state !== 'end' || $('endScr').classList.contains('hide')) return; if (eindBezet()) setTimeout(kijk, 700); else doe(); }; setTimeout(kijk, ms); }
-const padNieuw = () => overEind(() => padH.nieuw(), 2900);   // wat er opengaat, komt in beeld als de sterren er staan
+const padNieuw = () => { if (!DUEL || !DUEL.k) overEind(() => padH.nieuw(), 2900); };   // wat er opengaat, komt in beeld als de sterren er staan
 // free ride op het eindscherm: wat je in deze rit haalde (goud, met een vinkje) en daaronder de drie doelen voor de volgende keer
 function vrijEind(ve) {
   $('doel').classList.add('hide'); vpTot = 0; vrijKaart(false); spoorAan();
@@ -703,7 +712,7 @@ const eindPlaats = (n) => { $('resPlace').innerHTML = n + `<sup>${ordSuf(n)}</su
 const eindRegel = (txt, goed) => { $('resRec').textContent = txt; $('resRec').classList.toggle('new', !!goed); };
 const eindToon = () => { $('banner').classList.remove('show'); $('endScr').classList.remove('hide'); eindPas(); };
 // Past alles op dit scherm? Op een kort scherm (Safari met zijn balken, een iPad) komen je plaats en je tijd naast elkaar, en wordt kleiner wat minder telt; zo hoeft niemand te scrollen
-function eindPas() { const e = $('endScr'), m = e.querySelector('.eMid'), K = ['k1', 'k2', 'k3']; e.classList.remove(...K); if (e.classList.contains('hide') || e.classList.contains('uit')) return; for (const k of K) { if (m.scrollHeight <= m.clientHeight + 1) return; e.classList.add(k); } }
+function eindPas() { const e = $('endScr'), m = e.querySelector('.eMid'), K = ['k1', 'k2', 'k3']; e.classList.remove(...K); if (e.classList.contains('hide')) return; for (const k of K) { if (m.scrollHeight <= m.clientHeight + 1) return; e.classList.add(k); } }
 new MutationObserver(() => requestAnimationFrame(eindPas)).observe(document.querySelector('#endScr .buit'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });   // een rij die later bijkomt (kist, competitie) moet ook passen
 // de weekcompetitie: elke rit geeft punten. De pil zegt hoeveel, en je nieuwe plaats zodra de server ze kent
 let compNr = 0;
@@ -801,7 +810,9 @@ function finish() {
     krisEind(); eindToon(); return;
   }
   if (ONLINE) return onlineEind(pts);
-  eindPlaats(place); $('resTime').textContent = fmtTime(player.time);
+  // tegen een vriend telt wie van jullie twee de snelste was, niet je plaats tussen de computer-sleeën (25 dec: wie verloor, zag toch groot '1e')
+  if (DUEL && DUEL.k && spookEnd && spookEnd.duel) { eindKop(spookEnd.versla ? t('JIJ WINT!') : t('{0} WINT!', DUEL.naam.toUpperCase())); $('resPlace').classList.toggle('eerste', spookEnd.versla); } else eindPlaats(place);
+  $('resTime').textContent = fmtTime(player.time);
   if (bord && raceN() >= VANAF_RACE) whud.wereldRij(PISTE, bord);
   // één regel: het belangrijkste nieuws van deze rit
   const se = spookEnd, sa = se ? spookTxt(Math.abs(se.d)).replace('+', '') : '';
@@ -941,7 +952,7 @@ const startAll = () => {
   if (bouwt) bouwt.klaar.then((ok) => { if (ok && ONLINE && state === 'menu') gaan(); }); else gaan();
 };
 $('go').addEventListener('click', startAll);
-$('duelBtn').addEventListener('click', () => duelShare($('duelBtn'), PISTE, DUEL ? DUEL.k : '', duelKnop));
+$('duelBtn').addEventListener('click', () => duelShare($('duelBtn'), PISTE, DUEL ? DUEL.k : '', (gedeeld) => { duelKnop(); if (gedeeld === true) { $('duelBtn').textContent = t('VERSTUURD!'); setTimeout(duelKnop, 2400); } }));
 // ---- de prijzenkast (kast.js): bekers, trofeeën en stickers. Hier staat wat erin zit, hoe je het krijgt, en waar ERHEEN! je brengt
 const stickBeeld = (id) => ASSETS + 'stickers/' + id + '.webp', bekerBeeld = (id, b) => `${ASSETS}kast/${id}-${['goud', 'zilver', 'brons'][b || 0]}.webp`;
 const FLITS = '<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 1.500L4 13.500h6L8 22.500 20 9.500h-6.500z" fill="#ffd23a" stroke="#5a3410" stroke-width="2" stroke-linejoin="round"/></svg>';   // dezelfde bliksem als op de muur van de geheime weg
@@ -996,14 +1007,26 @@ let onlineName = null;   // de naam waaronder de anderen je zien (het naamveld v
 const uitName = (r) => (r === player ? (onlineName ? onlineName() : racerName(player.id)) : r.bot ? BK.BOT_NAMES[Number(String(r.id).slice(1)) % BK.BOT_NAMES.length] : r.name || 'Speler');
 function resOff() {
   resOn = resFinal = warned = false; finAt = 0; resGot.clear(); noHost.clear(); uitHtml = podHtml = ''; $('uitPod').textContent = '';
-  $('endScr').classList.remove('uit'); $('uit').classList.add('hide'); $('uitBack').classList.add('hide'); $('konf').textContent = '';
+  $('endScr').classList.remove('uit'); $('uit').classList.add('hide'); $('uitBack').classList.add('hide'); $('uitWacht').classList.add('hide'); $('konf').textContent = '';
 }
 // terug naar de kamer. missed = we hingen nog in een oude race terwijl de anderen al een nieuwe reden (app was even weg): dan rijd je de volgende mee.
 function toRoom(missed) {
   resOff(); $('banner').classList.remove('show'); $('endScr').classList.add('hide'); $('startScr').classList.remove('hide'); state = 'menu'; coach.stop(); klus.stop(); vrijPay(); $('konf').textContent = '';
   if (missed) { setBots(0, false); raceHost = ''; }
   if (hostSince) { hostSince = 0; net.rename(); }
-  lobbyUi();
+  kamerStaan(); lobbyUi();
+}
+// (25 dec) In de kamer sta je samen aan de start: je vrienden schuin voor je, met hun naam erboven. Wie nog rijdt of naar zijn uitslag kijkt, stuurt berichten
+// en blijft waar hij is. Rijden er nog anderen met de computer-sleeën van dit toestel, dan wacht ook je eigen slee: die gaat mee in hetzelfde bericht.
+const KAMERPLEK = [[5, -1.9], [5, 1.9], [10, -3.8], [10, 3.8], [10, 0], [15, -5.7], [15, 5.7]];
+function kamerStaan() {
+  if (!ONLINE || bouwt || state !== 'menu') return;
+  if (player.mode !== 'grid' && !hostLive()) { if (W.arena) { if (!raceOn()) gridRace(R); } else resetRacer(player, W, 0, W.sStart); view.resetCamera(); }
+  if (W.arena) return;
+  [...remotes.keys()].sort().forEach((id, i) => {
+    const r = remotes.get(id), [s, d] = KAMERPLEK[i % KAMERPLEK.length]; if (r.mode !== 'grid' && r.age < 2) return;
+    if (r.mode !== 'grid' || r.s !== W.sStart + s || r.d !== d) { resetRacer(r, W, d, W.sStart + s); r.ns = null; r.age = 9; }
+  });
 }
 function party(n) {
   if (performance.now() - endAt > 4000) snd.ev('finish');   // wie net zelf over de streep kwam, hoorde het deuntje al
@@ -1023,18 +1046,18 @@ function paintUit() {
   if (!resFinal) { head = mine; info = t('Wachten op {0}…', still.map(uitName).join(', ')) + (finAt && !W.free ? ' ' + Math.max(0, Math.ceil(left)) : ''); }
   else {
     head = !many ? mine : hs[0] === player ? t('JIJ WINT!') : t('{0} WINT!', uitName(hs[0]).toUpperCase());
-    info = R.laatst ? t('{0} tellen overleefd', overleefd(player)) : W.arena ? hits(player) : player.finished ? fmtTime(player.time) : t('niet binnen');
+    info = many ? '' : R.laatst ? t('{0} tellen overleefd', overleefd(player)) : W.arena ? hits(player) : player.finished ? fmtTime(player.time) : t('niet binnen');   // met vrienden staat dat op het podium
   }
   const pod = resFinal && many ? hs.slice(0, 3).map((h, i) => { const p = ptsOf(h); return `<div class="podS p${i}${h === player ? ' me' : ''}"><b>${esc(uitName(h))}</b><small>${t('{0} van {1}', ord(pos(h)), n)}</small><small>${R.laatst ? tijd(h) : W.arena ? hits(h) : h.finished ? fmtTime(h.time) : '–'}${p ? ` <i>+${p}</i>` : ''}</small><div class="blk">${MEDAL(i)}</div></div>`; }).join('') : '';
-  const list = field.map((r, i) => [r, i]).filter(([r, i]) => i < 3 || !r.bot).map(([r, i]) => {   // massastart: alleen de eerste drie en de kinderen (30 regels passen niet)
-    const p = r.bot ? null : ptsOf(r); return `<div class="${r.bot ? 'bot' : r === player ? 'me' : 'mens'}"><span>${i + 1}. ${esc(uitName(r))}</span><em>${tijd(r)}</em>${r.bot ? '' : `<b>${p ? '+' + p : ''}</b>`}</div>`; }).join('');
-  const h = starter(), html = head + '|' + info + '|' + pod + '|' + list;
-  $('again').classList.toggle('hide', !((resFinal || W.free) && h && h.id === net.id));   // alleen de starter, en pas als het podium er staat (free ride: meteen, daar loopt geen klok)
+  const list = field.map((r, i) => [r, i]).filter(([r]) => !r.bot && !(pod && hs.indexOf(r) < 3)).map(([r, i]) => {   // alleen echte spelers hebben een naam (Andy, 22 dec), elk met zijn plaats in het hele veld; wie op het podium staat, niet nog eens
+    const p = ptsOf(r); return `<div class="${r === player ? 'me' : 'mens'}"><span>${i + 1}. ${esc(uitName(r))}</span><em>${tijd(r)}</em><b>${p ? '+' + p : ''}</b></div>`; }).join('');
+  const h = starter(), ander = resFinal && h && h.id !== net.id ? t('{0} start de volgende race', h.name) : '', html = head + '|' + info + '|' + pod + '|' + list + '|' + ander;
+  $('again').classList.toggle('hide', !((resFinal || W.free) && (!h || h.id === net.id)));   // alleen de starter, of iedereen als die al terug in de kamer is; en pas als het podium er staat (free ride: meteen, daar loopt geen klok)
   if (html === uitHtml) return; uitHtml = html;
   if (typeof head === 'number') eindPlaats(head); else eindKop(head);
-  $('resInfo').textContent = info;
+  $('resInfo').textContent = info; $('uitWacht').textContent = ander; $('uitWacht').classList.toggle('hide', !ander);
   if (pod !== podHtml) { podHtml = pod; $('uitPod').innerHTML = pod; }
-  $('uitList').innerHTML = list;
+  $('uitList').innerHTML = list; eindPas();
 }
 function onlineFrame() {
   const now = performance.now();
@@ -1048,7 +1071,7 @@ function onlineFrame() {
     }
   }
   if (resOn && now - resAt > 400) { resAt = now; paintUit(); }
-  if (state === 'menu' && now - lobAt > 1000) { lobAt = now; const on = raceOn(); if (on !== raceWas) { raceWas = on; lobbyUi(); } }
+  if (state === 'menu' && now - lobAt > 1000) { lobAt = now; kamerStaan(); const on = raceOn(); if (on !== raceWas) { raceWas = on; lobbyUi(); } }
 }
 
 // ---- online: lobby en de sleeën van de anderen. Wie "Nieuwe race" kiest, is de starter; alleen die kan starten.
@@ -1133,9 +1156,16 @@ function lobbyUi() {   // iedereen ziet de piste van de starter
   if (h && h.id !== net.id && TRACKS[h.piste]) keuze.samen = h.piste;
   if (state === 'menu' && HUB === 'samen') menu.teken();
 }
+// (25 dec) Zit je nog in een venster als een vriend de race start, dan gaat alles dicht: anders reed je er blind onder. Wat je in Mijn sleeër koos, blijft bewaard.
+function vensterDicht() {
+  if (held) pauseOpen(false);
+  if (acMode === 'maak') $('mkOk').click();
+  if (acMode) { if (prev) prev.stop(); acMode = ''; acRender(); lookLaad(); layout(); }
+  for (const e of document.querySelectorAll('.pop:not(.hide):not(#pausePop), #kaart:not(.hide)')) { const x = e.querySelector('.sluit'); if (x) x.click(); e.classList.add('hide'); }
+}
 // het startsein van de starter: rijd je nog op een andere piste, dan bouwt die eerst (het aftellen loopt intussen door)
 async function startSein(from, piste) {
-  const h = starter(); if (h && h.id !== from) return; const t0 = performance.now();
+  const h = starter(); if (h && h.id !== from) return; const t0 = performance.now(); vensterDicht();
   raceHost = goFrom = from; raceNo = nextNo && nextNo[0] === from ? nextNo[1] : 0; nextNo = null; botEpoch = 0; hostSeen = performance.now();
   if (typeof piste === 'string' && TRACKS[piste] && (piste !== PISTE || VRIJP || bouwt)) { keuze.samen = piste; menu.wacht(true); const ok = await wissel(piste); menu.wacht(false); if (!ok || !ONLINE) return; }
   start(); countT = Math.max(0.6, 3 - (performance.now() - t0) / 1000); hostSeen = performance.now();
@@ -1280,13 +1310,13 @@ $('favEdit').addEventListener('click', () => { favEditing = !favEditing; roomPop
 $('roomClose').addEventListener('click', () => { favEditing = false; roomPop(false); });
 $('codeGo').addEventListener('click', () => ask(t('Kamercode'), t('bv. SNEEUW'), '', true, goRoom));
 // Tekst intikken (code, naam van een kamer, link) gebeurt in een venster bovenaan: het toetsenbord van de iPhone bedekt de onderste helft.
-// uitleg = het venster van PLAK EEN LINK, met een knop en zonder meteen het toetsenbord.
-// keur(tekst) = wat er mis is met wat je intikte ('' = niets): dan blijft het venster open, met die uitleg erbij
+// uitleg = het venster om een link te plakken, met een knop en zonder meteen het toetsenbord.
+// keur(tekst) = wat er mis is met wat je intikte ('' = niets): dan blijft het venster open, met die uitleg erbij. zin = waarom we het vragen
 let typDone = null, typLink = false, typKeur = null;
 const lelijk = (v) => (netjes(v) ? '' : 'Kies een andere naam.');
-function ask(label, hint, val, code, done, lang = 16, uitleg = '', keur = null) {
+function ask(label, hint, val, code, done, lang = 16, uitleg = '', keur = null, zin = '') {
   const i = $('typIn'); i.maxLength = lang; typKeur = keur; zetKop($('typLbl'), label); i.placeholder = hint; i.value = val; i.classList.toggle('code', code); typLink = !!uitleg;
-  $('typUit').textContent = uitleg; $('typUit').classList.toggle('hide', !uitleg); $('typPlak').classList.toggle('hide', !uitleg);
+  $('typUit').textContent = uitleg || zin; $('typUit').classList.toggle('hide', !uitleg && !zin); $('typPlak').classList.toggle('hide', !uitleg);
   i.setAttribute('autocapitalize', code ? 'characters' : uitleg ? 'none' : 'words'); typDone = done; $('typ').classList.remove('hide'); if (!uitleg) i.focus();
 }
 const typClose = () => { $('typ').classList.add('hide'); $('typIn').blur(); typDone = null; window.scrollTo(0, 0); };
@@ -1413,17 +1443,18 @@ function eerst(on) {
 const BROWSER = !navigator.standalone && (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 $('eersteApp').addEventListener('click', async () => {
   const d = DUEL && DU.zoek(DUEL.k), url = location.origin + location.pathname + '?p=' + PISTE + '&duel=' + (d ? d.hunId : Q.get('duel'));
-  try { await navigator.clipboard.writeText(url); $('eersteApp').textContent = t('Link gekopieerd. Open Sleddor via je icoon, ga naar SAMEN en tik op PLAK EEN LINK.'); } catch (e) { $('eersteApp').textContent = t('Kopieer de link in WhatsApp, open Sleddor via je icoon, ga naar SAMEN en tik op PLAK EEN LINK.'); }
+  try { await navigator.clipboard.writeText(url); $('eersteApp').textContent = t('Link gekopieerd. Open Sleddor via je icoon, ga naar SAMEN en plak hem daar.'); } catch (e) { $('eersteApp').textContent = t('Kopieer de link in WhatsApp, open Sleddor via je icoon, ga naar SAMEN en plak hem daar.'); }
 });
 $('eersteGo').addEventListener('click', () => { if (state === 'menu') start(); });
 // op het eindscherm: je naam na de eerste race, en daarna (zolang je geen account hebt en het niet wegtikte) de vraag om je voortgang te bewaren
 function naamUi() {
   const naam = nameOk(lsGet('sleerace.naam')), solo = !ONLINE && !auto && ACCOUNT;
+  $('resNaamV').textContent = DUEL && DUEL.k && spookEnd && spookEnd.duel ? t('Hoe heet je? Dan ziet {0} je tijd.', DUEL.naam) : t('Hoe heet je?');
   $('resNaam').classList.toggle('hide', naam || !solo); $('resAcc').classList.toggle('hide', !naam || !solo || !konto.vraag);
 }
 function naamGo() {
   const n = $('resNaamIn').value; if (!nameOk(n)) { $('resNaamErr').textContent = t(naamFout(n)); return; }
-  $('resNaamErr').textContent = ''; $('resNaamIn').blur(); window.scrollTo(0, 0); asGuest(n); naamUi();
+  $('resNaamErr').textContent = ''; $('resNaamIn').blur(); window.scrollTo(0, 0); asGuest(n); naamUi(); if (DUEL && DUEL.k) meld(DUEL.k);   // je vriend kreeg je rit al, nu ook met je naam erbij
 }
 $('resNaamGo').addEventListener('click', naamGo); $('resNaamIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') naamGo(); });
 $('resAcc').addEventListener('click', () => kontoOpen('nieuw', true));
@@ -1438,7 +1469,9 @@ let kontoOpen = () => {}, kontoPaint = null;
     const n = $('gsName').value; if (!nameOk(n)) { $('gsErr').textContent = t(naamFout(n)); return; }
     $('gsErr').textContent = ''; $('gsName').blur(); window.scrollTo(0, 0);
     const first = !lsGet('sleerace.look'); lsSet('sleerace.naam', cleanName(n));
-    if (first) { const keep = LINKROOM; LINKROOM = ''; asGuest(n); LINKROOM = keep; openMaker(true); } else asGuest(n);
+    if (first && (LINKROOM || ONLINE)) lsSet('sleerace.look', JSON.stringify(randomLook()));   // uitgenodigd: je vriend zit te wachten, dus meteen de kamer in, met een mannetje dat niemand anders heeft. Aanpassen kan altijd via het rondje linksboven
+    else if (first) { asGuest(n); openMaker(true); return; }
+    asGuest(n);
   };
   $('gsGo').addEventListener('click', gsGo); $('gsName').addEventListener('keydown', (e) => { if (e.key === 'Enter') gsGo(); });
   // accounts (20 dec, konto.js): naam + wachtwoord. Ingelogd = meteen spelen; anders eerst het accountscherm (of "spelen zonder account").
@@ -1626,9 +1659,9 @@ function menuData(m) {
     if (m === 'feest') return { wereld: [id, false], naam: TRACKS[id].name, zin: TRACKS[id].hook, go: 'START', rechts: prijzen };
     const h = starter(), mine = h && h.id === net.id, bezig = raceOn(), f = favs().find((x) => x.code === ROOM), kl = (q) => { const o = cleanLook(q); return o ? o.jas : '#39c6f0'; };
     return { wereld: [id, false], naam: naamP(id), doek: esc(t('Kamer') + ' ' + (f ? f.naam : aliasOf(ROOM) || ROOM.slice(0, 6))), kleur: '#23b26d', go: 'START', goUit: bezig || !onlineKlaar || (!!h && !mine),
-      rij: `<span class="mWie">${[[myName(), kl(player.look), ''], ...peersNow.map((p) => [p.name, kl(p.look), wieT(p.name, 'kamer')])].slice(0, 8).map(([x, q, w]) => `<i style="--j:${q}"${w}>${esc(x)}</i>`).join('')}</span>`,
-      zin: !onlineKlaar ? onlineStand : bezig ? t('Race bezig. Je rijdt de volgende mee!') : h && !mine ? t('{0} start', esc(h.name)) : !peersNow.length ? t('Nodig iemand uit') : '',
-      links: [ICO.deel, kamerDeel, t('DEEL LINK')], rechts: [ICO.deur, () => { kamerUit(); hubSet('samen'); }, t('Kamer verlaten')] };
+      rij: `<span class="mWie">${[[myName(), kl(player.look), ''], ...peersNow.map((p) => [p.name, kl(p.look), wieT(p.name, 'kamer')])].slice(0, 8).map(([x, q, w]) => `<i style="--j:${q}"${w}>${esc(x)}</i>`).join('')}</span>${onlineKlaar && !bezig && !peersNow.length ? `<span class="mNodig"><button data-nodig>${ICO.deel}${t('Nodig iemand uit')}</button></span>` : ''}`,
+      zin: !onlineKlaar ? onlineStand : bezig ? t('Race bezig. Je rijdt de volgende mee!') : h && !mine ? t('{0} start', esc(h.name)) : '',
+      links: [ICO.deel, kamerDeel, t('DEEL LINK')], rechts: [ICO.deur, () => { kamerUit(); hubSet('samen'); }, t('Verlaten')] };
   } };
 }
 const modusSlot = (m) => (['beker', 'vrij', 'feest'].includes(m) && !CUP && !DUEL ? padH.nog(m) : 0);   // zoveel sterren ontbreken er nog; RACE en SAMEN zijn er altijd
@@ -1644,7 +1677,7 @@ function hubSet(m) {
   HUB = m; CUP = null; if (m === 'beker') { const c = BK.current(); if (c && c.cup === keuze.beker) CUP = c; else if (c) { keuze.beker = c.cup; CUP = c; } }
   menu.mode = m; menu.teken(0); goudTeken(); padH.teken(); vandaagK.teken();
 }
-$('mKop').addEventListener('click', (e) => { const x = e.target.closest('[data-rit]'); if (x) { keuze.race = x.dataset.rit; store('sleerace.race', keuze.race); menu.teken(0); return; } if (e.target.closest('.mSter')) $('mKop').classList.toggle('doelen'); });   // tik op de sterren: waarvoor ze zijn
+$('mKop').addEventListener('click', (e) => { if (e.target.closest('[data-nodig]')) { kamerDeel(); return; } const x = e.target.closest('[data-rit]'); if (x) { keuze.race = x.dataset.rit; store('sleerace.race', keuze.race); menu.teken(0); return; } if (e.target.closest('.mSter')) $('mKop').classList.toggle('doelen'); });   // tik op de sterren: waarvoor ze zijn
 const menu = createMenu({ $, stage, basis: ASSETS, modi: [['race', t('RACE'), ICO.race], ['beker', t('BEKER'), TROF], ['vrij', t('VRIJ'), ICO.vrij], ['feest', t('FEEST'), ICO.feest], ['samen', t('SAMEN'), ICO.samen]],
   data: menuData, kies: menuKies, beeld: beeldVan, modus: (m) => hubSet(m), slot: (m) => (modusSlot(m) ? PAD.nodig(m) : 0), vast: () => { if (!ONLINE) return false; const h = starter(); return !!h && h.id !== net.id; },
   wereld: { is: (id, vr) => id === PISTE && !!vr === VRIJP && !bouwt, nu: () => PISTE, bezig: () => !!bouwt, wissel } });
@@ -1740,7 +1773,7 @@ setInterval(() => { if (state === 'menu' && HUB === 'samen' && !ONLINE && !docum
 const radOpen = () => { if (!ONLINE && motor()) rad.open(); };
 // het rad gaat elke dag één keer vanzelf open: zodra je op het startscherm staat en er niets anders open is. Een nieuwe speler rijdt eerst een race.
 // Ging er iemand je tijd voorbij, dan komt dat daarna: ook één keer, en pas als het rad van vandaag gedraaid is.
-let toonNu = false;   // het rad, en daarna hoogstens één ding: de rest wacht tot je na een race terug op het startscherm komt
+let toonNu = false, padNu = false;   // het rad, en daarna hoogstens één ding: de rest wacht tot je na een race terug op het startscherm komt. padNu = er kwam al iets van het pad in beeld
 const vrijNu = () => !(rad.aan || kist.aan || podium.aan || konto.bezig || ONLINE || state !== 'menu' || splashN >= 0 || acMode || DUEL || !motor() || !BK.PISTES.some(BK.gereden) || $('startScr').classList.contains('hide') || $('startScr').classList.contains('vertrek') || document.querySelector('.pop:not(.hide), #kaart:not(.hide)'));
 // een feestdag (feestdag.js): een kist, en met Kerstmis klimt er de arrenslee uit
 function feestKist() {
@@ -1748,7 +1781,7 @@ function feestKist() {
   const nieuw = !!f.slee && !owns(shop, f.slee); FDAG.gezien(f); kist.open({ naam: f.kop, roep: f.kop, kist: f.kist, munt: f.slee && !nieuw ? f.anders : f.munt, slee: nieuw ? f.slee : false, leden: [] }); return true;
 }
 function radVanzelf() {
-  if (state !== 'menu') toonNu = false; if (!vrijNu() || padH.nieuw() || feestKist()) return;   // ging er iets open op het pad, dan eerst dat; dan een feestdag
+  if (state !== 'menu') toonNu = padNu = false; if (!vrijNu()) return; if (!padNu && padH.nieuw()) { padNu = true; return; } if (feestKist()) return;   // ging er iets open op het pad, dan eerst dat (en dan geen tweede keer tot na een race); dan een feestdag
   if (dagMag() && !(navigator.webdriver && !Q.has('rad')) && radDag !== DAG.radDag() && DAG.radKlaar()) { rad.open(); return; }
   if (HUB === 'samen' || toonNu || uitslagKijk()) return; if (whud.nieuws()) toonNu = true;
 }
@@ -1756,7 +1789,7 @@ $('sRad').addEventListener('click', radOpen); setInterval(radVanzelf, 700);
 $('dagDaag').innerHTML = ICO.deel; $('dagRank').innerHTML = ICO.podium;
 // (23 dec, Andy: "een scherm waar ik niet meer terug kan") Alle vensters hebben dezelfde laag, dus een venster dat je vanuit een ander opent
 // (Ranking vanuit Vandaag) lag soms onzichtbaar eronder: de tik leek niets te doen. Nu ligt wat het laatst openging altijd bovenaan.
-{ let laag = 0; const op = new MutationObserver((m) => { for (const x of m) { const e = x.target; if (!e.classList.contains('hide') && x.oldValue && x.oldValue.split(' ').includes('hide')) { e.style.zIndex = ''; e.style.zIndex = (parseInt(getComputedStyle(e).zIndex, 10) || 20) + ++laag; } } });
+{ let laag = 0; const op = new MutationObserver((m) => { for (const x of m) { const e = x.target; if (!e.classList.contains('hide') && x.oldValue && x.oldValue.split(' ').includes('hide')) { if (![...document.querySelectorAll('.pop:not(.hide)')].some((q) => q !== e)) laag = 0; e.style.zIndex = ''; e.style.zIndex = (parseInt(getComputedStyle(e).zIndex, 10) || 20) + ++laag; } } });
   for (const e of document.querySelectorAll('.pop')) op.observe(e, { attributes: true, attributeFilter: ['class'], attributeOldValue: true }); }
 $('sDag').addEventListener('click', () => vandaag.open()); $('eDag').addEventListener('click', radOpen); $('eOpdr').addEventListener('click', () => vandaag.open());
 const kaart = createKaart({ $, basis: ASSETS, munt: COIN, ster: STAR, ico: ICO, kop: () => $('meAv').getAttribute('src') || '', tel: totalStars, nu: () => (HUB === 'race' && !isDag(keuze.race) ? keuze.race : isRace(PISTE) && !isDag(PISTE) ? PISTE : 'boost'), start: rijNu, daag: daagVanaf, rank: rankOpen, goudKan: () => BK.gouden().length > 0, isGoud, flits: goudFlits,
@@ -1851,7 +1884,7 @@ function tick(dt) {
     if (spook) {
       if (auto && state === 'race' && !autoZelf) autoRace = true;   // reed de stuurautomaat een stuk mee, dan is het geen eigen rit
       if (state === 'menu') { if (spook.racer.on) spook.stop(); }
-      else { spook.step(player); if (state === 'race') { hud.verschil(spook.live(player)); } }
+      else { spook.step(player); if (state === 'race') { hud.verschil(spook.live(player), DUEL ? DUEL.naam : ''); } }
     }
     if (state === 'race' && !W.arena && !W.free) {   // iemand ingehaald (één plaats beter dan net): alleen voor de ho-ho-ho van het kerstmanpak
       if (player.rank < (player.rankWas || 99) && raceT > 4) { snd.ev('inhaal'); toet(); } player.rankWas = player.rank; prijs.plaats(player.rank, R.racers.length, raceT);
@@ -2075,11 +2108,11 @@ function tick(dt) {
       else if (ev === 'finish' && W.laatst) { /* de winnaar rijdt gewoon uit */ }
       else if (ev === 'finish') {
         state = 'end'; endT = RUSTIG ? 2.1 : 1.6; endAt = performance.now(); place = player.rank;
-        spookEnd = spook ? spook.finish(player, !auto && !autoRace) : null;
+        spookEnd = spook ? spook.finish(player, !auto && !autoRace) : null; const kwijt = !!(DUEL && DUEL.k && spookEnd && spookEnd.duel && !spookEnd.versla);   // wie je uitdaagde, was sneller: dan geen GEWONNEN! en geen confetti
         if (spookEnd && spookEnd.versla) { hud.banner(spookEnd.duel && DUEL ? t('{0} VERSLAGEN!', DUEL.naam.toUpperCase()) : t('SPOOK VERSLAGEN!'), 1.6, 'go'); snd.ev('starline'); }
-        else groot(place === 1 && RUSTIG && !VRIJP ? t('GEWONNEN!') : W.baas ? t('TE LAAT!') : t('FINISH!'), 1.9, W.baas && place > 1 ? 'crash' : 'go');
+        else groot(place === 1 && RUSTIG && !VRIJP && !kwijt ? t('GEWONNEN!') : W.baas ? t('TE LAAT!') : t('FINISH!'), 1.9, W.baas && place > 1 ? 'crash' : 'go');
         if (W.baas) snd.ev(place === 1 ? 'baas:win' : 'baas:verlies');
-        if (RUSTIG && !(W.baas && place > 1)) view.confetti(place <= 3 ? 150 : 70);
+        if (RUSTIG && !(W.baas && place > 1) && !kwijt) view.confetti(place <= 3 ? 150 : 70);
       }
     }
     if (vrij && state === 'race') { W.paths[player.path].at(player.s, F); const got = vrij.step(player, R, F, hStep); if (got) vrijHit(got); }
@@ -2204,7 +2237,7 @@ function beeld(t) {
   klus.frame(player);
   if (vpTot && performance.now() > vpTot) { vpTot = 0; $('doel').classList.add('hide'); }   // het vinkje van een free ride-doel: twee tellen
   if (vkOn && (state !== 'count' && (state !== 'race' || player.time > 4))) vrijKaart(false);   // het kaartje met de doelen: weg na de eerste tellen
-  if (W.baas || W.exp) view.menu(state === 'menu'); view.render(R, stop ? 0 : dt); if (W.baas) baasH.frame(R, stop ? 0 : dt, view, state, auto); else if (W.exp) expH.frame(R.exp, stop ? 0 : dt, view);
+  if (net) view.borden(!resFinal); if (W.baas || W.exp) view.menu(state === 'menu'); view.render(R, stop ? 0 : dt); if (W.baas) baasH.frame(R, stop ? 0 : dt, view, state, auto); else if (W.exp) expH.frame(R.exp, stop ? 0 : dt, view);
   if (splashN === 0 && view.quality().modellen !== 'laden') view.warm();   // onder het laadscherm: alle shaders vooraf
   if (splashN < 0) onthoud.frame(state);   // rustig moment: het spel op het toestel bewaren (sw.js)
   if (splashN < 0 && state === 'menu' && view.restNieuw()) view.warm();   // op een traag netwerk kwamen rotsen, chalets en onderdelen na het laadscherm

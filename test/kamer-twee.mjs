@@ -1,0 +1,77 @@
+// Een KAMER van twee kanten (25 dec): Andy opent een kamer en deelt de link, Lars (nog nooit gespeeld) opent hem. Daarna nog vijf vrienden erbij voor een volle uitslag.
+// Kijkt na: een knop om iemand uit te nodigen, na je naam meteen in de kamer, je vrienden met hun naam naast je aan de start, enkel echte spelers in de uitslag,
+// wie de volgende race start, alles op één scherm (acht maten), en terug aan de start na de race.
+//   node build3d.mjs && node test/kamer-twee.mjs [en]      (±90 s, FOTO=<map> voor beelden; ook met -r ./test/safari.cjs)
+import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFileSync, existsSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../docs', import.meta.url).pathname, EN = process.argv.includes('en'), FOTO = process.env.FOTO, T = (nl, en) => (EN ? en : nl);
+const type = { html: 'text/html; charset=utf-8', webp: 'image/webp', png: 'image/png' };
+const srv = createServer((q, s) => {
+  const u = new URL(q.url, 'http://x'); let p = u.pathname; if (p.startsWith('/kamer/')) { kamer(q, s, p.slice(7), u.searchParams.get('id')); return; }
+  if (p.endsWith('/')) p += 'index.html'; if (p.includes('..') || !existsSync(root + p)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', type[p.split('.').pop()] || 'model/gltf-binary'); s.end(readFileSync(root + p));
+}).listen(0);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let fout = 0; const ok = (v, wat) => { console.log(v ? 'ok   ' : 'FOUT ', wat); if (!v) fout++; }, MATEN = [[390, 844], [375, 667], [320, 568], [844, 390], [667, 375], [568, 320], [1024, 768], [768, 1024]];
+// de kamer zelf: dezelfde afspraken als src/kamer.js op de server. De webSocket van het spel loopt hier over een stroom (heen) en een POST (terug): zo draait deze test ook in de motor van Safari
+const kamers = new Map(), stuur = (x, m) => { if (x.uit) x.uit.write('data: ' + JSON.stringify(m) + '\n\n'); }, lijst = (k) => 'P' + JSON.stringify([...k.values()].filter((x) => x.meta).map((x) => x.meta)), allen = (k, m, niet) => { for (const x of k.values()) if (x !== niet && x.meta) stuur(x, m); };
+function kamer(q, s, code, id) {
+  if (!kamers.has(code)) kamers.set(code, new Map()); const k = kamers.get(code);
+  if (q.method === 'GET') { const ik = { uit: s, meta: null }; k.set(id, ik); s.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }); s.write(': hallo\n\n'); q.on('close', () => { if (k.get(id) === ik) { k.delete(id); allen(k, lijst(k)); } }); return; }
+  let t = ''; q.on('data', (d) => { t += d; }); q.on('end', () => { s.end(); const ik = k.get(id); if (!ik) return; if (t === 'p') { stuur(ik, 'p'); return; } if (t[0] === 'I') { ik.meta = JSON.parse(t.slice(1)); allen(k, lijst(k)); return; } const m = JSON.parse(t); if (m.e === 'n') k.race = m.d; allen(k, JSON.stringify({ e: m.e, d: m.d, f: id }), ik); });
+}
+const NEPSOCKET = () => { window.WebSocket = class { constructor(u) { const q = new URL(u); this.bufferedAmount = 0; this.readyState = 0; this.pad = '/kamer/' + q.pathname.split('/').pop() + '?id=' + q.searchParams.get('id'); this.rij = Promise.resolve(); if (!/api\/kamer/.test(u)) return;
+  const es = this.es = new EventSource(this.pad); es.onopen = () => { if (this.readyState) return; this.readyState = 1; if (this.onopen) this.onopen({}); }; es.onmessage = (e) => { if (this.onmessage) this.onmessage({ data: JSON.parse(e.data) }); }; }
+  send(t) { this.rij = this.rij.then(() => fetch(this.pad, { method: 'POST', body: t })).catch(() => {}); } close() { if (this.es) this.es.close(); this.readyState = 3; if (this.onclose) this.onclose({}); } }; };
+const fouten = [];
+async function toestel(wie, q, ls) {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: FOTO ? 1 : 0.5, locale: EN ? 'en-US' : 'nl-BE' });
+  await c.route(/workers\.dev|supabase/, (r) => r.abort()); await c.addInitScript(NEPSOCKET);
+  await c.addInitScript(([l, taal]) => {   // geen test in de ogen van het spel, want dan vraagt het geen naam. window.rust = dit toestel mag even trager tekenen
+    Object.defineProperty(navigator, 'webdriver', { get: () => false }); const z = (k, v) => { if (localStorage.getItem(k) == null) localStorage.setItem(k, v); }, D = new Date(); z('sleerace.feestdag', '{"alle":1}'); z('sleerace.taal', taal); for (const k in l) z(k, l[k]);
+    z('sleerace.rad', JSON.stringify({ d: D.getFullYear() * 1e4 + (D.getMonth() + 1) * 100 + D.getDate(), r: 1, b: 1, t: 1 })); window.gedeeld = []; navigator.share = async (d) => { window.gedeeld.push((d.text || '') + ' ' + (d.url || '')); };
+    const o = requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => setTimeout(() => o(f), window.rust ? 900 : 60);
+  }, [ls, EN ? 'en' : 'nl']);
+  const p = await c.newPage(); p.on('pageerror', (e) => fouten.push(wie + ': ' + e.message)); await p.goto(`http://localhost:${srv.address().port}/?kw=0&${q}`); await p.waitForFunction(() => window.__game && !document.getElementById('splash'), null, { timeout: 60000 }); return p;
+}
+const wacht = (p, f, arg, t = 20000) => p.waitForFunction(f, arg, { timeout: t }).then(() => true, () => false), klik = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) throw new Error('geen ' + s); e.click(); }, s), foto = async (p, n) => { if (FOTO) await p.screenshot({ path: `${FOTO}/${n}.png` }); };
+const rust = (p, aan) => p.evaluate((x) => { window.rust = x; }, aan ? 1 : 0), eind = (p) => p.evaluate(() => { const T = (s) => document.querySelector(s).textContent.replace(/\s+/g, ' ').trim(), zie = (s) => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; }; return { kop: T('#resPlace'), pod: [...document.querySelectorAll('#uitPod .podS b')].map((e) => e.textContent), lijst: [...document.querySelectorAll('#uitList div')].map((e) => e.innerText.replace(/\s+/g, ' ')), wacht: zie('#uitWacht') ? T('#uitWacht') : '', nog: zie('#again'), kamer: zie('#uitBack') }; });
+const klaar = (p) => p.evaluate(() => { const g = window.__game, P = g.player; for (let i = 0; i < 120; i++) g.tick(1 / 30); Object.assign(P, { mode: 'race', path: 0, s: g.W.sFinish - 5, v: 25, h: 0, vh: 0, air: false, rail: null }); for (let i = 0; i < 60; i++) g.tick(1 / 30); for (const r of g.remotes.values()) r.age = 0; });   // zoveel tellen in één klap: de anderen waren intussen niet stil
+const opEind = (p) => wacht(p, () => { __game.tick(1 / 30); return !document.getElementById('endScr').classList.contains('hide'); }, null, 30000);
+// waar staat de slee van een vriend op het scherm, en zie je zijn naam?
+const vriend = (p) => p.evaluate(() => { const g = __game, r = [...g.remotes.values()][0], o = r && g.view.riders.get(r.id); if (!o) return null; const v = o.root.position.clone(); v.y += 0.8; v.project(g.view.camera); return { x: +((v.x + 1) / 2).toFixed(2), y: +((1 - v.y) / 2).toFixed(2), zie: o.root.visible, naam: !!o.tag && o.tag.visible && o.tag.material.opacity > 0.5 && o.tagName, zij: +Math.abs(g.player.d - r.d).toFixed(1), eigen: Math.round(g.player.s - g.W.sStart) }; });
+
+const oud = { 'sleerace.naam': 'Andy', 'sleerace.uitleg': '1', 'sleerace.coach': '{"n":5}', 'sleerace.openingen': '2', 'sleerace.gereden': '{"boost":1,"flachau":1}', 'sleerace.look': '{"jas":"#2f7de1","muts":"#ffc928"}', 'sleerace.pad': '{"v":1,"oud":1,"berg":{"boer":2,"tover":2,"ijs":2,"woestijn":2,"zwart":2,"kermis":2,"wereld":2,"dino":2,"ruimte":2},"zag":["uitleg","vandaag","beker","boer","vrij","tover","feest","ijs","week","woestijn","zwart","kermis","wereld","dino","ruimte"],"mis":{}}' };
+const open = (p) => p.evaluate(() => [...document.querySelectorAll('.pop, #kaart, #acct')].filter((e) => e.getClientRects().length && !e.classList.contains('hide')).map((e) => e.id).join());
+const a = await toestel('Andy', 'p=boost', oud); await klik(a, '#mModi [data-m=samen]'); await a.waitForTimeout(400); await klik(a, '#shKamer'); await a.waitForTimeout(400); await klik(a, '#newRoom');
+ok(await wacht(a, () => __game.ONLINE && document.querySelector('[data-nodig]')), 'Andy opent een kamer en krijgt een knop om iemand uit te nodigen'); await a.waitForTimeout(600);
+const kn = await a.evaluate(() => { const r = document.querySelector('[data-nodig]').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { h: Math.round(r.height), vrij: !!e && !!e.closest('[data-nodig]'), op: e ? e.tagName + '#' + e.id + '.' + e.className : '' }; }); ok(kn.h >= 44 && kn.vrij, `de knop is groot genoeg en er ligt niets voor (${JSON.stringify(kn)})`); await foto(a, 'k1');
+const [code, k] = [...kamers.entries()].pop(); await klik(a, '[data-nodig]'); ok(await wacht(a, (c) => (window.gedeeld[0] || '').includes('k=' + c), code), 'een tik deelt de link van de kamer'); await rust(a, true);
+
+const l = await toestel('Lars', 'k=' + code, {}); ok(await wacht(l, () => { const e = document.getElementById('gsName'); return e && e.offsetParent; }), 'Lars opent de link en moet enkel zeggen hoe hij heet'); await l.fill('#gsName', 'Lars'); await klik(l, '#gsGo');
+ok(await wacht(l, () => __game.ONLINE && __game.R.racers.some((r) => r.remote), null, 8000), 'daarna staat hij meteen in de kamer'); ok(!(await open(l)) && !!(await l.evaluate(() => localStorage['sleerace.look'])), 'zonder venster ertussen, en met een eigen mannetje');
+await l.waitForTimeout(1300); const zl = await vriend(l); ok(zl && zl.naam === 'Andy' && zl.x > 0.04 && zl.x < 0.96 && zl.y < 0.8, `hij ziet Andy naast zich aan de start staan (${JSON.stringify(zl)})`); await foto(l, 'l1'); await rust(l, true); await rust(a, false); await a.waitForTimeout(1500);
+const za = await vriend(a); ok(za && za.naam === 'Lars' && za.x > 0.04 && za.x < 0.96, `en Andy ziet Lars (${JSON.stringify(za)})`); ok(!(await a.evaluate(() => document.querySelector('[data-nodig]'))), 'de knop om iemand uit te nodigen is weg'); await foto(a, 'k2');
+
+await klik(l, '#setBtn'); ok((await open(l)) === 'setPop', 'Lars zit nog in Instellingen'); await klik(a, '#go'); await wacht(a, () => __game.state !== 'menu'); await rust(l, false); ok((await wacht(l, () => __game.state !== 'menu')) && !(await open(l)), 'Andy start: bij Lars gaat het venster dicht en hij rijdt mee'); await l.waitForTimeout(700); const zs = await vriend(l); ok(zs && zs.zij > 1.2 && zs.zij < 4.5, `ze vertrekken naast elkaar (${JSON.stringify(zs)})`);
+await l.evaluate(() => { for (let i = 0; i < 110; i++) __game.tick(1 / 30); }); await l.waitForTimeout(500); await rust(l, true); await a.waitForTimeout(500); await klaar(a); ok(await opEind(a), 'Andy is binnen'); await a.waitForTimeout(600); const e1 = await eind(a); ok(e1.lijst.length === 2 && !e1.nog, `zolang Lars rijdt, staan er enkel echte spelers (${e1.lijst.join(' | ')})`); await foto(a, 'k3');
+await rust(l, false); await rust(a, true); await klaar(l); await opEind(l); await l.waitForTimeout(1300); const e2 = await eind(l);
+ok(e2.kop === T('ANDY WINT!', 'ANDY WINS!') && e2.pod.length === 2 && !e2.lijst.length, `Lars ziet wie er won, zonder dubbele lijst (${e2.kop} ${e2.pod})`); ok(!e2.nog && e2.wacht === T('Andy start de volgende race', 'Andy starts the next race') && e2.kamer, `en dat Andy de volgende race start (${e2.wacht})`); await foto(l, 'l2');
+await rust(a, false); await a.waitForTimeout(1500); const e3 = await eind(a); ok(e3.kop === T('JIJ WINT!', 'YOU WIN!') && e3.nog && !e3.wacht, `Andy ziet dat hij won en kan nog eens starten (${e3.kop})`);
+ok(!(await vriend(a)).naam, 'over de uitslag hangt geen naambordje');
+
+// een volle kamer: vijf vrienden erbij, die ook al binnen zijn
+const wie = ['Maximiliaan', 'Jules', 'Noor', 'Charlotte', 'Wout']; wie.forEach((n, i) => k.set('nep' + i, { uit: null, meta: { id: 'nep' + i, since: Date.now(), name: n, host: 0, piste: 'boost', look: null, gear: '', truc: '' } })); allen(k, lijst(k)); await a.waitForTimeout(400);
+const nep = () => wie.forEach((n, i) => { const st = await0(i); allen(k, JSON.stringify({ e: 's', d: st, f: 'nep' + i })); allen(k, JSON.stringify({ e: 'r', d: [k.race, 40 - i * 5], f: 'nep' + i })); });
+const K = ['path', 's', 'd', 'v', 'vd', 'h', 'mode', 'footL', 'footR', 'braking', 'air', 'crashCause', 'crashDir', 'sliding', 'slideDir', 'boosting', 'boost', 'inv', 'wob', 'finished', 'time', 'shield', 'spin', 'star', 'vuur', 'rol', 'bk', 'vk'], fin = await a.evaluate(() => __game.W.sFinish);
+function await0(i) { const o = { path: 0, s: fin + 20, d: i * 2 - 4, v: 0, vd: 0, h: 0, mode: 'done', finished: true, time: 95 + i * 1.7 }; return [...K.map((x) => o[x] ?? (x === 'crashCause' ? '' : /foot|brak|air|slid|boosting|shield/.test(x) ? false : 0)), 0, 0, k.race]; }
+nep(); await a.waitForTimeout(1200); nep(); await a.waitForTimeout(800); const e4 = await eind(a); ok(e4.pod.length === 3 && e4.lijst.length === 4 && e4.lijst.every((x) => /Jules|Noor|Charlotte|Wout/.test(x)), `met zeven: drie op het podium, de andere vier in de lijst, geen computersleeën (${e4.lijst.join(' | ')})`);
+for (const [w, h] of MATEN) {
+  await a.setViewportSize({ width: w, height: h }); await a.waitForTimeout(650); nep(); await a.waitForTimeout(300);
+  const m = await a.evaluate(() => { const r = (s) => { const e = document.querySelector(s), q = e && e.getBoundingClientRect(); return q && q.width ? q : null; }, mid = document.querySelector('#endScr .eMid'), kp = r('#resPlace'), g = r('#again'), u = r('#uitBack'), p = r('#uitPod'), l = r('#uitList'); return { over: mid.scrollHeight - mid.clientHeight, kop: kp.left >= 0 && kp.right <= innerWidth && kp.top >= 0, knop: g.bottom <= innerHeight && g.right <= innerWidth && u.left >= 0 && u.right <= g.left, pod: p.left >= 0 && p.right <= innerWidth, lijst: l.right <= innerWidth && l.top >= p.bottom - 2, k: document.getElementById('endScr').className.replace(/\D+/g, '') }; });
+  ok(m.over <= 1 && m.kop && m.knop && m.pod && m.lijst, `${w}x${h}: alles past (${JSON.stringify(m)})`); await foto(a, `vol-${w}x${h}`);
+}
+await a.setViewportSize({ width: 390, height: 844 }); wie.forEach((n, i) => k.delete('nep' + i)); allen(k, lijst(k));
+
+await klik(a, '#uitBack'); await a.waitForTimeout(1600); const zt = await vriend(a); ok(zt && zt.eigen === 0 && (await a.evaluate(() => __game.player.mode)) === 'grid', `terug in de kamer staat Andy weer aan de start (${JSON.stringify(zt)})`); await foto(a, 'k4');
+await rust(l, false); await l.waitForTimeout(1200); const e5 = await eind(l); ok(e5.nog && !e5.wacht, 'nu kan ook Lars de volgende race starten'); await klik(a, '#meChip'); await a.waitForTimeout(500); await klik(a, '#mkSw [data-c]:not(.on)'); const jas = await a.evaluate(() => document.querySelector('#mkSw .on').dataset.c); ok((await open(a)) === 'acct', 'Andy kiest intussen een andere jas'); await klik(l, '#again');
+ok((await wacht(a, () => __game.state === 'count' || __game.state === 'race', null, 8000)) && !(await open(a)), 'Lars start: Mijn sleeër gaat dicht en Andy rijdt mee'); ok((await a.evaluate(() => JSON.parse(localStorage['sleerace.look']).jas)) === jas && (await a.evaluate(() => localStorage['sleerace.naam'])) === 'Andy', 'zijn nieuwe jas is bewaard');
+ok(!fouten.length, 'geen fouten op de pagina ' + fouten.join('; ')); await b.close(); srv.close(); console.log(fout ? fout + ' FOUT' : 'alles ok'); process.exit(fout ? 1 : 0);

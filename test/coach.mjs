@@ -29,5 +29,10 @@ const v = await vak('tip'); ok(v.past && v.breed && v.tekst === 'HELE RIJ = BOOS
 const goed = await rij("S.cur === 'ok' && W.sl.best >= 1"); ok(goed, 'een hele rij gepakt: GOED ZO!' + (goed ? ` na ${goed.t} s, op ${goed.s} m` : '')); await foto('goed');
 const twee = await rij("W.sl.reeks >= 2 && g.player.ev.includes('sliert')", 60); ok(twee, 'twee hele rijen na elkaar' + (twee ? ` na ${twee.t} s` : '')); const kl = await p.evaluate(() => { const e = document.getElementById('klein'); return e ? { t: e.textContent, aan: e.classList.contains('on') } : null; }); ok(kl && kl.aan && /^x\d+$/.test(kl.t.trim()), 'de teller zegt hoeveel rijen na elkaar: ' + JSON.stringify(kl)); await foto('teller');
 if (kl) { const k = await vak('klein'); ok(k.past, `de teller past in beeld (${Math.round(k.x)}-${Math.round(k.r)}, ${Math.round(k.y)}-${Math.round(k.b)})`); }
-const les = await rij('S.L.sliert >= 1', 70), st = await p.evaluate(() => window.__game.coach.state().L); ok(les, 'een hele rij met de tip erbij telt voor de les: ' + JSON.stringify(st));
+// een rij met de tip erbij lukt niet altijd in de eerste race (een andere slee duwt je opzij): dan komt de tip in de volgende race terug
+let les = null, race = 1; for (; race <= 3; race++) {
+  les = await rij('S.L.sliert >= 1', 100); if (les || race === 3) break;
+  await p.evaluate(() => { const g = window.__game; g.pauze(false); g.naarMenu('race'); }); await p.waitForFunction(() => window.__game.state === 'menu' && !window.__game.bouwt); await p.evaluate(() => window.__game.start()); await p.waitForFunction(() => window.__game.state !== 'menu' && !window.__game.bouwt); await p.evaluate(() => { const g = window.__game; g.pauze(true); g.setAuto(false, true); });
+}
+const st = await p.evaluate(() => window.__game.coach.state().L); ok(les, `een hele rij met de tip erbij telt voor de les (race ${race}): ` + JSON.stringify(st));
 await b.close(); srv.close(); console.log(fout ? fout + ' fout' : 'coach ' + bw + 'x' + bh + ' 0 fout'); process.exit(fout ? 1 : 0);

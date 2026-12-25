@@ -205,10 +205,10 @@ export function createHud(W, R) {
   const uit = {
     feest, op: () => {},   // op(naam): main.js hangt hier geluid en letters aan
     // het verschil met je spookrit (of met wie je uitdaagde), onder de klok; vijf keer per seconde is genoeg
-    verschil(d) {
+    verschil(d, wie = '') {   // wie = tegen wie je rijdt: zijn naam staat erbij
       if (d == null) { if (vWas) { vWas = ''; klok.className = 'klok'; } return; }
       const nu = performance.now(); if (nu - vT < 200) return; vT = nu; const a = Math.round(d * 10) / 10, x = (a > 0 ? '+' : a < 0 ? '−' : '') + dec(Math.abs(a)); if (x === vWas) return;
-      vWas = x; $('kDelta').textContent = x; klok.className = 'klok ' + (a <= 0 ? 'voor' : 'na');
+      vWas = x; $('kDelta').textContent = x; if (wie) { const n = document.createElement('i'); n.textContent = wie.length > 10 ? wie.slice(0, 9) + '…' : wie; $('kDelta').prepend(n); } klok.className = 'klok ' + (a <= 0 ? 'voor' : 'na');
     },
     update(R, feet, P, dt) {
       const r = R.player;

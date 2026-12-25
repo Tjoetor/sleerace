@@ -26,7 +26,7 @@ async function toestel(wie, q, ls) {
 }
 const wacht = (p, f, arg, t = 12000) => p.waitForFunction(f, arg, { timeout: t }).then(() => true, () => false), foto = async (p, n) => { if (FOTO) { await p.waitForTimeout(500); await p.screenshot({ path: `${FOTO}/duel-${n}.png` }); } };
 // een korte rit: n stappen rijden en dan vlak voor de finish gezet
-const rit = async (p, n) => { await wacht(p, () => __game.state !== 'menu' && !__game.bouwt, null, 25000); await p.evaluate((n) => { const g = __game; for (let i = 0; i < 95; i++) g.tick(1 / 30); for (let i = 0; i < n; i++) g.tick(1 / 30); g.player.mode = 'race'; g.player.path = 0; g.player.s = g.W.sFinish - 5; g.player.v = 25; for (let i = 0; i < 150; i++) g.tick(1 / 30); }, n);
+const rit = async (p, n) => { await wacht(p, () => __game.state !== 'menu' && !__game.bouwt, null, 25000); await p.evaluate((n) => { const g = __game; for (let i = 0; i < 95; i++) g.tick(1 / 30); for (let i = 0; i < n; i++) g.tick(1 / 30); window.pilTekst = document.getElementById('kDelta').textContent; g.player.mode = 'race'; g.player.path = 0; g.player.s = g.W.sFinish - 5; g.player.v = 25; for (let i = 0; i < 150; i++) g.tick(1 / 30); }, n);
   await p.waitForFunction(() => { __game.tick(1 / 30); return !document.getElementById('endScr').classList.contains('hide'); }, null, { timeout: 20000 }); };
 const rust = (p, aan) => p.evaluate((v) => { window.rust = v; }, aan);   // een toestel dat even niet kijkt, tekent bijna niet (vier werelden op één processor)
 const terug = (p) => p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });   // de app komt weer in beeld
@@ -38,14 +38,21 @@ if (deel.includes('duel')) {
 await a.click('#mModi [data-m=samen]'); ok(await a.evaluate(() => !__game.ONLINE && document.getElementById('startScr').classList.contains('hub')), 'SAMEN: geen kamer tot je er een kiest'); await foto(a, '1-leeg');
 await a.click('#shDaag'); ok(await a.isVisible('#daagLijst .leeg'), 'nog geen eigen tijd: eerst een race'); await a.click('#daagRace');
 await a.click('#go'); await rit(a, 210); await a.click('#menu'); await a.click('#mModi [data-m=samen]'); await a.click('#shDaag'); await foto(a, '2-daag');
-await a.click('.dg[data-p=boost] i'); ok(await wacht(a, () => window.gedeeld.length === 1), 'tijd gedeeld'); await a.click('#daagOk');
+await a.click('.dg[data-p=boost] i'); ok(await wacht(a, () => window.gedeeld.length === 1), 'tijd gedeeld'); ok(await wacht(a, () => document.getElementById('daagPop').classList.contains('hide') && /^Verstuurd!/.test(document.getElementById('mMeld').textContent), null, 6000), 'het venster gaat vanzelf dicht, en er staat dat hij verstuurd is');
 const link = await a.evaluate(() => window.gedeeld[0]), id = (/duel=([a-z0-9]{8})/.exec(link) || [])[1]; ok(/Versla mij! http.*p=boost&duel=/.test(link), 'de link staat in de tekst: ' + link);
 ok((await kaart(a)).join() === 'wacht|Blauwe Boostbaan|Jij|?', 'staat in de lijst, wacht op antwoord');
 
 await rust(a, 1); const l = await toestel('Lars', 'p=boost&duel=' + id, {}); ok(await wacht(l, () => /RACE TEGEN ANDY/.test(document.getElementById('eersteGo').textContent)), 'Lars: de link opent op RACE TEGEN ANDY');
 ok(await l.isVisible('#eersteApp'), 'in de browser op iPhone: uitleg voor wie via het icoon speelt'); await foto(l, '3-lars');
-await l.evaluate(() => localStorage.setItem('sleerace.naam', 'Lars')); await l.evaluate(() => document.getElementById('eersteGo').click()); await rit(l, 175); ok(/ANDY VERSLAGEN/.test(await l.innerText('#resRec')), 'Lars is sneller: ' + await l.innerText('#resRec'));
-ok(await wacht(l, () => /klaarT/.test(localStorage['sleerace.duels'])), 'zijn tijd gaat vanzelf naar Andy'); await l.click('#menu'); ok((await kaart(l)).join() === 'wacht|Blauwe Boostbaan|Jij|Andy', 'Lars terug in het menu: bij SAMEN, Andy is aan zet'); await foto(l, '4-lars-samen');
+// zijn eerste rit is trager, en hij heeft nog geen naam. Andy ziet dat hij het probeerde
+await l.evaluate(() => document.getElementById('eersteGo').click()); await rit(l, 260); const kop = (p) => p.innerText('#resPlace'), vensters = (p) => p.evaluate(() => [...document.querySelectorAll('.pop:not(.hide)')].map((e) => e.id).join());
+ok(/^Andy ?[+−]?\d/.test(await l.evaluate(() => window.pilTekst)), 'onder de klok: tegen wie hij rijdt en hoe het staat (' + await l.evaluate(() => window.pilTekst) + ')'); ok(await kop(l) === 'ANDY WINT!' && /achter Andy/.test(await l.innerText('#resRec')), 'Lars is trager: ' + await kop(l) + ' ' + await l.innerText('#resRec'));
+await l.waitForTimeout(4000); ok(await vensters(l) === '', 'geen venster over de uitslag (' + await vensters(l) + ')'); ok(await l.innerText('#resNaamV') === 'Hoe heet je? Dan ziet Andy je tijd.', 'de vraag naar zijn naam zegt waarom'); await foto(l, '3b-trager');
+await wacht(l, () => /klaarT/.test(localStorage['sleerace.duels'])); await rust(l, 1); await rust(a, 0); await a.waitForTimeout(2500); await terug(a); ok(await wacht(a, () => /^Iemand/.test((document.querySelector('.du .drT b') || {}).textContent)), 'Andy ziet dat iemand het probeerde'); ok(/^IEMAND REED \d:\d\d\.\d\. JIJ WINT NOG!$/.test(await a.innerText('#mMeld')), await a.innerText('#mMeld'));
+await rust(a, 1); await rust(l, 0); await l.fill('#resNaamIn', 'Lars'); await l.click('#resNaamGo'); await l.waitForTimeout(1500); await rust(l, 1); await rust(a, 0); await a.waitForTimeout(4500); await terug(a); ok(await wacht(a, () => /^Lars/.test((document.querySelector('.du .drT b') || {}).textContent)), 'zijn naam achteraf ingetikt: Andy ziet die ook'); ok((await kaart(a)).join() === 'wacht|Blauwe Boostbaan|Jij|Lars', 'nog altijd één kaart, Lars is aan zet: ' + await kaart(a)); await foto(a, '3c-lars-probeerde');
+// REVANCHE: nu is hij sneller
+await rust(a, 1); await rust(l, 0); await l.click('#again'); await rit(l, 175); ok(await kop(l) === 'JIJ WINT!', 'bovenaan: ' + await kop(l)); ok(/ANDY VERSLAGEN/.test(await l.innerText('#resRec')), 'Lars is sneller: ' + await l.innerText('#resRec'));
+ok(await wacht(l, () => { const d = JSON.parse(localStorage['sleerace.duels'])[0]; return d.klaarT && d.klaarT === d.mijnT && d.klaarT < d.hunT; }), 'zijn tijd gaat vanzelf naar Andy'); await l.click('#menu'); ok((await kaart(l)).join() === 'wacht|Blauwe Boostbaan|Jij|Andy', 'Lars terug in het menu: bij SAMEN, Andy is aan zet'); await foto(l, '4-lars-samen');
 
 await rust(l, 1); await rust(a, 0); await a.waitForTimeout(2500); await terug(a); ok(await wacht(a, () => document.querySelector('.du.race')), 'Andy ziet het antwoord zonder link'); ok((await kaart(a)).join() === 'race|Blauwe Boostbaan|Jij|Lars', 'kaart: ' + await kaart(a));
 ok(await a.innerText('#mModi [data-m=samen] em') === '1', 'een 1 op de knop SAMEN'); await foto(a, '5-aan-zet');
@@ -65,7 +72,7 @@ await a.tap('#typIn'); ok(await a.evaluate(() => document.activeElement === docu
 await a.fill('#typIn', 'hallo'); await a.click('#typOk'); ok(!(await a.evaluate(dicht)) && /geen link/.test(await a.innerText('#typUit')), 'geen link: het venster zegt het en blijft open'); await foto(a, '8-geen-link');
 await a.evaluate((u) => { const d = new DataTransfer(); d.setData('text/plain', 'Ik reed 1:30,0 op Blauwe Boostbaan in Sleddor. Versla mij! ' + u); document.getElementById('typIn').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, url);
 ok(await a.evaluate(dicht) && await tegen(), 'in het veld geplakt: opent meteen, ook met een rit van een oudere piste'); ok((await kaart(a)).join() === 'race|Blauwe Boostbaan|Jij|Lars' || /Lars/.test((await kaart(a)).join()), 'en staat bij SAMEN: ' + await kaart(a));
-await leeg(); await klem(['text/uri-list', url]); await a.click('#shPlak'); ok(await tegen(), 'alleen een adres gekopieerd: één tik op PLAK EEN LINK is genoeg');
+await leeg(); await klem(['text/uri-list', url]); await a.click('#shPlak'); ok(await tegen(), 'alleen een adres gekopieerd: één tik op PLAK HEM HIER is genoeg');
 await a.evaluate(() => document.getElementById('eersteGo').click()); await rit(a, 60); ok(/LARS/.test(await a.innerText('#resRec')), 'gereden tegen de oude rit: ' + await a.innerText('#resRec')); await foto(a, '9-einde'); await a.click('#menu');
 }
 if (deel.includes('account')) {

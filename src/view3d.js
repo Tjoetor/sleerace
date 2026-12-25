@@ -1994,7 +1994,7 @@ export function* bouwView(canvas, W, bezig = {}) {
   yield;
   // ---------- één slee in de wereld zetten ----------
   const LIA = {};
-  let shadowsOn = true, camKick = 0;
+  let shadowsOn = true, camKick = 0, borden = true;   // borden = staan de namen van je vrienden boven hun slee?
   function place(r, dt, near, far) {
     const o = riders.get(r.id); if (!o) return;
     const P = W.paths[r.path]; P.at(r.s, F);
@@ -2016,8 +2016,8 @@ export function* bouwView(canvas, W, bezig = {}) {
     o.root.position.set(x, yb + r.h - o.sink, z);
     if (r.remote && !r.bot && r.name) {   // enkel echte spelers dragen een naam (22 dec, Andy: één computerspeler met een naam was vreemd)
       if (o.tagName !== r.name) nameTag(o, r.name);
-      const dist = camera.position.distanceTo(o.root.position), k2 = clamp(dist / 16, 1, 6);   // verder weg = groter bordje, zodat het leesbaar blijft
-      o.tag.visible = true; o.tag.position.set(x, yb + r.h + 3.3 + k2 * 0.35, z); o.tag.scale.set(4 * k2, 1 * k2, 1);
+      const dist = camera.position.distanceTo(o.root.position), k2 = clamp(dist / 16, 0.3, 6), zicht = borden ? clamp((dist - 3.5) / 2, 0, 1) : 0;   // even groot op je scherm, dichtbij en ver weg; vlak voor de camera vervaagt het, anders vult het je hele beeld
+      o.tag.visible = zicht > 0.02; o.tag.material.opacity = zicht; o.tag.position.set(x, yb + r.h + 2 + k2 * 0.62, z); o.tag.scale.set(4 * k2, 1 * k2, 1);
     }
     o.root.rotation.order = 'YXZ';
     const sp = W.free && r.air && r.spin ? r.spin : 0;   // free ride: zoveel draaien als je duim vasthoudt, al in toeren
@@ -2819,6 +2819,6 @@ export function* bouwView(canvas, W, bezig = {}) {
 
   af();
   if (W.poort) knipBaan({ scene, W, blijf: GL.blijf }); if (W.goud) goudVer({ THREE, scene });   // nevels, planeten en het land in de verte kleuren mee
-  return { weg, spoorVorm: (v) => { spoorV.maak(v); }, spoorN: spoorV.aantal, baas: baasV, exp: expV, menu: (aan) => { inMenu = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, figuur, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state === 'klaar' && REST.n && performance.now() - MODEL.t < 700 ? 'laden' : MODEL.state, opbouwMs: buildMs }),
+  return { weg, spoorVorm: (v) => { spoorV.maak(v); }, spoorN: spoorV.aantal, baas: baasV, exp: expV, menu: (aan) => { inMenu = aan; }, borden: (aan) => { borden = aan; }, three: THREE /* voor test/zak3d.mjs */, pb: pbHook, camOver: (c) => { camOver = c; }, confetti, valCamera, publiek: () => pub.pl.reduce((a, l) => a + l.length, 0), hoogte: (x, z) => { const o = {}; surface(x, z, o); return o; }, arena: () => W.arena, pbWaar: () => ({ pool: pbPool.map((p) => [p.g.position.x, p.g.position.y, p.g.position.z, p.mats[0].opacity].map((v) => +v.toFixed(2))), cam: camera.position.toArray(), shaders: renderer.info.programs.length, opdr: renderer.info.render.calls }), pbInfo: () => ({ klaar: pbPool.length, bezig: pbPool.filter((p) => p.owner).map((p) => ({ speler: !!p.owner.isPlayer, variant: p.owner.pb && p.owner.pb.v, zichtbaar: p.g.visible, pose: p.now })) }), addRider, removeRider, setLook, setGear, mannetje, figuur, gearInfo: () => ({ klaar: !!GEAR.G, wacht: GEAR.due }), riders /* voor tests */, setBoxes, render, resize, warm: () => { warmDue = true; }, warmInfo: () => ({ n: warmN, ms: Math.round(warmMs) }), resetCamera: () => { cam.init = false; cam.snapCave = true; }, renderer, scene, camera, quality: () => ({ driehoeken: renderer.info.render.triangles, opdrachten: renderer.info.render.calls, level, ms: ft, modellen: MODEL.state === 'klaar' && REST.n && performance.now() - MODEL.t < 700 ? 'laden' : MODEL.state, opbouwMs: buildMs }),
     restNieuw: () => { const r = REST.nieuw && !warmDue; if (r) REST.nieuw = false; return r; } };   // de rest kwam binnen na het laadscherm: main.js laat dan nog één keer alle shaders vooraf klaarzetten
 }
