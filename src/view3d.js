@@ -1639,7 +1639,7 @@ export function* bouwView(canvas, W, bezig = {}) {
     const set = o.isPlayer ? MODEL.hi : MODEL.lo; if (MODEL.state !== 'klaar' || !set.v2 || !o.pose || !o.sledBase) return;
     const G = GEAR.G, g = (G && o.gear) || NO_GEAR, lk = o.lookObj || (o.tint ? pairLook(o.look) : null);
     const add = (m, parent) => { m.castShadow = true; m.receiveShadow = true; m.userData.gear = true; parent.add(m); o.gearMeshes.push(m); };
-    const gek = gekkeVorm((o.gear || NO_GEAR).vorm); o.geenTouw = !!gek;   // een gekke slee (sleeen3d.js) komt in de plaats van de hele houten slee, ook van het touw
+    const gek = gekkeVorm(o.isPlayer && W.exp && W.exp.taak === 'heel' ? 'vorm0' : (o.gear || NO_GEAR).vorm); o.geenTouw = !!gek;   // een gekke slee (sleeen3d.js) komt in de plaats van de hele houten slee, ook van het touw. Moet er iets heel beneden geraken (exp3d.js), dan rij je op de houten slee: daar past het op
     for (const x of o.sledBase) x.visible = !gek && SLED_KEEP[g.slee].test(x.userData.wood.name);
     if (o.ropes) for (const x of o.ropes) x.visible = !gek && !o.simple;
     if (gek) add(new THREE.Mesh(gek, GEK.mat), o.sled); else if (g.slee !== 'slee0' && G.geo[g.slee]) add(new THREE.Mesh(G.geo[g.slee], gearMat(G.mat, gearTint(g.slee, lk))), o.sled);

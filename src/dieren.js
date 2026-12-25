@@ -148,6 +148,10 @@ export const SOORTEN = {
   ufo: { r: 1.4, l: 1.4, h: 0, raak: 'geen', gedrag: 'haas', lokaal: true, hoog: 7 },                       // de ufo die Bella meenam
   mumslee: { r: 0.9, l: 1.5, h: 0, raak: 'geen', gedrag: 'haas', lokaal: true, hoog: 5 },                   // de mummie met de sleutel, surfend op het deksel van zijn sarcofaag
   aapei: { r: 1.0, l: 0.9, h: 0, raak: 'geen', gedrag: 'haas', lokaal: true, hoog: 6 },                     // de aap die op het gestolen ei loopt
+  visvat: { r: 0.55, l: 0.55, h: 1.2, raak: 'licht', gedrag: 'staat' },                                    // een ton van Kapitein IJsbaard: er zit alleen vis in
+  lorre: { r: 0.9, l: 1.0, h: 0, raak: 'geen', gedrag: 'haas', lokaal: true, hoog: 7 },                     // zijn papegaai, met de sleutel van de kist
+  lakenspook: { r: 0.6, l: 0.6, h: 1.8, raak: 'licht', gedrag: 'staat' },                                  // een spookje op de kermis: gewoon een laken
+  boefspook: { r: 0.8, l: 0.8, h: 0, raak: 'geen', gedrag: 'haas', lokaal: true, hoog: 6 },                 // het echte spook: elke keer dat je het pakt, zie je er wat meer van
 };
 const GAT_DEUR = 2.3;   // halve breedte van de opening tussen twee schuifdeuren
 const frac = (x) => x - Math.floor(x), ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
@@ -241,4 +245,4 @@ export function richt(o, pl, t) {
 // wie er achter je aan zit (TR.jager): de naam in het vakje bovenaan, wat er staat als hij vertrekt, en als hij je heeft
 export const JAGERS = { ...JAGERS8, ...JAGERS9, ...JAGERS10, ...JAGERS11, ...JAGERS12, ...JAGERS13, stier: ['STIER', 'DE STIER!', 'OP DE HOORNS!'], steen: ['STEEN', 'DE REUZENSTEEN!', 'PLAT!'], brug: ['BRUG', 'DE BRUG BREEKT!', 'MEEGESLEURD!'], koetsj: ['KOETS', 'OP HOL GESLAGEN!', 'OVERREDEN!'],
   domino: ['DOMINO', 'DE DOMINOSTENEN VALLEN!', 'ONDER DE STENEN!'], lont: ['LONT', 'DE LONT BRANDT!', 'BOEM!'],
-  trex: ['T-REX', 'EEN T-REX!', 'OPGEGETEN!'], rover: ['MARSWAGEN', 'DE MARSWAGEN KOMT!', 'OVERREDEN!'], tegels: ['BAAN', 'DE BAAN VERDWIJNT!', 'WEG IS DE BAAN!'] };
+  trex: ['T-REX', 'EEN T-REX!', 'OPGEGETEN!'], rover: ['MARSWAGEN', 'DE MARSWAGEN KOMT!', 'OVERREDEN!'], tegels: ['BAAN', 'DE BAAN VERDWIJNT!', 'WEG IS DE BAAN!'], spookschip: ['SPOOKSCHIP', 'HET SPOOKSCHIP!', 'GEËNTERD!'], spookkar: ['SPOOKKAR', 'DE SPOOKKAR KOMT!', 'BOE!'] };

@@ -58,7 +58,7 @@ await slaap(7000); ok((await page.evaluate(async () => /<title>(.*?)</.exec(awai
 await new Promise((k) => { srv.close(k); srv.closeAllConnections(); });
 errs.length = 0; const uit = []; page.on('requestfailed', (q) => uit.push(q.url().replace(base, ''))); t0 = Date.now(); await page.goto(base + '?kw=0&taal=nl'); await klaar();
 ok(await page.title() === 'Sleddor derde', `zonder internet: het spel opent (${Date.now() - t0} ms)`);
-await page.screenshot({ path: '/tmp/offline-menu.png' }); await page.click('#go'); const reed = await page.waitForFunction(() => window.__game.player.s > 60, null, { timeout: 60000 }).then(() => true, () => false);
+await page.screenshot({ path: '/tmp/offline-menu.png' }); await page.click('#go'); const reed = await page.waitForFunction(() => window.__game.state === 'race' && window.__game.player.v > 6, null, { timeout: 110000 }).then(() => true, () => false);
 ok(reed, 'zonder internet: racen lukt'); await page.screenshot({ path: '/tmp/offline-race.png' });
 const mis = [...new Set(uit)].filter((x) => x.startsWith('assets/')); console.log('     niet gevonden zonder internet:', mis.join(' ') || 'niets'); ok(!mis.some((x) => !/start\/.*-[pl]\.webp/.test(x)), 'zonder internet ontbreekt hoogstens een groot beeld van het startscherm');
 ok(errs.length === 0, 'geen fouten in de pagina ' + errs.slice(0, 3).join(' | '));

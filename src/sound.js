@@ -19,7 +19,7 @@ import { ALTIJD, klankenVan } from './klanken.js';
 const STEMMEN = ['avEnd', 'boost', 'brakeEmpty', 'buried', 'crash', 'fall', 'finish', 'hit', 'item', 'jump', 'jump2', 'jump3', 'push', 'push2', 'push3', 'push4', 'pushed', 'pushed2', 'raak', 'raak2', 'raak3', 'raak4', 'slip', 'slip2', 'trickland', 'trickland2'];
 const KERST_STEMMEN = ['kerst-start', 'kerst-boost', 'kerst-inhalen', 'kerst-winst'];
 // een geluid dat dat van een ander leent
-export const SFX_ALIAS = { vlok: 'star', sliert: 'starline', 'use:thermos': 'boost', 'use:bal3': 'use:bal', storm: 'use:storm', 'dier:vonkarm': 'dier:zonwiel', 'dier:grondbloem': 'dier:vuurfontein', 'dier:geitje': 'dier:geit', 'dier:vuurbal': 'dier:lavabom', 'dier:ijsbrok': 'dier:ijsbeeld', wiektop: 'applaus', dynarij: 'dyna', dansok: 'drakenspoor', dansmis: 'slalommis' };
+export const SFX_ALIAS = { vlok: 'star', sliert: 'starline', 'use:thermos': 'boost', 'use:bal3': 'use:bal', storm: 'use:storm', 'dier:vonkarm': 'dier:zonwiel', 'dier:grondbloem': 'dier:vuurfontein', 'dier:geitje': 'dier:geit', 'dier:vuurbal': 'dier:lavabom', 'dier:ijsbrok': 'dier:ijsbeeld', wiektop: 'applaus', dynarij: 'dyna', dansok: 'drakenspoor', dansmis: 'slalommis', 'dier:visvat': 'dier:vis', 'dier:lorre': 'dier:meeuw', 'dier:lakenspook': 'dier:zweefkleed', 'dier:boefspook': 'dier:gil', 'dier:spookschip': 'dier:nessie', 'dier:spookkar': 'dier:popkar' };
 
 const KEY = 'sleerace.geluid';
 
