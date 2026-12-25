@@ -345,7 +345,7 @@ const spoorAan = () => { const s = KR.gekozenSpoor(); player.spoorKl = s && s.kl
 const krisUi = () => { if (VRIJP) $('krisN').textContent = KR.aantal(PISTE) + '/' + KR.PER; };
 const vrijPil = (g) => `<span class="${g.klaar ? 'on' : ''}">${g.klaar ? VINK : g.icon}${g.kort}</span>`;
 function vrijKaart(on) {   // het kaartje bij het vertrek: tijdens het aftellen en de eerste tellen van de rit
-  const el = $('vrijKaart'); if (on) el.innerHTML = `<span class="tr">${t('In de lucht: 1 duim = draaien, 2 = grab. Los vóór de landing!')}</span>` + vrij.list().map(vrijPil).join('');
+  on = on && coach.kent('kom'); const el = $('vrijKaart'); if (on) el.innerHTML = vrij.list().map(vrijPil).join('');   // wie nog leert draaien, krijgt eerst enkel die les
   vkOn = on; el.classList.toggle('on', on);
 }
 function vrijHit(ids) {   // onderweg een doel gehaald: geen banner, alleen het vinkje en een zachte ting
@@ -371,11 +371,11 @@ function maakSpel() {
   for (const r of R.racers) view.addRider(r);
   snd.wereld(W); maakSpook(); view.setBoxes(R.boxes); view.pb.snd = (n) => snd.ev(n);   // de pistebeheerder bij je eigen val: fluitje, gemopper, motor
   gridRace(R); hud = createHud(W, R); groot = hud.banner; VLOKJE = vlokSvg(vlokVan(W));   // wat er op deze piste langs de rails hangt
-  RUSTIG = !W.arena && !W.free; stage.classList.toggle('rustig', RUSTIG); stage.classList.toggle('vrijP', VRIJP);
+  RUSTIG = !W.arena && !W.free; stage.classList.toggle('vrijP', VRIJP);
   if (RUSTIG) hud.banner = (txt, secs, cls, sub) => (GROOT.has(txt) || (W.jager && JAGERS[W.jager].some((x) => t(x) === txt)) || cls === 'count' || state === 'end' ? groot(txt, secs, cls, sub) : hud.klein(txt, secs, cls));
   hud.op = (wat) => {   // je plaats en de laatste meters: ook te horen (en te voelen waar het toestel kan trillen)
     if (auto && !autoZelf || (W.baas || W.exp) && wat !== 'eind' && wat !== 'tik' || W.laatst && (wat === 'eind' || wat === 'tik')) return; snd.ev(wat);
-    if (wat === 'kop') { groot(t('EERSTE!'), 1, 'go'); hap.ask('goed'); } else if (wat === 'eind') groot(t('LAATSTE STUK!'), 1, 'go');
+    if (wat === 'kop') { if (!W.arena) groot(t('EERSTE!'), 1, 'go'); hap.ask('goed'); } else if (wat === 'eind') groot(t('LAATSTE STUK!'), 1, 'go');
   };
   hud.feest.name = (r) => (ONLINE ? uitName(r) : racerName(r.id));
   FEEST_DUR = Number(Q.get('feestduur')) || (W.spel === 'ballon' ? BALLON.DUR : W.spel === 'kroon' ? KROON.DUR : W.spel === 'bowling' ? BOWL.DUR : FEEST.DUR); R.dur = FEEST_DUR;   // ballonnengevecht: drie minuten   // ?feestduur=20: alleen voor tests
@@ -539,31 +539,33 @@ $('resMunt').addEventListener('click', () => shopOpen($('resMunt').dataset.slee)
 const racerName = (id) => (W.baas && String(id) !== String(player.id) ? W.name : String(id) === String(player.id) ? (me ? me.naam : lsGetN('sleerace.naam') || 'Jij') : BK.BOT_NAMES[(Number(id) - 1) % BK.BOT_NAMES.length] || 'Slee');
 function lsGetN(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 const MEDAL = (pos, big) => { const c = ['#ffc928', '#cfd8e3', '#d98a4e'][pos]; return `<svg class="medal${big ? ' big' : ''}" viewBox="0 0 40 48" aria-hidden="true"><path d="M10 0h8l4 14-6 4zM30 0h-8l-4 14 6 4z" fill="#e5352b"/><circle cx="20" cy="30" r="15" fill="${c}" stroke="#16202e" stroke-width="2.5"/><text x="20" y="36" text-anchor="middle" font-size="16" font-weight="900" fill="#16202e">${pos + 1}</text></svg>`; };
+let cupNa = '';   // na de laatste race: naar welke beker de grote knop je brengt
 function cupFinish(pts) {
   const order = (R.order || R.racers).map((r) => String(r.id));
   CUP = BK.scoreRace(CUP, order);
   const st = BK.standings(CUP), meId = String(player.id), myPos = st.findIndex(([id]) => id === meId), last = CUP.i >= BK.lengte(CUP.cup);
   eindPlaats(place); $('resDoel').classList.add('hide'); $('resTime').textContent = fmtTime(player.time); $('eDoek').textContent = BK.cup(CUP.cup).naam;
-  eindRegel(t('Race {0} van {1}', CUP.i, BK.lengte(CUP.cup))); let geld = pts ? pts.total : 0;
+  eindRegel(t('Race {0} van {1}', CUP.i, BK.lengte(CUP.cup))); let geld = pts ? pts.total : 0; cupNa = '';
   if (last) {   // de eindstand: goud, zilver, brons of gewoon je plaats
     const c = BK.cup(CUP.cup), nxt = BK.BERGEN[BK.BERGEN.indexOf(c) + 1], dicht = !!nxt && BK.BERGEN.includes(c) && !BK.cupOpen(nxt.id), pos = BK.finishCup(CUP, meId);
     $('resTime').classList.add('hide'); if (pos === 0) { const nm = prijs.geef('beker'); if (nm) prijsUi([nm]); }
     if (pos >= 0 && pos < 3) { earn(BK.TROPHY_BONUS[pos]); geld += BK.TROPHY_BONUS[pos]; eindKop(BK.TROPHY[pos].toUpperCase() + '!'); $('resMed').innerHTML = `<img class="resBek" src="${bekerBeeld(c.id, pos)}" alt="">`; $('resMed').classList.remove('hide'); if (dicht && BK.cupOpen(nxt.id)) pil(TROF + t('De beker van de {0} is open!', nxt.naam)); snd.ev('finish'); party(pos === 0 ? 70 : 40); hap.ask('goed'); }
     else eindPlaats(pos + 1);
-    eindRegel(t('Eindstand'));
+    eindRegel(pos < 3 ? t('Eindstand') : t('De eerste drie winnen een beker'));
+    if (pos >= 0 && dicht && BK.cupOpen(nxt.id)) cupNa = nxt.id; else if (pos === 0) { const los = BK.CUPS.filter((x) => BK.cupOpen(x.id) && BK.best()[x.id] !== 0), na = los.find((x) => BK.CUPS.indexOf(x) > BK.CUPS.indexOf(c)) || los[0]; cupNa = na ? na.id : ''; }   // de volgende beker die je nog niet in het goud hebt
   }
   const show = st.slice(0, 5); if (myPos >= 5) show[4] = st[myPos];
   const lastPts = Object.fromEntries(CUP.last.map(([id, , p]) => [id, p]));
   $('resPts').innerHTML = '<div class="stand">' + show.map(([id, n]) => `<div class="${id === meId ? 'me' : ''}"><span>${st.findIndex(([x]) => x === id) + 1}</span><b>${esc(racerName(id))}</b><em>+${lastPts[id] || 0}</em><i>${n}</i></div>`).join('') + '</div>';
   if (geld) munt(geld);
   $('again').classList.add('hide'); $('menu').classList.toggle('hide', last); $('cupNext').classList.remove('hide');
-  $('cupNext').textContent = last ? t('KLAAR') : t('VOLGENDE RACE');
+  $('cupNext').textContent = last ? t(cupNa ? 'VOLGENDE BEKER' : 'KLAAR') : t('VOLGENDE RACE');
   eindToon();
 }
 let rijNr = 0;   // telt elke rij() en elke stap terug naar het menu: een rit die nog laadt, start niet meer als je intussen naar huis ging
 $('cupNext').addEventListener('click', () => {
   if (CUP && CUP.i < BK.lengte(CUP.cup)) { rij(BK.expected(CUP)); return; }   // de volgende race van de beker: meteen
-  BK.stop(); CUP = null; naarMenu('beker');
+  BK.stop(); CUP = null; if (cupNa) keuze.beker = cupNa; cupNa = ''; naarMenu('beker');
 });
 // terug naar het startscherm
 function naarMenu(m) {
@@ -640,8 +642,8 @@ function start() {
   if (vrij) { vrijPay(); vrij.start(!auto); if (!auto) vrijKaart(true); }
   if (!auto && !VRIJP && !W.exp) prijs.start(); else prijs.einde({});   // een rit van de stuurautomaat telt niet
   val.nieuw(); eerst(false); krisRit = 0; krisNieuw = []; muntVoor = shop.p; muntN = 0;
-  if (VRIJP) { for (const q of R.stars) if (KR.heeft(PISTE, q.nr)) q.got = true; hud.klein(R.stars.some((q) => !q.got) ? t('Zoek de kristallen!') : t('Alles gevonden: geniet van de rit'), 2.8, 'go'); }
-  spookEnd = null; autoRace = auto; hud.splitOff(); if (spook) spook.start(!CUP && !auto && !W.exp && S.spook && (!W.baas || !!DUEL), !auto && !W.exp);   // in een beker rijdt hij niet mee, maar je rit telt wel
+  if (VRIJP) { for (const q of R.stars) if (KR.heeft(PISTE, q.nr)) q.got = true; if (R.stars.some((q) => !q.got)) hud.doe(t('Zoek de kristallen!'), 11); else hud.klein(t('Alles gevonden: geniet van de rit'), 2.8, 'go'); }   // de regel blijft staan tot je er een vindt, of elf seconden
+  spookEnd = null; autoRace = auto; if (spook) spook.start(!CUP && !auto && !W.exp && S.spook && (!W.baas || !!DUEL), !auto && !W.exp);   // in een beker rijdt hij niet mee, maar je rit telt wel
   $('startScr').classList.add('hide'); $('endScr').classList.add('hide');
 }
 // persoonlijke records per piste (alleen solo, alleen zelf gereden): sleerace.records2 = { piste: seconden }. De oude sleerace.records (vóór de
@@ -680,7 +682,7 @@ const trofeeNaam = (id) => (id === 'laatst' ? t('Laatste Slee') : TRACKS[id].nam
 function feestEind(pts) {
   const field = R.order, n = field.length, mine = field.indexOf(player) + 1, nm = (r) => esc(racerName(r.id)), hits = (r) => ptsTxt(r.pts | 0);
   if (mine === 1) eindKop(t('JIJ WINT!')); else eindPlaats(mine);
-  if (mine > 3) $('resInfo').textContent = hits(player); if (pts) munt(pts.total);   // op het podium staan je punten al: niet twee keer
+  if (mine > 3) { $('resTime').textContent = hits(player); $('resTime').classList.add('txt'); } if (pts) munt(pts.total);   // onder je plaats, waar in een race je tijd staat; op het podium staan je punten al
   $('uitPod').innerHTML = field.slice(0, 3).map((h, i) => `<div class="podS p${i}${h === player ? ' me' : ''}"><b>${nm(h)}</b><small>${hits(h)}</small><div class="blk">${MEDAL(i)}</div></div>`).join('');
   $('endScr').classList.add('uit', 'solo'); $('uit').classList.remove('hide');
   if (mine <= 3) party(mine === 1 ? 70 : 40);
@@ -690,7 +692,7 @@ let naEind = '', pakSlee = '';   // waar de knop VOLGENDE heen gaat ('' = de vol
 // Het eindscherm (22 dec): je plaats of je score groot, je tijd, één regel, en dan drie sterren en drie cijfers. Meer niet.
 function eindLeeg() {
   for (const id of ['resTime', 'resRec', 'resInfo', 'resPts', 'resStats', 'resMed', 'resDoel', 'resPrijs', 'uitPod', 'uitList', 'konf', 'baasUit']) $(id).textContent = '';
-  whud.leeg(); padH.leeg(); $('nextP').textContent = t('VOLGENDE PISTE'); $('nextP').classList.remove('baas'); naEind = pakSlee = ''; $('endScr').classList.toggle('goud', !!W.goud);
+  whud.leeg(); padH.leeg(); $('resKris').parentNode.dataset.kop = RUST.kop; $('nextP').textContent = t('VOLGENDE PISTE'); $('nextP').classList.remove('baas'); naEind = pakSlee = ''; $('endScr').classList.toggle('goud', !!W.goud);
   for (const id of ['baasUit', 'eDag', 'resMed', 'resDoel', 'resPrijs', 'resMunt', 'resKris', 'duelUit', 'duelBtn', 'uit', 'uitBack', 'nextP', 'nextR', 'againR', 'cupNext', 'eKist', 'ePrijs', 'eOpdr', 'resComp']) $(id).classList.add('hide'); compNr++;
   for (const id of ['menu', 'again', 'resTime']) $(id).classList.remove('hide');
   $('resTime').className = $('resRec').className = $('resDoel').className = ''; $('resDoel').classList.add('hide'); $('endScr').classList.remove('uit', 'solo');
@@ -902,7 +904,7 @@ function krisOpen(voor) {   // wat er sinds `voor` kristallen openging
 const krisRoep = (x) => groot(t(x.soort === 'truc' ? 'NIEUWE TRICK!' : 'NIEUW SPOOR!'), 1.8, 'go', x.naam);
 function krisPak() {
   const q = R.stars[R.lastStar]; if (!q || auto) return;
-  const voor = KR.totaal(); if (!KR.pak(PISTE, q.nr)) return; krisRit++; earn(KR.MUNT); krisUi(); hap.ask('goed');
+  const voor = KR.totaal(); if (!KR.pak(PISTE, q.nr)) return; krisRit++; earn(KR.MUNT); krisUi(); hud.doe(''); hap.ask('goed');
   const x = krisOpen(voor); if (x) krisRoep(x); else hud.klein(t('KRISTAL {0} van {1}', KR.aantal(PISTE), KR.PER), 1.4, 'go');
 }
 // de vijf kristallen aan de bosrand van de kom: ze liggen er elke rit (een doel telt ze per rit), en elk kristal telt één keer mee
@@ -913,7 +915,7 @@ function komKris() {
 // op het eindscherm: de munten van deze rit, en wat er openging of hoe ver het volgende nog is. Tikken = kiezen in Mijn sleeër
 function krisEind() {
   const n = KR.totaal(), v = KR.volgend(n), nieuw = krisNieuw[krisNieuw.length - 1], toon = nieuw || v, was = [...KR.LADDER].reverse().find((x) => n >= x.n).n, e = $('resKris');
-  munt(krisRit * KR.MUNT); e.classList.toggle('hide', !toon); if (!toon) return; e.dataset.soort = toon.soort;
+  munt(krisRit * KR.MUNT); e.parentNode.dataset.kop = krisRit ? RUST.kop : RUST.hierna; e.classList.toggle('hide', !toon); if (!toon) return; e.dataset.soort = toon.soort;
   e.innerHTML = krisBeeld(toon) + (nieuw ? `<b>${esc(toon.naam)}</b><small>${t(toon.soort === 'truc' ? 'Nieuwe trick! Tik in de lucht.' : 'Nieuw spoor achter je slee!')}</small>`
     : `<b class="kr">${KR.KRIS}${t(v.n - n === 1 ? 'nog 1 kristal' : 'nog {0} kristallen', v.n - n)}</b><small><u><i style="width:${Math.round((n - was) / (v.n - was) * 100)}%"></i></u>${t(v.soort === 'truc' ? 'Volgende trick: {0}' : 'Volgend spoor: {0}', esc(v.naam))}</small>`);
 }
@@ -921,7 +923,7 @@ $('resKris').addEventListener('click', () => trucOpen($('resKris').dataset.soort
 function vrijPisteEind() {
   const n = KR.aantal(PISTE);
   eindKop(n + '/' + KR.PER); $('resTime').innerHTML = KR.KRIS; $('resNaam').classList.add('hide'); $('resAcc').classList.add('hide');
-  eindRegel(krisRit ? t(krisRit === 1 ? '{0} nieuw kristal' : '{0} nieuwe kristallen', krisRit) : n >= KR.PER ? t('Alles gevonden!') : t('Kijk ook in de shortcut'), !!krisRit);
+  eindRegel(krisRit ? t(krisRit === 1 ? '{0} nieuw kristal' : '{0} nieuwe kristallen', krisRit) : n >= KR.PER ? t('Alles gevonden!') : t('Kijk ook in de binnenweg'), !!krisRit);
   krisEind(); if (krisRit) party(krisNieuw.length ? 70 : 30);
   eindToon();
 }
@@ -1005,7 +1007,7 @@ function toRoom(missed) {
 }
 function party(n) {
   if (performance.now() - endAt > 4000) snd.ev('finish');   // wie net zelf over de streep kwam, hoorde het deuntje al
-  const k = $('konf'), H = (k.clientHeight || 400) + 60, cols = ['#ffc928', '#e5352b', '#39c6f0', '#23b26d', '#ff8a1f', '#ffffff', '#e91e8c']; let h = '';
+  const k = $('konf'), H = $('stage').clientHeight + 60, cols = ['#ffc928', '#e5352b', '#39c6f0', '#23b26d', '#ff8a1f', '#ffffff', '#e91e8c']; let h = '';
   for (let i = 0; i < n; i++) h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;background:${cols[i % cols.length]};--dx:${((Math.random() - 0.5) * 160).toFixed(0)}px;--dy:${H}px;--rot:${((Math.random() - 0.5) * 1400).toFixed(0)}deg;animation-duration:${(2.2 + Math.random() * 2.2).toFixed(2)}s;animation-delay:${(Math.random() * 1.8).toFixed(2)}s"></i>`;
   k.innerHTML = h;
 }
@@ -1615,7 +1617,7 @@ function menuData(m) {
       const med = Number(store('sleerace.medaille')) || 0;
       return { wereld: [id, isRace(id)], naam: naamP(id), doek: berg ? berg.naam : '', kleur: berg && berg.kleur, go: 'START',
         rij: isRace(id) ? `${KR.KRIS}<b>${KR.aantal(id)}/${KR.PER}</b>` : [0, 1, 2].map((q) => `<span class="${q < med ? '' : 'nog'}">${MEDAL(2 - q)}</span>`).join(''),
-        zin: l.length < 2 ? t('Race een piste uit, dan kan je ze hier vrij rijden') : '', links: [krisBeeld(KR.gekozenTruc()), () => trucOpen('truc'), t('Tricks')], rechts: prijzen };
+        zin: l.length < 2 ? t('Race een piste uit, dan kan je ze hier vrij rijden') : id === 'vrij' && !med ? t('spring, draai en scoor punten') : '', links: [krisBeeld(KR.gekozenTruc()), () => trucOpen('truc'), t('Tricks')], rechts: prijzen };
     }
     if (m === 'feest' && TRACKS[id].laatst) {   // Laatste Slee op deze berg: hoe vaak je er al won
       const q = laatstLees()[id], los = open(id), slot = bergSlot(berg);
@@ -1880,7 +1882,7 @@ function tick(dt) {
       else if (ev === 'pushed') hud.banner(t('GEDUWD!'), 0.8, 'crash');
       else if (ev === 'boe') { hud.banner(t('BOE!'), 0.9, 'crash'); snd.ev('storm'); }   // Spookbos: dwars door een spook gereden
       else if (ev === 'push') hud.banner(t('DUW!'), 0.6, 'go');
-      else if (ev === 'shortcut') { usedShort = true; hud.banner(t('SHORTCUT!'), 1.1, 'go'); }
+      else if (ev === 'shortcut') { usedShort = true; hud.banner(t('BINNENWEG!'), 1.1, 'go'); }
       else if (ev === 'back') { usedShort = false; hud.banner(t('OPNIEUW KIEZEN!'), 1.6, 'crash'); view.resetCamera(); }
       else if (ev === 'jump' && !W.free) hud.banner(t('SPRONG!'), 0.7, 'go');   // free ride: in de lucht toont de banner je trick
       else if (ev === 'crest' && !W.free) hud.banner(t('LOS!'), 0.6, 'go');
@@ -2074,7 +2076,6 @@ function tick(dt) {
       else if (ev === 'finish') {
         state = 'end'; endT = RUSTIG ? 2.1 : 1.6; endAt = performance.now(); place = player.rank;
         spookEnd = spook ? spook.finish(player, !auto && !autoRace) : null;
-        if (spookEnd && spookEnd.toonde) hud.split(t('SPOOK {0}', spookTxt(spookEnd.d)), spookEnd.d <= 0, 5);
         if (spookEnd && spookEnd.versla) { hud.banner(spookEnd.duel && DUEL ? t('{0} VERSLAGEN!', DUEL.naam.toUpperCase()) : t('SPOOK VERSLAGEN!'), 1.6, 'go'); snd.ev('starline'); }
         else groot(place === 1 && RUSTIG && !VRIJP ? t('GEWONNEN!') : W.baas ? t('TE LAAT!') : t('FINISH!'), 1.9, W.baas && place > 1 ? 'crash' : 'go');
         if (W.baas) snd.ev(place === 1 ? 'baas:win' : 'baas:verlies');

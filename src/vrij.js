@@ -19,10 +19,10 @@ const SNEL = 100;        // km/u voor het doel "snel"
 const RAND = 6, CHALET = 12, CHALET_S = 45;   // zo dicht bij de bosrand (m); zo dicht bij de rand ter hoogte van de chalet, en zo ver ervoor of erna
 // soort -> [volle zin, kort (voor een smal vakje)]
 const TXT = {
-  ster: ['Pak {0} sneeuwvlokjes in één rit', '{0} vlokjes'], lip: ['Spring over {0} sneeuwlippen', '{0} sneeuwlippen'],
-  sliert: ['Pak {0} hele slierten van 9 vlokjes', '{0} hele slierten'], sliert1: ['Pak een hele sliert van 9 vlokjes', 'Een hele sliert'],
-  trick: ['Doe {0} tricks op een sneeuwlip', '{0} tricks'], plaat: ['Rij over {0} boostplaten', '{0} boostplaten'],
-  snel: ['Blijf {0} seconden boven {1} km/u', '{0} s boven {1}'], rand: ['Raak de bosrand links en rechts', 'Beide bosranden'],
+  ster: ['Pak {0} sneeuwvlokjes in één rit', '{0} vlokjes'], lip: ['Doe {0} sprongen', '{0} sprongen'],
+  sliert: ['Pak {0} hele rijen van 9 vlokjes', '{0} hele rijen'], sliert1: ['Pak een hele rij van 9 vlokjes', 'Een hele rij'],
+  trick: ['Doe {0} tricks', '{0} tricks'], plaat: ['Rij over {0} boostplaten', '{0} boostplaten'],
+  snel: ['Blijf {0} seconden boven {1} km/u', '{0} s boven {1} km/u'], rand: ['Raak de bosrand links en rechts', 'Beide bosranden'],
   lucht: ['Blijf {0} seconden in de lucht', '{0} s in de lucht'], heel: ['De hele kom zonder crash', 'Zonder crash'],
   groot: ['Vind {0} kristallen aan de bosrand', '{0} kristallen'],
   chalet0: ['Rij vlak langs een chalet links', 'Chalet links'], chalet1: ['Rij vlak langs de chalet rechts', 'Chalet rechts'],

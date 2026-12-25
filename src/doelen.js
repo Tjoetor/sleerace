@@ -26,7 +26,7 @@ export const GOALS = {
 };
 // soort -> [volle zin, kort voor de teller tijdens de race, kort voor het eindscherm]; EV = de gebeurtenis van de slee die telt
 const TXT = {
-  pad: ['Rij over {0} boostplaten', 'BOOSTPLATEN', '{0} boostplaten'], short: ['Neem de shortcut', 'SHORTCUT', 'Shortcut'],
+  pad: ['Rij over {0} boostplaten', 'BOOSTPLATEN', '{0} boostplaten'], short: ['Neem de binnenweg', 'BINNENWEG', 'Binnenweg'],
   boost: ['Maak {0} voetslip-boosts', 'BOOSTS', '{0} boosts'], item: ['Pak {0} items', 'ITEMS', '{0} items'],
   lawine: ['Blijf de lawine voor', 'LAWINE VOOR', 'Lawine voor'], draft: ['Rij {0} keer in de slipstream', 'SLIPSTREAM', '{0}x slipstream'],
   surf: ['Surf {0} duinen', 'SURFEN', '{0}x surfen'], brug: ['Kies {0} echte bruggen', 'BRUGGEN', '{0} bruggen'], wissel: ['Neem {0} wissels', 'WISSELS', '{0} wissels'], stuiter: ['Bots {0} keer', 'BOTSEN', '{0}x botsen'], pluk: ['Pluk {0} trossen ballonnen', 'BALLONNEN', '{0}x ballonnen'],

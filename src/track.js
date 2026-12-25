@@ -1048,7 +1048,7 @@ Object.assign(TRACKS, {
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [[84, 2.3], [208, -2.3]], snow: [[16, 42], [232, 280]], item: 146 },
   },
   feest: {
-    name: t('Sneeuwbalfeest'), btn: t('Feest'), sub: t('één arena, twee minuten, gooien maar'), hook: t('wie raakt het vaakst?'),
+    name: t('Sneeuwbalfeest'), btn: t('Feest'), sub: t('één arena, twee minuten, gooien maar'), hook: t('gooi de meeste sneeuwballen raak'),
     course: FEEST, arena: true,
     short: { mid: [...wig(-1), { len: 20, c: 'black' }, ...wig(1)], halfN: 3.6, trees: [], snow: [], item: null },
   },
@@ -1069,7 +1069,7 @@ Object.assign(TRACKS, {
     short: { mid: [{ len: 30, turn: -20, c: 'black' }, { len: 60, turn: 40, c: 'black' }, { len: 30, turn: -20, c: 'black' }], halfN: 4.2, trees: [], snow: [], item: null, cave: true },   // de linkerroute: een ijstunnel
   },
   bowling: {
-    name: t('Sneeuwpoppen-bowling'), btn: t('Bowling'), sub: t('één wand, drie minuten, gooi ze om'), hook: t('drie in een reeks telt dubbel'),
+    name: t('Sneeuwpoppen-bowling'), btn: t('Bowling'), sub: t('één wand, drie minuten, gooi ze om'), hook: t('rij zo veel mogelijk sneeuwpoppen om'),
     course: WAND, arena: true, spel: 'bowling', berg: true,
     short: { mid: [{ len: 30, c: 'black' }], halfN: 3.6, trees: [], snow: [], item: null, weg: true },
   },

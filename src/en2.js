@@ -157,7 +157,7 @@ export const EN2 = {
   "Piranharivier": "Piranha River", "je slee is een vlot en de waterval komt dichterbij": "your sled is a raft and the waterfall is getting closer", "blijf in de stroomversnelling": "stay in the rapids", "VOLG DE STROOM!": "FOLLOW THE RAPIDS!", "PIRANHA’S!": "PIRANHAS!", "EEN WATERVAL!": "A WATERFALL!", "DE BOOMBRUG!": "THE TREE BRIDGE!", "HOOR JE DAT?": "HEAR THAT?",
   "Meteorietennacht": "Meteor Night", "Meteoor": "Meteor", "inslagen verlichten de weg": "impacts light up the way", "neem de weg die openspringt": "take the road that bursts open", "HET REGENT VUUR!": "IT'S RAINING FIRE!", "NIEUWE WEG!": "NEW ROAD!", "RAPTORS!": "RAPTORS!", "OVER DE KRATER!": "OVER THE CRATER!", "KIES JE WEG!": "PICK YOUR WAY!",
   "KONING VAN DE JUNGLE!": "KING OF THE JUNGLE!", "GOUDEN LIAAN!": "GOLDEN VINE!", "PERFECT!": "PERFECT!", "TIK IN DE RING!": "TAP IN THE RING!", "GEVANGEN EN TERUG!": "CAUGHT AND RETURNED!", "DRAAIKOLK!": "WHIRLPOOL!", "STROOMVERSNELLING!": "RAPIDS!", "VAN ZIJN KOP!": "OFF HIS HEAD!", "BLADERSTORM!": "LEAF STORM!", "EI GEPAKT!": "GOT AN EGG!",
-  "SHORTCUT": "SHORTCUT", "SLIPSTREAM": "SLIPSTREAM", "HRMPF!": "HRMPH!", "PIEP!": "PEEP!", "KRIIII!": "SKREEE!", "SKRAAA!": "SKRAAA!", "KOPPIE KRAUW!": "POLLY WANTS A CRACKER!", "OE OE!": "OOH OOH!",
+  "BINNENWEG": "SHORTCUT", "SLIPSTREAM": "SLIPSTREAM", "HRMPF!": "HRMPH!", "PIEP!": "PEEP!", "KRIIII!": "SKREEE!", "SKRAAA!": "SKRAAA!", "KOPPIE KRAUW!": "POLLY WANTS A CRACKER!", "OE OE!": "OOH OOH!",
   "Vang {0} bananen": "Catch {0} bananas", "BANANEN": "BANANAS", "{0} bananen": "{0} bananas", "Laat {0} keer los in de ring": "Let go in the ring {0} times", "IN DE RING": "IN THE RING", "{0}x in de ring": "{0}x in the ring", "Rij {0} keer over of onder een langnek": "Ride over or under a longneck {0} times", "LANGNEKKEN": "LONGNECKS", "{0} langnekken": "{0} longnecks",
   "Pak {0} keer de stroomversnelling": "Catch the rapids {0} times", "STROOM": "RAPIDS", "{0}x stroom": "{0}x rapids", "Rij door {0} muren die openspringen": "Ride through {0} walls that burst open", "NIEUWE WEGEN": "NEW ROADS", "{0} nieuwe wegen": "{0} new roads",
   // Ruimte
@@ -177,7 +177,7 @@ export const EN2 = {
   // Laatste Slee (stap 6)
   "Laatste Slee": "Last Sled", "De klauw grijpt telkens wie als laatste rijdt": "The claw keeps grabbing whoever is last", "NOG TWEE!": "TWO LEFT!", "NOG {0} SLEEËN": "{0} SLEDS LEFT", "JE BENT LAATSTE!": "YOU'RE LAST!",
   "FINALE!": "FINAL!", "jij tegen één slee": "you against one sled", "JIJ BLIJFT OVER!": "LAST ONE LEFT!", "GEGREPEN!": "GRABBED!", "{0} tellen overleefd": "survived {0} seconds", "{0} tellen": "{0} seconds", "{0} keer op rij!": "{0} in a row!",
-  "Voor het eerst op deze berg!": "First time on this mountain!", "Nog één slee te gaan!": "Only one sled to go!", "Je beste plaats tot nu toe!": "Your best place so far!", "VOLGENDE BERG": "NEXT MOUNTAIN",
+  "Voor het eerst op deze berg!": "First time on this mountain!", "Nog één slee te gaan!": "Only one sled to go!", "Je beste plaats tot nu toe!": "Your best place so far!", "VOLGENDE BERG": "NEXT MOUNTAIN", "VOLGENDE BEKER": "NEXT CUP", "De eerste drie winnen een beker": "The first three win a cup",
   "Niemand krijgt je beet": "Nobody can catch you", "Win Laatste Slee.": "Win Last Sled.", "Glad als een aal": "Slippery as an eel", "Win Laatste Slee drie keer op rij.": "Win Last Sled three times in a row.", "De allerlaatste slee": "The very last sled", "Win Laatste Slee op tien bergen.": "Win Last Sled on ten mountains.",
   // de expedities (stap 6)
   "EXPEDITIE": "EXPEDITION", "Expeditie": "Expedition", "GELUKT!": "YOU DID IT!", "nu naar beneden": "now race on down", "STRIKE!": "STRIKE!", "BIJNA!": "ALMOST!", "NOG ÉÉN KEER!": "ONE MORE TIME!", "GEVANGEN!": "CAUGHT!", "ALLES STUK!": "ALL BROKEN!",
@@ -392,6 +392,10 @@ export const EN2 = {
   "VROLIJK KERSTFEEST!": "MERRY CHRISTMAS!", "FIJNE VALENTIJN!": "HAPPY VALENTINE!", "VROLIJK PASEN!": "HAPPY EASTER!", "BOE! HALLOWEEN!": "BOO! HALLOWEEN!",
   // waar je munten voor dienen
   "nog {0} voor deze slee": "{0} more for this sled", "genoeg voor deze slee!": "enough for this sled!",
+  // feestspellen: wat je moet doen, tot je eerste punt
+  "Rij de sneeuwpoppen om!": "Knock down the snowmen!", "Knal hun ballonnen!": "Pop their balloons!", "Pak een blok en gooi raak!": "Grab a block and hit someone!",
+  // de les in de trickrun
+  "SPRING EN HOU 1 DUIM VAST": "JUMP AND HOLD 1 THUMB", "HOU 1 DUIM VAST!": "HOLD 1 THUMB!", "NU MET 2 DUIMEN: GRAB": "NOW 2 THUMBS: GRAB", "HOU 2 DUIMEN VAST!": "HOLD 2 THUMBS!", "spring, draai en scoor punten": "jump, spin and score points",
   // instellingen, privacy
   "BEKIJK": "VIEW",
 };

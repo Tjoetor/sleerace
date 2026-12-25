@@ -48,7 +48,7 @@ export function createVandaagKnop({ $, open = () => true, dicht: opSlot = () => 
 // teksten op het eindscherm: elke beloning zegt waarvoor ze dient (Andy: "Rewards: duidelijker aangeven waar die voor dienen")
 export const RUST = {
   nogEens: tt('NOG EENS', 'AGAIN'),
-  kop: tt('JE VERDIENDE', 'YOU EARNED'),
+  kop: tt('JE VERDIENDE', 'YOU EARNED'), hierna: tt('VOLGENDE BELONING', 'NEXT REWARD'),
   muntUitleg: `<small>${tt('munten: koop sleeën en onderdelen in Mijn sleeër', 'coins: buy sleds and parts in My rider')}</small>`,
   radUitleg: `<small>${tt('Het rad van vandaag staat klaar', 'Today’s wheel is ready')}</small>`,
   uitdagingen: tt('UITDAGINGEN', 'CHALLENGES'), aanZet: tt('JIJ AAN ZET', 'YOUR TURN'), stuurTerug: tt('STUUR JE TIJD TERUG', 'SEND YOUR TIME BACK'), wachten: tt('WACHTEN', 'WAITING'),

@@ -7,7 +7,7 @@
 // - Rust: hoogstens één tip per 8 s, niets in de eerste 3 s na GO (behalve de raketstart, en in je allereerste race de eerste rij vlokken), in de lucht alleen de trick.
 // - De stuurautomaat krijgt nooit tips. Online is het dezelfde coach.
 const KEY = 'sleerace.coach';
-const NEED = { start: 3, stuur: 3, sliert: 2, item: 2, rem: 2, slide: 3, trick: 2, split: 1 };   // zo vaak goed gedaan = geleerd
+const NEED = { start: 3, stuur: 3, sliert: 2, item: 2, rem: 2, slide: 3, trick: 2, split: 1, kom: 3, grab: 2 };   // zo vaak goed gedaan = geleerd
 const FROM = { start: 0, stuur: 0, sliert: 0, item: 0, rem: 1, slide: 1, trick: 2, split: 2 };   // vanaf de hoeveelste race (0 = de eerste)
 const MAXSEEN = { stuur: 5, sliert: 2, item: 3, rem: 3, slide: 4, trick: 3, split: 1 };          // zo vaak per race mag een tip terugkomen
 const GAP = 8, QUIET = 3;
@@ -40,6 +40,15 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
     if (cur === k && k !== 'start') { draw('ok', t('GOED ZO!'), '', true); okT = 0.9; }   // de raketstart heeft zijn eigen banner
   }
   const maxK = (P, s, look) => { let kA = 0; for (let ds = 0; ds <= look; ds += 4) { const k = P.kAt(s + ds); if (Math.abs(k) > Math.abs(kA)) kA = k; } return kA; };
+  // De trickrun (25 dec): daar is een trick alles, dus die les komt meteen, eerst draaien en dan grabben. Vlak voor een rug zegt de tip wat je straks doet,
+  // in de lucht wat je nu doet. Zolang de les loopt, telt een duim die je al vasthield en kost te laat loslaten geen val (r.trickHulp in trick.js).
+  function kom(p, W) {
+    const les = !known('kom') ? 'kom' : !known('grab') ? 'grab' : '', k = p.air && p.tk; p.trickHulp = !!les; if (okT > 0) return;
+    if (!les || p.mode !== 'race' || !(k || (!p.air && W.lips.some((l) => l.s > p.s - 2 && l.s - p.s < Math.max(24, p.v * 1.4) && Math.abs(p.d - l.d) < l.ld)))) { clear(); return; }
+    if (k && (les === 'kom' ? k.spin >= 0.5 : k.grab >= 0.5)) draw(les, t('LAAT LOS!'), '');
+    else if (les === 'kom') draw(les, k ? t('HOU 1 DUIM VAST!') : t('SPRING EN HOU 1 DUIM VAST'), 'r');
+    else draw(les, k ? t('HOU 2 DUIMEN VAST!') : t('NU MET 2 DUIMEN: GRAB'), 'lr');
+  }
   const can = (k) => open(k) && ((seen[k] || 0) < MAXSEEN[k] || cur === k);
 
   const api = {
@@ -49,6 +58,7 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
     // de race telt mee voor de spreiding van de lessen zodra je finisht of lang genoeg gereden hebt
     raced() { if (!counted) { counted = true; L.n = (L.n || 0) + 1; save(); } },
     first() { return !(L.n > 0); },
+    kent: known,
     state() { return { cur, text, pulse, L: { ...L }, seen: { ...seen } }; },
     // gebeurtenissen van de eigen slee (uit de sim) en 'use' (item gebruikt)
     ev(e, p) {
@@ -59,6 +69,7 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
       // die tellen pas als de tip erbij stond. De rest doe je niet per ongeluk.
       else if (e === 'boost') { if (cur === 'slide') good('slide'); early = 0; }
       else if (e === 'trick') { if (cur === 'trick') good('trick'); }
+      else if (e === 'tricknet') { const k = p && p.trickLast; if (k && k.halves) good('kom'); if (k && k.grab) good('grab'); }   // een nette landing in de trickrun
       else if (e === 'shortcut') good('split');
       else if (e === 'sliert') { if (cur === 'sliert') good('sliert'); }
       else if (e === 'crash') crashRem = !!p && (p.crashCause === 'boom' || p.crashCause === 'wand');
@@ -81,6 +92,7 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
       if (cur === 'start') { clear(); lastEnd = -99; }
       if (c.state !== 'race') { clear(); return; }
       raceT += dt; if (raceT > 40) api.raced();
+      if (W.free) { kom(p, W); return; }
       if (itemT >= 0) { if (p.item) itemT += dt; else itemT = -1; }
       if (remT > 0) remT -= dt;
       const P = W.paths[p.path], v = p.v, bend = Math.abs(F.k) > T.slideMinK, riding = p.mode === 'race' && !p.air;
@@ -106,7 +118,7 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
       }
       // Zolang de tip er staat, telt ook een tik net vóór de schans (sim.js): de schans zelf duurt maar een kwart seconde, te kort om op een tip te reageren.
       p.trickEasy = cur === 'trick';
-      if (!p.air && !W.free) {   // in de lucht alleen de trick; in de free ride (geen wanden, geen items, geen klok) geen lessen
+      if (!p.air) {   // in de lucht alleen de trick
         if (can('rem') && (fast || remT > 0 || (cur === 'rem' && curT < 1.4)) && !p.braking) cand.push(['rem', t('TE SNEL? BEIDE DUIMEN'), 'lr']);
         const eerstRij = W.slierten && !nRace && seen.stuur && !seen.sliert && raceT < 25 && cur !== 'stuur';   // in je eerste race komt na één stuurtip eerst de tip over de rijen: wie de vlokken volgt, leert vanzelf sturen
         if (can('stuur') && !eerstRij) {   // binnen anderhalve seconde tegen de wand (lezen en reageren kost een kind al een seconde), en je stuurt er niet van weg
@@ -124,7 +136,7 @@ export function createCoach({ tip, hud, t, T, ervaren }) {
           else if (early >= 2 && bend && (p.slideT > 0.12 || p.sliding)) cand.push(['slide', t('BLIJF VASTHOUDEN…'), (p.sliding ? p.slideDir > 0 : f.r) ? 'r' : 'l']);
         }
         // de shortcut ligt altijd links van de hoofdpiste
-        if (can('split') && ((L.splitN || 0) < 3 || cur === 'split') && W.sA > 0 && p.path === 0 && p.s > W.sA - Math.max(70, v * 3.5) && p.s < W.sA - 12) cand.push(['split', t('LINKS = SHORTCUT'), 'l']);
+        if (can('split') && ((L.splitN || 0) < 3 || cur === 'split') && W.sA > 0 && p.path === 0 && p.s > W.sA - Math.max(70, v * 3.5) && p.s < W.sA - 12) cand.push(['split', t('LINKS = BINNENWEG'), 'l']);
         if (W.slierten && can('sliert')) {   // een rij vlokken voor je: zolang je er geen miste, blijft de tip staan. Midden in een rij begint hij niet meer: dan is er geen tijd om te lezen
           const q = W.slierten.find((x) => x.path === p.path && x.s > p.s && !x.weg), staat = cur === 'sliert';
           if ((staat && curT < 1.8) || (q && !W.sl.mis[q.sl] && q.s < p.s + (staat ? 60 : 45) && (staat || !W.sl.had[q.sl]))) cand.push(['sliert', t('HELE RIJ = BOOST!'), '']);   // mis je er meteen een, dan blijft hij toch staan tot je hem gelezen hebt

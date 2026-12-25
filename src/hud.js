@@ -1,12 +1,10 @@
 import { DS, progress } from './track.js';
 import { feestWoord, koningZone, koningT, ringDs, KONING, kroonX, BOWL } from './feest.js';
-import { STAGE, SLIP } from './tune.js';
-import { t, ord, ordSuf, dec, big, LANG, setLang } from './i18n.js';
+import { SLIP } from './tune.js';
+import { t, ordSuf, dec, big } from './i18n.js';
 import { spullen, vlokVan } from './spullen.js';
 import { vlokSvg } from './vlokken.js';
 const $ = (id) => document.getElementById(id);
-const CSSCOL = ['var(--blue)', 'var(--red)', 'var(--black)'];
-const NAME = [t('BLAUW'), t('ROOD'), t('ZWART')];
 const ICON = {
   bal: '<svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="17" fill="#fff"/><circle cx="18" cy="19" r="5" fill="#e3eefb"/><circle cx="30" cy="31" r="3.5" fill="#e3eefb"/></svg>',
   bal3: '<svg viewBox="0 0 48 48"><circle cx="15" cy="31" r="11" fill="#fff"/><circle cx="33" cy="31" r="11" fill="#fff"/><circle cx="24" cy="16" r="11" fill="#fff"/><circle cx="20" cy="12" r="3" fill="#e3eefb"/><circle cx="11" cy="27" r="3" fill="#e3eefb"/><circle cx="29" cy="27" r="3" fill="#e3eefb"/></svg>',
@@ -24,58 +22,44 @@ const ITEMNAAM = { bal: t('Sneeuwbal'), bal3: t('Sneeuwbal'), schild: t('Schild'
 export const zetKop = (e, s) => { e.textContent = s; e.classList.toggle('lang', s.length > 16 && s.length < 22); e.classList.toggle('lang2', s.length > 21); };
 export function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; }
 
-let pill0 = null;
 // alles wat een vorige piste of een feestspel aan het vaste beeld veranderde, terug naar het begin
 function begin(W) {
   $('map').textContent = ''; $('balHud').className = 'hide'; $('balHud').textContent = '';
-  for (const [id, uit] of [['piste', !!(W.free || W.arena)], ['time', !!W.arena], ['gain', true], ['av', true], ['combo', true], ['doel', true]]) $(id).classList.toggle('hide', uit);
-  $('stage').classList.toggle('vrij', !!W.free); $('stage').classList.remove('eind'); $('fin').classList.remove('laatst');
-  $('dist').nextElementSibling.textContent = W.free ? t('trickpunten') : W.arena ? t('nog te gaan') : t('tot de finish');
-  for (const id of ['footL', 'footR']) { delete $(id).dataset.t; $(id).classList.remove('on'); } for (const id of ['ringL', 'ringR']) $(id).style.opacity = 0;
+  for (const [id, uit] of [['lead', true], ['av', true], ['combo', true], ['doel', true], ['stars', !W.free], ['item', !!W.free]]) $(id).classList.toggle('hide', uit);
+  $('stage').classList.toggle('vrij', !!W.free); $('stage').classList.toggle('feestG', !!W.arena); $('stage').classList.remove('eind');
+  $('spdE').textContent = t('km/u');
+  for (const id of ['footL', 'footR']) { delete $(id).dataset.t; $(id).classList.remove('on', 'los'); } for (const id of ['ringL', 'ringR']) $(id).style.opacity = 0;
   $('banner').classList.remove('show'); $('klein').className = ''; $('koers').className = 'koers'; $('klok').className = 'klok'; $('avfog').style.opacity = 0; $('storm').classList.add('hide');
 }
 export function createHud(W, R) {
-  begin(W); pill0 = pill0 || $('piste').parentElement;
+  begin(W);
   const spul = spullen(W);   // een wereld zonder sneeuw heeft haar eigen spullen (spullen.js)
   { const q = spul && spul.doek, s = $('storm'); s.className = 'storm hide' + (!q ? '' : ' ' + (typeof q === 'string' ? q : q.waai ? 'waai' : 'val')); s.style.backgroundImage = q && q.beeld ? q.beeld : ''; }
-  // ---- kaartje van de afdaling: de echte vorm van de baan van boven, gedraaid zodat de start boven staat en de finish onder.
-  // De baan is lang en smal; zijwaarts tekenen we ze 2,4 keer breder, anders is het een rechte streep (schematisch, zoals een circuitkaartje).
+  // ---- het kaartje, enkel in een feestspel: de ring van boven, met een bolletje per slee (een race heeft de balk bovenaan)
   const NS = 'http://www.w3.org/2000/svg', mk = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
   const mapEl = $('map'), svg = mk('svg', {}, mapEl), gTrack = mk('g', {}, svg), gDots = mk('g', {}, svg);
   const mn = W.main, ang = Math.atan2(mn.x[mn.n - 1] - mn.x[0], mn.z[mn.n - 1] - mn.z[0]), ca = Math.cos(ang), sa = Math.sin(ang);
   const rx = (x, z) => x * ca - z * sa, ry = (x, z) => x * sa + z * ca;
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  const nRing = W.arena ? Math.round(W.arena.L / DS) : 0;   // sneeuwbalfeest: het kaartje toont alleen de ring, niet de weg erheen
-  for (const P of W.arena ? [mn] : W.paths) for (let i = 0; i < (W.arena ? nRing + 1 : P.n); i++) { const x = rx(P.x[i], P.z[i]), y = ry(P.x[i], P.z[i]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const nRing = W.arena ? Math.round(W.arena.L / DS) : -1;   // enkel de ring, niet de weg erheen
+  for (let i = 0; i <= nRing; i++) { const x = rx(mn.x[i], mn.z[i]), y = ry(mn.x[i], mn.z[i]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   let sx = 1, sy = 1, ox = 0, oy = 0, em = 16;
-  const HEX = ['#2f7de1', '#e5352b', '#16181d'], MF = {};
+  const MF = {};
   const line = (P, a, b) => { let d = ''; for (let i = a; i <= b; i++) d += (i === a ? 'M' : 'L') + (ox + rx(P.x[i], P.z[i]) * sx).toFixed(1) + ' ' + (oy + ry(P.x[i], P.z[i]) * sy).toFixed(1); return d; };
   const dots = new Map();   // één bolletje per slee; mensen groter, in de kleur van hun jas en met hun beginletter
   let spDot = null, spOn = false;
-  let zoneEl = null, zoneI = -1;   // koning van de heuvel: de gouden zone als een stuk goud op de ring   // de spookrijder (spook.js): een ijsblauw stipje met een witte rand, apart van het veld
+  let zoneEl = null, zoneI = -1;   // koning van de heuvel: de gouden zone als een stuk goud op de ring
   function layout() {
-    const stage = $('stage'); em = parseFloat(getComputedStyle(stage).fontSize) || 16;
-    const hEm = stage.clientHeight / em, compact = stage.clientWidth >= stage.clientHeight * 2;   // laag scherm (iPhone): pistekleur verhuist naar het midden
-    const pill = $('piste'), home = compact ? $('fin') : pill0; if (pill.parentElement !== home) { const dl = compact && $('doel'); if (dl) home.insertBefore(pill, dl); else home.appendChild(pill); }   // de pistekleur komt vóór de teller van het pistedoel
-    const staand = stage.clientHeight > stage.clientWidth * 1.05;   // rechtop: een smal kaartje links, het midden van het beeld blijft vrij
-    const top = compact ? 11.2 : staand ? 14.6 : 15.2, w = compact ? 10 : staand ? 6.4 : 12, h = staand ? (W.arena ? w + 0.6 : Math.min(30, hEm - top - 22)) : Math.max(9, hEm - top - 13.9);
+    if (!W.arena) return; em = parseFloat(getComputedStyle($('stage')).fontSize) || 16;
+    const wel = $('stage'), hEm = wel.clientHeight / em, compact = wel.clientWidth >= wel.clientHeight * 2, staand = wel.clientHeight > wel.clientWidth * 1.05;   // compact = een laag scherm (iPhone liggend); rechtop een smal kaartje, het midden van het beeld blijft vrij
+    const top = compact ? 11.2 : staand ? 14.6 : 15.2, w = compact ? 10 : staand ? 6.4 : 12, h = staand ? w + 0.6 : Math.max(9, hEm - top - 13.9);
     mapEl.style.top = top + 'em'; mapEl.style.width = w + 'em'; mapEl.style.height = h + 'em';
     const bw = w * em, bh = h * em, pad = 1.3 * em;
     svg.setAttribute('width', bw); svg.setAttribute('height', bh);
-    sy = (bh - 2 * pad) / (y1 - y0); sx = Math.min(sy * 2.4, (bw - 2 * pad) / (x1 - x0));
-    if (W.arena) { sx = sy = Math.min((bh - 2 * pad) / (y1 - y0), (bw - 2 * pad) / (x1 - x0)); oy = (bh - (y1 - y0) * sy) / 2 - y0 * sy; }   // een ring blijft rond
-    ox = (bw - (x1 - x0) * sx) / 2 - x0 * sx; if (!W.arena) oy = pad - y0 * sy;
-    gTrack.textContent = '';
-    const round = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-    if (W.arena) { mk('path', { ...round, d: line(mn, 0, nRing) + 'Z', stroke: '#fff', 'stroke-width': 0.95 * em }, gTrack); mk('path', { ...round, d: line(mn, 0, nRing) + 'Z', stroke: HEX[0], 'stroke-width': 0.55 * em }, gTrack); zoneEl = W.spel === 'koning' ? mk('path', { ...round, stroke: '#ffc928', 'stroke-width': 0.8 * em }, gTrack) : null; zoneI = -1; gDots.textContent = ''; dots.clear(); spDot = null; return; }
-    mk('path', { ...round, d: line(mn, 0, mn.n - 1), stroke: '#fff', 'stroke-width': 0.95 * em }, gTrack);
-    const sh = W.short; if (sh) { mk('path', { ...round, d: line(sh, 0, sh.n - 1), stroke: '#fff', 'stroke-width': 0.6 * em }, gTrack); mk('path', { fill: 'none', d: line(sh, 0, sh.n - 1), stroke: '#16181d', 'stroke-width': 0.26 * em, 'stroke-dasharray': `${0.3 * em} ${0.3 * em}` }, gTrack); }
-    for (let i = 1, from = 0; i < mn.n; i++) if (i === mn.n - 1 || mn.col[i] !== mn.col[from]) { mk('path', { ...round, d: line(mn, from, i), stroke: HEX[mn.col[from]], 'stroke-width': 0.55 * em }, gTrack); from = i; }
-    // finishvlag
-    const fx = ox + rx(mn.x[mn.n - 1], mn.z[mn.n - 1]) * sx, fy = oy + ry(mn.x[mn.n - 1], mn.z[mn.n - 1]) * sy;
-    mk('rect', { x: fx - 0.75 * em, y: fy - 0.2 * em, width: 1.5 * em, height: 0.75 * em, fill: '#fff', stroke: '#16202e', 'stroke-width': 1.5 }, gTrack);
-    for (let k = 0; k < 6; k++) mk('rect', { x: fx + (-0.75 + (k % 3) * 0.5 + (k > 2 ? 0.25 : 0)) * em, y: fy + (-0.2 + (k > 2 ? 0.375 : 0)) * em, width: 0.25 * em, height: 0.375 * em, fill: '#16202e' }, gTrack);
-    gDots.textContent = ''; dots.clear(); spDot = null;
+    sx = sy = Math.min((bh - 2 * pad) / (y1 - y0), (bw - 2 * pad) / (x1 - x0)); ox = (bw - (x1 - x0) * sx) / 2 - x0 * sx; oy = (bh - (y1 - y0) * sy) / 2 - y0 * sy;   // een ring blijft rond
+    gTrack.textContent = ''; const round = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, d = line(mn, 0, nRing) + 'Z';
+    mk('path', { ...round, d, stroke: '#fff', 'stroke-width': 0.95 * em }, gTrack); mk('path', { ...round, d, stroke: '#2f7de1', 'stroke-width': 0.55 * em }, gTrack);
+    zoneEl = W.spel === 'koning' ? mk('path', { ...round, stroke: '#ffc928', 'stroke-width': 0.8 * em }, gTrack) : null; zoneI = -1; gDots.textContent = ''; dots.clear(); spDot = null;
   }
   function dot(o) {
     let d = dots.get(o.id);
@@ -106,14 +90,10 @@ export function createHud(W, R) {
   }
   layout();
   const el = {};
-  for (const id of ['spd', 'time', 'dist', 'piste', 'footL', 'footR', 'banner', 'hint', 'rank', 'rankOf', 'gain', 'pos', 'meters', 'remBar', 'remTxt', 'remLbl', 'boostBar', 'boostTxt', 'item', 'itemLbl']) el[id] = $(id);
-  el.pos.classList.toggle('hide', STAGE < 3 || !!W.free); el.meters.classList.toggle('hide', STAGE < 2); el.hint.classList.toggle('hide', STAGE >= 2); el.item.classList.toggle('hide', STAGE < 4 || !!W.free);
-  // free ride: geen plaats, geen pistekleur, geen itemvak; wel een sterrenteller
-  const starEl = $('stars'), starN = $('starN');
-  if (starEl) { starEl.classList.toggle('hide', !W.free); if (W.free) starEl.firstElementChild.outerHTML = vlokSvg(vlokVan(W)); }
-  
-  // rustig beeld (gewone race): een voortgangsbalk in plaats van het kaartje, en de rem en de voetslip als ring rond de voeten
-  const rustig = !W.arena && !W.free, pMe = $('progMe'), pSp = $('progSp'), ringL = $('ringL'), ringR = $('ringR'), kleinEl = $('klein'); let kleinT = 0, itemT = 0;
+  for (const id of ['spd', 'spdE', 'dist', 'footL', 'footR', 'banner', 'item', 'itemLbl', 'lead']) el[id] = $(id);
+  const starEl = $('stars'), starN = $('starN'); if (W.free) starEl.firstElementChild.outerHTML = vlokSvg(vlokVan(W));   // free ride: een sterrenteller
+  // Eén rustig scherm voor elke manier van spelen: de rem en de voetslip zijn een ring rond je voeten. In een race een voortgangsbalk; het kaartje is er enkel in een feestspel.
+  const pMe = $('progMe'), pSp = $('progSp'), ringL = $('ringL'), ringR = $('ringR'), kleinEl = $('klein'); let kleinT = 0;
   const RING = ['#ffffff', '#2f8dff', '#ff8a1f', '#a93dff'];
   function ring(node, key, pct, col) { const v = pct == null ? '' : pct + col; if (last[key] === v) return; last[key] = v; node.style.opacity = pct == null ? '0' : '1'; if (pct != null) node.style.background = `conic-gradient(${col} ${pct}%, rgba(255,255,255,.22) 0)`; }
   // Boostmeter: elk vakje is een niveau van de voetslip. Tijdens de boost loopt de balk leeg in de kleur van je niveau (geel = een boostplaat of een thermos).
@@ -129,7 +109,7 @@ export function createHud(W, R) {
   // Je plaats in het midden bovenaan, je tijd links (22 dec, Andy: "Staat die normaal niet centraal bovenaan? Ook met effecten"). Een plaats winnen springt groen op,
   // een plaats verliezen schudt rood, eerste rijden is goud met een kroontje. In het gedrang wisselt je plaats soms tien keer per seconde: ze telt pas als ze even blijft.
   const koers = $('koers'), kPijl = $('kPijl'), klok = $('klok'), rand = $('goudrand'), stage = $('stage'); let plek = 0, nieuwP = 0, nieuwT = 0, kopT = -99, eindAan = false, eindSec = 0;
-  const speel = (e, k) => { e.classList.remove('win', 'verlies', 'op', 'neer', 'aan', 'rood'); void e.offsetWidth; if (k) e.classList.add(...k.split(' ')); };
+  const speel = (e, k) => { e.classList.remove('win', 'verlies', 'op', 'neer', 'aan', 'rood', 'tik'); void e.offsetWidth; if (k) e.classList.add(...k.split(' ')); };
   function plaats(R, r, dt) {
     if (r.rank !== nieuwP) { nieuwP = r.rank; nieuwT = 0; } else nieuwT += dt;
     if (plek === r.rank || (plek && nieuwT < 0.22 && !r.finished)) return;
@@ -161,7 +141,7 @@ export function createHud(W, R) {
     const ver = q ? q.s0 - r.s : 0, dd = q ? q.pts[0][0] - r.d : 0, pijl = !q ? '' : dd < -1.2 ? '◀' : dd > 1.2 ? '▶' : '▲', st = q ? pijl + (ver < 70 ? 2 : 1) : '';
     if (last.rw !== st) { last.rw = st; railEl.classList.toggle('hide', !q); if (q) { railEl.classList.toggle('dicht', ver < 70); railEl.querySelector('b').textContent = pijl; } }
   }
-  function rustigHud(R, r, dt) {
+  function raceHud(R, r, dt) {
     kortWijs(r, dt); railWijs(r);
     set('kt', $('kTime'), fmtTime(r.time)); plaats(R, r, dt); eindspurt(R, r);
     if ((mapT -= dt) <= 0) {
@@ -169,27 +149,28 @@ export function createHud(W, R) {
       const a = pos(r); if (last.pm !== a) { last.pm = a; pMe.style.left = a + '%'; $('progBar').style.width = a + '%'; }
       const g = R.ghost, on = !!(g && g.on); if (last.ps !== on) { last.ps = on; pSp.classList.toggle('hide', !on); } if (on) pSp.style.left = pos({ prog: progress(W, g.path, g.s) }) + '%';
     }
+  }
+  function voeten(r) {   // in elke manier van spelen
     // voetslip: de ring vult zich naar het volgende niveau en neemt de kleur aan van het niveau dat je hebt
     const slip = r.sliding && r.mode === 'race', vol = slip ? Math.round(Math.min(1, r.lading / SLIP[3].van) * 50) * 2 : 0, rem = Math.round(r.brakeE * 50) * 2, remAan = r.brakeLock || rem < 98;
     const rr = remAan ? [rem, r.brakeLock ? '#ff5a4f' : '#6fd8ff'] : [null], bo = r.boosting ? [Math.round(r.boost * 50) * 2, '#ffc928'] : null;
     const L = slip && r.slideDir < 0 ? [vol, RING[r.slipN]] : bo || rr, Q = slip && r.slideDir > 0 ? [vol, RING[r.slipN]] : bo || rr;
     ring(ringL, 'rl', L[0], L[1]); ring(ringR, 'rr', Q[0], Q[1]);
     boostmeter(r, slip);
-    if (kleinT > 0 && (kleinT -= dt) <= 0) kleinEl.classList.remove('on');
   }
-  let bannerT = 0, mapT = 0, splitT = 0; const last = {}, spk = $('spk');
+  let bannerT = 0, mapT = 0, doeT = 0; const last = {};
   const set = (k, node, v) => { if (last[k] !== v) { last[k] = v; node.textContent = v; return true; } return false; };
-  const pct = (v) => Math.round(v * 100);
-  // Sneeuwbalfeest: groot je eigen treffers, daaronder wie er voorop staat; rechts de klok die naar 0 loopt.
+  // Een feestspel staat op dezelfde plekken als een race (25 dec): links de klok, hier hoe lang nog; in het midden je plaats, zodra er iemand een punt heeft;
+  // rechts je punten, waar anders je snelheid staat. Onder je plaats één regel: eerst wat je moet doen, na je eerste punt wie er voorop staat.
   const feest = { left: 0, name: (r) => '' };
-  
-  function feestHud(R, r) {
-    const left = Math.max(0, Math.ceil(feest.left)); set('dist', el.dist, Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'));
-    const laatst = left > 0 && left <= 10; if (last.laatst !== laatst) { last.laatst = laatst; el.dist.parentElement.classList.toggle('laatst', laatst); }
-    if (set('rank', el.rank, String(r.pts || 0))) { const sp = el.rank.nextElementSibling; if (sp && sp.tagName === 'SUP') sp.textContent = ''; }
-    const [een, veel] = feestWoord(R.W.spel); set('rankOf', el.rankOf, t((r.pts || 0) === 1 ? een : veel));
-    const top = R.order && R.order[0];
-    let rood = false, lead = !top || !(top.pts > 0) ? '' : top === r ? t('Jij staat voorop!') : t('Voorop: {0} ({1})', feest.name(top), top.pts);
+  const DOE = { bowling: t('Rij de sneeuwpoppen om!'), ballon: t('Knal hun ballonnen!'), feest: t('Pak een blok en gooi raak!') };
+  function feestHud(R, r, dt) {
+    const left = Math.max(0, Math.ceil(feest.left)), laatst = left > 0 && left <= 10; set('kt', $('kTime'), Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'));
+    if (laatst !== eindAan) { eindAan = laatst; stage.classList.toggle('eind', laatst); }
+    if (set('spd', el.spd, String(r.pts || 0)) && r.pts) speel(el.spd, 'tik');
+    const [een, veel] = feestWoord(R.W.spel), top = R.order && R.order[0], iets = !!top && top.pts > 0; set('spdE', el.spdE, t((r.pts || 0) === 1 ? een : veel));
+    if (last.iets !== iets) { last.iets = iets; koers.classList.toggle('hide', !iets); } if (iets) plaats(R, r, dt);
+    let rood = false, lead = !r.pts && DOE[R.W.spel || 'feest'] ? DOE[R.W.spel || 'feest'] : !iets ? '' : top === r ? t('Jij staat voorop!') : t('Voorop: {0} ({1})', feest.name(top), top.pts);
     if (zoneEl) {   // de zone op het kaartje (alleen bijwerken als ze een stukje opgeschoven is)
       const zc = koningZone(R.W.arena.L, koningT(R)), i0 = Math.floor((zc - KONING.ZL / 2) / DS);
       if (i0 !== zoneI) { zoneI = i0; const n = Math.round(KONING.ZL / DS), a = ((i0 % nRing) + nRing) % nRing, b = a + n;
@@ -218,7 +199,7 @@ export function createHud(W, R) {
         b.innerHTML = Array.from({ length: n < 0 ? 3 : n }, (_, i) => `<svg viewBox="0 0 20 28"><path d="M10 1C5 1 2 5 2 10c0 5 4 9 8 10 4-1 8-5 8-10 0-5-3-9-8-9z" fill="${cols[i % 5]}" stroke="#fff" stroke-width="1.4"/><path d="M8.6 20.5h2.8L10 23z" fill="${cols[i % 5]}"/><path d="M10 23c-1 2 1 3 0 5" fill="none" stroke="#fff" stroke-width="1"/><ellipse cx="7" cy="7" rx="2" ry="3" fill="#fff" opacity=".45"/></svg>`).join(''); }
       if (r.out > 0) { lead = t('Zo terug bovenaan…'); rood = true; }
     }
-    if (last.lead !== lead) { last.lead = lead; el.gain.classList.toggle('hide', !lead); el.gain.classList.toggle('down', rood); el.gain.textContent = lead; }
+    if (last.lead !== lead) { last.lead = lead; el.lead.textContent = lead; el.lead.className = !lead ? 'hide' : rood ? 'rood' : iets && top === r ? 'op' : ''; }
   }
   let vT = 0, vWas = '', avNaam = '', avT = 0;
   const uit = {
@@ -231,57 +212,43 @@ export function createHud(W, R) {
     },
     update(R, feet, P, dt) {
       const r = R.player;
-      set('spd', el.spd, String(Math.round(r.v * 3.6)));
-      if (W.free && starN && set('stars', starN, String(R.starN || 0))) { starEl.classList.remove('tik'); void starEl.offsetWidth; starEl.classList.add('tik'); }
-      set('time', el.time, fmtTime(r.time));
+      if (!W.arena) set('spd', el.spd, String(Math.round(r.v * 3.6)));
       { const on = r.av != null; if (last.av !== on) { last.av = on; document.getElementById('av').classList.toggle('hide', !on); } if (on) set('avM', document.getElementById('avM'), String(Math.max(0, Math.round(r.s - r.av)))); }
       if (avT > 0 && (avT -= dt) <= 0) uit.achter(avNaam);
       // lawine dichtbij: het beeld sneeuwt dicht van onder en van opzij, en de meter wordt rood onder 12 m
       { const gap = r.av != null ? r.s - r.av : 99, fog = r.av != null ? Math.round(Math.min(1, Math.max(0, 1 - gap / 20)) * 0.8 * 20) / 20 : 0; if (last.fog !== fog) { last.fog = fog; const f = document.getElementById('avfog'); if (f) { f.classList.toggle('jager', !!W.jager); f.style.opacity = String(fog); } } const close = gap < 12; if (last.avClose !== close) { last.avClose = close; document.getElementById('av').classList.toggle('close', close); } }
-      if (W.arena) feestHud(R, r);
+      if (W.arena) feestHud(R, r, dt);
       else if (W.free) {   // free ride (trickrun): de score groot bovenaan, de combo eronder, en boven je duimen wat ze in de lucht doen
-        if (set('dist', el.dist, big(r.trickPts || 0)) && r.trickPts) { el.dist.classList.remove('tik'); void el.dist.offsetWidth; el.dist.classList.add('tik'); }
+        if (set('stars', starN, String(R.starN || 0))) speel(starEl, 'tik');
+        if (set('dist', el.dist, big(r.trickPts || 0)) && r.trickPts) speel(el.dist, 'tik');
         const c = r.combo ? Math.min(5, r.combo + 1) : 0;
         if (last.combo !== c) { const up = c > (last.combo || 0); last.combo = c; const ce = $('combo'); ce.classList.toggle('hide', !c); if (c) { ce.textContent = t('COMBO x{0}', c); ce.classList.remove('up'); if (up) { void ce.offsetWidth; ce.classList.add('up'); } } }
-        const tk = r.tk && r.air, n = tk ? (feet.l ? 1 : 0) + (feet.r ? 1 : 0) : 0, tl = n === 2 ? t('GRAB') : n === 1 ? t('DRAAIEN') : '';
+        const tk = r.tk && r.air, n = tk ? (feet.l ? 1 : 0) + (feet.r ? 1 : 0) : 0, los = n > 0 && r.tk.rest <= 0.5, tl = los ? t('LAAT LOS!') : n === 2 ? t('GRAB') : n === 1 ? t('DRAAIEN') : '';   // een halve tel voor de landing: loslaten, anders val je
+        if (last.los !== los) { last.los = los; el.footL.classList.toggle('los', los); el.footR.classList.toggle('los', los); }
         const lt = feet.l && tl ? tl : '', rt = feet.r && tl ? tl : '';
         if (last.ftl !== lt) { last.ftl = lt; if (lt) el.footL.dataset.t = lt; else delete el.footL.dataset.t; }
         if (last.ftr !== rt) { last.ftr = rt; if (rt) el.footR.dataset.t = rt; else delete el.footR.dataset.t; }
       }
-      else set('dist', el.dist, dec(Math.max(0, W.total - r.prog) / 1000) + ' km');
+      else raceHud(R, r, dt);
+      voeten(r); if (kleinT > 0 && (kleinT -= dt) <= 0) kleinEl.classList.remove('on');
       // het kaartje 10x per seconde bijwerken is genoeg: elk beeld 12 bolletjes verplaatsen laat Safari het hele kaartje telkens opnieuw tekenen
-      if (rustig) rustigHud(R, r, dt);
-      else if ((mapT -= dt) <= 0 || dots.size !== R.racers.length) { mapT = 0.1; dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o); ghostDot(R.kroon ? { on: true, path: R.kroon.path || 0, s: R.kroon.s, d: R.kroon.d } : R.ghost); }   // kroon: waar hij ligt of wie hem draagt
+      if (W.arena && ((mapT -= dt) <= 0 || dots.size !== R.racers.length)) { mapT = 0.1; dot(r); for (const o of R.racers) if (!o.isPlayer) dot(o); ghostDot(R.kroon ? { on: true, path: R.kroon.path || 0, s: R.kroon.s, d: R.kroon.d } : R.ghost); }   // kroon: waar hij ligt of wie hem draagt
       if (dots.size > R.racers.length) for (const [id, d] of dots) if (!R.racers.some((o) => o.id === id)) { d.g.remove(); dots.delete(id); }
-      if (last.col !== P.col) { last.col = P.col; el.piste.textContent = NAME[P.col]; el.piste.style.background = CSSCOL[P.col]; }
       el.footL.classList.toggle('on', feet.l); el.footR.classList.toggle('on', feet.r);
-      const both = feet.l && feet.r;
-      if (last.both !== both) { last.both = both; el.hint.classList.toggle('on', both); }
-      if (STAGE >= 2 && !rustig) {
-        const b = pct(r.brakeE), o = pct(r.boost);
-        if (last.b !== b) { last.b = b; el.remBar.style.width = b + '%'; el.remTxt.textContent = b + '%'; }
-        if (last.o !== o) { last.o = o; el.boostBar.style.width = o + '%'; el.boostTxt.textContent = o + '%'; }
-        if (last.lock !== r.brakeLock) { last.lock = r.brakeLock; el.meters.classList.toggle('lock', r.brakeLock); el.remLbl.textContent = r.brakeLock ? t('REM LEEG') : t('REM'); }
-        const st = r.sliding ? 'slide' : r.boosting ? 'boost' : '';
-        if (last.st !== st) { last.st = st; el.meters.classList.toggle('slide', st === 'slide'); el.meters.classList.toggle('boost', st === 'boost'); }
-      }
-      if (STAGE >= 3 && !W.arena) {
-        if (set('rank', el.rank, String(r.rank))) { const sp = el.rank.nextElementSibling; if (sp && sp.tagName === 'SUP') sp.textContent = ordSuf(r.rank); } set('rankOf', el.rankOf, t('van {0} sleeën', R.racers.length));
-        const g = R.gainT > 0 ? R.gain : 0;
-        if (last.g !== g) { last.g = g; el.gain.classList.toggle('hide', g === 0); el.gain.classList.toggle('down', g < 0); el.gain.textContent = g > 0 ? t(g === 1 ? '▲ {0} plaats' : '▲ {0} plaatsen', g) : t(g === -1 ? '▼ {0} plaats' : '▼ {0} plaatsen', -g); }
-      }
       const itemKey = r.item ? r.item + r.itemN : '';
-      if (STAGE >= 4 && last.item !== itemKey) {
+      if (last.item !== itemKey) {
         last.item = itemKey; el.item.classList.toggle('empty', !r.item);
         el.item.firstElementChild.innerHTML = r.item ? (spul && spul.icoon[r.item]) || ICON[r.item] : '';
         el.itemLbl.textContent = r.item ? ((spul && spul.naam[r.item]) || ITEMNAAM[r.item]) + (r.item === 'bal3' ? ' x' + r.itemN : '') : '';
       }
       // sneeuwstorm: sneeuw over het scherm, het midden blijft half zichtbaar; de laatste halve seconde trekt hij weg
       { const o = r.storm > 0 ? Math.min(1, r.storm / 0.5) : 0; if (last.storm !== o) { last.storm = o; const s = document.getElementById('storm'); if (s) { s.style.opacity = o.toFixed(2); s.classList.toggle('hide', o === 0); } } }
+      if (doeT > 0 && (doeT -= dt) <= 0) uit.doe('');
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) el.banner.classList.remove('show'); }
-      if (splitT > 0) { splitT -= dt; if (splitT <= 0 && spk) spk.classList.remove('on'); }
     },
     layout,
+    // één regel die zegt wat je moet doen, en die vanzelf weer weggaat (de kristallen in VRIJ)
+    doe(text, secs = 0) { el.lead.textContent = text; el.lead.className = text ? '' : 'hide'; doeT = text ? secs : 0; },
     banner(text, secs = 1.1, cls = '', sub = '') { el.banner.textContent = text; if (sub) { const s = document.createElement('small'); s.textContent = sub; el.banner.appendChild(s); } el.banner.className = 'banner show ' + cls; bannerT = secs;
       // past de tekst niet op het scherm, dan wordt ze kleiner (rechtop vielen lange banners van het beeld)
       el.banner.style.fontSize = ''; const max = $('stage').clientWidth * 0.92, w = el.banner.offsetWidth; if (w > max) el.banner.style.fontSize = Math.floor(parseFloat(getComputedStyle(el.banner).fontSize) * max / w) + 'px'; },
@@ -290,9 +257,6 @@ export function createHud(W, R) {
     achter(naam) { avNaam = naam; avT = 0; $('av').firstChild.nodeValue = naam + ' '; $('av').classList.remove('stoot'); },
     achterRoep(text, secs, rood) { avT = secs; $('av').firstChild.nodeValue = text + ' '; $('av').classList.toggle('stoot', !!rood); },
     klein(text, secs = 1, cls = '', ico = '') { if (!kleinEl) return; kleinEl.textContent = text; if (ico) kleinEl.insertAdjacentHTML('afterbegin', ico); kleinEl.className = 'on ' + cls; kleinT = Math.max(1, secs); },
-    // tussentijd tegen je spookrijder: een pilletje naast de klok, groen = jij bent sneller, rood = trager. Alleen de tekst en de klasse wisselen.
-    split(text, snel, secs = 3) { if (!spk) return; spk.textContent = text; spk.className = 'on' + (snel ? '' : ' traag'); splitT = secs; },
-    splitOff() { splitT = 0; if (spk) spk.classList.remove('on'); },
   };
   return uit;
 }

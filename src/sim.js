@@ -90,6 +90,13 @@ function afschieten(r, W, T, c) {
 }
 
 const FJ = {}, FB = {};   // hulpobject voor de hoogte van de piste onder een slee in de lucht
+// Hoe lang nog tot de landing (s), als er niets verandert: voor LAAT LOS! boven je duim (hud.js). Enkel in de trickrun, zolang je een duim houdt.
+const FL = {};
+function totLanding(W, r, T) {
+  const P = W.paths[r.path], g = zwaarte(W, r, T);
+  for (let t = 0.05; t < 0.65; t += 0.05) { const s = r.s + r.v * t; P.at(s, FL); if (r.wy + r.wvy * t - g * t * t / 2 <= FL.y + Math.max(0, mogulH(W, r.path, s, r.d))) return t; }
+  return 9;
+}
 // Raketstart: hou tijdens het aftellen beide voeten in de sneeuw en los ze net na GO (binnen T.rocketWin = volle boost, tot T.rocketLate een kleinere).
 // Te vroeg gelost en bij GO niet meer vast = valse start: de slee hapert even (dat regelt goRace).
 function launch(r, inp, dt, T) {
@@ -397,7 +404,7 @@ export function stepRacer(r, inp, dt, W, T, S = NOSET) {
       const h = r.wy - FJ.y; r.vh = (h - r.h) / dt; r.h = h; if (W.zeilen && r.path === 0) { const p = zeilVang(r, W, s0); if (p) zeilSprong(r, FJ.y, FJ.sl, p); }   // h en vh blijven "boven de piste": zo tekenen de tekenlagen en de andere toestellen de slee
       // Trick: tik met een voet op de schans of net na het vertrek. De slee draait een rondje in de lucht en je krijgt een boost bij de landing.
       r.airT = (r.airT || 0) + dt;
-      if (r.tk) { if (!inp.auto) trickAir(r, L, R, dt); }   // de stuurautomaat (demo, tests) doet geen tricks: hij landt gewoon
+      if (r.tk) { if (!inp.auto) { trickAir(r, L, R, dt); r.tk.rest = r.tk.held ? totLanding(W, r, T) : 9; } }   // de stuurautomaat (demo, tests) doet geen tricks: hij landt gewoon
       else if (W.free) { /* een hopje over de deining: geen trick */ }
       else { if (tap && !r.trick && r.airT < T.trickWin) { r.trick = true; r.spin = 0; r.ev.push('trick'); }
       if (r.trick) r.spin = Math.min(1, r.spin + dt / 0.7); }

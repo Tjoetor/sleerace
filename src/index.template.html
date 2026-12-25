@@ -45,8 +45,6 @@
   @keyframes avPulse { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.12); } }
   .av { position:absolute; left:50%; top:7.6em; transform:translateX(-50%); font-size:1.5em; font-weight:900; padding:.3em 1em; border-radius:2em; background:#1c2a40; color:#fff; border:.14em solid #fff; white-space:nowrap; }
   .fin b { font-size:3em; font-variant-numeric:tabular-nums; } .fin small { display:block; font-size:1.2em; font-weight:800; margin-top:.35em; }
-  .fin.laatst b { display:inline-block; color:#ffd23f; transform:scale(1.4); transform-origin:50% 30%; } .fin.laatst small { margin-top:1.15em; }   /* sneeuwbalfeest: de laatste 10 seconden */
-  .fin #piste { margin-top:.6em; font-size:1.1em; }
   /* kaartje van de afdaling: start boven, finish onder, een bolletje per slee */
   .map { position:absolute; left:1.6em; border-radius:1.1em; background:rgba(18,28,44,.42); border:.14em solid rgba(255,255,255,.75); }
   .map svg { display:block; }   /* geen schaduwfilter: het kaartje verandert tijdens de race en dan moet Safari de filter telkens opnieuw rekenen */
@@ -55,31 +53,13 @@
   .right b { font-size:4.2em; font-variant-numeric:tabular-nums; } .right small { font-size:1.3em; font-weight:800; margin-left:.2em; }
   .right div { font-size:1.35em; font-weight:800; margin-top:.5em; font-variant-numeric:tabular-nums; }
   /* tussentijd tegen je spookrijder: links van de klok, alleen opacity en transform bewegen (haperen) */
-  #spk { position:absolute; right:6.6em; bottom:-.28em; padding:.3em .75em; border-radius:2em; border:.14em solid #fff; background:#17a05e; color:#fff; font-size:1.05em; font-weight:900; letter-spacing:.03em; white-space:nowrap; text-shadow:none; font-variant-numeric:tabular-nums; opacity:0; transform:translateX(.8em); transition:opacity .2s, transform .2s; pointer-events:none; }
-  #spk.on { opacity:1; transform:none; } #spk.traag { background:#d8322a; }
-  .vrij #spk { display:none; }
-  .left { position:absolute; left:2em; top:1.2em; font-weight:900; }
   .stars { position:absolute; left:2em; top:1.2em; display:flex; align-items:center; gap:.45em; font-weight:900; line-height:1; }
   .stars svg { width:3.6em; height:3.6em; filter:drop-shadow(0 .15em .4em rgba(30,120,230,.6)); }
   .stars b { font-size:4.4em; letter-spacing:-.02em; color:#fff; }
   .stars.tik svg { animation:starpop .28s ease-out; }
   @keyframes starpop { 0% { transform:scale(1); } 40% { transform:scale(1.35) rotate(-12deg); } 100% { transform:scale(1); } }
-  #piste { display:inline-block; padding:.35em .9em; border-radius:2em; border:.16em solid #fff; font-size:1.3em; letter-spacing:.06em; }
-  .pos { line-height:.85; margin-bottom:.9em; }
-  .pos b { font-size:6.2em; letter-spacing:-.03em; } .pos sup { font-size:2.2em; vertical-align:top; position:relative; top:.25em; margin-left:.05em; }
-  .pos span { display:block; font-size:1.5em; margin-top:.5em; font-weight:800; }
-  #balHud { display:flex; gap:.1em; margin-top:.45em; } #balHud svg { width:1.9em; height:2.6em; filter:drop-shadow(0 .1em .15em rgba(0,0,0,.35)); } #balHud.weg svg { opacity:.35; }   /* ballonnengevecht: je ballonnen */
-  .gain { display:inline-block; margin-top:.7em; padding:.3em .7em; border-radius:2em; background:#23b26d; font-size:1.05em; font-weight:800; text-shadow:none; }
-  .gain.down { background:#d8453b; }
+  #balHud { position:absolute; z-index:2; left:1.8em; top:6.4em; display:flex; gap:.1em; } #balHud svg { width:1.9em; height:2.6em; filter:drop-shadow(0 .1em .15em rgba(0,0,0,.35)); } #balHud.weg svg { opacity:.35; }   /* ballonnengevecht: je ballonnen */
   #corner { position:absolute; left:0; top:0; width:16em; height:12em; pointer-events:auto; }
-  .meters { position:absolute; left:50%; bottom:1.4em; transform:translateX(-50%); width:30em; padding:.8em 1.1em; display:grid; gap:.6em; }
-  .m { display:grid; grid-template-columns:6.4em 1fr 3em; align-items:center; gap:.7em; font-weight:800; font-size:.95em; }
-  .m .t { height:1.05em; border-radius:1em; background:rgba(255,255,255,.2); overflow:hidden; }
-  .m .t i { display:block; height:100%; border-radius:1em; }
-  .m span:last-child { text-align:right; font-variant-numeric:tabular-nums; }
-  #remBar { background:linear-gradient(90deg,#39c6f0,#8fe3ff); } #boostBar { background:linear-gradient(90deg,#ff8a1f,#ffd24a); }
-  .meters.lock { border-color:#ff5a4f; } .meters.lock #remBar { background:#ff5a4f; } .meters.lock #remLbl { color:#ff8d85; }
-  .meters.slide { border-color:var(--orange); box-shadow:0 0 1.6em rgba(255,138,31,.8); } .meters.boost { border-color:var(--yellow); box-shadow:0 0 2em rgba(255,201,40,.9); }
   .item { position:absolute; right:3.6em; bottom:22em; width:7.6em; height:7.6em; border-radius:1.4em; display:grid; place-items:center; background:linear-gradient(145deg,#ffe45c,#ff9d1f); border:.3em solid #fff; box-shadow:0 .4em 1em rgba(10,20,40,.35); pointer-events:auto; touch-action:none; }
   .item.empty { background:rgba(18,28,44,.35); border-style:dashed; box-shadow:none; }
   .item svg { width:4.6em; height:4.6em; display:block; }
@@ -102,10 +82,7 @@
   .foot { position:absolute; bottom:1.6em; width:11.5em; height:11.5em; border-radius:50%; display:grid; place-items:center; text-align:center; background:rgba(18,28,44,.42); border:.3em solid rgba(255,255,255,.85); font-weight:900; }
   .foot.l { left:2em; } .foot.r { right:2em; }
   .foot svg { width:4.6em; height:4.6em; display:block; margin:0 auto .2em; }
-  .foot small { display:block; font-size:1em; letter-spacing:.06em; }
   .foot.on { background:rgba(57,198,240,.85); border-color:#fff; box-shadow:0 0 0 .7em rgba(57,198,240,.3), 0 0 2.5em rgba(57,198,240,.7); transform:scale(.96); }
-  .hint { position:absolute; left:50%; bottom:1.6em; transform:translateX(-50%); font-size:1.1em; font-weight:800; padding:.5em 1.1em; border-radius:2em; background:rgba(18,28,44,.45); white-space:nowrap; }
-  .hint.on { background:var(--ice); color:#0c2533; }
   .tip { position:absolute; left:50%; bottom:3.4em; transform:translateX(-50%); font-size:1.7em; font-weight:900; padding:.4em 1.1em; border-radius:2em; background:var(--ice); color:#0c2533; border:.14em solid #fff; white-space:nowrap; text-shadow:none; }
   .tip.ok { background:#9be89b; }
   /* coach (coach.js): de knop die je moet gebruiken licht op en er loopt een ring uit. Alleen transform en opacity: dat kost het spelbeeld niets. */
@@ -124,7 +101,7 @@
   #combo { display:table; margin:.55em auto 0; padding:.32em .9em; border-radius:2em; background:linear-gradient(#ffe066,#ffb21f); color:#3a2205; border:.14em solid #fff; font-size:1.25em; font-weight:900; letter-spacing:.04em; text-shadow:none; box-shadow:0 .2em .8em rgba(255,170,30,.55); }
   #combo.up { animation:doelPop .4s ease-out; }
   .vrij .fin b.tik { animation:starpop .28s ease-out; display:inline-block; }
-  .foot[data-t]::before { content:attr(data-t); position:absolute; top:-.9em; left:50%; transform:translateX(-50%); padding:.25em .7em; border-radius:2em; background:#16202e; color:#fff; font-size:.95em; letter-spacing:.06em; white-space:nowrap; }
+  .foot[data-t]::before { content:attr(data-t); position:absolute; z-index:1; top:-1.7em; left:50%; transform:translateX(-50%); padding:.25em .7em; border-radius:2em; background:#16202e; color:#fff; font-size:1.25em; letter-spacing:.04em; white-space:nowrap; } .foot.los[data-t]::before { background:#e5352b; } .foot.los[data-t] { border-color:#ff5a4f; box-shadow:0 0 0 .5em rgba(229,53,43,.4); }
   .foot[data-t] { border-color:var(--yellow); box-shadow:0 0 0 .5em rgba(255,201,40,.35), 0 0 2.2em rgba(255,201,40,.8); }
   .screen { position:absolute; inset:0; display:grid; place-items:center; background:rgba(15,23,34,.55); text-align:center; padding:1em; }
   .screen.solid { background:#0f1722; }
@@ -161,10 +138,9 @@
   @keyframes doelPop { 0% { transform:scale(.6); opacity:0; } 60% { transform:scale(1.25); opacity:1; } 100% { transform:scale(1); } }
   /* doelen in free ride (17 dec): tekeningetje + 2 tot 4 woorden. Op de kaart, bij het vertrek (.vk), in de pauze (#psVrij) en op het eindscherm. */
   svg.vi { width:1.15em; height:1.15em; flex:none; fill:#ffd23a; vertical-align:-.18em; } svg.vi.vink { fill:none; }
-  .vk { position:absolute; left:50%; top:6.3em; transform:translateX(-50%); display:flex; gap:.5em; opacity:0; visibility:hidden; transition:opacity .5s, visibility 0s .5s; pointer-events:none; }
+  .vk { position:absolute; left:50%; top:9.8em; transform:translateX(-50%); display:flex; gap:.5em; width:max-content; opacity:0; visibility:hidden; transition:opacity .5s, visibility 0s .5s; pointer-events:none; }
   .vk.on { opacity:1; visibility:visible; transition:opacity .5s; } .inMenu .vk { display:none; }
-  .vk { flex-wrap:wrap; justify-content:center; width:min(92vw, 50em); } .vk span.tr { flex-basis:100%; justify-content:center; background:linear-gradient(#ffe066,#ffb21f); color:#3a2205; border-color:#fff; white-space:normal; text-align:center; }   /* trickrun: de regel in één zin, boven de doelen */
-  .vk span { display:inline-flex; align-items:center; gap:.35em; padding:.32em .8em .32em .6em; border-radius:2em; background:rgba(18,28,44,.62); border:.14em solid rgba(255,255,255,.6); font-weight:900; font-size:1.1em; white-space:nowrap; }
+  .vk span { display:inline-flex; align-items:center; gap:.35em; padding:.32em .8em .32em .6em; border-radius:2em; background:rgba(18,28,44,.62); border:.14em solid rgba(255,255,255,.6); font-weight:900; font-size:1.25em; white-space:nowrap; }
   .vk span.on { background:#23b26d; border-color:#fff; }
      /* sneeuwbalfeest alleen: terug naar het startscherm */
   #konf { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
@@ -248,18 +224,12 @@
      linker- of rechterhelft van het scherm), de meters smaller, en in de free ride is er geen kaartje (er is geen piste om te volgen). */
   .foot { width:8.4em; height:8.4em; bottom:1.3em; background:rgba(18,28,44,.16); border:.2em solid rgba(255,255,255,.5); }
   .foot.l { left:1.6em; } .foot.r { right:1.6em; }
-  .foot svg { width:3.1em; height:3.1em; opacity:.92; } .foot small { font-size:.7em; opacity:.9; }
-  .meters { width:23em; padding:.5em .9em; gap:.35em; }
-  .meters.panel { background:rgba(18,28,44,.4); border-width:.12em; border-color:rgba(255,255,255,.6); }
-  .m { font-size:.82em; } .m .t { height:.85em; }
-  .stage.vrij .map, .vrij .map { display:none; }
-     /* free ride: hier staan je sneeuwvlokjes in plaats van een tijd */
-  .vrij #time { display:none; }   /* free ride: geen klok */
+  .foot svg { width:3.1em; height:3.1em; opacity:.92; }
   /* ================= MENU-STIJL (16 dec, Andy: "de rest van de graphics is nog te plat, dat moet funkier") =================
      Alles buiten de race in de wereld van het welkomscherm: paars avondglas in plaats van vlak donkerblauw, dikke gouden knoppen
      met een rand eronder, ijsblauwe keuzes, en overal echte beelden (3D-kop, winkelplaatjes, pistebeelden). */
   :root { --goldEdge:#b9690a; --iceEdge:#1b7fc0; }
-  .panel:not(.meters) { background:linear-gradient(165deg, rgba(92,72,170,.93), rgba(44,35,112,.95) 55%, rgba(26,22,70,.97)); border:.13em solid rgba(255,255,255,.6); border-radius:1.5em; box-shadow:inset 0 .12em 0 rgba(255,255,255,.3), 0 .7em 2em rgba(14,8,48,.55); }
+  .panel { background:linear-gradient(165deg, rgba(92,72,170,.93), rgba(44,35,112,.95) 55%, rgba(26,22,70,.97)); border:.13em solid rgba(255,255,255,.6); border-radius:1.5em; box-shadow:inset 0 .12em 0 rgba(255,255,255,.3), 0 .7em 2em rgba(14,8,48,.55); }
   button { color:#3a1d05; background:linear-gradient(#ffeb96, #ffc928 48%, #ffa90f); box-shadow:0 .25em 0 var(--goldEdge), 0 .5em .8em rgba(14,8,48,.35), inset 0 .1em 0 rgba(255,255,255,.8); }
   button:active { transform:translateY(.15em); box-shadow:0 .1em 0 var(--goldEdge), inset 0 .1em 0 rgba(255,255,255,.8); }
   button.ghost, .seg button { color:#fff; background:linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.1)); border-color:rgba(255,255,255,.85); box-shadow:0 .2em 0 rgba(14,8,48,.55), inset 0 .08em 0 rgba(255,255,255,.4); }
@@ -356,19 +326,17 @@
      #stage.staand komt uit layout() in main.js; de maat is dan 40 em breed. Liggend verandert er niets. */
   .staand .hud { top:env(safe-area-inset-top); }
   /* tijdens de rit */
-  .staand .left { left:1.4em; } .staand .right { right:1.4em; } .staand .stars { left:1.4em; }
-  .staand .pos b { font-size:5em; } .staand .pos sup { font-size:1.8em; } .staand .pos span { font-size:1.2em; }
+  .staand .right { right:1.4em; } .staand .stars { left:1.4em; }
   .staand .fin b { font-size:2.3em; } .staand .fin small { font-size:1em; }
   .staand .right b { font-size:3.3em; } .staand .right small { font-size:1em; }
   .staand .map { left:1.2em; background:rgba(18,28,44,.3); }
   .staand .banner { font-size:3.9em; top:27%; } .staand .banner.count { font-size:9em; }
   .staand .foot { width:9.6em; height:9.6em; bottom:1.6em; } .staand .foot.l { left:1.4em; } .staand .foot.r { right:1.4em; }
-  .staand .meters { width:15.5em; bottom:2.6em; padding:.6em .8em; } .staand .m { grid-template-columns:3.6em 1fr; font-size:.85em; gap:.5em; } .staand .m span:last-child { display:none; }
   .staand .item { right:1.8em; bottom:14em; width:7.2em; height:7.2em; } .staand .item span { max-width:16em; white-space:normal; text-align:right; }
-  .staand .tip { font-size:1.35em; bottom:13em; white-space:normal; width:max-content; max-width:26em; text-align:center; } .staand .hint { bottom:9.4em; }
+  .staand .tip { font-size:1.35em; bottom:13em; white-space:normal; width:max-content; max-width:26em; text-align:center; }
   .staand .pauseBtn { left:auto; right:1.4em; top:8.6em; }
   .staand .av { top:9em; font-size:1.3em; } .rustig .av:not(.hide) ~ #klein { top:12.4em !important; } .staand.rustig .av:not(.hide) ~ #klein { top:12.9em !important; }   /* wie achter je zit heeft de vaste plek onder je plaats; de korte berichten gaan eronder */
-  .staand .vk { top:9.6em; width:38em; } .staand .vk span { font-size:.95em; }
+  .staand .vk { top:12.4em; } .staand .vk span { font-size:1.2em; }
   /* vensters */
   .staand #settings { display:block; }
   /* Versla mij: wie je uitdaagt, boven de pistes; de knop op het eindscherm in het groen van WhatsApp */
@@ -377,9 +345,9 @@
   #rankPop .card { width:min(40em, 94vw); max-height:92%; overflow-y:auto; }
   #rankList { display:flex; flex-direction:column; gap:.35em; margin-bottom:.4em; }
   /* RUSTIG BEELD (22 dec, Andy koos 'vlotte start en betere race'): plaats, voortgang, snelheid en item. De rest is weg of een ring rond je voeten. */
-  .hud .left, .hud .fin, .hud .right, .prog, #klein, .hud .item, .hud .foot, .hud .pauseBtn, .hud .av, .hud .tip, .hud .banner { z-index:2; } .hud .storm, .hud .avfog { z-index:1; }   /* de sneeuwstorm ligt achter de cijfers */
+  .hud .fin, .hud .right, .prog, #klein, .hud .item, .hud .foot, .hud .pauseBtn, .hud .av, .hud .tip, .hud .banner { z-index:2; } .hud .storm, .hud .avfog { z-index:1; }   /* de sneeuwstorm ligt achter de cijfers */
   /* bergen en freeride op een piste (22 dec) */
-  .krisTel { display:none; } .vrijP .krisTel { display:flex; align-items:center; gap:.35em; position:absolute; z-index:2; left:1.8em; top:1.2em; color:#fff; } .krisTel svg { height:3em; } .krisTel b { font-size:2.6em; font-weight:900; } .vrijP .hud .left { visibility:hidden; }
+  .krisTel { display:none; }
   .kris { width:.95em; height:1.1em; vertical-align:-.15em; margin-right:.2em; }
    .sts.kr { align-items:center; font-weight:900; font-size:1em; }
   /* boostmeter (22 dec, Andy: "een boostfiller indicator zou leuk zijn"): drie vakjes tussen je voeten lopen vol in blauw, oranje en paars; tijdens de boost lopen ze weer leeg */
@@ -407,15 +375,14 @@
   #endScr.laadt .mGa button.groot { pointer-events:none; color:transparent !important; position:relative; } #endScr.laadt .mGa button.groot::after { content:''; position:absolute; left:50%; top:50%; width:1.3em; height:1.3em; margin:-.65em 0 0 -.65em; border-radius:50%; border:.22em solid #16181d; border-right-color:transparent; animation:rijDraai .7s linear infinite; }
   @keyframes rijDraai { to { transform:rotate(360deg); } }
 
-  .rustig .prog { display:block; } .rustig #rankOf, .rustig #piste, .rustig #gain, .rustig .map, .rustig .meters, .rustig #time, .rustig #dist, .rustig .fin > small, .rustig .foot small, .rustig #doel:not(.ok) { display:none !important; }
-  .rustig .fin { top:4.6em; } .rustig #spk { position:static; display:inline-block; margin-top:.5em; } .rustig .right { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; } .rustig .right #spk { flex-basis:auto; }
+  .rustig .prog { display:block; } .rustig #doel:not(.ok), .rustig:not(.vrij) #dist, .rustig:not(.vrij) .fin > small { display:none !important; }
+  .rustig .fin { top:4.6em; } .rustig .right { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; }
   .rustig .foot { background:rgba(18,28,44,.14); border-color:rgba(255,255,255,.38); } .rustig .foot svg { opacity:.6; } .rustig .foot.on { background:rgba(57,198,240,.35); border-color:#fff; box-shadow:none; }
   .rustig .item.empty { opacity:0; } .item { transition:opacity .15s; } .item span { bottom:auto; top:-1.6em; right:0; left:auto; text-align:right; font-size:1.15em; text-shadow:0 .1em .35em rgba(10,20,40,.8); }
   .foot .ring { position:absolute; inset:-.75em; border-radius:50%; opacity:0; transition:opacity .15s; -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - .62em), #000 calc(100% - .56em)); mask:radial-gradient(farthest-side, transparent calc(100% - .62em), #000 calc(100% - .56em)); }
   #klein { position:absolute; left:50%; top:4.6em; transform:translateX(-50%); max-width:90%; padding:.35em 1em; border-radius:2em; background:rgba(18,28,44,.72); color:#fff; font-size:1.35em; font-weight:900; white-space:nowrap; opacity:0; transition:opacity .2s; } #klein.on { opacity:1; } #klein svg { width:1.5em; height:1.5em; vertical-align:-.38em; margin-right:.25em; } #klein.crash { background:rgba(200,45,38,.88); } #klein:not(.on) { visibility:hidden; }
   #stage:not(.staand) .prog { width:22em; left:44%; } #stage:not(.staand) .banner.show ~ #klein { opacity:0; } #stage:not(.staand):has(.banner.show) .av { opacity:0; }   /* liggend: vrij van de pauzeknop en van de grote letters */
   .staand .prog { top:2.7em; width:16.5em; left:44%; } .staand #klein { top:4.4em; font-size:1.35em; } .staand.rustig .fin { top:8.4em; } .staand .item span { max-width:none; white-space:nowrap; } .staand.rustig .pauseBtn { top:5.4em; }
-  .staand:not(.rustig) .banner { top:33%; }
   #valTxt { display:none; position:absolute; left:0; right:0; top:14%; text-align:center; font-weight:900; } #valTxt b { display:block; font-size:4em; color:var(--yellow); -webkit-text-stroke:.05em #16202e; paint-order:stroke fill; } #valTxt small { display:inline-block; margin-top:.4em; padding:.25em .9em; border-radius:2em; background:rgba(18,28,44,.6); font-size:1.4em; }
   .terugblik .hud > * { display:none !important; } .terugblik .hud > #valTxt { display:block !important; }
   /* de eerste keer: de berg, het logo en één knop */
@@ -430,7 +397,7 @@
      Overal dezelfde taal als onderweg: de berg zelf als achtergrond, witte letters met een donkere rand (zoals GO!), het gele van de voortgangsbalk,
      blauw en rood van de pistevlaggen en de blokjes van de finishvlag. Geen kaders in kaders, hoogstens één regel uitleg. */
   :root { --lijn:#16202e; --nacht:rgba(18,28,44,.62); --groen:#25b45a; }
-  .koers, #mKop h1, #endScr h2, #resTime, .rust h2, .blad h3, #resStats b, #kTime, #spd { font-weight:900; color:#fff; -webkit-text-stroke:.14em var(--lijn); paint-order:stroke fill; }
+  .koers, #mKop h1, #endScr h2, #resTime, .rust h2, .blad h3, #resStats b, #kTime, #spd, .stars b, .krisTel b, .fin b { font-weight:900; color:#fff; -webkit-text-stroke:.14em var(--lijn); paint-order:stroke fill; }
   button { color:#2b1a00; background:var(--yellow); border:.11em solid var(--lijn); border-radius:.75em; box-shadow:0 .16em 0 var(--lijn), inset 0 .1em 0 rgba(255,255,255,.65), inset 0 -.14em 0 rgba(224,130,0,.55); }
   button:active { transform:translateY(.12em); box-shadow:0 .04em 0 var(--lijn), inset 0 .1em 0 rgba(255,255,255,.65), inset 0 -.1em 0 rgba(224,130,0,.55); }
   button[disabled] { filter:grayscale(.75) brightness(.86); }
@@ -458,7 +425,7 @@
   @keyframes mKop { from { transform:translateX(var(--van, 0)); opacity:0; } }
   #mKop h1 { margin:.12em 0 0; font-size:var(--g, 4em); white-space:nowrap; line-height:.92; letter-spacing:-.01em; text-transform:uppercase; transform:rotate(-3deg); filter:drop-shadow(0 .07em 0 var(--lijn)); }
   #mKop p { display:inline-block; margin:.7em 0 0; padding:.3em 1em; font-size:1.35em; font-weight:800; border-radius:2em; background:var(--nacht); } .staand [data-m="race"] #mKop p { box-sizing:border-box; max-width:16.6em; border-radius:1.1em; text-wrap:balance; }
-  .mRij { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:.5em; margin-top:1.1em; font-size:1em; text-shadow:0 .1em .3em rgba(10,20,40,.7); } .mRij .ster { width:3.1em; height:3.1em; filter:drop-shadow(0 .12em .1em rgba(10,20,40,.5)); fill:rgba(18,28,44,.45); } .mRij .ster.on { fill:#ffd23a; } .mRij b { font-size:2.2em; font-weight:900; font-variant-numeric:tabular-nums; margin-left:.2em; } .mRij .kris { width:2.4em; height:2.8em; margin:0; } .mRij .medal { width:3em; height:3.6em; } .mRij .nog { opacity:.35; filter:grayscale(1); }
+  .mRij { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:.5em; margin-top:1.1em; font-size:1em; text-shadow:0 .1em .3em rgba(10,20,40,.7); } .mRij .ster { width:3.1em; height:3.1em; filter:drop-shadow(0 .12em .1em rgba(10,20,40,.5)); fill:rgba(18,28,44,.45); } .mRij .ster.on { fill:#ffd23a; } .mRij b { font-size:2.2em; font-weight:900; font-variant-numeric:tabular-nums; margin-left:.2em; } .mRij .kris { width:2.4em; height:2.8em; margin:0; } .mRij .medal { width:3em; height:3.6em; } .mRij .nog { opacity:.6; filter:grayscale(1); }
   .mRij em { display:none; flex-basis:100%; font-style:normal; font-weight:800; font-size:1.35em; } #mKop.doelen .mRij em { display:block; }
   .mWeg { display:flex; align-items:center; } .mWeg i { position:relative; font-style:normal; font-weight:900; font-size:1.5em; width:2em; height:2em; line-height:1.72em; text-align:center; border-radius:50%; color:#fff; background:var(--nacht); border:.14em solid #fff; text-shadow:none; } .mWeg i + i { margin-left:1.1em; } .mWeg i + i::before { content:""; position:absolute; right:100%; top:50%; width:1.4em; height:.2em; margin:-.1em .06em 0 0; background:#fff; } .mWeg i.d { background:var(--groen); } .mWeg i.n { background:var(--yellow); color:var(--lijn); }
   .mWie { display:flex; flex-wrap:wrap; justify-content:center; gap:.4em; max-width:34em; } .mWie i { font-style:normal; font-weight:900; font-size:1.4em; padding:.25em .8em .25em .4em; border-radius:2em; background:var(--nacht); text-shadow:none; } .mWie i::before { content:""; display:inline-block; width:.95em; height:.95em; margin-right:.35em; border-radius:50%; background:var(--j); border:.13em solid #fff; vertical-align:-.13em; }
@@ -502,13 +469,13 @@
   #endScr .groot { font-size:2.9em; padding:.36em .3em .4em; }
   #resNaam { padding:.8em 1em; border-radius:1em; background:var(--nacht); } #resNaam b { font-size:1.6em; } #resNaam > div { display:flex; gap:.5em; justify-content:center; margin-top:.5em; } #resNaam input { flex:1; min-width:0; max-width:12em; font:inherit; font-size:max(16px, 1.5em); font-weight:800; padding:.45em .7em; border-radius:.6em; border:0; color:var(--lijn); user-select:text; -webkit-user-select:text; } #resNaam button { margin:0; font-size:1.5em; padding:.4em 1em; } #resNaamErr { margin:.4em 0 0; font-size:1.1em; font-weight:800; color:#ffd0c8; } #resNaamErr:empty { display:none; }
   #resAcc { margin:0; background:none; border:0; box-shadow:none; color:#fff; text-decoration:underline; font-size:1.25em; font-weight:800; padding:.5em; min-height:44px; text-shadow:0 .1em .3em rgba(10,20,40,.8); }
-  #resMed { display:flex; gap:1.6em; justify-content:center; } #resMed > div { opacity:.4; filter:grayscale(1); font-weight:900; } #resMed > div.on { opacity:1; filter:none; } #resMed .medal { width:5em; height:6em; } #resMed small { display:block; font-size:1.2em; }
+  #resMed { display:flex; gap:1.6em; justify-content:center; } #resMed > div { font-weight:900; text-shadow:0 .1em .3em rgba(10,20,40,.8); } #resMed > div:not(.on) .medal { opacity:.6; filter:grayscale(1); } #resMed > div:not(.on) small { opacity:.85; } #resMed .medal { width:5em; height:6em; } #resMed small { display:block; font-size:1.2em; }
   #resPts { width:100%; max-width:30em; font-weight:800; } #resPts:empty { display:none; }
   .stand div { display:flex; align-items:center; gap:.7em; padding:.35em .8em; font-size:1.5em; border-radius:.5em; margin-top:.25em; background:var(--nacht); } .stand span { width:1.2em; text-align:center; opacity:.75; } .stand b { flex:1; text-align:left; } .stand em { font-style:normal; opacity:.6; } .stand i { font-style:normal; min-width:1.6em; text-align:right; font-weight:900; } .stand .me { background:var(--yellow); color:var(--lijn); }
   #uit { width:100%; } #uitPod { display:flex; align-items:flex-end; justify-content:center; gap:.5em; } #uitPod:empty { display:none; } .podS { display:flex; flex-direction:column; align-items:center; width:10.5em; text-shadow:0 .1em .3em rgba(10,20,40,.8); } .podS.p0 { order:2; } .podS.p1 { order:1; } .podS.p2 { order:3; } .podS b { font-size:1.6em; font-weight:900; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .podS.me b { color:var(--yellow); } .podS small { font-weight:800; font-size:1.15em; white-space:nowrap; } .podS small i { font-style:normal; color:var(--yellow); }
   .podS .blk { width:100%; margin-top:.35em; border-radius:.5em .5em 0 0; background:#d98a4e; border:.2em solid var(--lijn); border-bottom:0; display:grid; place-items:center; } .podS.p0 .blk { height:9em; background:var(--yellow); } .podS.p1 .blk { height:6.8em; background:#cfd8e3; } .podS.p2 .blk { height:5em; } .podS .medal { width:3em; height:3.6em; }
   #uitList { display:grid; grid-template-columns:1fr 1fr; gap:.2em .8em; margin-top:.8em; text-align:left; font-weight:800; font-size:1.2em; } #uitList div { display:flex; gap:.5em; padding:.15em .5em; border-radius:.4em; } #uitList span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #uitList em { font-style:normal; font-variant-numeric:tabular-nums; } #uitList b { color:var(--yellow); } #uitList .bot { opacity:.7; } #uitList .me { background:var(--yellow); color:var(--lijn); } #uitList .me b { color:inherit; }
-  #endScr.uit h2 { font-size:7em; } #endScr.uit h2.lang { font-size:4.2em; } #endScr.uit #resTime, #endScr.uit #resRec, #endScr.uit #resPts, #endScr.uit #resStats { display:none; }
+  #endScr.uit h2 { font-size:7em; } #endScr.uit h2.lang { font-size:4.2em; } #endScr.uit:not(.solo) #resTime, #endScr.uit #resRec, #endScr.uit #resPts, #endScr.uit #resStats { display:none; }
 
   /* de dagelijkse laag (22 dec): het rad, de piste van de dag, drie opdrachten; en de kaart */
   button.zij { position:absolute; top:calc(50% - 11.6em); margin:0; padding:0; font-size:1em; color:#fff; background:none; border:0; box-shadow:none; text-shadow:0 .1em .35em rgba(10,20,40,.8); } button.zij span { display:grid; place-items:center; width:max(4.9em, 48px); height:max(4.9em, 48px); margin:0 auto; border-radius:50%; background:var(--nacht); border:.22em solid #fff; box-shadow:0 .3em .8em rgba(10,20,40,.25); } button.zij span svg { width:2.7em; height:2.7em; } button.zij b { display:block; margin-top:.3em; font-size:1.05em; font-weight:900; letter-spacing:.03em; } button.zij:active { transform:scale(.94); box-shadow:none; }
@@ -637,7 +604,7 @@
 
   /* in de race (22 dec 14u17, Andy: "is tijd daar niet belangrijk? ... Ook je plaats is niet zo duidelijk. Staat die normaal niet centraal bovenaan?"):
      links de klok, in het midden je plaats, rechts je snelheid, en de afdaling als balk erboven. Alleen opacity en transform bewegen. */
-  .koers, .klok, .goudrand { display:none; position:absolute; z-index:2; pointer-events:none; } .rustig .koers, .rustig .klok, .rustig .goudrand { display:block; } .rustig .hud .left { display:none; }
+  .koers, .klok, .goudrand { display:none; position:absolute; z-index:2; pointer-events:none; } .rustig .koers, .rustig .klok, .rustig .goudrand { display:block; }
   .koers { left:50%; top:1.9em; transform:translateX(-50%); line-height:.9; text-align:center; } .koers span { display:inline-block; font-size:7em; letter-spacing:-.03em; } .koers sup { font-size:.42em; vertical-align:top; position:relative; top:.22em; letter-spacing:0; }
   .kroontje { position:absolute; left:50%; top:-.6em; width:3.8em; height:2.5em; margin-left:-2.9em; transform:rotate(-14deg) scale(0); transition:transform .25s cubic-bezier(.2,1.6,.4,1); } .koers.eerste { color:var(--yellow); } .koers.eerste .kroontje { transform:rotate(-14deg) scale(1); }
   #kPijl { position:absolute; left:100%; top:50%; margin:-1.1em 0 0 .3em; font-style:normal; font-size:1.7em; line-height:1.4; padding:.1em .55em; border-radius:1em; -webkit-text-stroke:0; background:var(--groen); color:#fff; opacity:0; white-space:nowrap; } #kPijl.op { animation:kPijlOp 1.1s ease-out; } #kPijl.neer { background:#e5352b; animation:kPijlNeer 1.1s ease-out; }
@@ -645,14 +612,22 @@
   .koers.win span { animation:kWin .5s cubic-bezier(.2,1.5,.4,1); } .koers.verlies span { animation:kVerlies .45s ease-out; } @keyframes kWin { 0% { transform:scale(1.7) translateY(.1em); color:#7dffa6; } 60% { color:#7dffa6; } 100% { transform:none; } } @keyframes kVerlies { 0% { transform:scale(.7); color:#ff5a4f; } 25% { transform:translateX(-.09em); } 50% { transform:translateX(.09em); } 75% { transform:translateX(-.05em); color:#ff5a4f; } 100% { transform:none; } }
   .goudrand { inset:0; opacity:0; background:radial-gradient(ellipse at 50% 45%, rgba(255,201,40,0) 52%, rgba(255,201,40,.6) 100%); } .goudrand.aan { animation:goudrand 1.3s ease-out; } .goudrand.rood { background:radial-gradient(ellipse at 50% 45%, rgba(229,53,43,0) 55%, rgba(229,53,43,.5) 100%); } @keyframes goudrand { 0% { opacity:0; } 15% { opacity:1; } 100% { opacity:0; } }
   .klok { left:1.8em; top:2.4em; text-align:left; line-height:1; } .klok b { font-size:2.9em; font-variant-numeric:tabular-nums; letter-spacing:-.02em; } .klok span { display:none; margin-top:.3em; padding:.16em .6em; border-radius:2em; font-size:1.5em; font-weight:900; font-variant-numeric:tabular-nums; } .klok.voor span { display:table; background:var(--groen); } .klok.na span { display:table; background:#e5352b; }
-  .rustig #spk { display:none !important; } .eind .klok b { color:var(--yellow); animation:klok 1s ease-in infinite; transform-origin:0 50%; } @keyframes klok { 0% { transform:scale(1.16); } 30% { transform:none; } } .eind .prog i { background:#ff8a1f; }
+  .eind .klok b { color:var(--yellow); animation:klok 1s ease-in infinite; transform-origin:0 50%; } @keyframes klok { 0% { transform:scale(1.16); } 30% { transform:none; } } .eind .prog i { background:#ff8a1f; }
   .rustig .right { top:2.4em; } .rustig .prog { top:.9em; left:50% !important; width:34em; height:.7em; } .rustig #klein { top:9.8em; } .rustig .fin { top:12.6em; }
   .staand .koers span { font-size:6.6em; } .staand.rustig .right { right:1.8em; top:2.4em; } .staand.rustig .right b { font-size:2.9em; } .staand.rustig .prog { top:.8em; width:36em; } .staand.rustig .pauseBtn { top:7.4em; right:1.4em; } .staand.rustig #klein { top:10em; } .staand.rustig .fin { top:13em; } .staand .banner { top:29%; }
   #stage:not(.staand).rustig .pauseBtn { left:auto; right:1.8em; top:7.6em; }
+  /* FEEST en de trickrun op hetzelfde scherm als een race (25 dec): links de klok, in het midden je plaats of je trickpunten, rechts je punten of je snelheid. In een
+     feestspel staat onder je plaats één regel: wat je moet doen, en daarna wie er voorop staat. */
+  .feestG .prog, .vrij .prog, .vrij .koers, .vrij .klok, .vrijP .koers, .rustig:not(.feestG) .map { display:none !important; } #spd.tik { display:inline-block; animation:starpop .28s ease-out; }
+  #lead { position:absolute; z-index:2; left:50%; top:6.8em; transform:translateX(-50%); padding:.3em .9em; border-radius:2em; background:rgba(18,28,44,.72); color:#fff; font-size:1.35em; font-weight:900; white-space:nowrap; } #lead.op { background:var(--groen); } #lead.rood { background:#e5352b; }
+  .staand.feestG .banner { top:33%; } #stage:not(.staand).feestG .banner { top:36%; } #stage:not(.staand) .banner.show ~ #lead { opacity:0; }
+  /* VRIJ op een gewone piste: je rijdt alleen, dus geen plaats. In het midden hoeveel kristallen je hier al vond. */
+  .vrijP .krisTel { display:flex; align-items:center; gap:.5em; position:absolute; z-index:2; left:50%; top:2.6em; transform:translateX(-50%); color:#fff; line-height:1; } .krisTel svg { height:3.3em; } .krisTel b { font-size:3.7em; } .staand .krisTel { top:3em; }
+  .rustig.vrij .fin { top:1.9em; } .rustig.vrij .fin b { font-size:4.6em; } .rustig.vrij .fin small { font-size:1.2em; margin-top:.2em; } .rustig.vrij .stars { left:1.8em; top:2em; } .rustig.vrij .stars svg { width:2.8em; height:2.8em; } .rustig.vrij .stars b { font-size:2.9em; }
 
 
   /* Laatste Slee (laatsthud.js): alle sleeën op een rij, de laatste rechts met de grijper erboven, en een rode rand als jij dat bent */
-  .laatstG .prog, .laatstG .klok, .laatstG .hud .left, .laatstG .hud .right { display:none !important; } #laatst { position:absolute; z-index:2; left:50%; top:4.9em; width:0; height:3em; pointer-events:none; } #laatst.hide { display:none; } .laatstG .koers { top:8.4em; } .laatstG.rustig #klein { top:17em; }
+  .laatstG .prog, .laatstG .klok, .laatstG .hud .right { display:none !important; } #laatst { position:absolute; z-index:2; left:50%; top:4.9em; width:0; height:3em; pointer-events:none; } #laatst.hide { display:none; } .laatstG .koers { top:8.4em; } .laatstG.rustig #klein { top:17em; }
   #lRij i { position:absolute; top:0; width:2.5em; height:2.5em; margin-left:-1.25em; box-sizing:border-box; border-radius:50%; background:radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--j) 55%, #fff), var(--j) 58%); border:.3em solid var(--lijn); box-shadow:0 .2em .35em rgba(10,20,40,.35); transition:left .28s cubic-bezier(.3,1.3,.5,1); color:#fff; font-style:normal; font-weight:900; text-align:center; line-height:1.9em; -webkit-text-stroke:.22em var(--lijn); paint-order:stroke fill; }
   #lRij .ik { z-index:2; width:3.4em; height:3.4em; margin:-.45em 0 0 -1.7em; border-color:var(--yellow); outline:.24em solid var(--lijn); } #lRij .mens { width:2.9em; height:2.9em; margin:-.2em 0 0 -1.45em; border-color:#fff; outline:.2em solid var(--lijn); }
   #lRij .weg { z-index:3; animation:lWeg .65s cubic-bezier(.5,-.3,.8,.6) forwards; } @keyframes lWeg { 20% { transform:translateY(.15em) scale(1.12); } 100% { transform:translateY(-9em) scale(.8); } }
@@ -710,7 +685,7 @@
   @font-face { font-family:"Rubik"; src:url(assets/fonts/rubik.woff2) format("woff2"); font-weight:400 900; font-display:swap; }
   :root { --lijn:#16284d; --diep:#101f46; }
   body { font-family:"Rubik", ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
-  .koers, #mKop h1, #endScr h2, #resTime, .rust h2, .blad h3, #resStats b, #kTime, #spd, button.groot, #go, .doek, .buit b, #poKop, #kiKop, #radKop, h1, h2 { font-family:"Russo One", "Rubik", system-ui, sans-serif; font-weight:400; font-synthesis:none; }
+  .koers, #mKop h1, #endScr h2, #resTime, .rust h2, .blad h3, #resStats b, #kTime, #spd, .stars b, .krisTel b, .fin b, button.groot, #go, .doek, .buit b, #poKop, #kiKop, #radKop, h1, h2 { font-family:"Russo One", "Rubik", system-ui, sans-serif; font-weight:400; font-synthesis:none; }
   #mKop h1, #endScr h2 { text-shadow:0 .07em 0 var(--diep); filter:none; transform:skewX(-9deg); letter-spacing:0; }
   button.groot, #go { letter-spacing:.02em; }
   /* startscherm: één knop VANDAAG in plaats van rad, opdrachten, goud en kaart los; de strook met pistes weg (vegen en de pijlen blijven) */
@@ -739,7 +714,8 @@
   .buit button > i { left:auto; right:.3em; top:.3em; } .buit button[data-uit]::after { content:attr(data-uit); grid-column:2; font-size:1.15em; font-weight:500; line-height:1.25; color:#3d5479; }
   /* podium van een feestspel: de punten in het blok, niet nog eens erboven */
   #endScr.solo .podS { position:relative; } #endScr.solo .podS small { position:absolute; left:0; right:0; bottom:.7em; text-align:center; color:var(--lijn); text-shadow:none; font-size:1.2em; z-index:1; }
-  #endScr.solo .podS .blk { align-items:start; padding-top:.5em; } #endScr.solo .podS.p2 .blk { height:6em; }
+  #endScr.solo .podS .blk { align-items:start; padding-top:.5em; } #endScr.solo .podS.p2 .blk { height:6em; } .podS .medal { text-shadow:none; } .podS .medal circle { fill:rgba(255,255,255,.8); }
+  #stage:not(.staand) #endScr.solo .podS.p0 .blk { height:7.8em; } #stage:not(.staand) #endScr.solo .podS.p1 .blk { height:6.4em; } #stage:not(.staand) #endScr.solo .podS.p2 .blk { height:5.6em; } #stage:not(.staand) #endScr.solo .podS .medal { width:2.3em; height:2.8em; }
   /* EÉN PAD MET STERREN (23 dec, padhud.js): sterren openen, munten kopen */
   /* eindscherm: de drie sterren van deze piste naast elkaar in één vak, met wat ervoor nodig is; een nieuwe ster ploft erin. Daaronder de kroon van de baas, zodra je alle drie de sterren hebt */
   #resDoel:not(.pil) { flex-wrap:wrap; box-sizing:border-box; width:100%; max-width:33em; padding:.8em .5em .7em; border:.2em solid var(--lijn); border-radius:1.4em; background:rgba(16,28,56,.78); box-shadow:0 .25em 0 var(--diep); }
@@ -885,28 +861,23 @@ if(!(window.CSS&&CSS.supports('color','color-mix(in srgb,red 50%,blue)')))docume
 </head>
 <body>
 <div id="splash"><div class="spArt"></div><div class="spIn"><h1 class="lgH"><svg class="lgSvg" viewBox="0 0 518 144" role="img" aria-label="Sleddor"><defs> <linearGradient id="snowcapSp" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#bcdeff"/></linearGradient> <linearGradient id="amberSp" x2="0" y2="1"><stop stop-color="#fff89b"/><stop offset=".38" stop-color="#ffce1d"/><stop offset="1" stop-color="#ff9512"/></linearGradient> <path id="lettersSp" fill-rule="evenodd" d="M79 26H37Q20 26 20 44V61Q20 73 32 76L57 82V92H19V114H61Q81 114 81 96V78Q81 67 69 63L44 57V48H79Z M89 26H114V92H139V114H89Z M146 26H202V47H170V59H197V79H170V93H202V114H146Z M210 26H247Q274 26 274 52V88Q274 114 247 114H210Z M234 48V92H242Q250 92 250 83V57Q250 48 242 48Z M282 26H319Q346 26 346 52V88Q346 114 319 114H282Z M306 48V92H314Q322 92 322 83V57Q322 48 314 48Z M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z M428 26H468Q492 26 492 48V64Q492 77 481 81L498 114H470L456 84H452V114H428Z M452 47V65H463Q469 65 469 59V53Q469 47 463 47Z"/></defs><g transform="translate(14 0) skewX(-10)" stroke-linejoin="round"> <use href="#lettersSp" y="11" stroke="#101f46" stroke-width="15" fill="#101f46"/> <use href="#lettersSp" y="7" stroke="#254571" stroke-width="11" fill="#17315e"/> <use href="#lettersSp" stroke="#192e56" stroke-width="12" fill="#16284d"/> <use href="#lettersSp" y="4" fill="#6ba6de" stroke="#6ba6de" stroke-width="2"/> <use href="#lettersSp" fill="url(#snowcapSp)" stroke="white" stroke-width="1.4"/> <path fill-rule="evenodd" d="M354 53Q354 24 387 24T420 53V87Q420 116 387 116T354 87Z M378 56V84Q378 94 387 94T396 84V56Q396 46 387 46T378 56Z" fill="url(#amberSp)" stroke="#fff1a7" stroke-width="2"/> <path d="M362 55Q360 33 385 32" stroke="#fffad5" stroke-width="4" fill="none" stroke-linecap="round"/></g></svg></h1><div class="spBar"><i></i></div></div></div>
-<div id="stage">
+<div id="stage" class="rustig">
   <canvas id="c"></canvas>
   <div id="beeld" aria-hidden="true"><div></div><div></div></div>
   <div class="hud">
     <div class="stars shadow hide" id="stars"><svg viewBox="0 0 48 48" aria-hidden="true"></svg><b id="starN">0</b></div>
-    <div class="left shadow"><div class="pos" id="pos"><b id="rank">7</b><sup>e</sup><span id="rankOf">van 13 sleeën</span><div class="gain hide" id="gain"></div><div id="balHud" class="hide"></div></div><span id="piste">BLAUW</span></div>
-    <div class="fin shadow" id="fin"><b id="dist">2,5 km</b><small>tot de finish</small><span id="combo" class="hide"></span><span id="doel" class="hide"></span></div>
+    <div id="balHud" class="hide"></div>
+    <div class="fin shadow" id="fin"><b id="dist">0</b><small>trickpunten</small><span id="combo" class="hide"></span><span id="doel" class="hide"></span></div>
     <div class="vk" id="vrijKaart"></div>
     <div class="av hide" id="av">LAWINE <b id="avM">45</b> m</div>
     <div class="avfog" id="avfog"></div>
     <div class="storm hide" id="storm"></div>
     <div class="map" id="map"></div>
     <button id="pauseBtn" class="ico pauseBtn hide" aria-label="Pauze"><svg viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
-    <div class="right shadow"><b id="spd">0</b><small>km/u</small><div id="time">0:00.0</div><span id="spk"></span></div>
-    <div class="foot l" id="footL"><i class="ring" id="ringL"></i><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M30 4H17v20c0 3-2 6-5 8l-5 4c-2 2-1 6 3 6h20c3 0 5-2 5-5V9c0-3-2-5-5-5z"/></svg><small>LINKERVOET</small></div></div>
-    <div class="foot r" id="footR"><i class="ring" id="ringR"></i><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M18 4h13v20c0 3 2 6 5 8l5 4c2 2 1 6-3 6H18c-3 0-5-2-5-5V9c0-3 2-5 5-5z"/></svg><small>RECHTERVOET</small></div></div>
-    <div class="hint shadow" id="hint">Beide voeten = remmen</div>
+    <div class="right shadow"><b id="spd">0</b><small id="spdE">km/u</small></div>
+    <div class="foot l" id="footL"><i class="ring" id="ringL"></i><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M30 4H17v20c0 3-2 6-5 8l-5 4c-2 2-1 6 3 6h20c3 0 5-2 5-5V9c0-3-2-5-5-5z"/></svg></div></div>
+    <div class="foot r" id="footR"><i class="ring" id="ringR"></i><div><svg viewBox="0 0 48 48" fill="#fff"><path d="M18 4h13v20c0 3 2 6 5 8l5 4c2 2 1 6-3 6H18c-3 0-5-2-5-5V9c0-3 2-5 5-5z"/></svg></div></div>
     <div class="tip hide" id="tip"></div>
-    <div class="meters panel" id="meters">
-      <div class="m"><span id="remLbl">REM</span><div class="t"><i id="remBar" style="width:100%"></i></div><span id="remTxt">100%</span></div>
-      <div class="m"><span>BOOST</span><div class="t"><i id="boostBar" style="width:0%"></i></div><span id="boostTxt">0%</span></div>
-    </div>
     <div class="item ui empty shadow" id="item"><div></div><span id="itemLbl"></span></div>
     <div class="ui" id="corner"></div>
     <div class="krisTel shadow" id="krisTel"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1l9 9-9 17L3 10z" fill="#5fdcff" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg><b id="krisN">0/10</b></div>
@@ -922,6 +893,7 @@ if(!(window.CSS&&CSS.supports('color','color-mix(in srgb,red 50%,blue)')))docume
     <div class="hide" id="laatst"><div id="lRij"></div><div id="lKlauw"></div></div><div id="lRand"></div>
     <div class="prog" id="prog"><i id="progBar"></i><b id="progSp" class="sp hide"></b><b id="progMe"></b></div>
     <div class="banner" id="banner"></div>
+    <div id="lead" class="hide"></div>
     <div id="klein"></div>
     <div id="kortWijs" class="hide"><b>◀</b><span></span></div>
     <div id="railWijs" class="hide"><b></b><span></span></div>

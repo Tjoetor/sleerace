@@ -29,8 +29,8 @@ export function trickBase(halves, grab) {
 
 export function trickReset(r) { r.tk = null; r.grab = false; r.combo = 0; r.comboT = 0; r.trickPts = 0; r.bestCombo = 0; r.tricksN = 0; r.trickLast = null; }
 
-// Vertrek van een echte sprong (sneeuwrug, dropje of kam). Een duim die je al vasthield, telt pas als je hem eerst lost.
-export function trickTakeoff(r, L, R) { r.tk = { spin: 0, dir: 0, grab: 0, ign: (L ? 1 : 0) | (R ? 2 : 0), held: false }; r.spin = 0; r.grab = false; }
+// Vertrek van een echte sprong (sneeuwrug, dropje of kam). Een duim die je al vasthield, telt pas als je hem eerst lost; tijdens de les (r.trickHulp, coach.js) meteen.
+export function trickTakeoff(r, L, R) { r.tk = { spin: 0, dir: 0, grab: 0, ign: r.trickHulp ? 0 : (L ? 1 : 0) | (R ? 2 : 0), held: false }; r.spin = 0; r.grab = false; }
 
 export function trickAir(r, L, R, dt) {
   const k = r.tk; if (!k) return;
@@ -49,6 +49,7 @@ export function trickAir(r, L, R, dt) {
 export function trickLand(r) {
   const k = r.tk; r.tk = null; r.grab = false; r.spin = 0; r.comboT = 0;
   if (!k) return false;
+  if (r.trickHulp) { if (k.held) { k.spin = Math.min(k.spin, 0.5); k.grab = Math.min(k.grab, 0.4); } k.held = false; k.spin = Math.round(k.spin * 2) / 2; }   // wie nog leert, valt niet omdat hij te laat loslaat; hij krijgt er wel het minste voor
   const rest = Math.ceil(k.spin * 2 - 1e-6) / 2 - k.spin;
   if (k.held || rest > TRICK.GRACE) { r.combo = 0; r.ev.push('trickfail'); return true; }
   const halves = Math.round(k.spin * 2), base = trickBase(halves, k.grab);

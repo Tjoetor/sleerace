@@ -18,7 +18,7 @@ export const PRIJZEN = [
   ['werper', 'Scherpschutter', 'Raak 10 sleeën met een bal.', 'raak', 10],
   ['vanger', 'Sleevanger', 'Pak 5 keer je weggeschoten slee terug.', 'gepakt', 5],
   ['lifter', 'Liftje', 'Lift 3 keer mee achterop een andere slee.', 'achterop', 3],
-  ['durfal', 'Durfal', 'Neem 10 keer de shortcut.', 'short', 10],
+  ['durfal', 'Durfal', 'Neem 10 keer de binnenweg.', 'short', 10],
   ['spook', 'Spookjager', 'Versla je eigen spookrit.'],
   ['duel', 'Uitdaging gewonnen', 'Versla de rit die een vriend je stuurde.'],
   ['duel10', 'Schrik van de familie', 'Versla 10 ritten van vrienden.', 'duels', 10],
